@@ -95,8 +95,8 @@ class UserController extends Controller
         if ($emailUser || $phoneUser) {
             // Se a requisição espera JSON (Ajax/fetch), retorne estrutura simples com links
             if ($request->expectsJson()) {
-                $emailLink = $emailUser ? url("/admin/users/{$emailUser->id}/edit") : null;
-                $phoneLink = $phoneUser ? url("/admin/users/{$phoneUser->id}/edit") : null;
+                $emailLink = $emailUser ? url("/admin/users/{$emailUser->id}/view") : null;
+                $phoneLink = $phoneUser ? url("/admin/users/{$phoneUser->id}/view") : null;
 
                 // Mesmo usuário usando ambos
                 if ($emailUser && $phoneUser && $emailUser->id === $phoneUser->id) {
@@ -123,18 +123,18 @@ class UserController extends Controller
             $messages = [];
 
             if ($emailUser && $phoneUser && $emailUser->id === $phoneUser->id) {
-                $url = url("/admin/users/{$emailUser->id}/edit");
+                $url = url("/admin/users/{$emailUser->id}/view");
                 $link = "<a href=\"{$url}\" target=\"_blank\" class=\"text-blue-500 underline\">E-mail e WhatsApp existente</a>";
                 return back()->withErrors(['duplicate' => $link])->withInput();
             }
 
             if ($emailUser) {
-                $url = url("/admin/users/{$emailUser->id}/edit");
+                $url = url("/admin/users/{$emailUser->id}/view");
                 $messages[] = "<a href=\"{$url}\" target=\"_blank\" class=\"text-blue-500 underline\">E-mail existente</a>";
             }
 
             if ($phoneUser) {
-                $url = url("/admin/users/{$phoneUser->id}/edit");
+                $url = url("/admin/users/{$phoneUser->id}/view");
                 $messages[] = "<a href=\"{$url}\" target=\"_blank\" class=\"text-blue-500 underline\">WhatsApp existente</a>";
             }
 

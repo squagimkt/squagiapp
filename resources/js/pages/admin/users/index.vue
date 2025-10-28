@@ -97,7 +97,7 @@ async function onToggle(payload: any) {
 function onRowClick(payload: any) {
   const id = payload?.id
   if (!id && id !== 0) return
-  router.visit(`/admin/users/${id}/edit`)
+  router.visit(`/admin/users/${id}/view`)
 }
 
 // Pagination handlers

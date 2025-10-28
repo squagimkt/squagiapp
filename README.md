@@ -665,7 +665,7 @@ GET /dashboard - Dashboard do usuário autenticado
 GET    /admin/users              - Listar usuários
 GET    /admin/users/create       - Formulário de criação
 POST   /admin/users              - Criar usuário
-GET    /admin/users/{id}/edit    - Formulário de edição
+GET    /admin/users/{id}/view    - Formulário de visualização/edição
 PATCH  /admin/users/{id}         - Atualizar usuário
 POST   /admin/users/{id}/toggle  - Ativar/desativar usuário
 ```
