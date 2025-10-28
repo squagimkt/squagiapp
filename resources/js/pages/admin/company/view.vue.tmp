@@ -1,0 +1,52 @@
+<![CDATA[<template>
+  <AppLayout>
+    <Head :title="`Empresa — ${company.name || '—'}`" />
+
+    <CompanySubmenu :company-id="company.id" current="view" />
+
+    <section class="p-4 md:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h1 class="text-2xl font-bold text-neutral-100">{{ company.name }}</h1>
+        <div>
+          <button @click="goEdit" class="px-3 py-2 bg-white text-black rounded border">Editar</button>
+        </div>
+      </div>
+
+      <div class="bg-neutral-900 p-4 rounded">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <div class="text-sm text-neutral-400">Nome</div>
+            <div class="text-neutral-100 font-medium">{{ company.name }}</div>
+          </div>
+          <div>
+            <div class="text-sm text-neutral-400">E-mail</div>
+            <div class="text-neutral-100 font-medium">{{ company.email || '-' }}</div>
+          </div>
+          <div>
+            <div class="text-sm text-neutral-400">Telefone</div>
+            <div class="text-neutral-100 font-medium">{{ company.phone || '-' }}</div>
+          </div>
+          <div>
+            <div class="text-sm text-neutral-400">Cidade / Estado</div>
+            <div class="text-neutral-100 font-medium">{{ company.city || '-' }} / {{ company.state || '-' }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </AppLayout>
+</template>
+
+<script setup lang="ts">
+import AppLayout from '@/layouts/AppLayout.vue'
+import { Head } from '@inertiajs/vue3'
+import { router, usePage } from '@inertiajs/vue3'
+import CompanySubmenu from '@/components/CompanySubmenu.vue'
+
+const page = usePage()
+const props = page.props as any
+const company = props.company || {}
+
+function goEdit() {
+  router.visit(`/admin/companies/${company.id}/edit`)
+}
+</script>]]>

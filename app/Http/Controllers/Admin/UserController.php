@@ -1,0 +1,269 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+
+class UserController extends Controller
+{
+    public function index(Request $request)
+    {
+        $q = trim($request->input('q', ''));
+        $page = max(1, (int) $request->input('page', 1));
+        $perPage = max(1, (int) $request->input('perPage', 10));
+
+        $query = User::where('role', 'user');
+
+        if ($q) {
+            $query->where(function ($q2) use ($q) {
+                if (is_numeric($q)) {
+                    $q2->where('id', $q);
+                } else {
+                    $q2->where('first_name', 'like', "%{$q}%")
+                        ->orWhere('last_name', 'like', "%{$q}%")
+                        ->orWhere('email', 'like', "%{$q}%")
+                        ->orWhere('phone', 'like', "%{$q}%");
+                }
+            });
+        }
+
+        $query->with(['companies' => function($q) {
+            $q->select('companies.id', 'companies.name')
+              ->where('company_users.status', true)
+              ->orderBy('companies.name');
+        }]);
+
+        $query->orderBy('created_at', 'desc');
+
+        $users = $query->paginate($perPage, ['*'], 'page', $page);
+
+        // Retorna dados em formato { data, meta: { ... } } para o frontend
+        $usersData = [
+            'data' => $users->items(),
+            'meta' => [
+                'current_page' => $users->currentPage(),
+                'last_page' => $users->lastPage(),
+                'per_page' => $users->perPage(),
+                'total' => $users->total(),
+                'from' => $users->firstItem() ?? 0,
+                'to' => $users->lastItem() ?? 0,
+            ],
+        ];
+
+        return Inertia::render('admin/users/index', [
+            'users' => $usersData,
+            'filters' => [
+                'q' => $q,
+                'perPage' => $perPage,
+            ],
+        ]);
+    }
+
+
+    public function create()
+    {
+        return Inertia::render('admin/users/create');
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'nullable|string|max:255',
+            'email' => 'nullable|email',
+            'phone' => 'nullable|string|max:50',
+            'password' => 'required|string|min:6',
+        ]);
+
+        // Verifica duplicatas antes de criar o usuário
+        $emailUser = null;
+        $phoneUser = null;
+
+        if (!empty($data['email'])) {
+            $emailUser = User::where('email', $data['email'])->first();
+        }
+
+        if (!empty($data['phone'])) {
+            $phoneUser = User::where('phone', $data['phone'])->first();
+        }
+
+        // Se encontrou duplicatas, retorna mensagem personalizada
+        if ($emailUser || $phoneUser) {
+            // Se a requisição espera JSON (Ajax/fetch), retorne estrutura simples com links
+            if ($request->expectsJson()) {
+                $emailLink = $emailUser ? url("/admin/users/{$emailUser->id}/edit") : null;
+                $phoneLink = $phoneUser ? url("/admin/users/{$phoneUser->id}/edit") : null;
+
+                // Mesmo usuário usando ambos
+                if ($emailUser && $phoneUser && $emailUser->id === $phoneUser->id) {
+                    return response()->json([
+                        'errors' => [
+                            'duplicate' => [
+                                'both' => $emailLink,
+                            ],
+                        ],
+                    ], 422);
+                }
+
+                return response()->json([
+                    'errors' => [
+                        'duplicate' => [
+                            'email' => $emailLink,
+                            'phone' => $phoneLink,
+                        ],
+                    ],
+                ], 422);
+            }
+
+            // Comportamento para formulários normais (non-AJAX) — mantém links HTML
+            $messages = [];
+
+            if ($emailUser && $phoneUser && $emailUser->id === $phoneUser->id) {
+                $url = url("/admin/users/{$emailUser->id}/edit");
+                $link = "<a href=\"{$url}\" target=\"_blank\" class=\"text-blue-500 underline\">E-mail e WhatsApp existente</a>";
+                return back()->withErrors(['duplicate' => $link])->withInput();
+            }
+
+            if ($emailUser) {
+                $url = url("/admin/users/{$emailUser->id}/edit");
+                $messages[] = "<a href=\"{$url}\" target=\"_blank\" class=\"text-blue-500 underline\">E-mail existente</a>";
+            }
+
+            if ($phoneUser) {
+                $url = url("/admin/users/{$phoneUser->id}/edit");
+                $messages[] = "<a href=\"{$url}\" target=\"_blank\" class=\"text-blue-500 underline\">WhatsApp existente</a>";
+            }
+
+            return back()->withErrors(['duplicate' => implode(' e ', $messages)])->withInput();
+        }
+
+        // Nenhum duplicado, pode criar normalmente
+        $user = User::create([
+            'first_name' => $data['first_name'],
+            'last_name' => $data['last_name'] ?? null,
+            'email' => $data['email'] ?? null,
+            'phone' => $data['phone'] ?? null,
+            'password' => Hash::make($data['password']),
+            'role' => 'user',
+            'status' => 1,
+        ]);
+
+        return redirect()->route('admin.users.index');
+    }
+
+    public function edit(User $user)
+    {
+        return Inertia::render('admin/users/edit', [
+            'user' => $user,
+        ]);
+    }
+
+    public function update(Request $request, User $user)
+    {
+        $data = $request->validate([
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'nullable|string|max:255',
+            'email' => "required|email|unique:users,email,{$user->id}",
+            'phone' => "nullable|string|max:50|unique:users,phone,{$user->id}",
+            'password' => 'nullable|string|min:6|confirmed',
+        ]);
+
+        $user->first_name = $data['first_name'];
+        $user->last_name = $data['last_name'] ?? null;
+        $user->email = $data['email'];
+        $user->phone = $data['phone'] ?? null;
+    // company_name is not used for now
+
+        if (!empty($data['password'])) {
+            $user->password = Hash::make($data['password']);
+        }
+
+        $user->save();
+
+        return redirect()->route('admin.users.index');
+    }
+
+    public function toggle(Request $request, User $user)
+    {
+        $requested = $request->input('status');
+        if ($requested !== null) {
+            $user->status = (int) $requested;
+        } else {
+            $user->status = $user->status ? 0 : 1;
+        }
+
+        $user->save();
+
+        return response()->json(['success' => true, 'status' => $user->status]);
+    }
+
+    public function search(Request $request)
+    {
+        $email = $request->input('email');
+        $phone = $request->input('phone');
+        $excludeId = $request->input('excludeId');
+
+        $emailUser = null;
+        $phoneUser = null;
+
+        if ($email) {
+            $emailUser = User::where('email', $email)
+                ->when($excludeId, fn($q) => $q->where('id', '!=', $excludeId))
+                ->first();
+        }
+
+        if ($phone) {
+            $phoneUser = User::where('phone', $phone)
+                ->when($excludeId, fn($q) => $q->where('id', '!=', $excludeId))
+                ->first();
+        }
+
+        // Se encontrou o mesmo usuário com email e telefone duplicados
+        if ($emailUser && $phoneUser && $emailUser->id === $phoneUser->id) {
+            return response()->json([
+                'singleUser' => [
+                    'id' => $emailUser->id,
+                    'name' => $emailUser->first_name . ' ' . $emailUser->last_name,
+                    'email' => $emailUser->email,
+                    'phone' => $this->formatPhone($emailUser->phone),
+                    'created_at' => $emailUser->created_at->format('d/m/Y')
+                ]
+            ]);
+        }
+
+        // Retorna usuários separados se encontrou duplicatas diferentes
+        return response()->json([
+            'emailUser' => $emailUser ? [
+                'id' => $emailUser->id,
+                'name' => $emailUser->first_name . ' ' . $emailUser->last_name,
+                'email' => $emailUser->email,
+                'phone' => $this->formatPhone($emailUser->phone),
+                'created_at' => $emailUser->created_at->format('d/m/Y')
+            ] : null,
+            'phoneUser' => $phoneUser ? [
+                'id' => $phoneUser->id,
+                'name' => $phoneUser->first_name . ' ' . $phoneUser->last_name,
+                'email' => $phoneUser->email,
+                'phone' => $this->formatPhone($phoneUser->phone),
+                'created_at' => $phoneUser->created_at->format('d/m/Y')
+            ] : null
+        ]);
+    }
+
+    private function formatPhone($phone)
+    {
+        if (!$phone) return '';
+        $phone = preg_replace('/\D/', '', $phone);
+        if (strlen($phone) === 11) {
+            return '(' . substr($phone, 0, 2) . ') ' . substr($phone, 2, 5) . '-' . substr($phone, 7);
+        }
+        if (strlen($phone) === 10) {
+            return '(' . substr($phone, 0, 2) . ') ' . substr($phone, 2, 4) . '-' . substr($phone, 6);
+        }
+        return $phone;
+    }
+}

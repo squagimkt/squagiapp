@@ -1,0 +1,7 @@
+function selectState(s: string) {
+  form.state = s
+  // after selecting a state, fetch cities for it
+  fetchCities(form.country, form.state)
+  // collapse suggestions
+  states.value = []
+}
