@@ -89,22 +89,22 @@
         <tbody class="bg-neutral-900 text-neutral-100 divide-y divide-neutral-800">
           <tr v-for="item in items" :key="item.id" class="hover:bg-neutral-800">
             <td class="px-4 py-3 align-top">
-              <button type="button" @click="copyToClipboard(String(item.id))" class="text-left w-full text-neutral-100 hover:underline cursor-pointer">
+              <button type="button" @click="copyToClipboard(String(item.id))" class="text-left w-full text-neutral-100 cursor-pointer">
                 {{ item.id }}
               </button>
             </td>
             <td class="px-4 py-3 align-top">
-              <button type="button" @click="$emit('rowclick', { id: item.id })" class="text-left w-full text-neutral-100 hover:underline cursor-pointer">
+              <button type="button" @click="$emit('rowclick', { id: item.id })" class="text-left w-full text-neutral-100 cursor-pointer">
                 {{ item.first_name }} {{ item.last_name || '' }}
               </button>
             </td>
             <td class="px-4 py-3 align-top">
-              <button type="button" @click="$emit('rowclick', { id: item.id })" class="text-left w-full text-neutral-100 hover:underline cursor-pointer">
+              <button type="button" @click="$emit('rowclick', { id: item.id })" class="text-left w-full text-neutral-100 cursor-pointer">
                 {{ item.email }}
               </button>
             </td>
             <td class="px-4 py-3 align-top">
-              <button type="button" @click="$emit('rowclick', { id: item.id })" class="text-left w-full text-neutral-100 hover:underline cursor-pointer">
+              <button type="button" @click="$emit('rowclick', { id: item.id })" class="text-left w-full text-neutral-100 cursor-pointer">
                 {{ formatPhone(item.phone) || '' }}
               </button>
             </td>

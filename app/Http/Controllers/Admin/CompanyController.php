@@ -61,7 +61,7 @@ class CompanyController extends Controller
             ],
         ];
 
-        return Inertia::render('admin/company/listcompany', [
+        return Inertia::render('admin/company/index', [
             'companies' => $companiesData,
             'filters' => [
                 'q' => $q,
