@@ -94,7 +94,7 @@
               v-model="filters.q"
               @input="search"
               placeholder="Pesquisar" 
-              class="pl-3 pr-3 py-2 rounded filter-control w-full border" 
+              class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border" 
               :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }"
             />
           </div>
@@ -217,7 +217,7 @@
               v-model="filters.q"
               @input="search"
               placeholder="Pesquisar"
-              class="pl-3 pr-3 py-2 rounded filter-control w-full border"
+              class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border"
               :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }"
             />
           </div>

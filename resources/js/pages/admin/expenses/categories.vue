@@ -42,8 +42,13 @@
             </tr>
           </thead>
           <tbody class="bg-neutral-900 text-neutral-100 divide-y divide-neutral-800">
-            <tr v-for="c in categories" :key="c.id" class="hover:bg-neutral-800">
-              <td class="px-4 py-3">{{ c.name }}</td>
+            <tr v-for="c in orderedCategories" :key="c.id" class="hover:bg-neutral-800">
+              <td class="px-4 py-3">
+                <div class="flex items-center" :style="{ paddingLeft: `${(c._depth || 0) * 16}px` }">
+                  <span v-if="c._depth" class="text-neutral-500 mr-2">↳</span>
+                  <span>{{ c.name }}</span>
+                </div>
+              </td>
               <td class="px-4 py-3">{{ c.parent ? c.parent.name : '—' }}</td>
               <td class="px-4 py-3 text-neutral-300">
                 <div class="flex items-center gap-2">
@@ -64,9 +69,12 @@
 
       <!-- List: Mobile (cards) -->
       <div class="sm:hidden mt-6 space-y-3">
-        <div v-for="c in categories" :key="c.id" class="p-4 bg-neutral-900 rounded-lg border border-neutral-800">
+        <div v-for="c in orderedCategories" :key="c.id" class="p-4 bg-neutral-900 rounded-lg border border-neutral-800">
           <div class="text-sm text-neutral-400">Nome</div>
-          <div class="text-neutral-100 font-medium">{{ c.name }}</div>
+          <div class="text-neutral-100 font-medium">
+            <span v-if="c._depth" class="text-neutral-500 mr-1">↳</span>
+            {{ c.name }}
+          </div>
           <div class="mt-2 text-sm text-neutral-400">Categoria pai</div>
           <div class="text-neutral-100">{{ c.parent ? c.parent.name : '—' }}</div>
           <div class="mt-2 text-sm text-neutral-400">Descrição</div>
@@ -127,7 +135,7 @@ import { useToast } from 'vue-toastification'
 const props = defineProps<{ categories: Array<any> }>()
 const toast = useToast()
 
-const categories = ref(props.categories || [])
+const categories = ref<any[]>(props.categories || [])
 const form = reactive<{ name: string; description: string | null; category_id: number | null }>({
   name: '',
   description: null,
@@ -135,6 +143,43 @@ const form = reactive<{ name: string; description: string | null; category_id: n
 })
 
 const parentOptions = computed(() => categories.value)
+
+// Helper: pega ID do pai com fallback (category_id ou parent?.id)
+function getParentId(c: any): number | null {
+  if (c == null) return null
+  if (typeof c.category_id !== 'undefined' && c.category_id !== null) return c.category_id
+  if (c.parent && typeof c.parent.id !== 'undefined') return c.parent.id
+  return null
+}
+
+// Computa uma lista achatada ordenada por hierarquia (pai seguido dos filhos)
+const orderedCategories = computed<any[]>(() => {
+  const list = Array.isArray(categories.value) ? categories.value.slice() : []
+  const byParent = new Map<number | null, any[]>()
+  for (const c of list) {
+    const pid = getParentId(c)
+    const arr = byParent.get(pid) || []
+    arr.push(c)
+    byParent.set(pid, arr)
+  }
+  // Ordena alfabeticamente por nome em cada nível
+  for (const [k, arr] of byParent) {
+    arr.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'))
+    byParent.set(k, arr)
+  }
+  const result: any[] = []
+  const visit = (parentId: number | null, depth: number) => {
+    const children = byParent.get(parentId) || []
+    for (const c of children) {
+      // anota profundidade para identação visual
+      const item = { ...c, _depth: depth }
+      result.push(item)
+      visit(c.id, depth + 1)
+    }
+  }
+  visit(null, 0)
+  return result
+})
 
 function resetForm() {
   form.name = ''
