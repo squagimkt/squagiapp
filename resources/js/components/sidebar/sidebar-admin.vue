@@ -102,7 +102,7 @@
       <button 
         type="button" 
         class="nav-btn nav-submenu-toggle"
-        :class="{ 'open': financeiroOpen, 'nav-btn--active': financeiroOpen || currentPath.startsWith('/financeiro'), 'nav-btn--compact': collapsed }"
+        :class="{ 'open': financeiroOpen, 'nav-btn--active': financeiroOpen || currentPath.startsWith('/financeiro') || currentPath.startsWith('/admin/expenses') || currentPath.startsWith('/admin/reports'), 'nav-btn--compact': collapsed }"
         @click="financeiroOpen = !financeiroOpen"
       >
         <span class="flex-1 text-sm truncate">Financeiro</span>
@@ -137,9 +137,9 @@
         </li>
         <li>
           <Link 
-            href="/financeiro/despesas"
+            href="/admin/expenses"
             class="nav-btn"
-            :class="{ 'nav-btn--active': currentPath === '/financeiro/despesas', 'nav-btn--compact': collapsed }"
+            :class="{ 'nav-btn--active': currentPath === '/admin/expenses', 'nav-btn--compact': collapsed }"
           >
             <span class="nav-text-sm">Despesas</span>
           </Link>
@@ -155,20 +155,11 @@
         </li>
         <li>
           <Link 
-            href="/financeiro/relatorio"
+            href="/admin/reports"
             class="nav-btn"
-            :class="{ 'nav-btn--active': currentPath === '/financeiro/relatorio', 'nav-btn--compact': collapsed }"
+            :class="{ 'nav-btn--active': currentPath === '/admin/reports', 'nav-btn--compact': collapsed }"
           >
             <span class="nav-text-sm">Relatório</span>
-          </Link>
-        </li>
-        <li>
-          <Link 
-            href="/financeiro/financeiro"
-            class="nav-btn"
-            :class="{ 'nav-btn--active': currentPath === '/financeiro/financeiro', 'nav-btn--compact': collapsed }"
-          >
-            <span class="nav-text-sm">Financeiro</span>
           </Link>
         </li>
       </ul>

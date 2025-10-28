@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class ExpensePayment extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'expense_id',
+        'transaction_id',
+        'date',
+        'value',
+        'file',
+        'comment',
+    ];
+
+    protected $casts = [
+        'date' => 'date',
+        'value' => 'decimal:2',
+    ];
+
+    /**
+     * Boot method to add model events
+     */
+    protected static function boot()
+    {
+        parent::boot();
+
+        // Atualiza o status da despesa após salvar pagamento
+        static::saved(function ($payment) {
+            $payment->updateExpenseStatus();
+        });
+
+        // Atualiza o status da despesa após deletar pagamento
+        static::deleted(function ($payment) {
+            $payment->updateExpenseStatus();
+        });
+    }
+
+    /**
+     * Relacionamento com a despesa
+     */
+    public function expense(): BelongsTo
+    {
+        return $this->belongsTo(Expense::class);
+    }
+
+    /**
+     * Atualiza o status da despesa baseado nos pagamentos
+     */
+    protected function updateExpenseStatus(): void
+    {
+        $expense = $this->expense;
+        
+        if (!$expense) {
+            return;
+        }
+
+        $totalPaid = $expense->payments()->sum('value');
+        
+        if ($totalPaid >= $expense->value) {
+            $expense->status = 'pago';
+        } elseif ($totalPaid > 0) {
+            $expense->status = 'pendente'; // Parcialmente pago, mas ainda pendente
+        }
+        
+        $expense->saveQuietly(); // Evita loops infinitos
+    }
+}

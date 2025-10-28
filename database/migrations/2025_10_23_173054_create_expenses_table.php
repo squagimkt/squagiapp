@@ -20,10 +20,10 @@ return new class extends Migration
             $table->boolean('infinite_recurrence')->default(false);
             $table->string('recurrence_period', 50)->nullable();
             $table->boolean('billable')->default(false);
-            $table->foreignId('user_id')->constrained('users');
-            $table->foreignId('company_id')->constrained('companies');
-            $table->string('code', 50)->nullable();
-            $table->string('file', 255)->nullable();
+            $table->foreignId('user_id')->nullable()->constrained('users')->onDelete('cascade');
+            $table->foreignId('company_id')->nullable()->constrained('companies')->onDelete('cascade');
+            $table->string('code', 255)->nullable()->comment('Código de barras ou PIX');
+            $table->string('file', 255)->nullable()->comment('Boleto ou nota fiscal');
         });
     }
 

@@ -91,14 +91,15 @@ type MenuItemType = MenuItem | MenuItemWithSubmenu
 // Lista de itens do menu
 const menuItems = ref<MenuItemType[]>([
   { label: 'Dashboard', href: '/dashboard' },
-  { label: 'Usuários', href: '/users' },
-  { label: 'Empresas', href: '/companies' },
+  { label: 'Usuários', href: '/admin/users' },
+  { label: 'Empresas', href: '/admin/companies' },
   {
     label: 'Financeiro',
     isOpen: false,
     submenu: [
-      { label: 'Despesas', href: '/expenses' },
-      { label: 'Relatórios', href: '/reports' }
+      { label: 'Despesas', href: '/admin/expenses' },
+      { label: 'Categorias', href: '/admin/expenses/categories' },
+      { label: 'Relatórios', href: '/admin/reports' }
     ]
   },
   { label: 'Leads', href: '/leads' }

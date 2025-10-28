@@ -129,3 +129,104 @@ export interface DataTableFilters {
     page?: number;
     perPage?: number;
 }
+
+/**
+ * Expense Category model
+ */
+export interface ExpenseCategory {
+    id: number;
+    name: string;
+    description?: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+/**
+ * Expense type enum
+ */
+export enum ExpenseType {
+    Fixed = 'fixa',
+    Variable = 'variável',
+}
+
+/**
+ * Expense status enum
+ */
+export enum ExpenseStatus {
+    Pending = 'pendente',
+    Paid = 'pago',
+    Cancelled = 'cancelado',
+    Refund = 'reembolso',
+}
+
+/**
+ * Expense Payment model
+ */
+export interface ExpensePayment {
+    id: number;
+    expense_id: number;
+    transaction_id?: string | null;
+    date: string;
+    date_formatted: string;
+    value: number;
+    value_formatted: string;
+    file?: string | null;
+    file_url?: string | null;
+    comment?: string | null;
+    created_at: string;
+    created_at_formatted: string;
+    expense?: Partial<Expense>;
+}
+
+/**
+ * Expense model
+ */
+export interface Expense {
+    id: number;
+    name: string;
+    type: ExpenseType;
+    comment?: string | null;
+    status: ExpenseStatus;
+    payment_limit_date?: string | null;
+    payment_limit_date_formatted?: string | null;
+    value: number;
+    value_formatted: string;
+    infinite_recurrence: boolean;
+    recurrence_period?: string | null;
+    billable: boolean;
+    code?: string | null;
+    file?: string | null;
+    file_url?: string | null;
+    created_at: string;
+    created_at_formatted: string;
+    updated_at: string;
+    
+    // Relacionamentos
+    category?: ExpenseCategory;
+    user?: Partial<User> | null;
+    company?: Partial<Company> | null;
+    payments?: ExpensePayment[];
+    
+    // Atributos calculados
+    total_paid: number;
+    total_paid_formatted: string;
+    pending_value: number;
+    pending_value_formatted: string;
+    is_fully_paid: boolean;
+    is_overdue: boolean;
+}
+
+/**
+ * Expense Statistics
+ */
+export interface ExpenseStatistics {
+    total: number;
+    pending: number;
+    paid: number;
+    overdue: number;
+    total_value: number;
+    pending_value: number;
+    paid_value: number;
+    month_total: number;
+    month_paid: number;
+}
