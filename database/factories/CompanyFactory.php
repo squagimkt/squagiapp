@@ -20,7 +20,7 @@ class CompanyFactory extends Factory
             'email' => $this->faker->unique()->companyEmail(),
             'phone' => $this->faker->phoneNumber(),
             'website' => $this->faker->url(),
-            'nicho' => $this->faker->word(),
+            'niche' => $this->faker->word(),
             'country' => 'BR',
             'state' => 'SP',
             'city' => $this->faker->city(),

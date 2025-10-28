@@ -33,6 +33,38 @@
 
           <div>
             <label class="block">
+              <span class="text-sm text-neutral-400">Nicho</span>
+              <select v-model="form.niche" class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white">
+                <option value="">Selecione um nicho</option>
+                <option value="Alimentos">Alimentos</option>
+                <option value="Bebidas">Bebidas</option>
+                <option value="Automotiva">Automotiva</option>
+                <option value="Casas / Decoração / Móveis">Casas / Decoração / Móveis</option>
+                <option value="Celebridades/Figura Publica">Celebridades/Figura Publica</option>
+                <option value="Comunicação">Comunicação</option>
+                <option value="Comunidade">Comunidade</option>
+                <option value="Educação">Educação</option>
+                <option value="Eletrônicos">Eletrônicos</option>
+                <option value="Entretenimento">Entretenimento</option>
+                <option value="Esporte">Esporte</option>
+                <option value="Finanças">Finanças</option>
+                <option value="Industria/Empresa">Industria/Empresa</option>
+                <option value="Lugares e Locais">Lugares e Locais</option>
+                <option value="Midia/Comunicação">Midia/Comunicação</option>
+                <option value="Moda/Luxo/Beleza">Moda/Luxo/Beleza</option>
+                <option value="Participação Social">Participação Social</option>
+                <option value="Pet">Pet</option>
+                <option value="Saúde/Higiene">Saúde/Higiene</option>
+                <option value="Serviços Gerais">Serviços Gerais</option>
+                <option value="Tecnologia">Tecnologia</option>
+                <option value="Viagens/Hotelaria">Viagens/Hotelaria</option>
+                <option value="Outros">Outros</option>
+              </select>
+            </label>
+          </div>
+
+          <div>
+            <label class="block">
               <span class="text-sm text-neutral-400">E-mail</span>
               <input 
                 v-model="form.email" 
@@ -183,6 +215,7 @@ const company = props.company || {}
 
 const form = reactive({
   name: company.name || '',
+  niche: company.niche || '',
   email: company.email || '',
   phone: company.phone || '',
   country: 'Brazil', // Fixed to Brazil

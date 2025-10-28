@@ -21,7 +21,7 @@ class CompanyResource extends JsonResource
             'email' => $this->email,
             'phone' => $this->phone,
             'website' => $this->website,
-            'nicho' => $this->nicho,
+            'niche' => $this->niche,
             'country' => $this->country,
             'state' => $this->state,
             'city' => $this->city,

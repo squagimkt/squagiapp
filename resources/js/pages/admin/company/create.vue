@@ -13,6 +13,37 @@
           <div v-if="errors.name" class="text-sm text-red-500 mt-1">{{ errors.name }}</div>
         </div>
 
+        <!-- Nicho -->
+        <div>
+          <label class="block text-sm text-neutral-300">Nicho</label>
+          <select v-model="form.niche" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100">
+            <option value="">Selecione um nicho</option>
+            <option value="Alimentos">Alimentos</option>
+            <option value="Bebidas">Bebidas</option>
+            <option value="Automotiva">Automotiva</option>
+            <option value="Casas / Decoração / Móveis">Casas / Decoração / Móveis</option>
+            <option value="Celebridades/Figura Publica">Celebridades/Figura Publica</option>
+            <option value="Comunicação">Comunicação</option>
+            <option value="Comunidade">Comunidade</option>
+            <option value="Educação">Educação</option>
+            <option value="Eletrônicos">Eletrônicos</option>
+            <option value="Entretenimento">Entretenimento</option>
+            <option value="Esporte">Esporte</option>
+            <option value="Finanças">Finanças</option>
+            <option value="Industria/Empresa">Industria/Empresa</option>
+            <option value="Lugares e Locais">Lugares e Locais</option>
+            <option value="Midia/Comunicação">Midia/Comunicação</option>
+            <option value="Moda/Luxo/Beleza">Moda/Luxo/Beleza</option>
+            <option value="Participação Social">Participação Social</option>
+            <option value="Pet">Pet</option>
+            <option value="Saúde/Higiene">Saúde/Higiene</option>
+            <option value="Serviços Gerais">Serviços Gerais</option>
+            <option value="Tecnologia">Tecnologia</option>
+            <option value="Viagens/Hotelaria">Viagens/Hotelaria</option>
+            <option value="Outros">Outros</option>
+          </select>
+        </div>
+
         <!-- E-mail -->
         <div>
           <label class="block text-sm text-neutral-300">E-mail</label>
@@ -110,6 +141,7 @@ import { reactive, ref, onMounted, computed, nextTick, onBeforeUnmount } from 'v
 
 const form = reactive({
   name: '',
+  niche: '',
   email: '',
   phone: '',
   country: 'Brazil',

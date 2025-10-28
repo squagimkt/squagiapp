@@ -54,7 +54,7 @@ export interface Company {
     email?: string | null;
     phone?: string | null;
     website?: string | null;
-    nicho?: string | null;
+    niche?: string | null;
     country?: string | null;
     state?: string | null;
     city?: string | null;

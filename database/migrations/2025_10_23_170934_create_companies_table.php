@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('email', 150)->nullable();
             $table->string('phone', 20)->nullable();
             $table->string('website', 255)->nullable();
-            $table->string('nicho', 100)->nullable();
+            $table->string('niche', 100)->nullable();
             $table->string('country', 50)->nullable();
             $table->string('state', 50)->nullable();
             $table->string('city', 100)->nullable();

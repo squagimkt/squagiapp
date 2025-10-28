@@ -15,7 +15,7 @@ class Company extends Model
         'email',
         'phone',
         'website',
-        'nicho',
+        'niche',
         'country',
         'state',
         'city',
