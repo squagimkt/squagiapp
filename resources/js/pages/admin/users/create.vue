@@ -428,7 +428,7 @@ function cancel(){
 }
 
 function openDuplicateUser(userId: number) {
-    window.open(`/admin/users/${userId}/edit`, '_blank')
+    window.open(`/admin/users/${userId}/view`, '_blank')
 }
 
 async function onCopyConfirm() {

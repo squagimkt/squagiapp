@@ -76,8 +76,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
     // Search user by email/phone (DEVE vir antes das rotas com parâmetros)
     Route::get('/users/search', [AdminUserController::class, 'search'])->name('users.search');
-    // Edit user page
-    Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])->name('users.edit');
+    // View user page
+    Route::get('/users/{user}/view', [AdminUserController::class, 'edit'])->name('users.view');
     // API: list companies linked to this user (JSON)
     Route::get('/users/{user}/companies/json', [AdminCompanyUserController::class, 'apiCompaniesByUser'])->name('users.companies.json');
     // Update user

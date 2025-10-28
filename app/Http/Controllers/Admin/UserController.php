@@ -172,7 +172,7 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
-        return Inertia::render('admin/users/edit', [
+        return Inertia::render('admin/users/view', [
             'user' => $user,
         ]);
     }
