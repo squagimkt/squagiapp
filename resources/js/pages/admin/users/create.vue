@@ -381,7 +381,7 @@ async function submit(){
         }
 
         // Exibe modal para copiar credenciais antes de redirecionar
-        redirectUrl.value = '/admin/users'
+        redirectUrl.value = `/admin/users/${data.user.id}/view`
         copyPreview.value = `SQUAGI\nAcesso: ${window.location.origin}/\nlogin: ${form.email}\nsenha: ${form.password}`
         showCopyModal.value = true
 
