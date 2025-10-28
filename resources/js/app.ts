@@ -7,16 +7,21 @@ import { createApp, h } from 'vue';
 import Toast from 'vue-toastification';
 import 'vue-toastification/dist/index.css';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'Squagi App';
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
-    resolve: (name) => resolvePageComponent(`./pages/${name}.vue`, import.meta.glob<DefineComponent>('./pages/**/*.vue')),
+    resolve: (name) =>
+        resolvePageComponent(
+            `./pages/${name}.vue`,
+            import.meta.glob<DefineComponent>('./pages/**/*.vue')
+        ),
     setup({ el, App, props, plugin }) {
         const app = createApp({ render: () => h(App, props) });
+
         app.use(plugin);
         app.use(Toast, {
-            position: "top-right",
+            position: 'top-right',
             timeout: 3000,
             closeOnClick: true,
             pauseOnFocusLoss: true,
@@ -25,13 +30,14 @@ createInertiaApp({
             draggablePercent: 0.6,
             showCloseButtonOnHover: false,
             hideProgressBar: false,
-            closeButton: "button",
+            closeButton: 'button',
             icon: true,
             rtl: false,
-            transition: "Vue-Toastification__bounce",
+            transition: 'Vue-Toastification__bounce',
             maxToasts: 20,
-            theme: "dark"
+            theme: 'dark',
         });
+
         app.mount(el);
     },
     progress: {
