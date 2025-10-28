@@ -106,7 +106,7 @@
 
     <!-- Modal de confirmação -->
     <div v-if="showDeleteModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-      <div class="bg-[#0a0a0a] p-6 rounded-lg max-w-md w-full mx-4">
+      <div class="bg-[#0a0a0a] p-6 rounded-lg max-w-md w-full mx-4" v-click-outside="() => showDeleteModal = false">
         <h3 class="text-lg font-semibold mb-4">Excluir conta</h3>
         <p class="text-sm text-neutral-400 mb-4">
           Por favor, digite sua senha para confirmar a exclusão da conta. Esta ação não pode ser desfeita.

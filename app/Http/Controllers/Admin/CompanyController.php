@@ -34,6 +34,21 @@ class CompanyController extends Controller
 
         $companies = $query->paginate($perPage, ['*'], 'page', $page);
 
+        // Se for requisição JSON (AJAX), retorna JSON puro
+        if ($request->expectsJson() || $request->wantsJson()) {
+            return response()->json([
+                'data' => $companies->items(),
+                'meta' => [
+                    'current_page' => $companies->currentPage(),
+                    'last_page' => $companies->lastPage(),
+                    'per_page' => $companies->perPage(),
+                    'total' => $companies->total(),
+                    'from' => $companies->firstItem() ?? 0,
+                    'to' => $companies->lastItem() ?? 0,
+                ],
+            ]);
+        }
+
         $companiesData = [
             'data' => $companies->items(),
             'meta' => [

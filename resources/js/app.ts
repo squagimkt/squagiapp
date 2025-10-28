@@ -6,6 +6,7 @@ import type { DefineComponent } from 'vue';
 import { createApp, h } from 'vue';
 import Toast from 'vue-toastification';
 import 'vue-toastification/dist/index.css';
+import clickOutside from './directives/clickOutside';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Squagi App';
 
@@ -37,6 +38,9 @@ createInertiaApp({
             maxToasts: 20,
             theme: 'dark',
         });
+
+        // Global directives
+        app.directive('click-outside', clickOutside);
 
         app.mount(el);
     },

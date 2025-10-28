@@ -5,7 +5,7 @@
 		<section class="p-4 md:p-6 max-w-2xl">
 			<h1 class="text-2xl font-bold text-neutral-100 mb-4">Editar Usuário</h1>
 
-			<form @submit.prevent="submit" class="space-y-4 bg-neutral-900 p-4 rounded">
+            <form @submit.prevent="submit" class="space-y-4 bg-neutral-900 p-4 rounded">
 				<div>
 					<label class="block text-sm text-neutral-300">Nome</label>
 					<input 
@@ -55,10 +55,6 @@
 					<div v-if="errors.phone" class="text-sm text-red-500 mt-1">{{ errors.phone }}</div>
 				</div>
 
-				<div>
-					<label class="block text-sm text-neutral-300">Empresa</label>
-					<input v-model="form.company_name" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" />
-				</div>
 
 						<div>
 							<label class="block text-sm text-neutral-300">Senha (deixe em branco para manter)</label>
@@ -81,18 +77,128 @@
 							</div>
 						</div>
 
-				<div class="flex gap-2">
-					<button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:cursor-pointer hover:bg-blue-700">Salvar</button>
-					<button type="button" @click="cancel" class="px-4 py-2 bg-neutral-700 rounded text-white hover:cursor-pointer hover:bg-neutral-600">Voltar</button>
-                    <!-- server-driven simple error messages -->
-                    <div v-if="errorMessages.length" class="mt-4 space-y-2">
-                        <div v-for="(m, i) in errorMessages" :key="i" class="text-red-500">
-                            {{ m.text }}
-                            <a v-if="m.url" :href="m.url" target="_blank" class="text-blue-400 underline ml-2">(Confira)</a>
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex gap-2">
+                        <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:cursor-pointer hover:bg-blue-700">Salvar</button>
+                    </div>
+					<div class="text-sm text-neutral-400">
+						<span v-if="user?.created_at">Criado: {{ createdAtText }}</span>
+					</div>
+				</div>
+
+                <!-- server-driven simple error messages -->
+                <div v-if="errorMessages.length" class="mt-4 space-y-2">
+                    <div v-for="(m, i) in errorMessages" :key="i" class="text-red-500">
+                        {{ m.text }}
+                        <a v-if="m.url" :href="m.url" target="_blank" class="text-blue-400 underline ml-2">(Confira)</a>
+                    </div>
+                </div>
+			</form>
+
+            <!-- Bloco: Empresas do usuário -->
+            <section class="mt-6 rounded">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-lg font-semibold text-white">Empresas</h2>
+                    <button @click="openLinkModal" class="px-3 py-2 bg-white text-black rounded border cursor-pointer">Vincular</button>
+                </div>
+
+                <div class="hidden sm:block overflow-hidden rounded-md border border-neutral-700">
+                    <table class="min-w-full divide-y divide-neutral-700">
+                        <thead class="bg-neutral-800 text-neutral-200">
+                            <tr>
+                                <th class="px-4 py-3 text-left">Empresa</th>
+                                <th class="px-4 py-3 text-left">Cargo</th>
+                                <th class="px-4 py-3 text-left">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-neutral-900 text-neutral-100 divide-y divide-neutral-800">
+                            <tr v-for="cu in companies" :key="cu.id" class="hover:bg-neutral-800">
+                                <td class="px-4 py-3">{{ cu.company.name }}</td>
+                                <td class="px-4 py-3">{{ getRoleDisplay(cu.role) }}</td>
+                                <td class="px-4 py-3">
+                                    <button @click.stop="toggleActions(cu, $event)" class="three-dots-btn px-2 py-1 rounded text-neutral-200 cursor-pointer" aria-label="menu">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                            <circle cx="10" cy="4" r="1.8" />
+                                            <circle cx="10" cy="10" r="1.8" />
+                                            <circle cx="10" cy="16" r="1.8" />
+                                        </svg>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr v-if="!companies.length">
+                                <td colspan="3" class="px-4 py-4 text-neutral-400">Nenhuma empresa vinculada.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Mobile list -->
+                <div class="sm:hidden space-y-3">
+                    <div v-for="cu in companies" :key="cu.id" class="p-4 bg-neutral-900 rounded-lg border border-neutral-800">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <div class="text-sm text-neutral-300">Empresa</div>
+                                <div class="text-neutral-100 font-medium">{{ cu.company.name }}</div>
+                                <div class="mt-2 text-sm text-neutral-300">Cargo</div>
+                                <div class="text-neutral-100">{{ getRoleDisplay(cu.role) }}</div>
+                            </div>
+                            <button @click.stop="toggleActions(cu, $event)" class="three-dots-btn px-2 py-1 rounded text-neutral-200 cursor-pointer" aria-label="menu">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <circle cx="10" cy="4" r="1.8" />
+                                    <circle cx="10" cy="10" r="1.8" />
+                                    <circle cx="10" cy="16" r="1.8" />
+                                </svg>
+                            </button>
                         </div>
                     </div>
-				</div>
-			</form>
+                </div>
+            </section>
+
+            <!-- Dropdown global de ações -->
+            <div v-if="activeCu" @click.stop v-click-outside="() => { activeCu = null; dropdownStyle = {}; }" class="fixed z-[100] bg-neutral-800 rounded shadow-xl border border-neutral-700 py-1 min-w-[140px]" :style="dropdownStyle">
+                <button @click="openEditModal()" class="w-full px-4 py-2 text-left text-neutral-100 hover:bg-neutral-700 cursor-pointer">Editar</button>
+                <button @click="unlink(activeCu)" class="w-full px-4 py-2 text-left text-red-400 hover:bg-neutral-700 cursor-pointer">Desvincular</button>
+            </div>
+
+            <!-- Modal Vincular/Editar -->
+            <div v-if="openModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+                <div class="w-full max-w-lg bg-neutral-900 p-4 rounded" v-click-outside="closeModal">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="text-lg font-bold">{{ editMode ? 'Editar vínculo' : 'Vincular a empresa' }}</div>
+                        <button @click="closeModal" aria-label="Fechar" class="text-neutral-400 hover:text-white p-1 rounded">✕</button>
+                    </div>
+
+                    <!-- Edit Mode -->
+                    <div v-if="editMode && editingCu" class="p-4 border border-neutral-800 rounded mb-4">
+                        <div class="text-neutral-100 mb-2">{{ editingCu.company.name }}</div>
+                        <div class="flex items-center gap-2">
+                            <select v-model="editingRole" class="p-2 bg-neutral-800 text-neutral-100 rounded">
+                                <option value="member">Membro</option>
+                                <option value="owner">Proprietário/Sócio</option>
+                            </select>
+                            <button @click="saveEdit" class="px-3 py-2 bg-green-600 rounded text-white">Salvar</button>
+                        </div>
+                    </div>
+
+                    <!-- Link Mode -->
+                    <div v-else>
+                        <div class="mb-3">
+                            <label class="block text-neutral-400 mb-1">Empresa</label>
+                            <CompanyAutocomplete :modelValue="selectedCompany" @update:modelValue="v => selectedCompany = v" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="block text-neutral-400 mb-1">Tipo de membro</label>
+                            <select v-model="linkRole" required class="w-full p-2 bg-neutral-800 text-neutral-100 rounded">
+                                <option value="member">Membro</option>
+                                <option value="owner">Proprietário/Sócio</option>
+                            </select>
+                        </div>
+                        <div class="flex justify-end">
+                            <button @click="confirmLink" :disabled="!selectedCompany" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded cursor-pointer disabled:opacity-50">Vincular</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
 		</section>
 	</AppLayout>
 </template>
@@ -100,18 +206,19 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Head, usePage } from '@inertiajs/vue3'
-import { router } from '@inertiajs/vue3'
-import { reactive, ref } from 'vue'
+import { reactive, ref, computed } from 'vue'
+import { useToast } from 'vue-toastification'
+import CompanyAutocomplete from '@/components/CompanyAutocomplete.vue'
 
 const page = usePage()
 const user = (page.props as any).user || null
+const toast = useToast()
 
 const form = reactive({
 	first_name: user?.first_name || '',
 	last_name: user?.last_name || '',
 	email: user?.email || '',
-	phone: user?.phone || '',
-	company_name: user?.company_name || '',
+    phone: user?.phone || '',
 	password: '',
 })
 
@@ -124,6 +231,23 @@ const errors = reactive({
 	last_name: '',
 })
 const phoneDisplay = ref(formatPhone(form.phone))
+
+function formatDateBRFromISO(input: string): string {
+    if (!input) return ''
+    const m = input.match(/^(\d{4})-(\d{2})-(\d{2})/)
+    if (m) return `${m[3]}/${m[2]}/${m[1]}`
+    const d = new Date(input)
+    if (isNaN(d.getTime())) return ''
+    const dd = String(d.getDate()).padStart(2, '0')
+    const mm = String(d.getMonth() + 1).padStart(2, '0')
+    const yyyy = d.getFullYear()
+    return `${dd}/${mm}/${yyyy}`
+}
+
+const createdAtText = computed(() => {
+    const dt = (user as any)?.created_at
+    return dt ? formatDateBRFromISO(String(dt)) : ''
+})
 
 function capitalize(s: string) {
     if (!s) return ''
@@ -248,6 +372,124 @@ function generatePassword(){
 
 const errorMessages = ref<Array<{text: string; url?: string}>>([])
 
+// Companies block state
+const companies = ref<Array<{id:number; role:'member'|'owner'; company:{id:number; name:string}}>>([])
+const meta = reactive({ current_page: 1, last_page: 1, per_page: 10, total: 0, from: 0, to: 0 })
+const activeCu = ref<any | null>(null)
+const dropdownStyle = ref<Record<string, string>>({})
+
+const openModal = ref(false)
+const editMode = ref(false)
+const editingCu = ref<any | null>(null)
+const editingRole = ref<'member'|'owner'>('member')
+
+let selectedCompany = ref<any | null>(null)
+const linkRole = ref<'member'|'owner'>('member')
+
+function getRoleDisplay(role: string) {
+    if (role === 'member') return 'Membro'
+    if (role === 'owner') return 'Proprietário'
+    return role
+}
+
+function openLinkModal(){
+    selectedCompany.value = null
+    linkRole.value = 'member'
+    editMode.value = false
+    openModal.value = true
+}
+
+function closeModal(){
+    openModal.value = false
+    editingCu.value = null
+    activeCu.value = null
+}
+
+function toggleActions(cu: any, event: MouseEvent){
+    if (activeCu.value && activeCu.value.id === cu.id){
+        activeCu.value = null
+        dropdownStyle.value = {}
+        return
+    }
+    activeCu.value = cu
+    const rect = (event.currentTarget as HTMLElement)?.getBoundingClientRect()
+    const dropdownWidth = 140
+    dropdownStyle.value = {
+        top: `${rect.bottom + 4}px`,
+        left: `${rect.right - dropdownWidth}px`
+    }
+}
+
+async function loadCompanies(pageNum = 1){
+    if (!user) return
+    try{
+        const res = await fetch(`/admin/users/${user.id}/companies/json?page=${pageNum}&perPage=10`)
+        const data = await res.json()
+        companies.value = data.data || []
+        Object.assign(meta, data.meta || {})
+    }catch(e){
+        console.error(e)
+    }
+}
+
+async function confirmLink(){
+    if (!user || !selectedCompany.value) return
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    const payload = { user_id: user.id, company_id: selectedCompany.value.id, role: linkRole.value }
+    const res = await fetch('/admin/company-users/quick-link', {
+        method: 'POST',
+        headers: { 'Content-Type':'application/json', 'Accept':'application/json', 'X-CSRF-TOKEN': token },
+        body: JSON.stringify(payload)
+    })
+    if (res.ok){
+        closeModal()
+        await loadCompanies(meta.current_page)
+    } else {
+        const data = await res.json().catch(()=>null)
+        toast.error(data?.message || 'Erro ao vincular')
+    }
+}
+
+function openEditModal(){
+    if (!activeCu.value) return
+    editingCu.value = activeCu.value
+    editingRole.value = (activeCu.value.role as 'member'|'owner')
+    editMode.value = true
+    openModal.value = true
+}
+
+async function saveEdit(){
+    if (!editingCu.value) return
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    const res = await fetch(`/admin/companies/${editingCu.value.company.id}/users/${editingCu.value.id}`,{
+        method:'PATCH',
+        headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':token},
+        body: JSON.stringify({ role: editingRole.value })
+    })
+    if (res.ok){
+        closeModal()
+        await loadCompanies(meta.current_page)
+    } else {
+        const data = await res.json().catch(()=>null)
+        toast.error(data?.message || 'Erro ao atualizar')
+    }
+}
+
+async function unlink(cu: any){
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    const res = await fetch(`/admin/companies/${cu.company.id}/users/${cu.id}`,{
+        method:'DELETE',
+        headers:{'Accept':'application/json','X-CSRF-TOKEN':token}
+    })
+    if (res.ok){
+        activeCu.value = null
+        await loadCompanies(meta.current_page)
+    } else {
+        const data = await res.json().catch(()=>null)
+        toast.error(data?.message || 'Erro ao desvincular')
+    }
+}
+
 async function submit(){
     if (!user) return
     errorMessages.value = []
@@ -322,9 +564,8 @@ async function submit(){
     }
 }
 
-function cancel(){
-	router.visit('/admin/users')
-}
+// init
+loadCompanies()
 
 
 </script>

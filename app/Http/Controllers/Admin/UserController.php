@@ -152,6 +152,21 @@ class UserController extends Controller
             'status' => 1,
         ]);
 
+        // Se for requisição JSON, retorna os dados do usuário
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Usuário criado com sucesso',
+                'user' => [
+                    'id' => $user->id,
+                    'first_name' => $user->first_name,
+                    'last_name' => $user->last_name,
+                    'email' => $user->email,
+                    'phone' => $user->phone,
+                ],
+            ], 201);
+        }
+
         return redirect()->route('admin.users.index');
     }
 

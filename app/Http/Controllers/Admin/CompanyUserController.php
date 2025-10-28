@@ -26,6 +26,52 @@ class CompanyUserController extends Controller
     }
 
     /**
+     * API: return companies linked to a given user as JSON
+     */
+    public function apiCompaniesByUser(Request $request, User $user)
+    {
+        $q = trim($request->input('q', ''));
+        $page = max(1, (int) $request->input('page', 1));
+        $perPage = max(1, (int) $request->input('perPage', 10));
+
+        $query = CompanyUser::with('company')
+            ->where('user_id', $user->id)
+            ->where('status', true);
+
+        if ($q) {
+            $query->whereHas('company', function ($c) use ($q) {
+                $c->where('name', 'like', "%{$q}%");
+            });
+        }
+
+        $p = $query->orderBy('created_at', 'desc')->paginate($perPage, ['*'], 'page', $page);
+
+        $items = array_map(function ($cu) {
+            return [
+                'id' => $cu->id, // company_user id
+                'role' => $cu->role,
+                'company' => [
+                    'id' => $cu->company->id,
+                    'name' => $cu->company->name,
+                ],
+                'created_at' => $cu->created_at->toDateTimeString(),
+            ];
+        }, $p->items());
+
+        return response()->json([
+            'data' => $items,
+            'meta' => [
+                'current_page' => $p->currentPage(),
+                'last_page' => $p->lastPage(),
+                'per_page' => $p->perPage(),
+                'total' => $p->total(),
+                'from' => $p->firstItem() ?? 0,
+                'to' => $p->lastItem() ?? 0,
+            ],
+        ]);
+    }
+
+    /**
      * API: return company users as JSON (for dynamic team panel)
      */
     public function apiList(Request $request, Company $company)

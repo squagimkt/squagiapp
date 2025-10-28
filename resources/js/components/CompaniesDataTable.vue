@@ -33,7 +33,7 @@
         </select>
 
         <div class="relative flex-1">
-          <input v-model="localQuery" @input="onSearch" placeholder="Pesquisar" class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-80" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
+          <input v-model="localQuery" @input="onSearch" placeholder="Pesquisar" class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
           <div v-if="isSearching" class="absolute right-3 top-1/2 -translate-y-1/2">
             <div class="w-4 h-4 border-2 border-neutral-300 border-t-neutral-600 rounded-full animate-spin"></div>
           </div>

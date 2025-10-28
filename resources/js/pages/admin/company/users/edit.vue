@@ -5,7 +5,7 @@
     <section class="p-4 md:p-6 max-w-2xl">
       <h1 class="text-2xl font-bold text-neutral-100 mb-4">Editar Usuário - {{ company.name }}</h1>
 
-      <form @submit.prevent="submit" class="space-y-4 bg-neutral-900 p-4 rounded">
+  <form @submit.prevent="submit" class="space-y-2 p-4 rounded">
         <div>
           <label class="block text-sm text-neutral-300">Usuário</label>
           <div class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100">

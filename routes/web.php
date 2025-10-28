@@ -65,6 +65,7 @@ Route::middleware('auth')->group(function () {
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\CompanyController as AdminCompanyController;
 use App\Http\Controllers\Admin\CompanyUserController as AdminCompanyUserController;
+use App\Http\Controllers\Admin\ExpenseCategoryController;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
     // Users listing page (expects Inertia view handled in controller)
@@ -77,6 +78,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/users/search', [AdminUserController::class, 'search'])->name('users.search');
     // Edit user page
     Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])->name('users.edit');
+    // API: list companies linked to this user (JSON)
+    Route::get('/users/{user}/companies/json', [AdminCompanyUserController::class, 'apiCompaniesByUser'])->name('users.companies.json');
     // Update user
     Route::patch('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
     // Toggle user status (POST)
@@ -112,4 +115,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/company-users/search-users', [AdminCompanyUserController::class, 'search'])->name('company-users.search');
     Route::get('/company-users/search-companies', [AdminCompanyUserController::class, 'searchCompanies'])->name('company-users.search-companies');
     Route::post('/company-users/quick-link', [AdminCompanyUserController::class, 'quickLink'])->name('company-users.quick-link');
+
+    // Expense Categories management
+    Route::get('/expenses/categories', [ExpenseCategoryController::class, 'index'])->name('expenses.categories.index');
+    Route::get('/expenses/categories/json', [ExpenseCategoryController::class, 'listJson'])->name('expenses.categories.json');
+    Route::post('/expenses/categories', [ExpenseCategoryController::class, 'store'])->name('expenses.categories.store');
+    Route::delete('/expenses/categories/{category}', [ExpenseCategoryController::class, 'destroy'])->name('expenses.categories.destroy');
 });

@@ -4,7 +4,7 @@
     <div class="absolute inset-0 bg-black bg-opacity-50" @click="close"></div>
 
     <!-- Modal -->
-    <div class="relative bg-neutral-900 rounded-lg shadow-xl max-w-lg w-full mx-4">
+    <div class="relative bg-neutral-900 rounded-lg shadow-xl max-w-lg w-full mx-4" v-click-outside="close">
       <div class="p-6">
         <h2 class="text-xl font-bold text-neutral-100 mb-4">Vincular Usuário à Empresa</h2>
 
@@ -99,12 +99,15 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted, onBeforeUnmount } from 'vue'
+import { useToast } from 'vue-toastification'
 
 const props = defineProps<{
   open: boolean
 }>()
 
 const emit = defineEmits(['close', 'success'])
+
+const toast = useToast()
 
 const userSearch = ref('')
 const companySearch = ref('')
@@ -272,7 +275,7 @@ async function submit() {
     close()
   } catch (e: any) {
     console.error('Error linking user:', e)
-    alert(e.message || 'Erro ao vincular usuário')
+    toast.error(e.message || 'Erro ao vincular usuário')
   } finally {
     isLoading.value = false
   }

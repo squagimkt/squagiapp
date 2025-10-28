@@ -146,9 +146,9 @@
         </li>
         <li>
           <Link 
-            href="/financeiro/categorias-despesas"
+            href="/admin/expenses/categories"
             class="nav-btn"
-            :class="{ 'nav-btn--active': currentPath === '/financeiro/categorias-despesas', 'nav-btn--compact': collapsed }"
+            :class="{ 'nav-btn--active': currentPath === '/admin/expenses/categories', 'nav-btn--compact': collapsed }"
           >
             <span class="nav-text-sm">Categorias de despesas</span>
           </Link>

@@ -10,7 +10,7 @@
             <input
               v-model="search"
               @input="() => loadUsers(1)"
-              placeholder="Pesquisar pessoa"
+              placeholder="Pesquisar"
               class="flex-1 px-3 py-2 rounded border border-neutral-800 bg-neutral-900 text-white"
             />
             <button
@@ -22,7 +22,7 @@
           </div>
         </div>
 
-        <div class="p-4 rounded">
+        <div class="rounded">
           <!-- Desktop / tablet table -->
           <div class="hidden sm:block overflow-hidden rounded-md border border-neutral-700">
             <table class="min-w-full divide-y divide-neutral-700">
@@ -41,22 +41,22 @@
                   <td class="px-4 py-3 align-top">{{ cu.user.email }}</td>
                   <td class="px-4 py-3 align-top">{{ formatPhone(cu.user.phone) || '-' }}</td>
                   <td class="px-4 py-3 align-top">{{ getRoleDisplay(cu.role) }}</td>
-                  <td class="px-4 py-3 align-top relative">
-                    <button @click.stop="toggleActions(cu.id)" class="three-dots-btn px-2 py-1 rounded text-neutral-200 cursor-pointer" aria-label="menu">
+                  <td class="px-4 py-3 align-top static">
+                    <button 
+                      @click.stop="toggleActions(cu.id, $event)" 
+                      class="three-dots-btn px-2 py-1 rounded text-neutral-200 cursor-pointer" 
+                      aria-label="menu"
+                    >
                       <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                         <circle cx="10" cy="4" r="1.8" />
                         <circle cx="10" cy="10" r="1.8" />
                         <circle cx="10" cy="16" r="1.8" />
                       </svg>
                     </button>
-                    <div v-if="activeActions === cu.id" @click.stop class="actions-dropdown absolute right-0 top-full mt-1 z-50 bg-neutral-800 rounded shadow-lg py-1 min-w-[120px]">
-                      <button @click="editMember(cu)" class="w-full px-4 py-2 text-left text-neutral-100 hover:bg-neutral-700 cursor-pointer">Editar</button>
-                      <button @click="unlink(cu.id)" class="w-full px-4 py-2 text-left text-red-400 hover:bg-neutral-700 cursor-pointer">Desvincular</button>
-                    </div>
                   </td>
                 </tr>
                 <tr v-if="!users.length">
-                  <td colspan="5" class="px-4 py-4 text-neutral-400">Nenhum membro vinculado.</td>
+                  <td colspan="5" class="px-4 py-4 text-center text-neutral-400">Nenhum membro vinculado.</td>
                 </tr>
               </tbody>
             </table>
@@ -78,18 +78,17 @@
                 </div>
                 <div class="ml-3 flex flex-col items-end gap-2">
                   <div class="flex items-center gap-2">
-                    <button @click.stop="toggleActions(cu.id)" class="three-dots-btn px-2 py-1 rounded text-neutral-200 cursor-pointer" aria-label="menu">
+                    <button 
+                      @click.stop="toggleActions(cu.id, $event)" 
+                      class="three-dots-btn px-2 py-1 rounded text-neutral-200 cursor-pointer" 
+                      aria-label="menu"
+                    >
                       <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                         <circle cx="10" cy="4" r="1.8" />
                         <circle cx="10" cy="10" r="1.8" />
                         <circle cx="10" cy="16" r="1.8" />
                       </svg>
                     </button>
-                  </div>
-
-                  <div v-if="activeActions === cu.id" @click.stop class="actions-dropdown mt-2 bg-neutral-800 rounded shadow-lg py-1 min-w-[140px] w-full">
-                    <button @click="editMember(cu)" class="w-full px-4 py-2 text-left text-neutral-100 hover:bg-neutral-700 cursor-pointer">Editar</button>
-                    <button @click="unlink(cu.id)" class="w-full px-4 py-2 text-left text-red-400 hover:bg-neutral-700 cursor-pointer">Desvincular</button>
                   </div>
                 </div>
               </div>
@@ -102,9 +101,22 @@
       </section>
 
     </CompanyLayout>
+    
+    <!-- Dropdown global (renderizado fora da tabela) -->
+    <div 
+      v-if="activeActions !== null && activeUser" 
+      @click.stop 
+      v-click-outside="() => { activeActions = null; activeUser = null; }"
+      class="fixed z-[100] bg-neutral-800 rounded shadow-xl border border-neutral-700 py-1 min-w-[140px]" 
+      :style="dropdownStyle"
+    >
+      <button @click="editMember(activeUser)" class="w-full px-4 py-2 text-left text-neutral-100 hover:bg-neutral-700 cursor-pointer">Editar</button>
+      <button @click="unlink(activeActions)" class="w-full px-4 py-2 text-left text-red-400 hover:bg-neutral-700 cursor-pointer">Desvincular</button>
+    </div>
+    
     <!-- Modal: Add person -->
     <div v-if="openAdd" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div class="w-full max-w-lg bg-neutral-900 p-4 rounded">
+      <div class="w-full max-w-lg bg-neutral-900 p-4 rounded" v-click-outside="closeModal">
         <div class="flex items-center justify-between mb-3">
           <div class="text-lg font-bold">{{ editMode ? 'Editar membro' : 'Vincular nova pessoa' }}</div>
           <button
@@ -183,7 +195,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Head } from '@inertiajs/vue3'
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import CompanyLayout from '@/components/CompanyLayout.vue'
 import { useToast } from 'vue-toastification'
@@ -203,9 +215,34 @@ const openAdd = ref(false)
 const userEmail = ref('')
 const userRole = ref('')
 const activeActions = ref<number | null>(null)
+const activeUser = ref<any>(null)
 const editMode = ref(false)
 const editingUser = ref<any>(null)
 const selectedRole = reactive<{[key: string]: string}>({})
+
+// Refs para os botões dos três pontinhos
+const dropdownStyle = ref<Record<string, string>>({})
+
+// Calcula posição do dropdown
+function calculateDropdownPosition(event: MouseEvent): Record<string, string> {
+  const button = event.currentTarget as HTMLElement
+  if (!button) {
+    console.warn('Botão não encontrado')
+    return { top: '0px', left: '0px' }
+  }
+  
+  const rect = button.getBoundingClientRect()
+  const dropdownWidth = 140 // largura do dropdown em px
+  
+  const position = {
+    top: `${rect.bottom + 4}px`, // 4px abaixo do botão
+    left: `${rect.right - dropdownWidth}px`, // alinhado à direita do botão
+  }
+  
+  console.log('Posição calculada:', position, 'Rect do botão:', rect)
+  
+  return position
+}
 
 // Role display logic
 function getRoleDisplay(role: string) {
@@ -218,11 +255,15 @@ function getRoleDisplay(role: string) {
 }
 
 // Toggle actions dropdown
-function toggleActions(id: number) {
+function toggleActions(id: number, event: MouseEvent) {
   if (activeActions.value === id) {
     activeActions.value = null
+    activeUser.value = null
+    dropdownStyle.value = {}
   } else {
     activeActions.value = id
+    activeUser.value = users.value.find(u => u.id === id)
+    dropdownStyle.value = calculateDropdownPosition(event)
   }
 }
 

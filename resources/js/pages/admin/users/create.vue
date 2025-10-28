@@ -56,8 +56,23 @@
 				</div>
 
 				<div>
-					<label class="block text-sm text-neutral-300">Empresa</label>
-					<input v-model="form.company_name" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" />
+					<CompanyAutocomplete
+						label="Empresa"
+						placeholder="Digite o ID ou nome da empresa..."
+						v-model="selectedCompany"
+						@select="onCompanySelect"
+					/>
+				</div>
+
+				<div v-if="selectedCompany">
+					<label class="block text-sm text-neutral-300">Tipo de Membro</label>
+					<select 
+						v-model="form.companyRole" 
+						class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100"
+					>
+						<option value="member">Membro</option>
+						<option value="owner">Proprietário</option>
+					</select>
 				</div>
 
 						<div>
@@ -97,7 +112,7 @@
                 <!-- Modal: copy access -->
                 <div v-if="showCopyModal" class="fixed inset-0 z-50 flex items-center justify-center">
                     <div class="absolute inset-0 bg-black/60"></div>
-                    <div class="relative bg-neutral-900 p-6 rounded-lg w-full max-w-md text-white">
+                    <div class="relative bg-neutral-900 p-6 rounded-lg w-full max-w-md text-white" v-click-outside="onSkipCopy">
                         <h2 class="text-lg font-semibold mb-2">Deseja copiar acessos?</h2>
                         <p class="text-sm text-neutral-300 mb-4">Se você copiar, as credenciais serão adicionadas à sua área de transferência para colar em outro lugar.</p>
                         <div class="mb-4 whitespace-pre-wrap bg-neutral-800 p-3 rounded text-sm font-mono">{{ copyPreview }}</div>
@@ -115,18 +130,22 @@
 
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
+import CompanyAutocomplete from '@/components/CompanyAutocomplete.vue'
 import { Head } from '@inertiajs/vue3'
 import { router } from '@inertiajs/vue3'
 import { reactive, ref } from 'vue'
+import type { Company } from '@/types'
 
 const form = reactive({
 	first_name: '',
 	last_name: '',
 	email: '',
 	phone: '',
-	company_name: '',
 	password: '',
+	companyRole: 'member' as 'member' | 'owner',
 })
+
+const selectedCompany = ref<Company | null>(null)
 
 const showPassword = ref(false)
 const isGenerating = ref(false)
@@ -265,6 +284,11 @@ const redirectUrl = ref('')
 const copyPreview = ref('')
 const copiedSuccess = ref(false)
 
+function onCompanySelect(company: Company) {
+    selectedCompany.value = company
+    console.log('Empresa selecionada:', company)
+}
+
 async function copyToClipboard(text: string) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
         return navigator.clipboard.writeText(text)
@@ -308,6 +332,7 @@ async function submit(){
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
 
     try {
+        // Cria o usuário
         const res = await fetch('/admin/users', {
             method: 'POST',
             headers: {
@@ -318,21 +343,12 @@ async function submit(){
             body: JSON.stringify(form)
         })
 
-        if (res.redirected) {
-            // show modal before redirecting so user can copy credentials
-            redirectUrl.value = res.url
-            copyPreview.value = `SQUAGI\nAcesso: ${window.location.origin}/\nlogin: ${form.email}\nsenha: ${form.password}`
-            showCopyModal.value = true
-            return
-        }
+        const data = await res.json()
+        console.log('Resposta do servidor:', data)
 
         if (!res.ok) {
-            const data = await res.json()
-            console.log('Resposta do servidor:', data)
-
             if (data.errors && data.errors.duplicate) {
                 const dup = data.errors.duplicate
-                // dup may have 'both' or 'email'/'phone'
                 if (dup.both) {
                     errorMessages.value.push({ text: 'Email e WhatsApp já estão sendo utilizados', url: dup.both })
                 } else {
@@ -346,10 +362,65 @@ async function submit(){
                 const firstError = Object.values(data.errors)[0]
                 errorMessages.value.push({ text: Array.isArray(firstError) ? firstError[0] : String(firstError) })
             }
+            return
         }
+
+        // Usuário criado com sucesso! data.user.id contém o ID
+        console.log('✅ Usuário criado:', data.user)
+
+        // Se empresa está selecionada, vincular usuário à empresa
+        if (selectedCompany.value && data.user?.id) {
+            try {
+                console.log('🔗 Vinculando usuário', data.user.id, 'à empresa', selectedCompany.value.id, 'como', form.companyRole);
+                await linkUserToCompany(data.user.id, selectedCompany.value.id, form.companyRole);
+                console.log('✅ Vínculo criado com sucesso!');
+            } catch (linkError) {
+                console.error('❌ Erro ao vincular usuário à empresa:', linkError);
+                errorMessages.value.push({ text: 'Usuário criado, mas houve erro ao vinculá-lo à empresa' });
+            }
+        }
+
+        // Exibe modal para copiar credenciais antes de redirecionar
+        redirectUrl.value = '/admin/users'
+        copyPreview.value = `SQUAGI\nAcesso: ${window.location.origin}/\nlogin: ${form.email}\nsenha: ${form.password}`
+        showCopyModal.value = true
+
     } catch (error) {
+        console.error('❌ Erro ao criar usuário:', error)
         errorMessages.value.push({ text: 'Erro ao tentar criar usuário' })
     }
+}
+
+async function linkUserToCompany(userId: number, companyId: number, role: 'member' | 'owner' = 'member') {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    
+    const payload = {
+        user_id: userId,
+        company_id: companyId,
+        role: role,
+    };
+    
+    console.log('Enviando payload para quick-link:', payload);
+    
+    const response = await fetch('/admin/company-users/quick-link', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': token,
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify(payload)
+    })
+
+    if (!response.ok) {
+        const data = await response.json()
+        console.error('Erro na resposta do quick-link:', data);
+        throw new Error(data.message || 'Erro ao vincular usuário à empresa')
+    }
+
+    const result = await response.json();
+    console.log('Resposta do quick-link:', result);
+    return result;
 }
 
 function cancel(){
