@@ -60,6 +60,10 @@ Sistema moderno de gerenciamento empresarial desenvolvido com Laravel 11, Vue 3 
 - Gestão de senha
 - Exclusão de conta
 - Notificações em tempo real
+- Categorias de despesas com subcategorias (Admin > Financeiro > Categorias de despesas), descrição opcional, bloqueio de exclusão com vínculos
+- Padrão global de fechar modais/menus ao clicar fora (v-click-outside) e notificações unificadas (vue-toastification)
+- Padrão de confirmação por modal (sem alert nativo) para ações destrutivas
+- Em edição de usuário, exibição de "Criado: dd/mm/aaaa" ao lado oposto do botão de ação
 
 ---
 
@@ -178,6 +182,36 @@ php artisan serve
 ```
 
 Acesse: [http://localhost:8000](http://localhost:8000)
+
+---
+
+## 🆕 Novidades recentes (resumo)
+
+- Admin > Financeiro > Categorias de despesas
+  - CRUD com subcategorias (self-reference), descrição opcional
+  - Exclusão bloqueada quando houver despesas vinculadas ou subcategorias
+  - Lista responsiva (tabela desktop, cards mobile) e modal para visualizar descrição
+  - Rotas:
+    - GET /admin/expenses/categories (Inertia)
+    - GET /admin/expenses/categories/json?q=...
+    - POST /admin/expenses/categories
+    - DELETE /admin/expenses/categories/{category}
+- UX global
+  - Diretiva v-click-outside para fechar modais/menus ao clicar fora
+  - Toasts com vue-toastification em vez de alert/confirm nativos
+  - Confirmação de exclusão por modal (categorias)
+- Edição de Usuário
+  - Mostra "Criado: dd/mm/aaaa" à direita do botão Salvar
+  - Removido botão "Voltar" na tela de edição
+- Migrações
+  - Tabela expense_categories consolidada: coluna category_id (FK auto-referente) e description agora no create
+  - Migração complementar transformada em no-op idempotente para não quebrar ambientes existentes
+  - Dev: para um schema limpo com 1 arquivo, usar `php artisan migrate:fresh`
+  - Produção: manter sequência atual (sem migrate:fresh) para evitar perda de dados
+- Testes (Pest)
+  - Unit: ExpenseCategory (relações/escopo), User (accessor/pivot), PasswordResetService
+  - Feature: Admin\ExpenseCategoryController (JSON/lista/filtro/criar/excluir com guards), middleware Admin
+  - Como rodar: `php artisan test`
 
 ---
 
