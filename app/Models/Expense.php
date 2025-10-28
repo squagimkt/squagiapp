@@ -26,6 +26,13 @@ class Expense extends Model
         'company_id',
         'code',
         'file',
+        // novos campos
+        'due_date_reminder',
+        'reminder_days',
+        'parent_expense_id',
+        'is_parcel',
+        'parcel_number',
+        'total_parcels',
     ];
 
     protected $casts = [
@@ -33,6 +40,10 @@ class Expense extends Model
         'value' => 'decimal:2',
         'infinite_recurrence' => 'boolean',
         'billable' => 'boolean',
+        'due_date_reminder' => 'boolean',
+        'is_parcel' => 'boolean',
+        'reminder_days' => 'integer',
+        'total_parcels' => 'integer',
     ];
 
     /**
@@ -44,11 +55,9 @@ class Expense extends Model
 
         // Validação: apenas user_id OU company_id pode ser preenchido
         static::saving(function ($expense) {
+            // Apenas impedir que ambos sejam preenchidos ao mesmo tempo
             if ($expense->user_id && $expense->company_id) {
                 throw new \Exception('Uma despesa não pode ter user_id e company_id ao mesmo tempo.');
-            }
-            if (!$expense->user_id && !$expense->company_id) {
-                throw new \Exception('Uma despesa deve ter user_id OU company_id.');
             }
         });
     }
@@ -86,10 +95,30 @@ class Expense extends Model
     }
 
     /**
-     * Calcula o valor total pago
+     * Relacionamento com a despesa pai (parcelas/recorrência)
+     */
+    public function parentExpense(): BelongsTo
+    {
+        return $this->belongsTo(Expense::class, 'parent_expense_id');
+    }
+
+    /**
+     * Relacionamento com despesas filhas
+     */
+    public function children(): HasMany
+    {
+        return $this->hasMany(Expense::class, 'parent_expense_id');
+    }
+
+    /**
+     * Calcula o total pago
      */
     public function getTotalPaidAttribute(): float
     {
+        // Usa a relação carregada se disponível, senão faz query
+        if ($this->relationLoaded('payments')) {
+            return (float) $this->payments->sum('value');
+        }
         return (float) $this->payments()->sum('value');
     }
 

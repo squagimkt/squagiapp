@@ -173,9 +173,13 @@ export interface ExpensePayment {
     file?: string | null;
     file_url?: string | null;
     comment?: string | null;
+    payment_method?: PaymentMethod | null;
+    approved_by_user_id?: number | null;
+    approved_at?: string | null;
     created_at: string;
     created_at_formatted: string;
     expense?: Partial<Expense>;
+    approved_by?: Partial<User> | null;
 }
 
 /**
@@ -197,6 +201,12 @@ export interface Expense {
     code?: string | null;
     file?: string | null;
     file_url?: string | null;
+    due_date_reminder: boolean;
+    reminder_days?: number | null;
+    parent_expense_id?: number | null;
+    is_parcel: boolean;
+    parcel_number?: string | null;
+    total_parcels?: number | null;
     created_at: string;
     created_at_formatted: string;
     updated_at: string;
@@ -214,6 +224,18 @@ export interface Expense {
     pending_value_formatted: string;
     is_fully_paid: boolean;
     is_overdue: boolean;
+}
+
+/**
+ * Payment method enum
+ */
+export enum PaymentMethod {
+    Pix = 'pix',
+    Ted = 'ted',
+    Boleto = 'boleto',
+    CartaoCredito = 'cartao_credito',
+    CartaoDebito = 'cartao_debito',
+    Dinheiro = 'dinheiro',
 }
 
 /**

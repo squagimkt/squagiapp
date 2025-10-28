@@ -17,11 +17,16 @@ class ExpensePayment extends Model
         'value',
         'file',
         'comment',
+        // novos campos
+        'payment_method',
+        'approved_by_user_id',
+        'approved_at',
     ];
 
     protected $casts = [
         'date' => 'date',
         'value' => 'decimal:2',
+        'approved_at' => 'datetime',
     ];
 
     /**
@@ -48,6 +53,14 @@ class ExpensePayment extends Model
     public function expense(): BelongsTo
     {
         return $this->belongsTo(Expense::class);
+    }
+
+    /**
+     * Usuário que aprovou o pagamento
+     */
+    public function approvedBy(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'approved_by_user_id');
     }
 
     /**

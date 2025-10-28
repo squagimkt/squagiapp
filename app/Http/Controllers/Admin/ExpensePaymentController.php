@@ -16,15 +16,25 @@ class ExpensePaymentController extends Controller
      */
     public function store(Request $request, Expense $expense)
     {
+        $this->authorize('update', $expense);
         $validated = $request->validate([
             'transaction_id' => 'nullable|string|max:100',
             'date' => 'required|date',
             'value' => 'required|numeric|min:0.01',
             'comment' => 'nullable|string',
-            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:15360',
+            'payment_method' => 'nullable|in:pix,ted,boleto,cartao_credito,cartao_debito,dinheiro',
+            'approved_by_user_id' => 'nullable|exists:users,id',
+            'approved_at' => 'nullable|date',
         ]);
 
         $validated['expense_id'] = $expense->id;
+
+        // Evitar pagamento acima do valor da despesa
+        $alreadyPaid = (float) $expense->payments()->sum('value');
+        if ($alreadyPaid + (float) $validated['value'] > (float) $expense->value) {
+            return back()->withErrors(['value' => 'Pagamento excede o valor em aberto da despesa.']);
+        }
 
         // Upload de comprovante
         if ($request->hasFile('file')) {
@@ -41,13 +51,23 @@ class ExpensePaymentController extends Controller
      */
     public function update(Request $request, Expense $expense, ExpensePayment $payment)
     {
+        $this->authorize('update', $expense);
         $validated = $request->validate([
             'transaction_id' => 'nullable|string|max:100',
             'date' => 'required|date',
             'value' => 'required|numeric|min:0.01',
             'comment' => 'nullable|string',
-            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:15360',
+            'payment_method' => 'nullable|in:pix,ted,boleto,cartao_credito,cartao_debito,dinheiro',
+            'approved_by_user_id' => 'nullable|exists:users,id',
+            'approved_at' => 'nullable|date',
         ]);
+
+        // Evitar pagamento acima do valor da despesa (desconsiderando o pagamento atual)
+        $alreadyPaid = (float) $expense->payments()->where('id', '!=', $payment->id)->sum('value');
+        if ($alreadyPaid + (float) $validated['value'] > (float) $expense->value) {
+            return back()->withErrors(['value' => 'Pagamento excede o valor em aberto da despesa.']);
+        }
 
         // Upload de comprovante
         if ($request->hasFile('file')) {
@@ -68,6 +88,7 @@ class ExpensePaymentController extends Controller
      */
     public function destroy(Expense $expense, ExpensePayment $payment)
     {
+        $this->authorize('update', $expense);
         // Remove comprovante se existir
         if ($payment->file) {
             Storage::disk('public')->delete($payment->file);

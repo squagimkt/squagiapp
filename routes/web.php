@@ -122,18 +122,27 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('/expenses/categories', [ExpenseCategoryController::class, 'store'])->name('expenses.categories.store');
     Route::delete('/expenses/categories/{category}', [ExpenseCategoryController::class, 'destroy'])->name('expenses.categories.destroy');
 
-    // Expenses management
-    Route::get('/expenses', [\App\Http\Controllers\Admin\ExpenseController::class, 'index'])->name('expenses.index');
-    Route::get('/expenses/create', [\App\Http\Controllers\Admin\ExpenseController::class, 'create'])->name('expenses.create');
-    Route::post('/expenses', [\App\Http\Controllers\Admin\ExpenseController::class, 'store'])->name('expenses.store');
-    Route::get('/expenses/{expense}/view', [\App\Http\Controllers\Admin\ExpenseController::class, 'edit'])->name('expenses.view');
-    Route::patch('/expenses/{expense}', [\App\Http\Controllers\Admin\ExpenseController::class, 'update'])->name('expenses.update');
-    Route::delete('/expenses/{expense}', [\App\Http\Controllers\Admin\ExpenseController::class, 'destroy'])->name('expenses.destroy');
+    // Expenses management (permitir admin e colab)
+    Route::get('/expenses', [\App\Http\Controllers\Admin\ExpenseController::class, 'index'])
+        ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.index');
+    Route::get('/expenses/create', [\App\Http\Controllers\Admin\ExpenseController::class, 'create'])
+        ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.create');
+    Route::post('/expenses', [\App\Http\Controllers\Admin\ExpenseController::class, 'store'])
+        ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.store');
+    Route::get('/expenses/{expense}/view', [\App\Http\Controllers\Admin\ExpenseController::class, 'edit'])
+        ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.view');
+    Route::patch('/expenses/{expense}', [\App\Http\Controllers\Admin\ExpenseController::class, 'update'])
+        ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.update');
+    Route::delete('/expenses/{expense}', [\App\Http\Controllers\Admin\ExpenseController::class, 'destroy'])
+        ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.destroy');
     
     // Expense Payments management
-    Route::post('/expenses/{expense}/payments', [\App\Http\Controllers\Admin\ExpensePaymentController::class, 'store'])->name('expenses.payments.store');
-    Route::patch('/expenses/{expense}/payments/{payment}', [\App\Http\Controllers\Admin\ExpensePaymentController::class, 'update'])->name('expenses.payments.update');
-    Route::delete('/expenses/{expense}/payments/{payment}', [\App\Http\Controllers\Admin\ExpensePaymentController::class, 'destroy'])->name('expenses.payments.destroy');
+    Route::post('/expenses/{expense}/payments', [\App\Http\Controllers\Admin\ExpensePaymentController::class, 'store'])
+        ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.payments.store');
+    Route::patch('/expenses/{expense}/payments/{payment}', [\App\Http\Controllers\Admin\ExpensePaymentController::class, 'update'])
+        ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.payments.update');
+    Route::delete('/expenses/{expense}/payments/{payment}', [\App\Http\Controllers\Admin\ExpensePaymentController::class, 'destroy'])
+        ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.payments.destroy');
 
     // Reports
     Route::get('/reports', function () {

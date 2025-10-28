@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use App\Models\Expense;
+use App\Policies\ExpensePolicy;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -35,5 +38,8 @@ class AppServiceProvider extends ServiceProvider
         } catch (\Throwable $e) {
             // ignore: if DB connection not available at boot or timezone fails
         }
+
+        // Policies
+        Gate::policy(Expense::class, ExpensePolicy::class);
     }
 }

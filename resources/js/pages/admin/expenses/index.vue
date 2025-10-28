@@ -3,153 +3,201 @@
     <Head title="Despesas" />
 
     <section class="p-4 md:p-6">
+      <!-- Success Toast -->
+      <div v-if="showSuccess" class="fixed top-4 right-4 bg-green-600 text-white px-4 py-2 rounded shadow z-50">
+        {{ flashSuccess }}
+      </div>
+
+      <!-- Header com título e botões -->
       <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold text-neutral-100">Despesas</h1>
-        <button 
-          @click="goToCreate" 
-          class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded cursor-pointer"
-        >
-          Nova Despesa
-        </button>
+        
+        <div class="flex gap-3">
+          <!-- Botão de Gráfico/Estatísticas -->
+          <button 
+            @click="showStatistics = !showStatistics" 
+            class="px-4 py-2 rounded cursor-pointer flex items-center justify-center transition-colors"
+            :class="showStatistics 
+              ? 'bg-white hover:bg-neutral-100 text-black' 
+              : 'bg-blue-600 hover:bg-blue-700 text-white'"
+            title="Mostrar/Ocultar Estatísticas"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" />
+            </svg>
+          </button>
+
+          <!-- Botão Nova Despesa -->
+          <button 
+            @click="goToCreate" 
+            class="px-4 py-2 bg-white hover:bg-neutral-100 text-black rounded cursor-pointer transition-colors"
+          >
+            Novo
+          </button>
+        </div>
       </div>
 
-      <!-- Estatísticas -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="bg-neutral-800 p-4 rounded-lg">
-          <h3 class="text-sm text-neutral-400 mb-1">Total de Despesas</h3>
-          <p class="text-2xl font-bold text-neutral-100">{{ statistics.total }}</p>
-        </div>
-        <div class="bg-neutral-800 p-4 rounded-lg">
-          <h3 class="text-sm text-neutral-400 mb-1">Pendentes</h3>
-          <p class="text-2xl font-bold text-yellow-500">{{ statistics.pending }}</p>
-        </div>
-        <div class="bg-neutral-800 p-4 rounded-lg">
-          <h3 class="text-sm text-neutral-400 mb-1">Pagas</h3>
-          <p class="text-2xl font-bold text-green-500">{{ statistics.paid }}</p>
-        </div>
-        <div class="bg-neutral-800 p-4 rounded-lg">
-          <h3 class="text-sm text-neutral-400 mb-1">Atrasadas</h3>
-          <p class="text-2xl font-bold text-red-500">{{ statistics.overdue }}</p>
-        </div>
-      </div>
-
-      <!-- Valores -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div class="bg-neutral-800 p-4 rounded-lg">
-          <h3 class="text-sm text-neutral-400 mb-1">Valor Total</h3>
-          <p class="text-xl font-bold text-neutral-100">{{ formatCurrency(statistics.total_value) }}</p>
-        </div>
-        <div class="bg-neutral-800 p-4 rounded-lg">
-          <h3 class="text-sm text-neutral-400 mb-1">Valor Pendente</h3>
-          <p class="text-xl font-bold text-yellow-500">{{ formatCurrency(statistics.pending_value) }}</p>
-        </div>
-        <div class="bg-neutral-800 p-4 rounded-lg">
-          <h3 class="text-sm text-neutral-400 mb-1">Valor Pago</h3>
-          <p class="text-xl font-bold text-green-500">{{ formatCurrency(statistics.paid_value) }}</p>
+      <!-- Estatísticas (ocultas por padrão) -->
+      <div v-show="showStatistics" class="mb-6">
+        <!-- Todas as estatísticas em uma única linha -->
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
+          <div class="bg-neutral-800 p-4 rounded-lg">
+            <h3 class="text-sm text-neutral-400 mb-1">Total de Despesas</h3>
+            <p class="text-2xl font-bold text-neutral-100">{{ statistics.total }}</p>
+          </div>
+          <div class="bg-neutral-800 p-4 rounded-lg">
+            <h3 class="text-sm text-neutral-400 mb-1">Pendentes</h3>
+            <p class="text-2xl font-bold text-yellow-500">{{ statistics.pending }}</p>
+          </div>
+          <div class="bg-neutral-800 p-4 rounded-lg">
+            <h3 class="text-sm text-neutral-400 mb-1">Pagas</h3>
+            <p class="text-2xl font-bold text-green-500">{{ statistics.paid }}</p>
+          </div>
+          <div class="bg-neutral-800 p-4 rounded-lg">
+            <h3 class="text-sm text-neutral-400 mb-1">Atrasadas</h3>
+            <p class="text-2xl font-bold text-red-500">{{ statistics.overdue }}</p>
+          </div>
+          <div class="bg-neutral-800 p-4 rounded-lg">
+            <h3 class="text-sm text-neutral-400 mb-1">Valor Total</h3>
+            <p class="text-xl font-bold text-neutral-100">{{ formatCurrency(statistics.total_value) }}</p>
+          </div>
+          <div class="bg-neutral-800 p-4 rounded-lg">
+            <h3 class="text-sm text-neutral-400 mb-1">Valor Pendente</h3>
+            <p class="text-xl font-bold text-yellow-500">{{ formatCurrency(statistics.pending_value) }}</p>
+          </div>
+          <div class="bg-neutral-800 p-4 rounded-lg">
+            <h3 class="text-sm text-neutral-400 mb-1">Valor Pago</h3>
+            <p class="text-xl font-bold text-green-500">{{ formatCurrency(statistics.paid_value) }}</p>
+          </div>
         </div>
       </div>
 
       <!-- Filtros -->
-      <div class="bg-neutral-800 p-4 rounded-lg mb-4">
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-          <input 
-            v-model="filters.q"
-            type="text"
-            placeholder="Buscar..."
-            class="p-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600"
-            @input="search"
-          />
-          
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
+        <!-- left: select + input (take available space) -->
+        <div class="w-full sm:flex sm:items-center gap-3 sm:flex-1">
+          <select 
+            v-model="filters.perPage"
+            @change="search"
+            class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto"
+            :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }"
+          >
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+
+          <div class="relative w-full sm:flex-1 hidden sm:block">
+            <input 
+              v-model="filters.q"
+              @input="search"
+              placeholder="Pesquisar" 
+              class="pl-3 pr-3 py-2 rounded filter-control w-full border" 
+              :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }"
+            />
+          </div>
+        </div>
+
+        <!-- Lado Direito: Filtros -->
+        <div class="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <!-- Filtro Status -->
           <select 
             v-model="filters.status"
-            class="p-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600"
+            class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto"
+            style="background: #262626; color: #818081; border-color: #3a3a3a;"
             @change="search"
           >
-            <option value="">Todos os Status</option>
+            <option value="">Todos os status</option>
+            <option value="atrasado">Atrasado</option>
             <option value="pendente">Pendente</option>
             <option value="pago">Pago</option>
             <option value="cancelado">Cancelado</option>
             <option value="reembolso">Reembolso</option>
           </select>
 
+          <!-- Filtro Tipo -->
           <select 
             v-model="filters.type"
-            class="p-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600"
+            class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto"
+            style="background: #262626; color: #818081; border-color: #3a3a3a;"
             @change="search"
           >
-            <option value="">Todos os Tipos</option>
+            <option value="">Todos os tipos</option>
             <option value="fixa">Fixa</option>
             <option value="variável">Variável</option>
           </select>
 
-          <input 
-            v-model="filters.dateStart"
-            type="date"
-            class="p-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600"
-            @change="search"
-          />
-
-          <input 
-            v-model="filters.dateEnd"
-            type="date"
-            class="p-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600"
-            @change="search"
+          <!-- Seletor de Período com Calendário Customizado -->
+          <DateRangePicker
+            v-model:model-date-start="filters.dateStart"
+            v-model:model-date-end="filters.dateEnd"
+            @apply="search(true)"
           />
         </div>
       </div>
 
-      <!-- Tabela de Despesas -->
-      <div class="bg-neutral-800 rounded-lg overflow-hidden">
+  <!-- Tabela de Despesas -->
+  <div class="bg-neutral-800 rounded-lg overflow-visible">
         <div class="overflow-x-auto">
           <table class="w-full">
             <thead class="bg-neutral-700">
               <tr>
-                <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Data</th>
-                <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Título</th>
-                <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Status</th>
-                <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Tipo</th>
-                <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Categoria</th>
-                <th class="px-4 py-3 text-right text-sm font-semibold text-neutral-300">Valor</th>
-                <th class="px-4 py-3 text-center text-sm font-semibold text-neutral-300">Ações</th>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Data</th>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Título</th>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Status</th>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300 hidden md:table-cell">Tipo</th>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300 hidden md:table-cell">Categoria</th>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-right text-xs md:text-sm font-semibold text-neutral-300">Valor</th>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-center text-xs md:text-sm font-semibold text-neutral-300">Ações</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-neutral-700">
-              <tr 
-                v-for="expense in expenses.data" 
-                :key="expense.id"
-                class="hover:bg-neutral-700 cursor-pointer"
-                @click="goToView(expense.id)"
-              >
-                <td class="px-4 py-3 text-sm text-neutral-300">
-                  {{ expense.payment_limit_date_formatted || '-' }}
-                </td>
-                <td class="px-4 py-3 text-sm text-neutral-100">
-                  {{ expense.name }}
-                </td>
-                <td class="px-4 py-3 text-sm">
-                  <span :class="getStatusClass(expense.status)">
-                    {{ getStatusLabel(expense.status) }}
-                  </span>
-                </td>
-                <td class="px-4 py-3 text-sm text-neutral-300">
-                  {{ expense.type }}
-                </td>
-                <td class="px-4 py-3 text-sm text-neutral-300">
-                  {{ expense.category?.name || '-' }}
-                </td>
-                <td class="px-4 py-3 text-sm text-right font-semibold text-neutral-100">
-                  {{ expense.value_formatted }}
-                </td>
-                <td class="px-4 py-3 text-sm text-center">
-                  <button 
-                    @click.stop="goToView(expense.id)"
-                    class="text-blue-400 hover:text-blue-300"
-                  >
-                    Ver
-                  </button>
-                </td>
-              </tr>
-              <tr v-if="expenses.data.length === 0">
+              <template v-if="expenses.data && expenses.data.length > 0">
+                <tr 
+                  v-for="expense in expenses.data" 
+                  :key="expense.id"
+                  class="hover:bg-neutral-700 cursor-pointer"
+                  @click="goToView(expense.id)"
+                >
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">
+                    {{ expense.payment_limit_date_formatted || '-' }}
+                  </td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">
+                    {{ expense.name }}
+                  </td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm">
+                    <span :class="expense.is_overdue ? overdueClass : getStatusClass(expense.status)">
+                      {{ expense.is_overdue ? 'Atrasado' : getStatusLabel(expense.status) }}
+                    </span>
+                  </td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">
+                    {{ expense.type }}
+                  </td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">
+                    {{ expense.category?.name || '-' }}
+                  </td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-right font-semibold text-neutral-100">
+                    {{ expense.value_formatted }}
+                  </td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-center">
+                    <div v-if="expense.status !== 'cancelado'" class="relative inline-block text-left">
+                      <!-- Trigger: three dots -->
+                      <button
+                        @click.stop="toggleMenu(expense, $event)"
+                        class="px-2 py-1 rounded hover:bg-neutral-600 focus:outline-none"
+                        title="Ações"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 text-neutral-300 transform rotate-90">
+                          <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM18 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+              <tr v-else>
                 <td colspan="7" class="px-4 py-8 text-center text-neutral-400">
                   Nenhuma despesa encontrada
                 </td>
@@ -159,16 +207,26 @@
         </div>
 
         <!-- Paginação -->
-        <div v-if="expenses.meta.last_page > 1" class="px-4 py-3 bg-neutral-700 flex justify-between items-center">
-          <div class="text-sm text-neutral-300">
+        <div v-if="expenses.meta.last_page > 1" class="px-3 md:px-4 py-3 bg-neutral-700 flex flex-row justify-between items-center gap-2 flex-wrap">
+          <div class="text-xs md:text-sm text-neutral-300 hidden sm:block">
             Mostrando {{ expenses.meta.from }} a {{ expenses.meta.to }} de {{ expenses.meta.total }} despesas
           </div>
-          <div class="flex gap-2">
+          <!-- Pesquisa (mobile): aparece junto da paginação -->
+          <div class="flex sm:hidden items-center gap-2 flex-1 min-w-[140px]">
+            <input 
+              v-model="filters.q"
+              @input="search"
+              placeholder="Pesquisar"
+              class="pl-3 pr-3 py-2 rounded filter-control w-full border"
+              :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }"
+            />
+          </div>
+          <div class="flex flex-wrap gap-2 ml-auto">
             <button 
               v-for="page in pages" 
               :key="page"
               @click="changePage(page)"
-              class="px-3 py-1 rounded text-sm"
+              class="px-2 md:px-3 py-1 rounded text-xs md:text-sm"
               :class="page === expenses.meta.current_page 
                 ? 'bg-blue-600 text-white' 
                 : 'bg-neutral-600 text-neutral-300 hover:bg-neutral-500'"
@@ -178,30 +236,89 @@
           </div>
         </div>
       </div>
+
+      <!-- Teleported actions menu to avoid clipping/scroll issues -->
+      <teleport to="body">
+              <div v-show="openMenuId !== null" class="fixed inset-0 z-[60]" @click="closeMenu">
+                <div
+                  @click.stop
+                  ref="menuRef"
+                  class="absolute w-44 origin-top-right rounded-md bg-neutral-800 border border-neutral-700 shadow-lg"
+                  :style="{ top: menuTop + 'px', left: menuLeft + 'px' }"
+                >
+            <div class="py-1">
+              <button v-if="currentExpense" @click="goToView(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Ver</button>
+              <button v-if="currentExpense && canPay(currentExpense)" @click="goToPay(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Pagar</button>
+              <button v-if="currentExpense && showReceipt(currentExpense)" @click="openReceipt(currentExpense); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Comprovante</button>
+              <button v-if="currentExpense" @click="goToEdit(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Editar</button>
+              <button v-if="currentExpense" @click="confirmDelete(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-red-300 hover:bg-red-700/30">Deletar</button>
+            </div>
+          </div>
+        </div>
+      </teleport>
     </section>
   </AppLayout>
 </template>
 
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
+import DateRangePicker from '@/components/DateRangePicker.vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
-import { ref, computed } from 'vue'
-import type { Expense, ExpenseStatistics, PaginatedResponse } from '@/types'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+const page = usePage();
 
-const page = usePage()
-const props = page.props as any
+const showStatistics = ref(false);
+const expenses = computed(() => (page.props as any).expenses || { data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 10, from: 0, to: 0 } });
+const statistics = computed(() => (page.props as any).statistics || { total: 0, pending: 0, paid: 0, overdue: 0, total_value: 0, pending_value: 0, paid_value: 0, month_total: 0, month_paid: 0 });
 
-const expenses = ref<PaginatedResponse<Expense>>(props.expenses || { data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 10, from: 0, to: 0 } })
-const statistics = ref<ExpenseStatistics>(props.statistics || { total: 0, pending: 0, paid: 0, overdue: 0, total_value: 0, pending_value: 0, paid_value: 0, month_total: 0, month_paid: 0 })
+const flashSuccess = computed(() => (page.props as any).flash?.success);
+const showSuccess = ref(!!flashSuccess.value);
+watch(flashSuccess, (val) => {
+  if (val) {
+    showSuccess.value = true;
+    setTimeout(() => { showSuccess.value = false; }, 3000);
+  }
+});
 
+
+const initFilters = (page.props as any).filters || {}
 const filters = ref({
-  q: props.filters?.q || '',
-  status: props.filters?.status || '',
-  type: props.filters?.type || '',
-  dateStart: props.filters?.dateStart || '',
-  dateEnd: props.filters?.dateEnd || '',
-  perPage: props.filters?.perPage || 10,
-})
+  q: initFilters.q || '',
+  status: initFilters.status || '',
+  type: initFilters.type || '',
+  dateStart: initFilters.dateStart || '',
+  dateEnd: initFilters.dateEnd || '',
+  perPage: initFilters.perPage || 10,
+});
+
+
+// Sincroniza filtros com props.filters sempre que a página muda, sem sobrescrever o objeto inteiro
+watch(() => (page.props as any).filters, (newFilters) => {
+  if (newFilters) {
+    Object.keys(filters.value).forEach((key) => {
+      if (key in newFilters) {
+        // @ts-ignore
+        filters.value[key] = newFilters[key] || '';
+      }
+    });
+  }
+});
+
+
+const hasInitialDates = computed(() => (page.props as any).filters?.dateStart && (page.props as any).filters?.dateEnd);
+
+// Se não há datas iniciais do backend, aplica as datas padrão do componente
+watch([() => filters.value.dateStart, () => filters.value.dateEnd], ([start, end]) => {
+  // Só aplica se as datas mudaram e temos ambas
+  if (start && end && !hasInitialDates.value) {
+    // Pequeno delay para garantir que o componente está montado
+    setTimeout(() => {
+      if (filters.value.dateStart && filters.value.dateEnd) {
+        search()
+      }
+    }, 100)
+  }
+}, { immediate: false })
 
 const pages = computed(() => {
   const total = expenses.value.meta.last_page
@@ -217,17 +334,43 @@ const pages = computed(() => {
   return pages
 })
 
-function search() {
-  router.get('/admin/expenses', filters.value, {
-    preserveState: true,
-    preserveScroll: true,
-  })
+// Debounced search to avoid flooding requests while typing
+let searchTimer: number | undefined
+
+function buildQuery() {
+  // Remove chaves vazias para não "colar" filtros zerados na URL
+  const data: Record<string, any> = {}
+  const f = filters.value as Record<string, any>
+  // Sempre manter perPage
+  if (f.perPage) data.perPage = f.perPage
+  if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
+  if (f.status && String(f.status).trim() !== '') data.status = String(f.status).trim()
+  if (f.type && String(f.type).trim() !== '') data.type = String(f.type).trim()
+  if (f.dateStart) data.dateStart = f.dateStart
+  if (f.dateEnd) data.dateEnd = f.dateEnd
+  return data
+}
+
+function search(...args: any[]) {
+  const immediate = args[0] === true
+  if (searchTimer) window.clearTimeout(searchTimer)
+  const run = () => {
+    router.get('/admin/expenses', { ...buildQuery(), page: 1 }, {
+      preserveState: true,
+      preserveScroll: true,
+      replace: true,
+    })
+  }
+  if (immediate) return run()
+  // pequeno debounce p/ digitação
+  searchTimer = window.setTimeout(run, 200)
 }
 
 function changePage(page: number) {
-  router.get('/admin/expenses', { ...filters.value, page }, {
+  router.get('/admin/expenses', { ...buildQuery(), page }, {
     preserveState: true,
     preserveScroll: true,
+    replace: true,
   })
 }
 
@@ -237,6 +380,98 @@ function goToCreate() {
 
 function goToView(id: number) {
   router.visit(`/admin/expenses/${id}/view`)
+}
+
+// Actions dropdown (teleport) state
+const openMenuId = ref<number | null>(null)
+const currentExpense = ref<any | null>(null)
+const menuTop = ref(0)
+const menuLeft = ref(0)
+const menuRef = ref<HTMLElement | null>(null)
+const MENU_WIDTH = 176 // w-44
+
+// Posição igual ao team.vue: menu logo abaixo do mouse, alinhado à direita do botão
+function positionMenu(rect: DOMRect) {
+  const dropdownOffset = 4;
+  let top = rect.bottom + window.scrollY + dropdownOffset;
+  let left = rect.right + window.scrollX - MENU_WIDTH;
+
+  // Clamp para não sair da tela
+  const minLeft = window.scrollX + 4;
+  const maxLeft = window.scrollX + window.innerWidth - MENU_WIDTH - 4;
+  left = Math.min(Math.max(left, minLeft), maxLeft);
+
+  // Flip para cima se não couber
+  const el = menuRef.value;
+  const height = el?.offsetHeight || 200;
+  if (top + height > window.scrollY + window.innerHeight) {
+    top = rect.top + window.scrollY - height - dropdownOffset;
+    if (top < window.scrollY + 4) {
+      top = Math.min(rect.bottom + window.scrollY + dropdownOffset, window.scrollY + window.innerHeight - height - 4);
+    }
+  }
+
+  menuLeft.value = left;
+  menuTop.value = top;
+}
+// ...existing code...
+
+function toggleMenu(expense: any, e: MouseEvent) {
+  if (openMenuId.value === expense.id) {
+    closeMenu()
+    return
+  }
+  currentExpense.value = expense
+  openMenuId.value = expense.id
+
+  const target = e.currentTarget as HTMLElement
+  const rect = target.getBoundingClientRect()
+  // Position after DOM paints the menu so we can measure height and flip if needed
+  nextTick(() => positionMenu(rect))
+}
+function closeMenu() {
+  openMenuId.value = null
+  currentExpense.value = null
+}
+
+const onKeyDown = (ev: KeyboardEvent) => { if (ev.key === 'Escape') closeMenu() }
+const onWindowChange = () => { if (openMenuId.value !== null) closeMenu() }
+onMounted(() => {
+  document.addEventListener('keydown', onKeyDown)
+  // Close if user scrolls any container or resizes to avoid misplaced menu
+  window.addEventListener('scroll', onWindowChange, true)
+  window.addEventListener('resize', onWindowChange)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKeyDown)
+  window.removeEventListener('scroll', onWindowChange, true)
+  window.removeEventListener('resize', onWindowChange)
+})
+
+function canPay(expense: any): boolean {
+  return expense.status === 'pendente' || !!expense.is_overdue
+}
+function showReceipt(expense: any): boolean {
+  return expense.status === 'pago' || expense.status === 'reembolso'
+}
+function goToPay(id: number) {
+  // Leva para a tela de detalhes (aba de pagamentos)
+  router.visit(`/admin/expenses/${id}/view?tab=payments`)
+}
+function goToEdit(id: number) {
+  router.visit(`/admin/expenses/${id}/view?edit=1`)
+}
+function openReceipt(expense: any) {
+  if (expense.file_url) {
+    window.open(expense.file_url, '_blank')
+  } else {
+    router.visit(`/admin/expenses/${expense.id}/view?tab=payments`)
+  }
+}
+function confirmDelete(id: number) {
+  if (confirm('Tem certeza que deseja excluir esta despesa?')) {
+    router.delete(`/admin/expenses/${id}`)
+  }
 }
 
 function getStatusClass(status: string): string {
@@ -258,6 +493,8 @@ function getStatusLabel(status: string): string {
   }
   return labels[status as keyof typeof labels] || status
 }
+
+const overdueClass = 'px-2 py-1 rounded bg-red-900/60 text-red-300 border border-red-600/40'
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat('pt-BR', {

@@ -25,6 +25,13 @@ class ExpenseResource extends JsonResource
             'code' => $this->code,
             'file' => $this->file,
             'file_url' => $this->file ? asset('storage/' . $this->file) : null,
+            // novos campos
+            'due_date_reminder' => (bool) $this->due_date_reminder,
+            'reminder_days' => $this->reminder_days,
+            'parent_expense_id' => $this->parent_expense_id,
+            'is_parcel' => (bool) $this->is_parcel,
+            'parcel_number' => $this->parcel_number,
+            'total_parcels' => $this->total_parcels,
             'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
             'created_at_formatted' => $this->created_at?->format('d/m/Y H:i'),
             'updated_at' => $this->updated_at?->format('Y-m-d H:i:s'),

@@ -19,12 +19,44 @@ class ExpenseController extends Controller
      */
     public function index(Request $request)
     {
+        $this->authorize('viewAny', Expense::class);
         $q = $request->input('q', '');
         $perPage = $request->input('perPage', 10);
         $status = $request->input('status', '');
         $type = $request->input('type', '');
-        $dateStart = $request->input('dateStart', '');
-        $dateEnd = $request->input('dateEnd', '');
+        // Normaliza valores simples de filtros para evitar discrepâncias (acentos/caixa)
+        if (is_string($status)) {
+            $status = strtolower(trim($status));
+        }
+        if (is_string($type)) {
+            $type = strtolower(trim($type));
+            if ($type === 'variavel') { // aceita sem acento
+                $type = 'variável';
+            }
+        }
+        
+        // Define data padrão baseada em São Paulo (3 meses: anterior, atual e próximo)
+        $today = now('America/Sao_Paulo');
+        $defaultStart = $today->copy()->subMonth()->startOfMonth()->format('Y-m-d'); // Primeiro dia do mês anterior
+        $defaultEnd = $today->copy()->addMonth()->endOfMonth()->format('Y-m-d');     // Último dia do próximo mês
+        
+        $dateStart = $request->input('dateStart', $defaultStart);
+        $dateEnd = $request->input('dateEnd', $defaultEnd);
+
+        // Normaliza datas caso venham em formato brasileiro (dd/mm/YYYY)
+        if ($dateStart && str_contains($dateStart, '/')) {
+            try {
+                $dateStart = \Carbon\Carbon::createFromFormat('d/m/Y', $dateStart)->format('Y-m-d');
+            } catch (\Throwable $e) {}
+        }
+        if ($dateEnd && str_contains($dateEnd, '/')) {
+            try {
+                $dateEnd = \Carbon\Carbon::createFromFormat('d/m/Y', $dateEnd)->format('Y-m-d');
+            } catch (\Throwable $e) {}
+        }
+
+        // Detecta se o usuário forneceu datas explicitamente via querystring
+        $explicitDates = $request->has('dateStart') || $request->has('dateEnd');
 
         $query = Expense::with(['category', 'user', 'company', 'payments']);
 
@@ -39,7 +71,13 @@ class ExpenseController extends Controller
 
         // Filtro por status
         if ($status) {
-            $query->where('status', $status);
+            if ($status === 'atrasado') {
+                $query->where('status', 'pendente')
+                    ->whereNotNull('payment_limit_date')
+                    ->where('payment_limit_date', '<', now()->startOfDay());
+            } else {
+                $query->where('status', $status);
+            }
         }
 
         // Filtro por tipo
@@ -48,11 +86,24 @@ class ExpenseController extends Controller
         }
 
         // Filtro por data
-        if ($dateStart) {
-            $query->whereDate('payment_limit_date', '>=', $dateStart);
-        }
-        if ($dateEnd) {
-            $query->whereDate('payment_limit_date', '<=', $dateEnd);
+        // Para o filtro especial "atrasado", não limitamos por período, para listar todos os atrasados.
+        if ($status !== 'atrasado') {
+            // Quando o usuário não fornece datas explicitamente, mostramos tanto as despesas no período padrão quanto as sem data
+            $query->where(function ($q) use ($dateStart, $dateEnd, $explicitDates) {
+                $q->where(function ($subQ) use ($dateStart, $dateEnd) {
+                    if ($dateStart) {
+                        $subQ->whereDate('payment_limit_date', '>=', $dateStart);
+                    }
+                    if ($dateEnd) {
+                        $subQ->whereDate('payment_limit_date', '<=', $dateEnd);
+                    }
+                });
+                
+                // Se não houver filtro explícito de data, inclui também despesas sem data
+                if (!$explicitDates) {
+                    $q->orWhereNull('payment_limit_date');
+                }
+            });
         }
 
         $expenses = $query->orderBy('payment_limit_date', 'desc')
@@ -61,7 +112,7 @@ class ExpenseController extends Controller
 
         return Inertia::render('admin/expenses/index', [
             'expenses' => [
-                'data' => ExpenseResource::collection($expenses->items()),
+                'data' => ExpenseResource::collection($expenses->items())->resolve(),
                 'meta' => [
                     'current_page' => $expenses->currentPage(),
                     'last_page' => $expenses->lastPage(),
@@ -79,7 +130,7 @@ class ExpenseController extends Controller
                 'dateStart' => $dateStart,
                 'dateEnd' => $dateEnd,
             ],
-            'statistics' => $this->getStatistics(),
+            'statistics' => $this->getStatistics($dateStart, $dateEnd, $explicitDates),
         ]);
     }
 
@@ -88,8 +139,9 @@ class ExpenseController extends Controller
      */
     public function create()
     {
+        $this->authorize('create', Expense::class);
         $categories = ExpenseCategory::orderBy('name')->get();
-        $users = User::where('role', 'user')->orderBy('first_name')->get();
+        $users = User::whereIn('role', ['admin', 'colab'])->orderBy('first_name')->get();
         $companies = Company::where('status', true)->orderBy('name')->get();
 
         return Inertia::render('admin/expenses/create', [
@@ -104,30 +156,41 @@ class ExpenseController extends Controller
      */
     public function store(Request $request)
     {
+        $this->authorize('create', Expense::class);
+        // Normaliza data BR se necessário
+        if ($request->filled('payment_limit_date') && str_contains($request->input('payment_limit_date'), '/')) {
+            try {
+                $date = \Carbon\Carbon::createFromFormat('d/m/Y', $request->input('payment_limit_date'));
+                $request->merge(['payment_limit_date' => $date->format('Y-m-d')]);
+            } catch (\Throwable $e) {}
+        }
         $validated = $request->validate([
             'name' => 'required|string|max:150',
             'type' => 'required|in:fixa,variável',
             'comment' => 'nullable|string',
             'status' => 'required|in:pendente,pago,cancelado,reembolso',
-            'payment_limit_date' => 'nullable|date',
+            'payment_limit_date' => 'required|date',
             'category_id' => 'required|exists:expense_categories,id',
-            'value' => 'required|numeric|min:0',
+            'value' => 'required|numeric|min:0.01',
             'infinite_recurrence' => 'boolean',
             'recurrence_period' => 'nullable|string|max:50',
             'billable' => 'boolean',
             'user_id' => 'nullable|exists:users,id',
             'company_id' => 'nullable|exists:companies,id',
             'code' => 'nullable|string|max:255',
-            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:15360',
+            // novos campos
+            'due_date_reminder' => 'boolean',
+            'reminder_days' => 'nullable|integer|min:0',
+            'parent_expense_id' => 'nullable|exists:expenses,id',
+            'is_parcel' => 'boolean',
+            'parcel_number' => 'nullable|string|max:20',
+            'total_parcels' => 'nullable|integer|min:1',
         ]);
 
-        // Validação: apenas user_id OU company_id
+        // Validação: apenas user_id OU company_id (ambos inválidos; nenhum é permitido)
         if (!empty($validated['user_id']) && !empty($validated['company_id'])) {
             return back()->withErrors(['error' => 'Selecione apenas Usuário OU Empresa, não ambos.']);
-        }
-
-        if (empty($validated['user_id']) && empty($validated['company_id'])) {
-            return back()->withErrors(['error' => 'Selecione um Usuário OU uma Empresa.']);
         }
 
         // Upload de arquivo
@@ -137,7 +200,7 @@ class ExpenseController extends Controller
 
         $expense = Expense::create($validated);
 
-        return redirect()->route('expenses.view', $expense->id)
+        return redirect()->route('admin.expenses.index')
             ->with('success', 'Despesa cadastrada com sucesso!');
     }
 
@@ -146,10 +209,11 @@ class ExpenseController extends Controller
      */
     public function edit(Expense $expense)
     {
+        $this->authorize('view', $expense);
         $expense->load(['category', 'user', 'company', 'payments']);
 
         $categories = ExpenseCategory::orderBy('name')->get();
-        $users = User::where('role', 'user')->orderBy('first_name')->get();
+        $users = User::whereIn('role', ['admin', 'colab'])->orderBy('first_name')->get();
         $companies = Company::where('status', true)->orderBy('name')->get();
 
         return Inertia::render('admin/expenses/view', [
@@ -165,30 +229,41 @@ class ExpenseController extends Controller
      */
     public function update(Request $request, Expense $expense)
     {
+        $this->authorize('update', $expense);
+        // Normaliza data BR se necessário
+        if ($request->filled('payment_limit_date') && str_contains($request->input('payment_limit_date'), '/')) {
+            try {
+                $date = \Carbon\Carbon::createFromFormat('d/m/Y', $request->input('payment_limit_date'));
+                $request->merge(['payment_limit_date' => $date->format('Y-m-d')]);
+            } catch (\Throwable $e) {}
+        }
         $validated = $request->validate([
             'name' => 'required|string|max:150',
             'type' => 'required|in:fixa,variável',
             'comment' => 'nullable|string',
             'status' => 'required|in:pendente,pago,cancelado,reembolso',
-            'payment_limit_date' => 'nullable|date',
+            'payment_limit_date' => 'required|date',
             'category_id' => 'required|exists:expense_categories,id',
-            'value' => 'required|numeric|min:0',
+            'value' => 'required|numeric|min:0.01',
             'infinite_recurrence' => 'boolean',
             'recurrence_period' => 'nullable|string|max:50',
             'billable' => 'boolean',
             'user_id' => 'nullable|exists:users,id',
             'company_id' => 'nullable|exists:companies,id',
             'code' => 'nullable|string|max:255',
-            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:15360',
+            // novos campos
+            'due_date_reminder' => 'boolean',
+            'reminder_days' => 'nullable|integer|min:0',
+            'parent_expense_id' => 'nullable|exists:expenses,id',
+            'is_parcel' => 'boolean',
+            'parcel_number' => 'nullable|string|max:20',
+            'total_parcels' => 'nullable|integer|min:1',
         ]);
 
-        // Validação: apenas user_id OU company_id
+        // Validação: apenas user_id OU company_id (ambos inválidos; nenhum é permitido)
         if (!empty($validated['user_id']) && !empty($validated['company_id'])) {
             return back()->withErrors(['error' => 'Selecione apenas Usuário OU Empresa, não ambos.']);
-        }
-
-        if (empty($validated['user_id']) && empty($validated['company_id'])) {
-            return back()->withErrors(['error' => 'Selecione um Usuário OU uma Empresa.']);
         }
 
         // Upload de arquivo
@@ -210,6 +285,7 @@ class ExpenseController extends Controller
      */
     public function destroy(Expense $expense)
     {
+        $this->authorize('delete', $expense);
         // Remove arquivo se existir
         if ($expense->file) {
             Storage::disk('public')->delete($expense->file);
@@ -225,33 +301,50 @@ class ExpenseController extends Controller
 
         $expense->delete();
 
-        return redirect()->route('expenses.index')
+        return redirect()->route('admin.expenses.index')
             ->with('success', 'Despesa excluída com sucesso!');
     }
 
     /**
      * Obtém estatísticas das despesas
      */
-    protected function getStatistics()
+    protected function getStatistics($dateStart = null, $dateEnd = null, bool $explicitDates = false)
     {
-        $currentMonth = now()->month;
-        $currentYear = now()->year;
+        $query = Expense::query();
+
+        // Aplica filtro de data se fornecido
+        $query->where(function ($q) use ($dateStart, $dateEnd, $explicitDates) {
+            $q->where(function ($subQ) use ($dateStart, $dateEnd) {
+                if ($dateStart) {
+                    $subQ->whereDate('payment_limit_date', '>=', $dateStart);
+                }
+                if ($dateEnd) {
+                    $subQ->whereDate('payment_limit_date', '<=', $dateEnd);
+                }
+            });
+            
+            // Se não houver filtro explícito de data, inclui também despesas sem data
+            if (!$explicitDates) {
+                $q->orWhereNull('payment_limit_date');
+            }
+        });
+
+        // Clone a query para reutilizar
+        $baseQuery = clone $query;
 
         return [
-            'total' => Expense::count(),
-            'pending' => Expense::where('status', 'pendente')->count(),
-            'paid' => Expense::where('status', 'pago')->count(),
-            'overdue' => Expense::overdue()->count(),
-            'total_value' => Expense::sum('value'),
-            'pending_value' => Expense::where('status', 'pendente')->sum('value'),
-            'paid_value' => Expense::where('status', 'pago')->sum('value'),
-            'month_total' => Expense::whereYear('payment_limit_date', $currentYear)
-                ->whereMonth('payment_limit_date', $currentMonth)
-                ->sum('value'),
-            'month_paid' => Expense::whereYear('payment_limit_date', $currentYear)
-                ->whereMonth('payment_limit_date', $currentMonth)
-                ->where('status', 'pago')
-                ->sum('value'),
+            'total' => (clone $baseQuery)->count(),
+            'pending' => (clone $baseQuery)->where('status', 'pendente')->count(),
+            'paid' => (clone $baseQuery)->where('status', 'pago')->count(),
+            'overdue' => (clone $baseQuery)->where('status', 'pendente')
+                ->whereNotNull('payment_limit_date')
+                ->where('payment_limit_date', '<', now()->startOfDay())
+                ->count(),
+            'total_value' => (clone $baseQuery)->sum('value'),
+            'pending_value' => (clone $baseQuery)->where('status', 'pendente')->sum('value'),
+            'paid_value' => (clone $baseQuery)->where('status', 'pago')->sum('value'),
+            'month_total' => 0, // Removido pois agora usamos o período filtrado
+            'month_paid' => 0,  // Removido pois agora usamos o período filtrado
         ];
     }
 }

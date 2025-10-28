@@ -203,8 +203,24 @@ defineProps<{
 // Menu state
 const arteDigitalOpen = ref(false)
 const logotipoOpen = ref(false)
-const financeiroOpen = ref(false)
+const financeiroOpenState = ref(false)
 
 // Computed
 const currentPath = computed(() => window.location.pathname)
+
+// Computed para verificar se está em rotas do financeiro
+const isFinanceiroRoute = computed(() => {
+  const path = currentPath.value
+  return path.startsWith('/financeiro') || 
+         path.startsWith('/admin/expenses') || 
+         path.startsWith('/admin/reports')
+})
+
+// Abre automaticamente o menu Financeiro se estiver em uma de suas rotas
+const financeiroOpen = computed({
+  get: () => financeiroOpenState.value || isFinanceiroRoute.value,
+  set: (value: boolean) => {
+    financeiroOpenState.value = value
+  }
+})
 </script>
