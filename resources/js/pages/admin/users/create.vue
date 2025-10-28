@@ -100,7 +100,7 @@
                 <div v-if="errorMessages.length" class="mt-4 space-y-2">
                     <div v-for="(m, i) in errorMessages" :key="i" class="text-red-500">
                         {{ m.text }}
-                        <a v-if="m.url" :href="m.url" target="_blank" class="text-blue-400 underline ml-2">(Confira)</a>
+                        <a v-if="m.url" :href="m.url" target="_blank" class="underline ml-2 cursor-pointer">(Confira)</a>
                     </div>
                 </div>
 

@@ -37,7 +37,11 @@
               </thead>
               <tbody class="bg-neutral-900 text-neutral-100 divide-y divide-neutral-800">
                 <tr v-for="cu in users" :key="cu.id" class="hover:bg-neutral-800">
-                  <td class="px-4 py-3 align-top">{{ cu.user.name }}</td>
+                  <td class="px-4 py-3 align-top">
+                    <a :href="`/admin/users/${cu.user.id}/view`" class="cursor-pointer">
+                      {{ cu.user.name }}
+                    </a>
+                  </td>
                   <td class="px-4 py-3 align-top">{{ cu.user.email }}</td>
                   <td class="px-4 py-3 align-top">{{ formatPhone(cu.user.phone) || '-' }}</td>
                   <td class="px-4 py-3 align-top">{{ getRoleDisplay(cu.role) }}</td>
@@ -68,7 +72,11 @@
               <div class="flex justify-between items-start">
                 <div class="min-w-0 pr-4">
                   <div class="text-sm text-neutral-300">Nome</div>
-                  <div class="text-neutral-100 font-medium truncate">{{ cu.user.name }}</div>
+                  <div class="text-neutral-100 font-medium truncate">
+                    <a :href="`/admin/users/${cu.user.id}/view`" class="cursor-pointer">
+                      {{ cu.user.name }}
+                    </a>
+                  </div>
                   <div class="mt-2 text-sm text-neutral-300">E-mail</div>
                   <div class="text-neutral-100 truncate">{{ cu.user.email }}</div>
                   <div class="mt-2 text-sm text-neutral-300">WhatsApp</div>

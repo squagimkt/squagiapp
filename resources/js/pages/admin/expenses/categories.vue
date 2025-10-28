@@ -48,7 +48,7 @@
               <td class="px-4 py-3 text-neutral-300">
                 <div class="flex items-center gap-2">
                   <span class="block max-w-[360px] overflow-hidden text-ellipsis whitespace-nowrap">{{ c.description || '—' }}</span>
-                  <button v-if="c.description" @click="openDescModal(c)" class="text-blue-400 hover:text-blue-300 underline cursor-pointer">Ver</button>
+                  <button v-if="c.description" @click="openDescModal(c)" class="cursor-pointer underline">Ver</button>
                 </div>
               </td>
               <td class="px-4 py-3 space-x-2">
@@ -72,7 +72,7 @@
           <div class="mt-2 text-sm text-neutral-400">Descrição</div>
           <div class="text-neutral-300">
             <span class="block overflow-hidden text-ellipsis whitespace-nowrap">{{ c.description || '—' }}</span>
-            <button v-if="c.description" @click="openDescModal(c)" class="mt-1 text-blue-400 hover:text-blue-300 underline cursor-pointer">Ver descrição</button>
+            <button v-if="c.description" @click="openDescModal(c)" class="mt-1 cursor-pointer underline">Ver descrição</button>
           </div>
           <div class="mt-3 flex justify-end">
             <button @click="askDelete(c)" class="px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 cursor-pointer">Excluir</button>

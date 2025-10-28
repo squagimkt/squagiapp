@@ -3,7 +3,7 @@
 		<Head :title="`Editar: ${user?.first_name || ''}`" />
 
 		<section class="p-4 md:p-6 max-w-2xl">
-			<h1 class="text-2xl font-bold text-neutral-100 mb-4">Editar Usuário</h1>
+			<h1 class="text-2xl font-bold text-neutral-100 mb-4">Usuário</h1>
 
             <form @submit.prevent="submit" class="space-y-4 bg-neutral-900 p-4 rounded">
 				<div>
@@ -90,7 +90,7 @@
                 <div v-if="errorMessages.length" class="mt-4 space-y-2">
                     <div v-for="(m, i) in errorMessages" :key="i" class="text-red-500">
                         {{ m.text }}
-                        <a v-if="m.url" :href="m.url" target="_blank" class="text-blue-400 underline ml-2">(Confira)</a>
+                        <a v-if="m.url" :href="m.url" target="_blank" class="underline ml-2 cursor-pointer">(Confira)</a>
                     </div>
                 </div>
 			</form>
@@ -113,7 +113,11 @@
                         </thead>
                         <tbody class="bg-neutral-900 text-neutral-100 divide-y divide-neutral-800">
                             <tr v-for="cu in companies" :key="cu.id" class="hover:bg-neutral-800">
-                                <td class="px-4 py-3">{{ cu.company.name }}</td>
+                                <td class="px-4 py-3">
+                                    <a :href="`/admin/companies/${cu.company.id}/view`" class="cursor-pointer">
+                                        {{ cu.company.name }}
+                                    </a>
+                                </td>
                                 <td class="px-4 py-3">{{ getRoleDisplay(cu.role) }}</td>
                                 <td class="px-4 py-3">
                                     <button @click.stop="toggleActions(cu, $event)" class="three-dots-btn px-2 py-1 rounded text-neutral-200 cursor-pointer" aria-label="menu">
@@ -138,7 +142,11 @@
                         <div class="flex items-start justify-between">
                             <div>
                                 <div class="text-sm text-neutral-300">Empresa</div>
-                                <div class="text-neutral-100 font-medium">{{ cu.company.name }}</div>
+                                <div class="text-neutral-100 font-medium">
+                                    <a :href="`/admin/companies/${cu.company.id}/view`" class="cursor-pointer">
+                                        {{ cu.company.name }}
+                                    </a>
+                                </div>
                                 <div class="mt-2 text-sm text-neutral-300">Cargo</div>
                                 <div class="text-neutral-100">{{ getRoleDisplay(cu.role) }}</div>
                             </div>

@@ -39,13 +39,13 @@
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-neutral-100">
                 <div class="flex items-center gap-2">
-                  <button v-if="item.status" @click="edit(item)" class="text-blue-400 hover:text-blue-300">
+                  <button v-if="item.status" @click="edit(item)" class="cursor-pointer">
                     Editar
                   </button>
-                  <button v-if="item.status" @click="confirmRemove(item)" class="text-red-400 hover:text-red-300">
+                  <button v-if="item.status" @click="confirmRemove(item)" class="text-red-400 cursor-pointer">
                     Remover
                   </button>
-                  <button v-if="!item.status" @click="goNew" class="text-green-400 hover:text-green-300">
+                  <button v-if="!item.status" @click="goNew" class="text-green-400 cursor-pointer">
                     Reativar
                   </button>
                 </div>
