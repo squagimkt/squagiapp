@@ -36,7 +36,7 @@
           <thead class="bg-neutral-800 text-neutral-200">
             <tr>
               <th class="px-4 py-3 text-left">Nome</th>
-              <th class="px-4 py-3 text-left">Categoria pai</th>
+              <th class="px-4 py-3 text-left">Pai</th>
               <th class="px-4 py-3 text-left">Descrição</th>
               <th class="px-4 py-3 text-left">Ações</th>
             </tr>
