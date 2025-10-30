@@ -139,7 +139,7 @@
           <Link 
             href="/admin/expenses"
             class="nav-btn"
-            :class="{ 'nav-btn--active': currentPath === '/admin/expenses', 'nav-btn--compact': collapsed }"
+            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/expenses') && !currentPath.startsWith('/admin/expenses/categories'), 'nav-btn--compact': collapsed }"
           >
             <span class="nav-text-sm">Despesas</span>
           </Link>
@@ -148,7 +148,7 @@
           <Link 
             href="/admin/expenses/categories"
             class="nav-btn"
-            :class="{ 'nav-btn--active': currentPath === '/admin/expenses/categories', 'nav-btn--compact': collapsed }"
+            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/expenses/categories'), 'nav-btn--compact': collapsed }"
           >
             <span class="nav-text-sm">Categorias de despesas</span>
           </Link>

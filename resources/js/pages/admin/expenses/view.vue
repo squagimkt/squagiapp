@@ -1,6 +1,6 @@
 <template>
   <AppLayout>
-    <Head :title="`Despesa: ${expense?.name || ''}`" />
+  <Head :title="`Despesa${expense?.id ? ' #' + expense.id : ''}: ${expense?.name || ''}`" />
 
     <section class="p-4 md:p-6">
       <!-- Flash success -->
@@ -95,13 +95,19 @@
         <!-- Informações da Despesa -->
         <div class="lg:col-span-2 space-y-6">
           <div class="bg-neutral-800 p-6 rounded">
-            <h3 class="text-lg font-semibold text-neutral-100 mb-4">Informações da Despesa</h3>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-semibold text-neutral-100">Informações da Despesa</h3>
+            </div>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <!-- Título -->
               <div>
-                <div class="text-xs text-neutral-400 mb-1">Título</div>
-                <div class="text-neutral-100 font-medium">{{ expense?.name || '—' }}</div>
+                <div class="text-xs text-neutral-400 mb-1">
+                  Título
+                </div>
+                <div class="text-neutral-100 font-medium">
+                  {{ expense?.name || '—' }}
+                </div>
               </div>
 
               <!-- Categoria -->
@@ -325,6 +331,95 @@
               </div>
             </div>
           </div>
+
+          <!-- Despesas Relacionadas -->
+          <div v-if="hasRelatedExpenses" class="bg-neutral-800 p-4 rounded">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-neutral-200 font-semibold">Relacionadas</h3>
+              <span v-if="isMasterExpense" class="px-2 py-1 bg-purple-900/50 text-purple-300 text-xs font-semibold rounded border border-purple-600/40">
+                MESTRE
+              </span>
+            </div>
+            
+            <!-- Lista de despesas relacionadas -->
+            <div class="space-y-2">
+              <!-- Despesa Pai (se existir) -->
+              <div v-if="expense?.parent_expense" class="bg-neutral-700/50 rounded-lg p-3 hover:bg-neutral-700 transition-colors">
+                <button 
+                  @click="goToExpense(expense.parent_expense.id)" 
+                  class="w-full text-left"
+                >
+                  <div class="flex items-center justify-between gap-3 mb-2">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-1 bg-purple-900/50 text-purple-300 text-xs font-semibold rounded border border-purple-600/40">
+                        MESTRE
+                      </span>
+                      <span class="text-neutral-500 text-xs">
+                        Parcela 1{{ expense.parent_expense.total_parcels ? ' / ' + expense.parent_expense.total_parcels : '' }}
+                      </span>
+                    </div>
+                    <span class="px-2 py-1 text-xs font-semibold rounded" :class="expense.parent_expense.is_overdue ? 'bg-red-900/60 text-red-300 border border-red-600/40' : getStatusClass(expense.parent_expense.status)">
+                      {{ expense.parent_expense.is_overdue ? 'Atrasado' : getStatusLabel(expense.parent_expense.status) }}
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between text-sm">
+                    <span class="text-neutral-400">{{ expense.parent_expense.payment_limit_date_formatted }}</span>
+                    <span class="text-neutral-300 font-semibold">{{ expense.parent_expense.value_formatted }}</span>
+                  </div>
+                </button>
+              </div>
+
+              <!-- Irmãos (outras despesas filhas do mesmo pai) -->
+              <div 
+                v-for="sibling in expense?.parent_expense?.siblings" 
+                :key="sibling.id" 
+                class="bg-neutral-700/50 rounded-lg p-3 hover:bg-neutral-700 transition-colors"
+              >
+                <button 
+                  @click="goToExpense(sibling.id)" 
+                  class="w-full text-left"
+                >
+                  <div class="flex items-center justify-between gap-3 mb-2">
+                    <span v-if="sibling.parcel_number" class="text-neutral-500 text-xs">
+                      Parcela {{ sibling.parcel_number }}{{ expense.parent_expense.total_parcels ? ' / ' + expense.parent_expense.total_parcels : '' }}
+                    </span>
+                    <span class="px-2 py-1 text-xs font-semibold rounded ml-auto" :class="sibling.is_overdue ? 'bg-red-900/60 text-red-300 border border-red-600/40' : getStatusClass(sibling.status)">
+                      {{ sibling.is_overdue ? 'Atrasado' : getStatusLabel(sibling.status) }}
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between text-sm">
+                    <span class="text-neutral-400">{{ sibling.payment_limit_date_formatted }}</span>
+                    <span class="text-neutral-300 font-semibold">{{ sibling.value_formatted }}</span>
+                  </div>
+                </button>
+              </div>
+
+              <!-- Despesas Filhas (se esta for a mestre) -->
+              <div 
+                v-for="child in expense?.children" 
+                :key="child.id" 
+                class="bg-neutral-700/50 rounded-lg p-3 hover:bg-neutral-700 transition-colors"
+              >
+                <button 
+                  @click="goToExpense(child.id)" 
+                  class="w-full text-left"
+                >
+                  <div class="flex items-center justify-between gap-3 mb-2">
+                    <span v-if="child.parcel_number" class="text-neutral-500 text-xs">
+                      Parcela {{ child.parcel_number }}{{ expense?.total_parcels ? ' / ' + expense.total_parcels : '' }}
+                    </span>
+                    <span class="px-2 py-1 text-xs font-semibold rounded ml-auto" :class="child.is_overdue ? 'bg-red-900/60 text-red-300 border border-red-600/40' : getStatusClass(child.status)">
+                      {{ child.is_overdue ? 'Atrasado' : getStatusLabel(child.status) }}
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between text-sm">
+                    <span class="text-neutral-400">{{ child.payment_limit_date_formatted }}</span>
+                    <span class="text-neutral-300 font-semibold">{{ child.value_formatted }}</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -416,6 +511,14 @@ const props = page.props as any
 
 // Modal de pagamento
 const showPaymentModal = ref(false)
+
+// Verifica se deve abrir o modal de pagamento via URL
+onMounted(() => {
+  const urlParams = new URLSearchParams(window.location.search)
+  if (urlParams.get('payment') === '1') {
+    showPaymentModal.value = true
+  }
+})
 
 // Menu de ações
 const showActionsMenu = ref(false)
@@ -514,6 +617,26 @@ const hasPendingValue = computed<boolean>(() => {
   const paidValue = Number(exp.total_paid || 0)
   
   return paidValue < totalValue
+})
+
+// Verifica se há despesas relacionadas (pai, filhos ou irmãos)
+const hasRelatedExpenses = computed<boolean>(() => {
+  const exp = expense.value
+  if (!exp) return false
+  
+  const hasParent = !!exp.parent_expense
+  const hasChildren = !!(exp.children && exp.children.length > 0)
+  const hasSiblings = !!(exp.parent_expense?.siblings && exp.parent_expense.siblings.length > 0)
+  
+  return hasParent || hasChildren || hasSiblings
+})
+
+// Verifica se esta despesa é uma despesa mestre (tem filhos mas não tem pai)
+const isMasterExpense = computed<boolean>(() => {
+  const exp = expense.value
+  if (!exp) return false
+  
+  return !exp.parent_expense && !!(exp.children && exp.children.length > 0)
 })
 
 const expenseForm = useForm({
@@ -706,6 +829,10 @@ function goBack() {
 
 function goToEdit() {
   router.visit(`/admin/expenses/${expense.value?.id}/edit`)
+}
+
+function goToExpense(id: number) {
+  router.visit(`/admin/expenses/${id}/view`)
 }
 
 function confirmDelete() {

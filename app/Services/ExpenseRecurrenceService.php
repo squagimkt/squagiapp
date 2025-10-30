@@ -29,6 +29,11 @@ class ExpenseRecurrenceService
             ->get();
 
         foreach ($parents as $parent) {
+            // Garante que a despesa mestre tenha parcel_number = 1
+            if (($parent->total_parcels || $parent->infinite_recurrence) && empty($parent->parcel_number)) {
+                $parent->update(['parcel_number' => '1', 'is_parcel' => true]);
+            }
+
             // Must have a due date and a period
             if (empty($parent->payment_limit_date)) {
                 continue;
@@ -50,8 +55,9 @@ class ExpenseRecurrenceService
 
             while ($nextDate->lte($today)) {
                 // Stop if limited and reached max repetitions
+                // Como a master é a parcela 1, só precisamos criar (total_parcels - 1) filhos
                 if (!$parent->infinite_recurrence && $parent->total_parcels !== null) {
-                    if ($childrenCount >= (int) $parent->total_parcels) {
+                    if ($childrenCount >= ((int) $parent->total_parcels - 1)) {
                         break;
                     }
                 }
@@ -86,7 +92,7 @@ class ExpenseRecurrenceService
                     'reminder_days' => $parent->reminder_days,
                     'parent_expense_id' => $parent->id,
                     'is_parcel' => true,
-                    'parcel_number' => (string) ($childrenCount + 1),
+                    'parcel_number' => (string) ($childrenCount + 2), // +2 porque a master é parcela 1
                     'total_parcels' => $parent->total_parcels,
                 ];
 

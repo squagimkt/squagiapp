@@ -66,6 +66,46 @@ class ExpenseResource extends JsonResource
                 return ExpensePaymentResource::collection($this->payments)->resolve();
             }),
             
+            'parent_expense' => $this->whenLoaded('parentExpense', function () {
+                return $this->parentExpense ? [
+                    'id' => $this->parentExpense->id,
+                    'name' => $this->parentExpense->name,
+                    'payment_limit_date_formatted' => $this->parentExpense->payment_limit_date?->format('d/m/Y'),
+                    'value_formatted' => 'R$ ' . number_format($this->parentExpense->value, 2, ',', '.'),
+                    'status' => $this->parentExpense->status,
+                    'is_overdue' => $this->parentExpense->getIsOverdueAttribute(),
+                    'total_parcels' => $this->parentExpense->total_parcels,
+                    // Irmãos (outros filhos do mesmo pai)
+                    'siblings' => $this->parentExpense->relationLoaded('children') 
+                        ? $this->parentExpense->children->map(function ($sibling) {
+                            return [
+                                'id' => $sibling->id,
+                                'name' => $sibling->name,
+                                'payment_limit_date_formatted' => $sibling->payment_limit_date?->format('d/m/Y'),
+                                'value_formatted' => 'R$ ' . number_format($sibling->value, 2, ',', '.'),
+                                'status' => $sibling->status,
+                                'is_overdue' => $sibling->getIsOverdueAttribute(),
+                                'parcel_number' => $sibling->parcel_number,
+                            ];
+                        })
+                        : [],
+                ] : null;
+            }),
+            
+            'children' => $this->whenLoaded('children', function () {
+                return $this->children->map(function ($child) {
+                    return [
+                        'id' => $child->id,
+                        'name' => $child->name,
+                        'payment_limit_date_formatted' => $child->payment_limit_date?->format('d/m/Y'),
+                        'value_formatted' => 'R$ ' . number_format($child->value, 2, ',', '.'),
+                        'status' => $child->status,
+                        'is_overdue' => $child->getIsOverdueAttribute(),
+                        'parcel_number' => $child->parcel_number,
+                    ];
+                });
+            }),
+            
             // Atributos calculados
             'total_paid' => $this->getTotalPaidAttribute(),
             'total_paid_formatted' => 'R$ ' . number_format($this->getTotalPaidAttribute(), 2, ',', '.'),

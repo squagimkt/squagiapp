@@ -60,6 +60,16 @@ class Expense extends Model
                 throw new \Exception('Uma despesa não pode ter user_id e company_id ao mesmo tempo.');
             }
         });
+
+        // Quando deletar uma despesa mestre, deletar todas as filhas
+        static::deleting(function ($expense) {
+            // Se for uma despesa mestre (tem filhas), deletar todas as filhas
+            if ($expense->children()->exists()) {
+                $expense->children()->each(function ($child) {
+                    $child->delete();
+                });
+            }
+        });
     }
 
     /**

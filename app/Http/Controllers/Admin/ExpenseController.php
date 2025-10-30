@@ -72,10 +72,15 @@ class ExpenseController extends Controller
         // Filtro por status
         if ($status) {
             if ($status === 'atrasado') {
+                // Atrasado: apenas pendentes com data vencida
                 $query->where('status', 'pendente')
                     ->whereNotNull('payment_limit_date')
                     ->where('payment_limit_date', '<', now()->startOfDay());
+            } elseif ($status === 'pendente') {
+                // Pendente: todas as pendentes (incluindo atrasadas)
+                $query->where('status', 'pendente');
             } else {
+                // Outros status: pago, cancelado, reembolso
                 $query->where('status', $status);
             }
         }
@@ -198,6 +203,13 @@ class ExpenseController extends Controller
             $validated['file'] = $request->file('file')->store('expenses', 'public');
         }
 
+        // Se for parcelamento e não tiver parent_expense_id, é a despesa mestre
+        // Garante que a mestre sempre tenha parcel_number = 1
+        if (!empty($validated['total_parcels']) && empty($validated['parent_expense_id'])) {
+            $validated['parcel_number'] = '1';
+            $validated['is_parcel'] = true;
+        }
+
         $expense = Expense::create($validated);
 
         return redirect()->route('admin.expenses.index')
@@ -210,7 +222,14 @@ class ExpenseController extends Controller
     public function edit(Expense $expense)
     {
         $this->authorize('view', $expense);
-        $expense->load(['category', 'user', 'company', 'payments']);
+        $expense->load(['category', 'user', 'company', 'payments', 'parentExpense', 'children']);
+
+        // Carregar irmãos (despesas que compartilham o mesmo pai)
+        if ($expense->parent_expense_id) {
+            $expense->load(['parentExpense.children' => function ($query) use ($expense) {
+                $query->where('id', '!=', $expense->id);
+            }]);
+        }
 
         $categories = ExpenseCategory::orderBy('name')->get();
         $users = User::whereIn('role', ['admin', 'colab'])->orderBy('first_name')->get();

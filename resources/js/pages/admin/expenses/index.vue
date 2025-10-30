@@ -248,9 +248,9 @@
                 >
             <div class="py-1">
               <button v-if="currentExpense" @click="goToView(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Ver</button>
-              <button v-if="currentExpense && canPay(currentExpense)" @click="goToPay(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Pagar</button>
-              <button v-if="currentExpense && showReceipt(currentExpense)" @click="openReceipt(currentExpense); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Comprovante</button>
               <button v-if="currentExpense" @click="goToEdit(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Editar</button>
+              <button v-if="currentExpense && canPay(currentExpense)" @click="goToAddPayment(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-green-300 hover:bg-green-700/30">Pagamento</button>
+              <button v-if="currentExpense && showReceipt(currentExpense)" @click="openReceipt(currentExpense); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Comprovante</button>
               <button v-if="currentExpense" @click="confirmDelete(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-red-300 hover:bg-red-700/30">Deletar</button>
             </div>
           </div>
@@ -454,12 +454,12 @@ function canPay(expense: any): boolean {
 function showReceipt(expense: any): boolean {
   return expense.status === 'pago' || expense.status === 'reembolso'
 }
-function goToPay(id: number) {
-  // Leva para a tela de detalhes (aba de pagamentos)
-  router.visit(`/admin/expenses/${id}/view?tab=payments`)
+function goToAddPayment(id: number) {
+  // Vai para a tela de visualização e abre o modal de pagamento
+  router.visit(`/admin/expenses/${id}/view?payment=1`)
 }
 function goToEdit(id: number) {
-  router.visit(`/admin/expenses/${id}/view?edit=1`)
+  router.visit(`/admin/expenses/${id}/edit`)
 }
 function openReceipt(expense: any) {
   if (expense.file_url) {

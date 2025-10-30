@@ -216,6 +216,33 @@ export interface Expense {
     user?: Partial<User> | null;
     company?: Partial<Company> | null;
     payments?: ExpensePayment[];
+    parent_expense?: {
+        id: number;
+        name: string;
+        payment_limit_date_formatted?: string;
+        value_formatted: string;
+        status: ExpenseStatus;
+        is_overdue: boolean;
+        total_parcels?: number | null;
+        siblings?: Array<{
+            id: number;
+            name: string;
+            payment_limit_date_formatted?: string;
+            value_formatted: string;
+            status: ExpenseStatus;
+            is_overdue: boolean;
+            parcel_number?: string | null;
+        }>;
+    } | null;
+    children?: Array<{
+        id: number;
+        name: string;
+        payment_limit_date_formatted?: string;
+        value_formatted: string;
+        status: ExpenseStatus;
+        is_overdue: boolean;
+        parcel_number?: string | null;
+    }>;
     
     // Atributos calculados
     total_paid: number;
