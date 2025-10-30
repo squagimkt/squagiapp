@@ -216,7 +216,12 @@ class ExpenseController extends Controller
         $users = User::whereIn('role', ['admin', 'colab'])->orderBy('first_name')->get();
         $companies = Company::where('status', true)->orderBy('name')->get();
 
-        return Inertia::render('admin/expenses/view', [
+        // Determina qual view renderizar baseado na rota
+        $view = request()->route()->getName() === 'admin.expenses.edit' 
+            ? 'admin/expenses/edit' 
+            : 'admin/expenses/view';
+
+        return Inertia::render($view, [
             'expense' => new ExpenseResource($expense),
             'categories' => $categories,
             'users' => $users,

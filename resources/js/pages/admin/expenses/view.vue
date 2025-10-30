@@ -8,8 +8,27 @@
         {{ flashSuccess }}
       </div>
 
+      <!-- Notificação de cópia -->
+      <div v-if="copyNotification" class="fixed top-4 right-4 bg-green-600 text-white rounded-lg shadow-lg z-50 overflow-hidden min-w-[200px]">
+        <div class="px-4 py-3 flex items-center gap-3">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 flex-shrink-0">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" />
+          </svg>
+          <span class="flex-1 font-medium">Código/PIX copiado</span>
+          <button @click="copyNotification = false" class="flex-shrink-0 hover:bg-green-700 rounded p-1 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <!-- Barra de progresso -->
+        <div class="h-1 bg-green-700/50">
+          <div class="h-full bg-white animate-progress"></div>
+        </div>
+      </div>
+
       <!-- Header -->
-      <div class="flex justify-between items-center mb-6">
+      <div class="flex justify-between items-center mb-6 relative">
         <div>
           <span :class="expense?.is_overdue ? overdueClass : getStatusClass(expense?.status || '')">
             {{ expense?.is_overdue ? 'Atrasado' : getStatusLabel(expense?.status || '') }}
@@ -27,33 +46,30 @@
             </svg>
             <span>Pagamento</span>
           </button>
-          
-          <!-- Menu de ações (kebab menu) -->
-          <div class="relative">
-            <button @click="showActionsMenu = !showActionsMenu" class="p-2 hover:bg-neutral-700 rounded" title="Mais opções">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 text-neutral-300">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 12.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 18.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5Z" />
-              </svg>
-            </button>
-            
-            <!-- Dropdown menu -->
-            <div v-if="showActionsMenu" class="absolute right-0 mt-2 w-48 bg-neutral-800 rounded shadow-lg border border-neutral-700 z-10">
-              <button @click="goToEdit(); showActionsMenu = false" class="w-full px-4 py-2 text-left text-neutral-200 hover:bg-neutral-700 flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
-                </svg>
-                <span>Editar</span>
-              </button>
-              <button @click="confirmDelete(); showActionsMenu = false" class="w-full px-4 py-2 text-left text-red-400 hover:bg-neutral-700 flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-                </svg>
-                <span>Excluir</span>
-              </button>
-            </div>
-          </div>
+          <!-- Kebab menu -->
+          <button @click="showActionsMenu = !showActionsMenu" class="px-2 py-2 text-neutral-300">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 12.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 18.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5Z" />
+            </svg>
+          </button>
+        </div>
+        <!-- Dropdown menu -->
+        <div v-if="showActionsMenu" class="absolute right-0 top-full mt-2 w-48 bg-neutral-800 rounded shadow-lg border border-neutral-700 z-10">
+          <button @click="goToEdit(); showActionsMenu = false" class="w-full px-4 py-2 text-left text-neutral-200 hover:bg-neutral-700 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+            </svg>
+            <span>Editar</span>
+          </button>
+          <button @click="confirmDelete(); showActionsMenu = false" class="w-full px-4 py-2 text-left text-red-400 hover:bg-neutral-700 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+            </svg>
+            <span>Excluir</span>
+          </button>
         </div>
       </div>
+
 
       <!-- Top summary -->
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -76,79 +92,121 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Edit form -->
+        <!-- Informações da Despesa -->
         <div class="lg:col-span-2 space-y-6">
-          <div class="bg-neutral-800 p-4 rounded">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-neutral-800 p-6 rounded">
+            <h3 class="text-lg font-semibold text-neutral-100 mb-4">Informações da Despesa</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- Título -->
               <div>
-                <label class="block text-sm text-neutral-300 mb-1">Título</label>
-                <input v-model="expenseForm.name" type="text" readonly class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
-                <p v-if="errors.name" class="text-red-400 text-sm mt-1">{{ errors.name }}</p>
+                <div class="text-xs text-neutral-400 mb-1">Título</div>
+                <div class="text-neutral-100 font-medium">{{ expense?.name || '—' }}</div>
               </div>
+
+              <!-- Categoria -->
               <div>
-                <label class="block text-sm text-neutral-300 mb-1">Categoria</label>
-                <select v-model="expenseForm.category_id" disabled class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-                  <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
-                </select>
-                <p v-if="errors.category_id" class="text-red-400 text-sm mt-1">{{ errors.category_id }}</p>
+                <div class="text-xs text-neutral-400 mb-1">Categoria</div>
+                <div class="text-neutral-100 font-medium">{{ expense?.category?.name || '—' }}</div>
               </div>
+
+              <!-- Tipo -->
               <div>
-                <label class="block text-sm text-neutral-300 mb-1">Tipo</label>
-                <select v-model="expenseForm.type" disabled class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-                  <option value="fixa">Fixa</option>
-                  <option value="variável">Variável</option>
-                </select>
+                <div class="text-xs text-neutral-400 mb-1">Tipo</div>
+                <div class="text-neutral-100 font-medium capitalize">{{ expense?.type || '—' }}</div>
               </div>
-              <div>
-                <label class="block text-sm text-neutral-300 mb-1">Status</label>
-                <select v-model="expenseForm.status" disabled class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-                  <option value="pendente">Pendente</option>
-                  <option value="pago">Pago</option>
-                  <option value="cancelado">Cancelado</option>
-                  <option value="reembolso">Reembolso</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-sm text-neutral-300 mb-1">Data de Vencimento</label>
-                <input v-model="expenseForm.payment_limit_date" type="date" readonly class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
-              </div>
-              <div>
-                <label class="block text-sm text-neutral-300 mb-1">Valor</label>
-                <input v-model="expenseForm.value" type="text" inputmode="decimal" readonly class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
-                <p class="text-xs text-neutral-400 mt-1">Use vírgula para decimais (ex.: 50,50)</p>
-              </div>
-              <div class="md:col-span-2">
-                <label class="block text-sm text-neutral-300 mb-1">Comentário</label>
-                <textarea v-model="expenseForm.comment" rows="3" readonly class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"></textarea>
-              </div>
-              <div>
-                <label class="block text-sm text-neutral-300 mb-1">Código/Referência</label>
-                <input v-model="expenseForm.code" type="text" readonly class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
-              </div>
-              <div>
-                <label class="block text-sm text-neutral-300 mb-1">Arquivo</label>
-                <input @change="onExpenseFileChange" type="file" accept=".pdf,.jpg,.jpeg,.png" disabled class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
-                <div v-if="expense?.file_url" class="text-xs mt-1">
-                  <a :href="expense?.file_url" target="_blank" class="text-blue-400 hover:underline">Abrir arquivo atual</a>
+
+              <!-- Recorrência -->
+              <div v-if="expense?.recurrence_period">
+                <div class="text-xs text-neutral-400 mb-1">Recorrência</div>
+                <div class="text-neutral-100 font-medium capitalize">
+                  {{ expense.recurrence_period }}
                 </div>
               </div>
-              <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-sm text-neutral-300 mb-1">Usuário</label>
-                  <select v-model="expenseForm.user_id" disabled class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-                    <option :value="undefined">—</option>
-                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.first_name }} {{ u.last_name || '' }}</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-sm text-neutral-300 mb-1">Empresa</label>
-                  <select v-model="expenseForm.company_id" disabled class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-                    <option :value="undefined">—</option>
-                    <option v-for="c in companies" :key="c.id" :value="c.id">{{ c.name }}</option>
-                  </select>
+
+              <!-- Período de recorrência -->
+              <div v-if="expense?.infinite_recurrence || expense?.total_parcels || expense?.recurrence_period">
+                <div class="text-xs text-neutral-400 mb-1">Período de recorrência</div>
+                <div class="text-neutral-100 font-medium">
+                  <span v-if="expense?.infinite_recurrence" class="inline-flex items-center gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 text-blue-400">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                    </svg>
+                    <span>Infinita</span>
+                  </span>
+                  <span v-else-if="expense?.total_parcels">
+                    Parcela {{ expense?.parcel_number || 1 }} / {{ expense.total_parcels }}
+                  </span>
+                  <span v-else class="capitalize">
+                    {{ expense?.recurrence_period }}
+                  </span>
                 </div>
               </div>
-              <p v-if="errors.error" class="text-red-400 text-sm">{{ errors.error }}</p>
+
+              <!-- Lembrete de Vencimento -->
+              <div v-if="expense?.due_date_reminder">
+                <div class="text-xs text-neutral-400 mb-1">Lembrete</div>
+                <div class="text-neutral-100 font-medium">
+                  {{ expense?.reminder_days || 0 }} {{ expense?.reminder_days === 1 ? 'dia' : 'dias' }} antes
+                </div>
+              </div>
+
+              <!-- Usuário -->
+              <div v-if="expense?.user">
+                <div class="text-xs text-neutral-400 mb-1">Usuário</div>
+                <div class="text-neutral-100 font-medium">
+                  {{ expense?.user ? `${expense.user.first_name} ${expense.user.last_name || ''}`.trim() : '—' }}
+                  <span v-if="expense?.billable" class="text-xs text-neutral-400 ml-1">/ Faturável</span>
+                </div>
+              </div>
+
+              <!-- Empresa -->
+              <div v-if="expense?.company?.name">
+                <div class="text-xs text-neutral-400 mb-1">Empresa</div>
+                <div class="text-neutral-100 font-medium">
+                  {{ expense?.company?.name || '—' }}
+                  <span v-if="expense?.billable" class="text-xs text-neutral-400 ml-1">/ Faturável</span>
+                </div>
+              </div>
+
+              <!-- Comentário (col-span-2 para ocupar toda largura) -->
+              <div class="md:col-span-2" v-if="expense?.comment">
+                <div class="text-xs text-neutral-400 mb-1">Descrição</div>
+                <div class="text-neutral-100 font-medium">
+                  <span v-if="!showFullComment && expense.comment.length > 150">
+                    {{ expense.comment.substring(0, 150) }}...
+                    <button @click="showFullComment = true" class="text-blue-400 hover:text-blue-300 text-xs ml-1">Ver mais</button>
+                  </span>
+                  <span v-else>
+                    {{ expense.comment }}
+                    <button v-if="expense.comment.length > 150" @click="showFullComment = false" class="text-blue-400 hover:text-blue-300 text-xs ml-1">Ver menos</button>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Código/PIX - Só aparece se houver valor pendente -->
+              <div v-if="hasPendingValue && expense?.code" class="md:col-span-2">
+                <div class="text-xs text-neutral-400 mb-1">Código/PIX</div>
+                <div class="relative">
+                  <input 
+                    type="text" 
+                    :value="expense?.code || '—'" 
+                    readonly 
+                    @click="copyToClipboard(expense?.code || '')"
+                    class="w-full px-3 py-2 pr-12 rounded bg-green-900/30 text-green-400 border border-green-600/50 focus:outline-none cursor-pointer font-mono text-sm"
+                    title="Clique para copiar"
+                  />
+                  <button 
+                    @click="copyToClipboard(expense?.code || '')" 
+                    class="absolute right-2 top-1/2 -translate-y-1/2 text-green-400 hover:text-green-300 p-1"
+                    title="Copiar código"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -187,38 +245,84 @@
           <!-- Pagamentos -->
           <div class="bg-neutral-800 p-4 rounded">
             <h3 class="text-neutral-200 font-semibold mb-3">Pagamentos</h3>
-            <div v-if="(expense?.payments || []).length === 0" class="text-neutral-400 text-sm">Nenhum pagamento anexado.</div>
-            <div v-else class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-neutral-700">
-                  <tr>
-                    <th class="px-3 py-2 text-left text-neutral-300">Data</th>
-                    <th class="px-3 py-2 text-left text-neutral-300">Método</th>
-                    <th class="px-3 py-2 text-left text-neutral-300">Transação</th>
-                    <th class="px-3 py-2 text-right text-neutral-300">Valor</th>
-                    <th class="px-3 py-2 text-left text-neutral-300">Comprovante</th>
-                    <th class="px-3 py-2 text-center text-neutral-300">Ações</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-neutral-700">
-                  <tr v-for="p in expense?.payments" :key="p.id" class="hover:bg-neutral-700">
-                    <td class="px-3 py-2 text-neutral-300">{{ p.date_formatted }}</td>
-                    <td class="px-3 py-2 text-neutral-300">{{ p.payment_method || '-' }}</td>
-                    <td class="px-3 py-2 text-neutral-300">{{ p.transaction_id || '-' }}</td>
-                    <td class="px-3 py-2 text-right text-neutral-100 font-semibold">{{ p.value_formatted }}</td>
-                    <td class="px-3 py-2 text-neutral-300">
-                      <div v-if="p.file_url" class="rounded overflow-hidden cursor-pointer w-28 h-16" @click="openPaymentFile(p.file_url)" title="Abrir comprovante em nova aba">
-                        <iframe v-if="isPDF(p.file_url)" :src="p.file_url" class="w-full h-full bg-white pointer-events-none"></iframe>
-                        <img v-else :src="p.file_url" alt="Comprovante" class="w-full h-full object-cover object-top pointer-events-none" />
-                      </div>
-                      <span v-else>-</span>
-                    </td>
-                    <td class="px-3 py-2 text-center">
-                      <button @click="removePayment(p.id)" class="text-red-400 hover:text-red-300">Remover</button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            <div v-if="(expense?.payments || []).length === 0" class="text-neutral-400 text-sm">
+              Nenhum pagamento anexado.
+            </div>
+            <div v-else class="space-y-2">
+              <!-- Card de cada pagamento -->
+              <div 
+                v-for="p in expense?.payments" 
+                :key="p.id" 
+                class="bg-neutral-700/50 rounded-lg overflow-hidden"
+              >
+                <!-- Linha Principal -->
+                <div class="flex items-center justify-between gap-3 p-3 cursor-pointer hover:bg-neutral-700 transition-colors" @click="togglePaymentExpand(p.id)">
+                  <!-- ID do Pagamento ao lado do método -->
+                  <span class="text-neutral-400 text-sm font-medium flex-shrink-0">#{{ p.id }}</span>
+
+                  <!-- Método de Pagamento -->
+                  <div class="flex-1 min-w-0">
+                    <div class="text-neutral-200 font-medium text-sm truncate">
+                      {{ p.payment_method ? formatPaymentMethod(p.payment_method) : 'Sem método' }}
+                    </div>
+                  </div>
+
+                  <!-- Data -->
+                  <div class="text-neutral-300 text-sm font-medium flex-shrink-0">
+                    {{ p.date_formatted }}
+                  </div>
+
+                  <!-- Valor -->
+                  <div class="text-green-400 font-semibold text-sm flex-shrink-0">
+                    {{ p.value_formatted }}
+                  </div>
+
+                  <!-- Botão Expandir -->
+                  <button 
+                    class="text-neutral-400 p-1 flex-shrink-0 transition-transform"
+                    :class="{ 'rotate-90': expandedPayments.has(p.id) }"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Detalhes Expandidos -->
+                <div v-if="expandedPayments.has(p.id)" class="px-3 pb-3 pt-2 border-t border-neutral-600 space-y-3">
+                  <!-- ID da Transação -->
+                  <div v-if="p.transaction_id">
+                    <label class="block text-xs text-neutral-400 mb-1">ID Transação</label>
+                    <div class="text-neutral-200 text-sm">{{ p.transaction_id }}</div>
+                  </div>
+
+                  <!-- Comentário -->
+                  <div v-if="p.comment">
+                    <label class="block text-xs text-neutral-400 mb-1">Comentário</label>
+                    <div class="text-neutral-200 text-sm">{{ p.comment }}</div>
+                  </div>
+
+                  <!-- Botão Ver Comprovante -->
+                  <button 
+                    v-if="p.file_url"
+                    @click="openPaymentFile(p.file_url)" 
+                    class="w-full px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-100 rounded transition-colors font-medium flex items-center justify-center gap-2"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m3.75 9v7.5m2.25-6.466a9.016 9.016 0 0 0-3.461-.203c-.536.072-.974.478-1.021 1.017a4.559 4.559 0 0 0-.018.402c0 .464.336.844.775.994l2.95 1.012c.44.15.775.53.775.994 0 .136-.006.27-.018.402-.047.539-.485.945-1.021 1.017a9.077 9.077 0 0 1-3.461-.203M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                    </svg>
+                    Ver comprovante
+                  </button>
+
+                  <!-- Botão Deletar -->
+                  <button 
+                    @click="removePayment(p.id)" 
+                    class="w-full px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded transition-colors font-medium"
+                  >
+                    Deletar
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -230,7 +334,7 @@
       <div v-if="showPaymentModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" @click.self="showPaymentModal = false">
         <div class="bg-neutral-800 rounded-lg shadow-xl max-w-md w-full p-6">
           <div class="flex justify-between items-center mb-4">
-            <h3 class="text-xl font-semibold text-neutral-100">Novo Pagamento</h3>
+            <h3 class="text-xl font-semibold text-neutral-100">Pagamento</h3>
             <button @click="showPaymentModal = false" class="text-neutral-400 hover:text-neutral-200">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -241,18 +345,18 @@
           <div class="space-y-4">
             <div>
               <label class="block text-sm text-neutral-300 mb-1">Data *</label>
-              <input v-model="paymentForm.date" type="date" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 focus:border-blue-500 focus:outline-none" />
-              <p v-if="pErrors.date" class="text-red-400 text-sm mt-1">{{ pErrors.date }}</p>
+              <input v-model="paymentForm.date" type="date" :max="maxDate" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 focus:border-blue-500 focus:outline-none" />
+              <p v-if="paymentValidationErrors.date" class="text-red-400 text-sm mt-1">{{ paymentValidationErrors.date }}</p>
             </div>
 
             <div>
               <label class="block text-sm text-neutral-300 mb-1">Valor (R$) *</label>
               <input v-model="paymentForm.value" type="text" inputmode="decimal" placeholder="0,00" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 focus:border-blue-500 focus:outline-none" />
-              <p v-if="pErrors.value" class="text-red-400 text-sm mt-1">{{ pErrors.value }}</p>
+              <p v-if="paymentValidationErrors.value" class="text-red-400 text-sm mt-1">{{ paymentValidationErrors.value }}</p>
             </div>
 
             <div>
-              <label class="block text-sm text-neutral-300 mb-1">Método de Pagamento</label>
+              <label class="block text-sm text-neutral-300 mb-1">Método de Pagamento *</label>
               <select v-model="paymentForm.payment_method" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 focus:border-blue-500 focus:outline-none cursor-pointer">
                 <option :value="undefined">Selecione...</option>
                 <option value="pix">PIX</option>
@@ -262,6 +366,7 @@
                 <option value="cartao_debito">Cartão de Débito</option>
                 <option value="dinheiro">Dinheiro</option>
               </select>
+              <p v-if="paymentValidationErrors.payment_method" class="text-red-400 text-sm mt-1">{{ paymentValidationErrors.payment_method }}</p>
             </div>
 
             <div>
@@ -270,9 +375,10 @@
             </div>
 
             <div>
-              <label class="block text-sm text-neutral-300 mb-1">Comprovante (PDF ou Imagem)</label>
-              <input @change="onPaymentFileChange" type="file" accept=".pdf,.jpg,.jpeg,.png" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 focus:border-blue-500 focus:outline-none cursor-pointer" />
+              <label class="block text-sm text-neutral-300 mb-1">Comprovante (PDF ou Imagem) *</label>
+              <input @change="onPaymentFileChange" type="file" accept=".pdf,.jpg,.jpeg,.png" required class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 focus:border-blue-500 focus:outline-none cursor-pointer" />
               <p class="text-xs text-neutral-400 mt-1">Máximo 15MB</p>
+              <p v-if="paymentValidationErrors.file" class="text-red-400 text-sm mt-1">{{ paymentValidationErrors.file }}</p>
             </div>
 
             <div>
@@ -282,11 +388,8 @@
 
             <div v-if="pErrors.error" class="text-red-400 text-sm">{{ pErrors.error }}</div>
 
-            <div class="flex gap-3 justify-end pt-4">
-              <button @click="showPaymentModal = false" type="button" class="px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-white rounded">
-                Cancelar
-              </button>
-              <button @click="submitPayment" :disabled="paymentForm.processing" class="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white rounded flex items-center gap-2">
+            <div class="pt-4">
+              <button @click="submitPayment" :disabled="paymentForm.processing" class="w-full px-4 py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white rounded flex items-center justify-center gap-2">
                 <svg v-if="paymentForm.processing" class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                   <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
@@ -316,6 +419,56 @@ const showPaymentModal = ref(false)
 
 // Menu de ações
 const showActionsMenu = ref(false)
+
+// Mostrar descrição completa
+const showFullComment = ref(false)
+
+// Notificação de cópia
+const copyNotification = ref(false)
+
+// Controle de pagamentos expandidos
+const expandedPayments = ref(new Set<number>())
+
+// Watch para preencher valor pendente ao abrir modal
+watch(showPaymentModal, (isOpen) => {
+  if (isOpen) {
+    // Limpa erros de validação
+    paymentValidationErrors.value = {
+      date: '',
+      value: '',
+      payment_method: '',
+      file: '',
+    }
+    
+    // Define data atual no formato YYYY-MM-DD
+    const today = new Date()
+    const year = today.getFullYear()
+    const month = String(today.getMonth() + 1).padStart(2, '0')
+    const day = String(today.getDate()).padStart(2, '0')
+    paymentForm.date = `${year}-${month}-${day}`
+    
+    // Converte o valor pendente para formato brasileiro (com vírgula)
+    if (expense.value?.pending_value) {
+      const pendingValue = Number(expense.value.pending_value)
+      paymentForm.value = pendingValue.toFixed(2).replace('.', ',')
+    }
+    
+    // Reseta outros campos
+    paymentForm.payment_method = undefined
+    paymentForm.transaction_id = ''
+    paymentForm.file = null
+    paymentForm.comment = ''
+  }
+})
+
+// Data máxima permitida (hoje)
+const maxDate = computed(() => {
+  const today = new Date()
+  const year = today.getFullYear()
+  const month = String(today.getMonth() + 1).padStart(2, '0')
+  const day = String(today.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+})
 
 // Fecha o menu ao clicar fora
 function handleClickOutside(event: MouseEvent) {
@@ -447,6 +600,14 @@ const paymentForm = useForm({
   comment: '',
 })
 
+// Erros de validação customizados
+const paymentValidationErrors = ref({
+  date: '',
+  value: '',
+  payment_method: '',
+  file: '',
+})
+
 const pErrors = computed<ValidationErrors>(() => (props.errors || {}) as ValidationErrors)
 
 function onPaymentFileChange(e: Event) {
@@ -459,11 +620,76 @@ function onPaymentFileChange(e: Event) {
 }
 
 function submitPayment() {
-  paymentForm.post(`/admin/expenses/${expense.value?.id}/payments`, {
+  console.log('submitPayment chamado')
+  console.log('paymentForm:', paymentForm)
+  
+  // Limpa erros anteriores
+  paymentValidationErrors.value = {
+    date: '',
+    value: '',
+    payment_method: '',
+    file: '',
+  }
+  
+  let hasError = false
+  
+  // Validação de campos obrigatórios
+  if (!paymentForm.date) {
+    paymentValidationErrors.value.date = 'A data é obrigatória'
+    hasError = true
+  }
+  
+  if (!paymentForm.value || paymentForm.value.trim() === '') {
+    paymentValidationErrors.value.value = 'O valor é obrigatório'
+    hasError = true
+  }
+  
+  if (!paymentForm.payment_method) {
+    paymentValidationErrors.value.payment_method = 'O método de pagamento é obrigatório'
+    hasError = true
+  }
+  
+  if (!paymentForm.file) {
+    paymentValidationErrors.value.file = 'O comprovante é obrigatório'
+    hasError = true
+  }
+  
+  console.log('hasError:', hasError)
+  console.log('paymentValidationErrors:', paymentValidationErrors.value)
+  
+  // Se houver erros, não continua
+  if (hasError) {
+    return
+  }
+  
+  // Validação: valor do pagamento não pode ser maior que o valor pendente
+  const paymentValue = parseFloat(paymentForm.value.replace(',', '.'))
+  const pendingValue = Number(expense.value?.pending_value || 0)
+  
+  console.log('paymentValue:', paymentValue, 'pendingValue:', pendingValue)
+  
+  if (paymentValue > pendingValue) {
+    paymentValidationErrors.value.value = `O valor não pode ser maior que o valor pendente (${expense.value?.pending_value_formatted})`
+    return
+  }
+  
+  console.log('Enviando pagamento para:', `/admin/expenses/${expense.value?.id}/payments`)
+  
+  // Converte o valor de formato brasileiro (vírgula) para formato internacional (ponto)
+  const valueToSend = paymentForm.value.replace(',', '.')
+  
+  paymentForm.transform((data) => ({
+    ...data,
+    value: valueToSend, // Envia com ponto decimal
+  })).post(`/admin/expenses/${expense.value?.id}/payments`, {
     forceFormData: true,
     onSuccess: () => {
+      console.log('Pagamento adicionado com sucesso!')
       showPaymentModal.value = false
       router.visit(`/admin/expenses/${expense.value?.id}/view`)
+    },
+    onError: (errors) => {
+      console.error('Erro ao adicionar pagamento:', errors)
     },
   })
 }
@@ -498,6 +724,28 @@ function openPaymentFile(url?: string) {
   if (url) window.open(url, '_blank')
 }
 
+function togglePaymentExpand(paymentId: number) {
+  if (expandedPayments.value.has(paymentId)) {
+    expandedPayments.value.delete(paymentId)
+  } else {
+    expandedPayments.value.add(paymentId)
+  }
+  // Reassign to trigger Vue reactivity when using Set
+  expandedPayments.value = new Set(expandedPayments.value)
+}
+
+function copyToClipboard(text: string) {
+  if (!text) return
+  navigator.clipboard.writeText(text).then(() => {
+    copyNotification.value = true
+    setTimeout(() => {
+      copyNotification.value = false
+    }, 3000)
+  }).catch(() => {
+    alert('Erro ao copiar código')
+  })
+}
+
 function isPDF(url: string | undefined): boolean {
   if (!url) return false
   return url.toLowerCase().endsWith('.pdf')
@@ -524,4 +772,38 @@ function getStatusLabel(status: string): string {
   }
   return labels[status as keyof typeof labels] || status
 }
+
+function formatPaymentMethod(method: string): string {
+  const methods = {
+    'pix': 'PIX',
+    'ted': 'TED',
+    'boleto': 'Boleto',
+    'cartao_credito': 'Cartão de Crédito',
+    'cartao_debito': 'Cartão de Débito',
+    'dinheiro': 'Dinheiro',
+  }
+  return methods[method as keyof typeof methods] || method
+}
 </script>
+
+<style scoped>
+@keyframes progress {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+.animate-progress {
+  animation: progress 3s linear forwards;
+}
+
+/* Estilizar ícone de calendário do input date */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  cursor: pointer;
+}
+</style>
+

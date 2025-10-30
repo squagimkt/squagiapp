@@ -131,6 +131,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.store');
     Route::get('/expenses/{expense}/view', [\App\Http\Controllers\Admin\ExpenseController::class, 'edit'])
         ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.view');
+    Route::get('/expenses/{expense}/edit', [\App\Http\Controllers\Admin\ExpenseController::class, 'edit'])
+        ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.edit');
     Route::patch('/expenses/{expense}', [\App\Http\Controllers\Admin\ExpenseController::class, 'update'])
         ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.update');
     Route::delete('/expenses/{expense}', [\App\Http\Controllers\Admin\ExpenseController::class, 'destroy'])
@@ -149,3 +151,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         return \Inertia\Inertia::render('admin/reports/index');
     })->name('reports.index');
 });
+
+// Serve storage files (for development with php artisan serve on Windows)
+Route::get('/storage/{path}', function ($path) {
+    $file = storage_path('app/public/' . $path);
+    
+    if (!file_exists($file)) {
+        abort(404);
+    }
+    
+    return response()->file($file);
+})->where('path', '.*');

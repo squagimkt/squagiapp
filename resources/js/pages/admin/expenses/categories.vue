@@ -36,7 +36,6 @@
           <thead class="bg-neutral-800 text-neutral-200">
             <tr>
               <th class="px-4 py-3 text-left">Nome</th>
-              <th class="px-4 py-3 text-left">Pai</th>
               <th class="px-4 py-3 text-left">Descrição</th>
               <th class="px-4 py-3 text-left">Ações</th>
             </tr>
@@ -49,7 +48,6 @@
                   <span>{{ c.name }}</span>
                 </div>
               </td>
-              <td class="px-4 py-3">{{ c.parent ? c.parent.name : '—' }}</td>
               <td class="px-4 py-3 text-neutral-300">
                 <div class="flex items-center gap-2">
                   <span class="block max-w-[360px] overflow-hidden text-ellipsis whitespace-nowrap">{{ c.description || '—' }}</span>
@@ -61,7 +59,7 @@
               </td>
             </tr>
             <tr v-if="!categories.length">
-              <td colspan="4" class="px-4 py-4 text-neutral-400">Nenhuma categoria cadastrada.</td>
+              <td colspan="3" class="px-4 py-4 text-neutral-400">Nenhuma categoria cadastrada.</td>
             </tr>
           </tbody>
         </table>
@@ -75,8 +73,6 @@
             <span v-if="c._depth" class="text-neutral-500 mr-1">↳</span>
             {{ c.name }}
           </div>
-          <div class="mt-2 text-sm text-neutral-400">Categoria pai</div>
-          <div class="text-neutral-100">{{ c.parent ? c.parent.name : '—' }}</div>
           <div class="mt-2 text-sm text-neutral-400">Descrição</div>
           <div class="text-neutral-300">
             <span class="block overflow-hidden text-ellipsis whitespace-nowrap">{{ c.description || '—' }}</span>

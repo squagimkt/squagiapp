@@ -63,7 +63,7 @@ class ExpenseResource extends JsonResource
             }),
             
             'payments' => $this->whenLoaded('payments', function () {
-                return ExpensePaymentResource::collection($this->payments);
+                return ExpensePaymentResource::collection($this->payments)->resolve();
             }),
             
             // Atributos calculados
