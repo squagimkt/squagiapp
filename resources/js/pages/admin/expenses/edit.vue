@@ -47,133 +47,196 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 gap-6">
-        <!-- Edit form -->
-        <div class="bg-neutral-800 p-4 rounded">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-sm text-neutral-300 mb-1">Título</label>
-              <input v-model="expenseForm.name" type="text" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
-              <p v-if="getFieldError('name')" class="text-red-400 text-sm mt-1">{{ getFieldError('name') }}</p>
-            </div>
-            <div>
-              <label class="block text-sm text-neutral-300 mb-1">Categoria</label>
-              <select v-model="expenseForm.category_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-                <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
-              </select>
-              <p v-if="getFieldError('category_id')" class="text-red-400 text-sm mt-1">{{ getFieldError('category_id') }}</p>
-            </div>
-            <div>
-              <label class="block text-sm text-neutral-300 mb-1">Tipo</label>
-              <select v-model="expenseForm.type" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-                <option value="fixa">Fixa</option>
-                <option value="variável">Variável</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-sm text-neutral-300 mb-1">Status</label>
-              <select v-model="expenseForm.status" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-                <option value="pendente">Pendente</option>
-                <option value="pago">Pago</option>
-                <option value="cancelado">Cancelado</option>
-                <option value="reembolso">Reembolso</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-sm text-neutral-300 mb-1">Data de Vencimento</label>
-              <input v-model="expenseForm.payment_limit_date" type="date" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" style="color-scheme: dark;" />
-              <p v-if="getFieldError('payment_limit_date')" class="text-red-400 text-sm mt-1">{{ getFieldError('payment_limit_date') }}</p>
-            </div>
-            <div>
-              <label class="block text-sm text-neutral-300 mb-1">Valor</label>
-              <input 
-                v-model="expenseForm.value" 
-                type="text" 
-                inputmode="decimal" 
-                placeholder="0,00" 
-                @blur="validateValue"
-                class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
-                :class="{ 'border-red-500': valueError }"
-              />
-              <p v-if="valueError" class="text-red-400 text-sm mt-1">{{ valueError }}</p>
-              <p v-else class="text-xs text-neutral-400 mt-1">Use vírgula para decimais (ex.: 50,50)</p>
-              <p v-if="getFieldError('value')" class="text-red-400 text-sm mt-1">{{ getFieldError('value') }}</p>
-            </div>
-            <div class="md:col-span-2">
-              <label class="block text-sm text-neutral-300 mb-1">Comentário</label>
-              <textarea v-model="expenseForm.comment" rows="3" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"></textarea>
-            </div>
-            <div>
-              <label class="block text-sm text-neutral-300 mb-1">Código/Referência</label>
-              <input v-model="expenseForm.code" type="text" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
-            </div>
-            <div>
-              <label class="block text-sm text-neutral-300 mb-1">Arquivo</label>
-              <input @change="onExpenseFileChange" type="file" accept=".pdf,.jpg,.jpeg,.png" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
-              <div v-if="expense?.file_url" class="text-xs mt-1">
-                <a :href="expense?.file_url" target="_blank" class="text-blue-400 hover:underline">Abrir arquivo atual</a>
-              </div>
-            </div>
-            <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Coluna principal -->
+        <div class="lg:col-span-2 space-y-6">
+          <div class="bg-neutral-800 p-4 rounded-lg">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="block text-sm text-neutral-300 mb-1">Usuário</label>
-                <select v-model="expenseForm.user_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-                  <option :value="undefined">—</option>
-                  <option v-for="u in users" :key="u.id" :value="u.id">{{ u.first_name }} {{ u.last_name || '' }}</option>
-                </select>
-                <p v-if="getFieldError('user_id')" class="text-red-400 text-sm mt-1">{{ getFieldError('user_id') }}</p>
+                <label class="block text-sm text-neutral-300 mb-1">Título</label>
+                <input v-model="expenseForm.name" type="text" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                <p v-if="getFieldError('name')" class="text-red-400 text-sm mt-1">{{ getFieldError('name') }}</p>
               </div>
+
               <div>
-                <label class="block text-sm text-neutral-300 mb-1">Empresa</label>
-                <select v-model="expenseForm.company_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-                  <option :value="undefined">—</option>
-                  <option v-for="c in companies" :key="c.id" :value="c.id">{{ c.name }}</option>
+                <label class="block text-sm text-neutral-300 mb-1">Categoria</label>
+                <select v-model="expenseForm.category_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer">
+                  <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
                 </select>
-                <p v-if="getFieldError('company_id')" class="text-red-400 text-sm mt-1">{{ getFieldError('company_id') }}</p>
+                <p v-if="getFieldError('category_id')" class="text-red-400 text-sm mt-1">{{ getFieldError('category_id') }}</p>
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Tipo</label>
+                <select v-model="expenseForm.type" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer">
+                  <option value="fixa">Fixa</option>
+                  <option value="variável">Variável</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Status</label>
+                <select v-model="expenseForm.status" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer">
+                  <option value="pendente">Pendente</option>
+                  <option value="pago">Pago</option>
+                  <option value="cancelado">Cancelado</option>
+                  <option value="reembolso">Reembolso</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Data de Vencimento</label>
+                <input v-model="expenseForm.payment_limit_date" type="date" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer" style="color-scheme: dark;" />
+                <p v-if="getFieldError('payment_limit_date')" class="text-red-400 text-sm mt-1">{{ getFieldError('payment_limit_date') }}</p>
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Valor</label>
+                <input 
+                  v-model="expenseForm.value" 
+                  type="text" 
+                  inputmode="decimal" 
+                  placeholder="0,00" 
+                  @blur="validateValue"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
+                  :class="{ 'border-red-500': valueError }"
+                />
+                <p v-if="valueError" class="text-red-400 text-sm mt-1">{{ valueError }}</p>
+                <p v-else class="text-xs text-neutral-400 mt-1">Use vírgula para decimais (ex.: 50,50)</p>
+                <p v-if="getFieldError('value')" class="text-red-400 text-sm mt-1">{{ getFieldError('value') }}</p>
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Desconto</label>
+                <input 
+                  v-model="expenseForm.discount_amount" 
+                  type="text" 
+                  inputmode="decimal" 
+                  placeholder="0,00"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
+                />
+                <p v-if="getFieldError('discount_amount')" class="text-red-400 text-sm mt-1">{{ getFieldError('discount_amount') }}</p>
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Multa/Juros</label>
+                <input 
+                  v-model="expenseForm.fine_amount" 
+                  type="text" 
+                  inputmode="decimal" 
+                  placeholder="0,00"
+                  @blur="validateFine"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
+                  :class="{ 'border-red-500': fineError }"
+                />
+                <p v-if="fineError" class="text-red-400 text-sm mt-1">{{ fineError }}</p>
+                <p v-if="getFieldError('fine_amount')" class="text-red-400 text-sm mt-1">{{ getFieldError('fine_amount') }}</p>
+              </div>
+
+              <div class="md:col-span-2">
+                <label class="block text-sm text-neutral-300 mb-1">Comentário</label>
+                <textarea v-model="expenseForm.comment" rows="3" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"></textarea>
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Código/Referência</label>
+                <input v-model="expenseForm.code" type="text" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Arquivo (PDF/Imagem até 15MB)</label>
+                <input @change="onExpenseFileChange" type="file" accept=".pdf,.jpg,.jpeg,.png" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer" />
+                <div v-if="expense?.file_url" class="text-xs mt-1">
+                  <a :href="expense?.file_url" target="_blank" class="text-blue-400 hover:underline">Abrir arquivo atual</a>
+                </div>
               </div>
             </div>
-            <p v-if="getFieldError('error')" class="text-red-400 text-sm">{{ getFieldError('error') }}</p>
+          </div>
+
+          <!-- Recorrência (apenas quando Tipo = Fixa) -->
+          <div v-if="expenseForm.type === 'fixa'" class="bg-neutral-800 p-4 rounded-lg">
+            <h3 class="text-neutral-200 font-semibold mb-3">Recorrência</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Período de recorrência</label>
+                <select 
+                  v-model="expenseForm.recurrence_period" 
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer"
+                >
+                  <option value="semanal">Semanal</option>
+                  <option value="quinzenal">Quinzenal</option>
+                  <option value="mensal">Mensal</option>
+                  <option value="bimestral">Bimestral</option>
+                  <option value="trimestral">Trimestral</option>
+                  <option value="semestral">Semestral</option>
+                  <option value="anual">Anual</option>
+                </select>
+                <p v-if="getFieldError('recurrence_period')" class="text-red-400 text-sm mt-1">{{ getFieldError('recurrence_period') }}</p>
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Total de parcelas</label>
+                <input 
+                  v-model.number="expenseForm.total_parcels" 
+                  type="number" 
+                  min="1" 
+                  step="1"
+                  :disabled="expenseForm.infinite_recurrence"
+                  placeholder="Qtd. de repetições"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed" 
+                />
+                <p v-if="getFieldError('total_parcels')" class="text-red-400 text-sm mt-1">{{ getFieldError('total_parcels') }}</p>
+              </div>
+
+              <div class="flex items-center gap-2 mt-6">
+                <input id="infinite_recurrence" v-model="expenseForm.infinite_recurrence" type="checkbox" class="rounded cursor-pointer" />
+                <label for="infinite_recurrence" class="text-neutral-300 cursor-pointer">Recorrência infinita</label>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Recorrência (apenas quando Tipo = Fixa) -->
-        <div v-if="expenseForm.type === 'fixa'" class="bg-neutral-800 p-4 rounded">
-          <h3 class="text-neutral-200 font-semibold mb-3">Recorrência</h3>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label class="block text-sm text-neutral-300 mb-1">Período de recorrência</label>
-              <select 
-                v-model="expenseForm.recurrence_period" 
-                class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer"
-              >
-                <option value="semanal">Semanal</option>
-                <option value="quinzenal">Quinzenal</option>
-                <option value="mensal">Mensal</option>
-                <option value="bimestral">Bimestral</option>
-                <option value="trimestral">Trimestral</option>
-                <option value="semestral">Semestral</option>
-                <option value="anual">Anual</option>
-              </select>
-              <p v-if="getFieldError('recurrence_period')" class="text-red-400 text-sm mt-1">{{ getFieldError('recurrence_period') }}</p>
-            </div>
+        <!-- Coluna lateral -->
+        <div class="space-y-6">
+          <div class="bg-neutral-800 p-4 rounded-lg">
+            <h3 class="text-neutral-200 font-semibold mb-3">Cobrança</h3>
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <input id="billable" v-model="expenseForm.billable" type="checkbox" class="rounded cursor-pointer" />
+                <label for="billable" class="text-neutral-300 cursor-pointer">Despesa faturável</label>
+              </div>
 
-            <div>
-              <label class="block text-sm text-neutral-300 mb-1">Total de parcelas</label>
-              <input 
-                v-model.number="expenseForm.total_parcels" 
-                type="number" 
-                min="1" 
-                step="1"
-                :disabled="expenseForm.infinite_recurrence"
-                placeholder="Qtd. de repetições"
-                class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed" 
-              />
-              <p v-if="getFieldError('total_parcels')" class="text-red-400 text-sm mt-1">{{ getFieldError('total_parcels') }}</p>
-            </div>
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Colaborador</label>
+                <select v-model="expenseForm.user_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer">
+                  <option :value="undefined">Selecione um colaborador...</option>
+                  <option v-for="u in users" :key="u.id" :value="u.id">{{ u.first_name }} {{ u.last_name || '' }}</option>
+                </select>
+              </div>
 
-            <div class="flex items-center gap-2 mt-6">
-              <input id="infinite_recurrence" v-model="expenseForm.infinite_recurrence" type="checkbox" class="rounded cursor-pointer" />
-              <label for="infinite_recurrence" class="text-neutral-300 cursor-pointer">Recorrência infinita</label>
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Empresa</label>
+                <select v-model="expenseForm.company_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer">
+                  <option :value="undefined">Selecione uma empresa...</option>
+                  <option v-for="c in companies" :key="c.id" :value="c.id">{{ c.name }}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-neutral-800 p-4 rounded-lg">
+            <h3 class="text-neutral-200 font-semibold mb-3">Lembrete</h3>
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <input id="due_date_reminder" v-model="expenseForm.due_date_reminder" type="checkbox" class="rounded cursor-pointer" />
+                <label for="due_date_reminder" class="text-neutral-300 cursor-pointer">Ativar lembrete de vencimento</label>
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Dias de antecedência</label>
+                <input v-model.number="expenseForm.reminder_days" type="number" min="0" step="1" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                <p v-if="getFieldError('reminder_days')" class="text-red-400 text-sm mt-1">{{ getFieldError('reminder_days') }}</p>
+              </div>
             </div>
           </div>
         </div>
@@ -204,6 +267,7 @@ const flashSuccess = computed<string | undefined>(() => (page.props as any)?.fla
 
 // Estado de validação do valor
 const valueError = ref('')
+const fineError = ref('')
 
 const expenseForm = useForm({
   name: '',
@@ -226,6 +290,8 @@ const expenseForm = useForm({
   parent_expense_id: undefined as number | undefined,
   due_date_reminder: false as boolean,
   reminder_days: undefined as number | undefined,
+  discount_amount: '',
+  fine_amount: '',
 })
 
 // Popula o form quando a expense carrega
@@ -253,11 +319,10 @@ watch(expense, (newExpense) => {
     expenseForm.parent_expense_id = data.parent_expense_id ?? undefined
     expenseForm.due_date_reminder = data.due_date_reminder || false
     expenseForm.reminder_days = data.reminder_days ?? undefined
+    expenseForm.discount_amount = formatCurrencyBR(data.discount_amount)
+    expenseForm.fine_amount = formatCurrencyBR(data.fine_amount)
   }
 }, { immediate: true })
-
-watch(() => expenseForm.user_id, (v) => { if (v) expenseForm.company_id = undefined })
-watch(() => expenseForm.company_id, (v) => { if (v) expenseForm.user_id = undefined })
 
 // Prefira os erros reativos do useForm para feedback imediato; faça fallback para props.errors
 const errors = computed<ValidationErrors>(() => {
@@ -277,10 +342,12 @@ const fieldLabels: Record<string, string> = {
   comment: 'Comentário',
   code: 'Código/Referência',
   file: 'Arquivo',
-  user_id: 'Usuário',
+  user_id: 'Colaborador',
   company_id: 'Empresa',
   recurrence_period: 'Período de recorrência',
   total_parcels: 'Total de parcelas',
+  discount_amount: 'Desconto',
+  fine_amount: 'Multa/Juros',
 }
 
 function getFieldLabel(field?: string) {
@@ -346,6 +413,34 @@ function validateValue() {
   }
 }
 
+function validateFine() {
+  fineError.value = ''
+  
+  if (!expenseForm.fine_amount) return
+  
+  // Converte os valores digitados para número
+  const fineStr = String(expenseForm.fine_amount).replace(/\./g, '').replace(',', '.')
+  const fineValue = parseFloat(fineStr)
+  
+  const valueStr = String(expenseForm.value).replace(/\./g, '').replace(',', '.')
+  const expenseValue = parseFloat(valueStr)
+  
+  if (isNaN(fineValue)) {
+    fineError.value = 'Valor inválido'
+    return
+  }
+  
+  if (isNaN(expenseValue)) {
+    fineError.value = 'Defina o valor da despesa primeiro'
+    return
+  }
+  
+  // A multa não pode ser maior que o valor da despesa
+  if (fineValue > expenseValue) {
+    fineError.value = 'A multa não pode ser maior que o valor da despesa'
+  }
+}
+
 function submitExpense() {
   // Valida antes de enviar
   validateValue()
@@ -359,10 +454,29 @@ function submitExpense() {
     .transform((data) => {
       const base = { ...data } as Record<string, any>
 
+      // Usa POST com override para PATCH para garantir que PHP parse multipart/form-data
+      base._method = 'patch'
+
       // Converte valor 1.234,56 -> 1234.56
       if (typeof base.value === 'string') {
         const onlyDigitsAndComma = base.value.replace(/\./g, '').replace(',', '.')
         base.value = onlyDigitsAndComma
+      }
+
+      // Converte desconto 1.234,56 -> 1234.56
+      if (typeof base.discount_amount === 'string' && base.discount_amount) {
+        const onlyDigitsAndComma = base.discount_amount.replace(/\./g, '').replace(',', '.')
+        base.discount_amount = onlyDigitsAndComma
+      } else if (!base.discount_amount) {
+        base.discount_amount = null
+      }
+
+      // Converte multa 1.234,56 -> 1234.56
+      if (typeof base.fine_amount === 'string' && base.fine_amount) {
+        const onlyDigitsAndComma = base.fine_amount.replace(/\./g, '').replace(',', '.')
+        base.fine_amount = onlyDigitsAndComma
+      } else if (!base.fine_amount) {
+        base.fine_amount = null
       }
 
       // Normaliza campos opcionais para evitar "undefined"/string vazia quebrando validações no backend
@@ -388,8 +502,6 @@ function submitExpense() {
         return rest
       }
 
-      // Usa POST com override para PATCH para garantir que PHP parse multipart/form-data
-      base._method = 'patch'
       return base
     })
     .post(`/admin/expenses/${expense.value?.id}`, {

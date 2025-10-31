@@ -33,11 +33,15 @@ class Expense extends Model
         'is_parcel',
         'parcel_number',
         'total_parcels',
+        'discount_amount',
+        'fine_amount',
     ];
 
     protected $casts = [
         'payment_limit_date' => 'date',
         'value' => 'decimal:2',
+        'discount_amount' => 'decimal:2',
+        'fine_amount' => 'decimal:2',
         'infinite_recurrence' => 'boolean',
         'billable' => 'boolean',
         'due_date_reminder' => 'boolean',
@@ -52,14 +56,6 @@ class Expense extends Model
     protected static function boot()
     {
         parent::boot();
-
-        // Validação: apenas user_id OU company_id pode ser preenchido
-        static::saving(function ($expense) {
-            // Apenas impedir que ambos sejam preenchidos ao mesmo tempo
-            if ($expense->user_id && $expense->company_id) {
-                throw new \Exception('Uma despesa não pode ter user_id e company_id ao mesmo tempo.');
-            }
-        });
 
         // Quando deletar uma despesa mestre, deletar todas as filhas
         static::deleting(function ($expense) {

@@ -75,6 +75,18 @@
                 <p v-if="errors.value" class="text-red-400 text-sm mt-1">{{ errors.value }}</p>
               </div>
 
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Desconto</label>
+                <input v-model.number="form.discount_amount" type="number" step="0.01" inputmode="decimal" placeholder="0,00" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                <p v-if="errors.discount_amount" class="text-red-400 text-sm mt-1">{{ errors.discount_amount }}</p>
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Multa/Juros</label>
+                <input v-model.number="form.fine_amount" type="number" step="0.01" inputmode="decimal" placeholder="0,00" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                <p v-if="errors.fine_amount" class="text-red-400 text-sm mt-1">{{ errors.fine_amount }}</p>
+              </div>
+
               <div class="md:col-span-2">
                 <label class="block text-sm text-neutral-300 mb-1">Comentário</label>
                 <textarea v-model="form.comment" rows="3" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"></textarea>
@@ -148,9 +160,9 @@
               </div>
 
               <div>
-                <label class="block text-sm text-neutral-300 mb-1">Usuário</label>
+                <label class="block text-sm text-neutral-300 mb-1">Colaborador</label>
                 <select v-model="form.user_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer">
-                  <option :value="undefined">Selecione um usuário...</option>
+                  <option :value="undefined">Selecione um colaborador...</option>
                   <option v-for="u in users" :key="u.id" :value="u.id">{{ u.first_name }} {{ u.last_name || '' }}</option>
                 </select>
               </div>
@@ -162,8 +174,6 @@
                   <option v-for="c in companies" :key="c.id" :value="c.id">{{ c.name }}</option>
                 </select>
               </div>
-
-              <p v-if="errors.error" class="text-red-400 text-sm">{{ errors.error }}</p>
             </div>
           </div>
 
@@ -222,20 +232,13 @@ const form = useForm({
   // lembretes
   due_date_reminder: false,
   reminder_days: undefined as number | undefined,
+  // desconto e multa
+  discount_amount: undefined as number | undefined,
+  fine_amount: undefined as number | undefined,
 })
 
 const errors = computed<ValidationErrors>(() => (props.errors || {}) as ValidationErrors)
 
-watch(() => form.user_id, (val) => {
-  if (val) {
-    form.company_id = undefined
-  }
-})
-watch(() => form.company_id, (val) => {
-  if (val) {
-    form.user_id = undefined
-  }
-})
 watch(() => form.type, (val) => {
   // Ao mudar para "fixa", marca recorrência infinita automaticamente
   if (val === 'fixa') {

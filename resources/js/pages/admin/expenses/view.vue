@@ -157,12 +157,12 @@
                 </div>
               </div>
 
-              <!-- Usuário -->
+              <!-- Colaborador -->
               <div v-if="expense?.user">
-                <div class="text-xs text-neutral-400 mb-1">Usuário</div>
+                <div class="text-xs text-neutral-400 mb-1">Colaborador</div>
                 <div class="text-neutral-100 font-medium">
                   {{ expense?.user ? `${expense.user.first_name} ${expense.user.last_name || ''}`.trim() : '—' }}
-                  <span v-if="expense?.billable" class="text-xs text-neutral-400 ml-1">/ Faturável</span>
+                  <span v-if="expense?.billable && !expense?.company?.name" class="text-xs text-neutral-400 ml-1">/ Faturável</span>
                 </div>
               </div>
 
@@ -177,6 +177,22 @@
                     {{ expense?.company?.name || '—' }}
                   </button>
                   <span v-if="expense?.billable" class="text-xs text-neutral-400 ml-1">/ Faturável</span>
+                </div>
+              </div>
+
+              <!-- Desconto -->
+              <div v-if="expense?.discount_amount && Number(expense.discount_amount) > 0">
+                <div class="text-xs text-neutral-400 mb-1">Desconto</div>
+                <div class="text-green-400 font-medium">
+                  {{ expense.discount_amount_formatted }}
+                </div>
+              </div>
+
+              <!-- Multa/Juros -->
+              <div v-if="expense?.fine_amount && Number(expense.fine_amount) > 0">
+                <div class="text-xs text-neutral-400 mb-1">Multa/Juros</div>
+                <div class="text-red-400 font-medium">
+                  {{ expense.fine_amount_formatted }}
                 </div>
               </div>
 

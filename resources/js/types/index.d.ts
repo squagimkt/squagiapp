@@ -195,6 +195,10 @@ export interface Expense {
     payment_limit_date_formatted?: string | null;
     value: number;
     value_formatted: string;
+    discount_amount?: number | null;
+    discount_amount_formatted?: string | null;
+    fine_amount?: number | null;
+    fine_amount_formatted?: string | null;
     infinite_recurrence: boolean;
     recurrence_period?: string | null;
     billable: boolean;

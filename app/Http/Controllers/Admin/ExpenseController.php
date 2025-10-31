@@ -191,12 +191,14 @@ class ExpenseController extends Controller
             'is_parcel' => 'boolean',
             'parcel_number' => 'nullable|string|max:20',
             'total_parcels' => 'nullable|integer|min:1',
+            'discount_amount' => 'nullable|numeric|min:0',
+            'fine_amount' => ['nullable', 'numeric', 'min:0', function ($attribute, $value, $fail) use ($request) {
+                $expenseValue = $request->input('value', 0);
+                if ($value > $expenseValue) {
+                    $fail('A multa não pode ser maior que o valor da despesa.');
+                }
+            }],
         ]);
-
-        // Validação: apenas user_id OU company_id (ambos inválidos; nenhum é permitido)
-        if (!empty($validated['user_id']) && !empty($validated['company_id'])) {
-            return back()->withErrors(['error' => 'Selecione apenas Usuário OU Empresa, não ambos.']);
-        }
 
         // Upload de arquivo
         if ($request->hasFile('file')) {
@@ -294,12 +296,14 @@ class ExpenseController extends Controller
             'is_parcel' => 'boolean',
             'parcel_number' => 'nullable|string|max:20',
             'total_parcels' => 'nullable|integer|min:1',
+            'discount_amount' => 'nullable|numeric|min:0',
+            'fine_amount' => ['nullable', 'numeric', 'min:0', function ($attribute, $value, $fail) use ($request) {
+                $expenseValue = $request->input('value', 0);
+                if ($value > $expenseValue) {
+                    $fail('A multa não pode ser maior que o valor da despesa.');
+                }
+            }],
         ]);
-
-        // Validação: apenas user_id OU company_id (ambos inválidos; nenhum é permitido)
-        if (!empty($validated['user_id']) && !empty($validated['company_id'])) {
-            return back()->withErrors(['error' => 'Selecione apenas Usuário OU Empresa, não ambos.']);
-        }
 
         // Upload de arquivo
         if ($request->hasFile('file')) {
