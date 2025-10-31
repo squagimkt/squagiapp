@@ -353,6 +353,53 @@
             </div>
           </div>
 
+          <!-- Solicitações vinculadas (payments_colab) -->
+          <div v-if="expense?.payments_colab && expense.payments_colab.length > 0" class="bg-neutral-800 p-4 rounded">
+            <h3 class="text-neutral-200 font-semibold mb-3">Solicitações vinculadas</h3>
+            <div class="space-y-2">
+              <div
+                v-for="cp in expense.payments_colab"
+                :key="cp.id"
+                class="bg-neutral-700/50 rounded-lg overflow-hidden"
+              >
+                <div class="flex items-center justify-between gap-3 p-3">
+                  <button
+                    type="button"
+                    @click="goToColabEarnings()"
+                    class="text-neutral-400 text-sm font-medium flex-shrink-0 cursor-pointer"
+                    title="Abrir ganhos do colaborador"
+                  >
+                    #{{ cp.id }}
+                  </button>
+                  <div class="flex-1 min-w-0">
+                    <button
+                      type="button"
+                      @click="goToColabEarnings()"
+                      class="text-neutral-300 text-sm truncate text-left cursor-pointer"
+                      title="Abrir ganhos do colaborador"
+                    >
+                      {{ cp.created_at_formatted || '-' }}
+                    </button>
+                  </div>
+                  <div class="text-green-400 font-semibold text-sm flex-shrink-0">
+                    {{ cp.value_formatted }}
+                  </div>
+                  <!-- Menu de ações (3 pontinhos) -->
+                  <button
+                    v-if="expense?.status !== 'pago'"
+                    @click.stop="toggleColabMenu(cp, $event)"
+                    class="px-2 py-1 rounded hover:bg-neutral-600 focus:outline-none"
+                    title="Ações"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 text-neutral-300">
+                      <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Despesas Relacionadas -->
           <div v-if="hasRelatedExpenses" class="bg-neutral-800 p-4 rounded">
             <div class="flex items-center justify-between mb-3">
@@ -402,7 +449,7 @@
                 >
                   <div class="flex items-center justify-between gap-3 mb-2">
                     <span v-if="sibling.parcel_number" class="text-neutral-500 text-xs">
-                      Parcela {{ sibling.parcel_number }}{{ expense.parent_expense.total_parcels ? ' / ' + expense.parent_expense.total_parcels : '' }}
+                      Parcela {{ sibling.parcel_number }}{{ expense?.parent_expense?.total_parcels ? ' / ' + expense.parent_expense.total_parcels : '' }}
                     </span>
                     <span class="px-2 py-1 text-xs font-semibold rounded ml-auto" :class="sibling.is_overdue ? 'bg-red-900/60 text-red-300 border border-red-600/40' : getStatusClass(sibling.status)">
                       {{ sibling.is_overdue ? 'Atrasado' : getStatusLabel(sibling.status) }}
@@ -514,6 +561,27 @@
               </button>
             </div>
           </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- Menu de ações (teleport) para Ganhos vinculados -->
+    <Teleport to="body">
+      <div 
+        v-if="colabOpenMenuId" 
+        ref="colabMenuRef"
+        class="absolute z-50 mt-2 w-40 rounded-md shadow-lg bg-neutral-800 border border-neutral-700 focus:outline-none"
+        :style="{ top: colabMenuTop + 'px', left: colabMenuLeft + 'px' }"
+      >
+        <div class="py-1" role="menu" aria-orientation="vertical">
+          <button
+            v-if="expense?.status !== 'pago'"
+            @click="detachColabPayment(colabCurrent?.id); closeColabMenu()"
+            class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-neutral-700 flex items-center gap-2"
+            role="menuitem"
+          >
+            Desvincular
+          </button>
         </div>
       </div>
     </Teleport>
@@ -844,6 +912,14 @@ function removePayment(id: number) {
   })
 }
 
+function detachColabPayment(colabPaymentId: number) {
+  if (!expense.value?.id) return
+  if (!confirm('Deseja desvincular este ganho desta despesa?')) return
+  router.delete(`/admin/expenses/${expense.value.id}/colab-payments/${colabPaymentId}`, {
+    onSuccess: () => router.visit(`/admin/expenses/${expense.value?.id}/view`),
+  })
+}
+
 function goBack() {
   router.visit('/admin/expenses')
 }
@@ -926,6 +1002,89 @@ function getStatusLabel(status: string): string {
   }
   return labels[status as keyof typeof labels] || status
 }
+
+
+function goToColabEarnings() {
+  const userId = expense.value?.user?.id
+  if (!userId) return
+  router.visit(`/admin/collaborators/${userId}/earnings`)
+}
+
+// Estado e handlers do menu (3 pontinhos) dos ganhos vinculados
+const colabOpenMenuId = ref<number | null>(null)
+const colabCurrent = ref<any>(null)
+const colabMenuTop = ref(0)
+const colabMenuLeft = ref(0)
+const colabMenuRef = ref<HTMLElement | null>(null)
+
+function toggleColabMenu(cp: any, event: MouseEvent) {
+  if (colabOpenMenuId.value === cp.id) {
+    closeColabMenu()
+  } else {
+    colabCurrent.value = cp
+    colabOpenMenuId.value = cp.id
+    const target = event.currentTarget as HTMLElement
+    const rect = target.getBoundingClientRect()
+    positionColabMenu(rect)
+  }
+}
+
+function closeColabMenu() {
+  colabOpenMenuId.value = null
+  colabCurrent.value = null
+}
+
+function positionColabMenu(rect: DOMRect) {
+  const menuWidth = 160
+  const menuHeight = 80
+  const viewportWidth = window.innerWidth
+  const viewportHeight = window.innerHeight
+
+  let top = rect.bottom + window.scrollY
+  let left = rect.left + window.scrollX
+
+  if (left + menuWidth > viewportWidth) {
+    left = rect.right + window.scrollX - menuWidth
+  }
+  if (top + menuHeight > viewportHeight + window.scrollY) {
+    top = rect.top + window.scrollY - menuHeight
+  }
+
+  colabMenuTop.value = top
+  colabMenuLeft.value = left
+}
+
+function colabHandleClickOutside(event: MouseEvent) {
+  if (colabOpenMenuId.value && colabMenuRef.value && !colabMenuRef.value.contains(event.target as Node)) {
+    closeColabMenu()
+  }
+}
+
+function colabHandleEscKey(event: KeyboardEvent) {
+  if (event.key === 'Escape' && colabOpenMenuId.value) {
+    closeColabMenu()
+  }
+}
+
+function colabHandleScroll() {
+  if (colabOpenMenuId.value) {
+    closeColabMenu()
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', colabHandleClickOutside)
+  document.addEventListener('keydown', colabHandleEscKey)
+  window.addEventListener('scroll', colabHandleScroll, true)
+  window.addEventListener('resize', colabHandleScroll)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', colabHandleClickOutside)
+  document.removeEventListener('keydown', colabHandleEscKey)
+  window.removeEventListener('scroll', colabHandleScroll, true)
+  window.removeEventListener('resize', colabHandleScroll)
+})
 
 function formatPaymentMethod(method: string): string {
   const methods = {
