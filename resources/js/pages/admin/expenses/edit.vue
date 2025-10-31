@@ -54,14 +54,14 @@
             <div>
               <label class="block text-sm text-neutral-300 mb-1">Título</label>
               <input v-model="expenseForm.name" type="text" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
-              <p v-if="errors.name" class="text-red-400 text-sm mt-1">{{ errors.name }}</p>
+              <p v-if="getFieldError('name')" class="text-red-400 text-sm mt-1">{{ getFieldError('name') }}</p>
             </div>
             <div>
               <label class="block text-sm text-neutral-300 mb-1">Categoria</label>
               <select v-model="expenseForm.category_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
                 <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
               </select>
-              <p v-if="errors.category_id" class="text-red-400 text-sm mt-1">{{ errors.category_id }}</p>
+              <p v-if="getFieldError('category_id')" class="text-red-400 text-sm mt-1">{{ getFieldError('category_id') }}</p>
             </div>
             <div>
               <label class="block text-sm text-neutral-300 mb-1">Tipo</label>
@@ -81,12 +81,23 @@
             </div>
             <div>
               <label class="block text-sm text-neutral-300 mb-1">Data de Vencimento</label>
-              <input v-model="expenseForm.payment_limit_date" type="date" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+              <input v-model="expenseForm.payment_limit_date" type="date" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" style="color-scheme: dark;" />
+              <p v-if="getFieldError('payment_limit_date')" class="text-red-400 text-sm mt-1">{{ getFieldError('payment_limit_date') }}</p>
             </div>
             <div>
               <label class="block text-sm text-neutral-300 mb-1">Valor</label>
-              <input v-model="expenseForm.value" type="text" inputmode="decimal" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
-              <p class="text-xs text-neutral-400 mt-1">Use vírgula para decimais (ex.: 50,50)</p>
+              <input 
+                v-model="expenseForm.value" 
+                type="text" 
+                inputmode="decimal" 
+                placeholder="0,00" 
+                @blur="validateValue"
+                class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
+                :class="{ 'border-red-500': valueError }"
+              />
+              <p v-if="valueError" class="text-red-400 text-sm mt-1">{{ valueError }}</p>
+              <p v-else class="text-xs text-neutral-400 mt-1">Use vírgula para decimais (ex.: 50,50)</p>
+              <p v-if="getFieldError('value')" class="text-red-400 text-sm mt-1">{{ getFieldError('value') }}</p>
             </div>
             <div class="md:col-span-2">
               <label class="block text-sm text-neutral-300 mb-1">Comentário</label>
@@ -110,6 +121,7 @@
                   <option :value="undefined">—</option>
                   <option v-for="u in users" :key="u.id" :value="u.id">{{ u.first_name }} {{ u.last_name || '' }}</option>
                 </select>
+                <p v-if="getFieldError('user_id')" class="text-red-400 text-sm mt-1">{{ getFieldError('user_id') }}</p>
               </div>
               <div>
                 <label class="block text-sm text-neutral-300 mb-1">Empresa</label>
@@ -117,9 +129,52 @@
                   <option :value="undefined">—</option>
                   <option v-for="c in companies" :key="c.id" :value="c.id">{{ c.name }}</option>
                 </select>
+                <p v-if="getFieldError('company_id')" class="text-red-400 text-sm mt-1">{{ getFieldError('company_id') }}</p>
               </div>
             </div>
-            <p v-if="errors.error" class="text-red-400 text-sm">{{ errors.error }}</p>
+            <p v-if="getFieldError('error')" class="text-red-400 text-sm">{{ getFieldError('error') }}</p>
+          </div>
+        </div>
+
+        <!-- Recorrência (apenas quando Tipo = Fixa) -->
+        <div v-if="expenseForm.type === 'fixa'" class="bg-neutral-800 p-4 rounded">
+          <h3 class="text-neutral-200 font-semibold mb-3">Recorrência</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-sm text-neutral-300 mb-1">Período de recorrência</label>
+              <select 
+                v-model="expenseForm.recurrence_period" 
+                class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer"
+              >
+                <option value="semanal">Semanal</option>
+                <option value="quinzenal">Quinzenal</option>
+                <option value="mensal">Mensal</option>
+                <option value="bimestral">Bimestral</option>
+                <option value="trimestral">Trimestral</option>
+                <option value="semestral">Semestral</option>
+                <option value="anual">Anual</option>
+              </select>
+              <p v-if="getFieldError('recurrence_period')" class="text-red-400 text-sm mt-1">{{ getFieldError('recurrence_period') }}</p>
+            </div>
+
+            <div>
+              <label class="block text-sm text-neutral-300 mb-1">Total de parcelas</label>
+              <input 
+                v-model.number="expenseForm.total_parcels" 
+                type="number" 
+                min="1" 
+                step="1"
+                :disabled="expenseForm.infinite_recurrence"
+                placeholder="Qtd. de repetições"
+                class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed" 
+              />
+              <p v-if="getFieldError('total_parcels')" class="text-red-400 text-sm mt-1">{{ getFieldError('total_parcels') }}</p>
+            </div>
+
+            <div class="flex items-center gap-2 mt-6">
+              <input id="infinite_recurrence" v-model="expenseForm.infinite_recurrence" type="checkbox" class="rounded cursor-pointer" />
+              <label for="infinite_recurrence" class="text-neutral-300 cursor-pointer">Recorrência infinita</label>
+            </div>
           </div>
         </div>
       </div>
@@ -131,7 +186,7 @@
 // @ts-ignore
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
-import { computed, watch } from 'vue'
+import { computed, watch, ref } from 'vue'
 import type { Expense, ExpenseCategory, User, Company, ValidationErrors } from '@/types'
 
 const page = usePage()
@@ -146,6 +201,9 @@ const users = computed<User[]>(() => props.users || [])
 const companies = computed<Company[]>(() => props.companies || [])
 
 const flashSuccess = computed<string | undefined>(() => (page.props as any)?.flash?.success)
+
+// Estado de validação do valor
+const valueError = ref('')
 
 const expenseForm = useForm({
   name: '',
@@ -180,14 +238,15 @@ watch(expense, (newExpense) => {
     expenseForm.type = data.type || 'fixa'
     expenseForm.status = data.status || 'pendente'
     expenseForm.payment_limit_date = data.payment_limit_date || ''
-    expenseForm.value = String(data.value ?? '')
+    // Formata o valor para BR (vírgula decimal)
+    expenseForm.value = formatCurrencyBR(data.value)
     expenseForm.comment = data.comment || ''
     expenseForm.code = data.code || ''
     expenseForm.billable = data.billable || false
     expenseForm.user_id = data.user?.id
     expenseForm.company_id = data.company?.id
     expenseForm.infinite_recurrence = data.infinite_recurrence || false
-    expenseForm.recurrence_period = data.recurrence_period || ''
+    expenseForm.recurrence_period = data.recurrence_period || 'mensal'
     expenseForm.is_parcel = data.is_parcel || false
     expenseForm.parcel_number = data.parcel_number || ''
     expenseForm.total_parcels = data.total_parcels ?? undefined
@@ -200,7 +259,60 @@ watch(expense, (newExpense) => {
 watch(() => expenseForm.user_id, (v) => { if (v) expenseForm.company_id = undefined })
 watch(() => expenseForm.company_id, (v) => { if (v) expenseForm.user_id = undefined })
 
-const errors = computed<ValidationErrors>(() => (props.errors || {}) as ValidationErrors)
+// Prefira os erros reativos do useForm para feedback imediato; faça fallback para props.errors
+const errors = computed<ValidationErrors>(() => {
+  const formErrors = (expenseForm.errors || {}) as ValidationErrors
+  if (formErrors && Object.keys(formErrors).length > 0) return formErrors
+  return (props.errors || {}) as ValidationErrors
+})
+
+// Tradução amigável de erros de validação vindos com chaves como "validation.required"
+const fieldLabels: Record<string, string> = {
+  name: 'Título',
+  category_id: 'Categoria',
+  type: 'Tipo',
+  status: 'Status',
+  payment_limit_date: 'Data de Vencimento',
+  value: 'Valor',
+  comment: 'Comentário',
+  code: 'Código/Referência',
+  file: 'Arquivo',
+  user_id: 'Usuário',
+  company_id: 'Empresa',
+  recurrence_period: 'Período de recorrência',
+  total_parcels: 'Total de parcelas',
+}
+
+function getFieldLabel(field?: string) {
+  if (!field) return 'campo'
+  return fieldLabels[field] || field.replace(/_/g, ' ')
+}
+
+function translateValidationMessage(message: string, field?: string) {
+  const label = getFieldLabel(field)
+
+  if (message.startsWith('validation.')) {
+    if (message.includes('required')) return `O campo ${label} é obrigatório.`
+    if (message.includes('email')) return `Informe um e-mail válido.`
+    if (message.includes('numeric')) return `O campo ${label} deve ser numérico.`
+    if (message.includes('date')) return `Informe uma data válida.`
+    if (message.includes('mimes')) return `Tipo de arquivo inválido para ${label}.`
+    if (message.includes('max')) return `O campo ${label} excede o tamanho permitido.`
+    if (message.includes('min')) return `O campo ${label} está abaixo do mínimo permitido.`
+    return `Há um erro de validação em ${label}.`
+  }
+
+  // Já é mensagem legível
+  return message
+}
+
+function getFieldError(field: string): string | undefined {
+  const raw = (errors.value?.[field]) as unknown
+  if (!raw) return undefined
+  const msg = Array.isArray(raw as any) ? (raw as any)[0] : (raw as any)
+  if (typeof msg !== 'string') return undefined
+  return translateValidationMessage(msg, field)
+}
 
 function onExpenseFileChange(e: Event) {
   const input = e.target as HTMLInputElement
@@ -211,11 +323,90 @@ function onExpenseFileChange(e: Event) {
   }
 }
 
+function validateValue() {
+  valueError.value = ''
+  
+  if (!expenseForm.value) return
+  
+  // Converte o valor digitado para número
+  const valueStr = String(expenseForm.value).replace(/\./g, '').replace(',', '.')
+  const newValue = parseFloat(valueStr)
+  
+  if (isNaN(newValue)) {
+    valueError.value = 'Valor inválido'
+    return
+  }
+  
+  // Pega o total já pago
+  const totalPaid = expense.value?.total_paid || 0
+  
+  // Se já foi pago algo, o novo valor não pode ser menor que o total pago
+  if (totalPaid > 0 && newValue < totalPaid) {
+    valueError.value = `O valor não pode ser menor que o já pago (${expense.value?.total_paid_formatted})`
+  }
+}
+
 function submitExpense() {
-  expenseForm.transform((data) => data).patch(`/admin/expenses/${expense.value?.id}`, {
+  // Valida antes de enviar
+  validateValue()
+  
+  if (valueError.value) {
+    alert(valueError.value)
+    return
+  }
+  
+  expenseForm
+    .transform((data) => {
+      const base = { ...data } as Record<string, any>
+
+      // Converte valor 1.234,56 -> 1234.56
+      if (typeof base.value === 'string') {
+        const onlyDigitsAndComma = base.value.replace(/\./g, '').replace(',', '.')
+        base.value = onlyDigitsAndComma
+      }
+
+      // Normaliza campos opcionais para evitar "undefined"/string vazia quebrando validações no backend
+      // IDs opcionais devem ir como null quando não selecionados
+      if (base.user_id === undefined) base.user_id = null
+      if (base.company_id === undefined) base.company_id = null
+      if (base.parent_expense_id === undefined) base.parent_expense_id = null
+      if (base.total_parcels === undefined) base.total_parcels = null
+      if (base.reminder_days === undefined) base.reminder_days = null
+      if (typeof base.recurrence_period === 'string' && base.recurrence_period.trim() === '') base.recurrence_period = null
+      if (typeof base.parcel_number === 'string' && base.parcel_number.trim() === '') base.parcel_number = null
+      // Se nenhum arquivo foi selecionado, não enviar o campo para evitar issues de FormData
+      if (!base.file) delete base.file
+
+      // Regras iguais ao create:
+      if (base.type !== 'fixa') {
+        const { infinite_recurrence, recurrence_period, total_parcels, ...rest } = base
+        return rest
+      }
+
+      if (base.infinite_recurrence) {
+        const { total_parcels, ...rest } = base
+        return rest
+      }
+
+      // Usa POST com override para PATCH para garantir que PHP parse multipart/form-data
+      base._method = 'patch'
+      return base
+    })
+    .post(`/admin/expenses/${expense.value?.id}`, {
     forceFormData: true,
     onSuccess: () => {
       router.visit(`/admin/expenses/${expense.value?.id}/view`)
+    },
+    onError: (err: Record<string, string | string[]>) => {
+      // Feedback rápido: alerta com a primeira mensagem de erro, mapeando o campo correto
+      const entries = Object.entries(err)
+      if (entries.length) {
+        const [field, raw] = entries[0]
+        const msg = Array.isArray(raw) ? raw[0] : raw
+        if (typeof msg === 'string') {
+          alert(translateValidationMessage(msg, field))
+        }
+      }
     },
   })
 }
@@ -245,4 +436,32 @@ function getStatusLabel(status: string): string {
   }
   return labels[status as keyof typeof labels] || status
 }
+
+// Helpers
+function formatCurrencyBR(value: number | string | null | undefined): string {
+  if (value === null || value === undefined || value === '') return ''
+  const num = typeof value === 'number' ? value : Number(String(value).toString().replace(',', '.'))
+  if (Number.isNaN(num)) return ''
+  return num.toFixed(2).replace('.', ',')
+}
+
+// Regras iguais ao create ao alternar tipo/recorrência
+watch(() => expenseForm.type, (val) => {
+  if (val === 'fixa') {
+    expenseForm.infinite_recurrence = expenseForm.infinite_recurrence ?? true
+    if (expenseForm.infinite_recurrence) {
+      expenseForm.total_parcels = undefined
+    }
+  }
+  if (val === 'variável') {
+    expenseForm.infinite_recurrence = false
+    expenseForm.total_parcels = undefined
+  }
+})
+
+watch(() => expenseForm.infinite_recurrence, (val) => {
+  if (val) {
+    expenseForm.total_parcels = undefined
+  }
+})
 </script>

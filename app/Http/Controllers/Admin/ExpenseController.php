@@ -254,6 +254,17 @@ class ExpenseController extends Controller
     public function update(Request $request, Expense $expense)
     {
         $this->authorize('update', $expense);
+        
+        // Despesas pagas não podem ter o status alterado
+        if ($expense->status === 'pago' && $request->input('status') !== 'pago') {
+            return back()->withErrors(['error' => 'Despesas pagas não podem ter o status alterado.']);
+        }
+        
+        // Parcelas com pagamentos (mesmo parciais) não podem ter o status alterado
+        if (($expense->is_parcel || $expense->parent_expense_id) && $expense->getTotalPaidAttribute() > 0 && $request->input('status') !== $expense->status) {
+            return back()->withErrors(['error' => 'Parcelas com pagamentos não podem ter o status alterado.']);
+        }
+        
         // Normaliza data BR se necessário
         if ($request->filled('payment_limit_date') && str_contains($request->input('payment_limit_date'), '/')) {
             try {
@@ -310,6 +321,17 @@ class ExpenseController extends Controller
     public function destroy(Expense $expense)
     {
         $this->authorize('delete', $expense);
+
+        // Validações adicionais com mensagens claras
+        if ($expense->status === 'pago') {
+            return back()->withErrors(['error' => 'Despesas pagas não podem ser deletadas. Você pode cancelá-la se necessário.']);
+        }
+
+        // Parcelas não podem ser deletadas, apenas canceladas
+        if ($expense->is_parcel || $expense->parent_expense_id) {
+            return back()->withErrors(['error' => 'Parcelas não podem ser deletadas. Altere o status para "cancelado" se necessário.']);
+        }
+
         // Remove arquivo se existir
         if ($expense->file) {
             Storage::disk('public')->delete($expense->file);

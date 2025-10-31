@@ -139,7 +139,7 @@
       </div>
 
   <!-- Tabela de Despesas -->
-  <div class="bg-neutral-800 rounded-lg overflow-visible">
+  <div class="bg-neutral-800 rounded-lg overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full">
             <thead class="bg-neutral-700">
@@ -205,34 +205,58 @@
             </tbody>
           </table>
         </div>
+      </div>
 
-        <!-- Paginação -->
-        <div v-if="expenses.meta.last_page > 1" class="px-3 md:px-4 py-3 bg-neutral-700 flex flex-row justify-between items-center gap-2 flex-wrap">
-          <div class="text-xs md:text-sm text-neutral-300 hidden sm:block">
-            Mostrando {{ expenses.meta.from }} a {{ expenses.meta.to }} de {{ expenses.meta.total }} despesas
-          </div>
-          <!-- Pesquisa (mobile): aparece junto da paginação -->
-          <div class="flex sm:hidden items-center gap-2 flex-1 min-w-[140px]">
-            <input 
-              v-model="filters.q"
-              @input="search"
-              placeholder="Pesquisar"
-              class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border"
-              :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }"
-            />
-          </div>
-          <div class="flex flex-wrap gap-2 ml-auto">
+      <!-- Paginação (fora da tabela) -->
+      <div v-if="expenses.meta.last_page > 1" class="mt-4 flex justify-center">
+        <div class="flex flex-col items-center gap-3">
+          <!-- Controles de navegação -->
+          <div class="flex items-center gap-2">
+            <!-- Botão Anterior -->
             <button 
-              v-for="page in pages" 
-              :key="page"
-              @click="changePage(page)"
-              class="px-2 md:px-3 py-1 rounded text-xs md:text-sm"
-              :class="page === expenses.meta.current_page 
-                ? 'bg-blue-600 text-white' 
-                : 'bg-neutral-600 text-neutral-300 hover:bg-neutral-500'"
+              @click="changePage(expenses.meta.current_page - 1)"
+              :disabled="expenses.meta.current_page === 1"
+              class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
+              :class="expenses.meta.current_page === 1 
+                ? 'text-neutral-500' 
+                : 'text-neutral-300 hover:bg-neutral-700'"
+              title="Anterior"
             >
-              {{ page }}
+              «
             </button>
+
+            <!-- Números das páginas -->
+            <div class="flex gap-2">
+              <button 
+                v-for="page in paginationPages" 
+                :key="page"
+                @click="changePage(page)"
+                class="w-8 h-8 flex items-center justify-center rounded text-sm font-medium"
+                :class="page === expenses.meta.current_page 
+                  ? 'bg-blue-600 text-white' 
+                  : 'bg-transparent border border-neutral-600 text-neutral-300 hover:bg-neutral-700'"
+              >
+                {{ page }}
+              </button>
+            </div>
+
+            <!-- Botão Próximo -->
+            <button 
+              @click="changePage(expenses.meta.current_page + 1)"
+              :disabled="expenses.meta.current_page === expenses.meta.last_page"
+              class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
+              :class="expenses.meta.current_page === expenses.meta.last_page 
+                ? 'text-neutral-500' 
+                : 'text-neutral-300 hover:bg-neutral-700'"
+              title="Próximo"
+            >
+              »
+            </button>
+          </div>
+
+          <!-- Texto centralizado abaixo -->
+          <div class="text-xs md:text-sm text-neutral-300 text-center">
+            Mostrando {{ expenses.meta.from }}-{{ expenses.meta.to }} de {{ expenses.meta.total }} registros
           </div>
         </div>
       </div>
@@ -329,6 +353,29 @@ const pages = computed(() => {
     if (i === 1 || i === total || (i >= current - 2 && i <= current + 2)) {
       pages.push(i)
     }
+  }
+  
+  return pages
+})
+
+// Páginas para a paginação estilo navegador
+const paginationPages = computed(() => {
+  const total = expenses.value.meta.last_page
+  const current = expenses.value.meta.current_page
+  const pages: number[] = []
+  
+  // Mostra no máximo 5 páginas
+  const maxPages = 5
+  let start = Math.max(1, current - Math.floor(maxPages / 2))
+  let end = Math.min(total, start + maxPages - 1)
+  
+  // Ajusta o início se estiver muito no final
+  if (end - start < maxPages - 1) {
+    start = Math.max(1, end - maxPages + 1)
+  }
+  
+  for (let i = start; i <= end; i++) {
+    pages.push(i)
   }
   
   return pages

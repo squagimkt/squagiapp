@@ -44,6 +44,21 @@ class ExpensePolicy
      */
     public function delete(User $user, Expense $expense): bool
     {
-        return in_array($user->role, ['admin', 'colab']);
+        // Apenas admin e colab podem deletar
+        if (!in_array($user->role, ['admin', 'colab'])) {
+            return false;
+        }
+
+        // Despesas pagas não podem ser deletadas
+        if ($expense->status === 'pago') {
+            return false;
+        }
+
+        // Parcelas (de parcelamento) não podem ser deletadas, apenas canceladas
+        if ($expense->is_parcel || $expense->parent_expense_id) {
+            return false;
+        }
+
+        return true;
     }
 }
