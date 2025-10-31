@@ -25,4 +25,12 @@ class Company extends Model
     protected $casts = [
         'status' => 'integer',
     ];
+
+    /**
+     * Get all expenses for this company
+     */
+    public function expenses()
+    {
+        return $this->hasMany(Expense::class);
+    }
 }

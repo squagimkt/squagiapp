@@ -170,7 +170,12 @@
               <div v-if="expense?.company?.name">
                 <div class="text-xs text-neutral-400 mb-1">Empresa</div>
                 <div class="text-neutral-100 font-medium">
-                  {{ expense?.company?.name || '—' }}
+                  <button 
+                    @click="goToCompany(expense?.company?.id)" 
+                    class="text-neutral-100 hover:text-neutral-50 cursor-pointer transition-colors"
+                  >
+                    {{ expense?.company?.name || '—' }}
+                  </button>
                   <span v-if="expense?.billable" class="text-xs text-neutral-400 ml-1">/ Faturável</span>
                 </div>
               </div>
@@ -833,6 +838,12 @@ function goToEdit() {
 
 function goToExpense(id: number) {
   router.visit(`/admin/expenses/${id}/view`)
+}
+
+function goToCompany(id: number | undefined) {
+  if (id) {
+    router.visit(`/admin/companies/${id}/view`)
+  }
 }
 
 function confirmDelete() {

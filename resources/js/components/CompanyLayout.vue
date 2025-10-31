@@ -34,6 +34,17 @@
             >
               Equipe
             </Link>
+            <Link
+              :href="`/admin/companies/${company.id}/expenses`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'expenses'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Despesas
+            </Link>
           </nav>
         </div>
       </aside>
@@ -68,6 +79,17 @@
               ]"
             >
               Equipe
+            </Link>
+            <Link
+              :href="`/admin/companies/${company.id}/expenses`"
+              :class="[
+                'px-3 py-1.5 rounded text-sm transition-colors',
+                current === 'expenses'
+                  ? 'bg-neutral-800 text-white'
+                  : 'text-neutral-400 hover:text-white'
+              ]"
+            >
+              Despesas
             </Link>
           </nav>
         </div>
