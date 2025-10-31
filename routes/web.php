@@ -85,6 +85,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Toggle user status (POST)
     Route::post('/users/{user}/toggle', [AdminUserController::class, 'toggle'])->name('users.toggle');
 
+    // Collaborators (admin and colab roles only)
+    Route::get('/collaborators', [\App\Http\Controllers\Admin\CollaboratorController::class, 'index'])->name('collaborators.index');
+    Route::get('/collaborators/{user}/view', [\App\Http\Controllers\Admin\CollaboratorController::class, 'show'])->name('collaborators.show');
+    Route::patch('/collaborators/{user}', [\App\Http\Controllers\Admin\CollaboratorController::class, 'update'])->name('collaborators.update');
+    Route::post('/collaborators/{user}/toggle', [\App\Http\Controllers\Admin\CollaboratorController::class, 'toggle'])->name('collaborators.toggle');
+
     // Companies listing page
     Route::get('/companies', [AdminCompanyController::class, 'index'])->name('companies.index');
     // (optional) create company page

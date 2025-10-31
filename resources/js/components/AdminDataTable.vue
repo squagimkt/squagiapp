@@ -52,7 +52,7 @@
 
       <!-- desktop actions (visible on md+) -->
       <div class="hidden md:flex items-center gap-2 justify-end">
-        <button @click="$emit('companies')" class="px-3 py-2 bg-white text-black rounded border border-neutral-300 cursor-pointer">Empresas</button>
+        <button v-if="!showRole" @click="$emit('companies')" class="px-3 py-2 bg-white text-black rounded border border-neutral-300 cursor-pointer">Empresas</button>
         <button @click="$emit('new')" class="px-3 py-2 bg-white text-black rounded border border-neutral-300 cursor-pointer">Novo</button>
       </div>
 
@@ -67,7 +67,7 @@
           </svg>
         </button>
         <div v-if="showMobileMenu" class="absolute right-0 mt-2 w-40 bg-neutral-900 border border-neutral-700 rounded shadow-md z-50">
-          <button @click="$emit('companies'); showMobileMenu = false" class="w-full text-left px-3 py-2 hover:bg-neutral-800">Empresas</button>
+          <button v-if="!showRole" @click="$emit('companies'); showMobileMenu = false" class="w-full text-left px-3 py-2 hover:bg-neutral-800">Empresas</button>
           <button @click="$emit('new'); showMobileMenu = false" class="w-full text-left px-3 py-2 hover:bg-neutral-800">Novo</button>
         </div>
       </div>
@@ -82,7 +82,7 @@
             <th class="px-4 py-3 text-left">Nome</th>
             <th class="px-4 py-3 text-left">E-mail</th>
             <th class="px-4 py-3 text-left">WhatsApp</th>
-            <th class="px-4 py-3 text-left">Empresa</th>
+            <th class="px-4 py-3 text-left">{{ showRole ? 'Cargo' : 'Empresa' }}</th>
             <th class="px-4 py-3 text-left">Status</th>
           </tr>
         </thead>
@@ -109,7 +109,14 @@
               </button>
             </td>
             <td class="px-4 py-3 align-top relative">
-              <div v-if="item.companies && item.companies.length > 0" class="relative">
+              <!-- Mostrar cargo se showRole for true -->
+              <div v-if="showRole && item.role">
+                <span :class="getRoleBadgeClass(item.role)">
+                  {{ getRoleLabel(item.role) }}
+                </span>
+              </div>
+              <!-- Mostrar empresas se showRole for false -->
+              <div v-else-if="item.companies && item.companies.length > 0" class="relative">
                 <div class="flex items-center cursor-pointer" @click.stop="toggleCompanyDropdown(item.id)">
                   <span>{{ item.companies[0].name }}</span>
                   <span v-if="item.companies.length > 1" class="ml-1">
@@ -231,6 +238,7 @@ const props = defineProps({
   perPageOptions: { type: Array as () => number[], default: () => [10,25,50] },
   initialQuery: { type: String, default: '' },
   initialPerPage: { type: Number, default: 10 },
+  showRole: { type: Boolean, default: false }, // nova prop para mostrar cargo ao invés de empresa
 })
 
 const emit = defineEmits(['new','companies','toggle','rowclick','search','perpage','pagechange'])
@@ -333,6 +341,28 @@ function toggleStatus(item:any) {
   const newStatus = displayedStatus(item) === 1 ? 0 : 1
   toggledStates[item.id] = newStatus
   emit('toggle', { id: item.id, status: newStatus })
+}
+
+function getRoleLabel(role: string): string {
+  switch (role) {
+    case 'admin':
+      return 'Administrador'
+    case 'colab':
+      return 'Colaborador'
+    default:
+      return role
+  }
+}
+
+function getRoleBadgeClass(role: string): string {
+  switch (role) {
+    case 'admin':
+      return 'px-2 py-1 bg-purple-900 text-purple-200 rounded text-xs font-semibold'
+    case 'colab':
+      return 'px-2 py-1 bg-blue-900 text-blue-200 rounded text-xs font-semibold'
+    default:
+      return 'px-2 py-1 bg-gray-700 text-gray-200 rounded text-xs font-semibold'
+  }
 }
 
 // Páginas visíveis

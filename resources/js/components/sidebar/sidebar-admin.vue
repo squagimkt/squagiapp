@@ -176,14 +176,14 @@
       </Link>
     </li>
 
-    <!-- Colaborador - Não é submenu pois tem apenas um item -->
+    <!-- Colaboradores - Não é submenu pois tem apenas um item -->
     <li>
       <Link 
-        href="/colaborador" 
+        href="/admin/collaborators" 
         class="nav-btn"
-        :class="{ 'nav-btn--active': currentPath === '/colaborador', 'nav-btn--compact': collapsed }"
+        :class="{ 'nav-btn--active': currentPath.startsWith('/admin/collaborators'), 'nav-btn--compact': collapsed }"
       >
-        <span class="nav-text-sm">Colaborador</span>
+        <span class="nav-text-sm">Colaboradores</span>
       </Link>
     </li>
   </ul>
