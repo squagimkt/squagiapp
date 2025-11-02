@@ -224,7 +224,7 @@ class ExpenseController extends Controller
     public function edit(Expense $expense)
     {
         $this->authorize('view', $expense);
-        $expense->load(['category', 'user', 'company', 'payments', 'parentExpense', 'children']);
+    $expense->load(['category', 'user', 'company', 'payments', 'parentExpense', 'children', 'colabPayments']);
 
         // Carregar irmãos (despesas que compartilham o mesmo pai)
         if ($expense->parent_expense_id) {
@@ -349,10 +349,11 @@ class ExpenseController extends Controller
             $payment->delete();
         }
 
-        $expense->delete();
+    $expense->delete();
 
-        return redirect()->route('admin.expenses.index')
-            ->with('success', 'Despesa excluída com sucesso!');
+    // Mantém o usuário na página de origem (empresa, colaborador ou listagem geral)
+    // e apenas recarrega os dados com a mensagem de sucesso
+    return back()->with('success', 'Despesa excluída com sucesso!');
     }
 
     /**

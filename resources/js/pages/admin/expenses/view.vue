@@ -3,10 +3,7 @@
   <Head :title="`Despesa${expense?.id ? ' #' + expense.id : ''}: ${expense?.name || ''}`" />
 
     <section class="p-4 md:p-6">
-      <!-- Flash success -->
-      <div v-if="flashSuccess" class="fixed top-4 right-4 bg-green-600 text-white px-4 py-2 rounded shadow z-50">
-        {{ flashSuccess }}
-      </div>
+      <!-- flash handled centrally by AppLayout -->
 
       <!-- Notificação de cópia -->
       <div v-if="copyNotification" class="fixed top-4 right-4 bg-green-600 text-white rounded-lg shadow-lg z-50 overflow-hidden min-w-[200px]">
@@ -593,10 +590,12 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { useToast } from 'vue-toastification'
 import type { Expense, ExpenseCategory, User, Company, ValidationErrors } from '@/types'
 
 const page = usePage()
 const props = page.props as any
+const toast = useToast()
 
 // Modal de pagamento
 const showPaymentModal = ref(false)
@@ -690,6 +689,8 @@ const users = computed<User[]>(() => props.users || [])
 const companies = computed<Company[]>(() => props.companies || [])
 
 const flashSuccess = computed<string | undefined>(() => (page.props as any)?.flash?.success)
+
+// flash success is shown centrally by AppLayout; no local toast here
 
 // Verifica se ainda há valor pendente para pagamento
 const hasPendingValue = computed<boolean>(() => {
@@ -797,7 +798,17 @@ function submitExpense() {
   expenseForm.transform((data) => data).patch(`/admin/expenses/${expense.value?.id}`, {
     forceFormData: true,
     onSuccess: () => {
-      router.visit('/admin/expenses')
+      // After update redirect to the expense view so the server flash message is present
+      router.visit(`/admin/expenses/${expense.value?.id}/view`)
+    },
+    onError: (errors) => {
+      try {
+        const first = Object.values(errors)[0]
+        const message = Array.isArray(first) ? first[0] : String(first)
+        toast.error(message)
+      } catch (e) {
+        toast.error('Erro ao atualizar despesa')
+      }
     },
   })
 }

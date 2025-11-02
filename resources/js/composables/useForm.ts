@@ -15,6 +15,8 @@ export function useForm<TForm extends Record<string, any>>(data: TForm) {
         options: {
             onSuccess?: () => void;
             onError?: (errors: ValidationErrors) => void;
+            // Make success toast opt-in. If omitted or empty, no toast will be shown here
+            // and pages can rely on server flash -> page mounted toast instead.
             successMessage?: string;
             preserveScroll?: boolean;
         } = {}
@@ -22,14 +24,17 @@ export function useForm<TForm extends Record<string, any>>(data: TForm) {
         const {
             onSuccess,
             onError,
-            successMessage = 'Operação realizada com sucesso!',
+            successMessage = '',
             preserveScroll = true,
         } = options;
 
         form.submit(method, url, {
             preserveScroll,
             onSuccess: () => {
-                toast.success(successMessage);
+                // Only show a success toast if the caller provided a non-empty message.
+                if (successMessage && successMessage.length > 0) {
+                    toast.success(successMessage);
+                }
                 onSuccess?.();
             },
             onError: (errors) => {

@@ -90,6 +90,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/collaborators/{user}/view', [\App\Http\Controllers\Admin\CollaboratorController::class, 'show'])->name('collaborators.show');
     Route::patch('/collaborators/{user}', [\App\Http\Controllers\Admin\CollaboratorController::class, 'update'])->name('collaborators.update');
     Route::post('/collaborators/{user}/toggle', [\App\Http\Controllers\Admin\CollaboratorController::class, 'toggle'])->name('collaborators.toggle');
+    // Collaborator Expenses (mirror of company expenses)
+    Route::get('/collaborators/{user}/expenses', [\App\Http\Controllers\Admin\CollaboratorController::class, 'expenses'])->name('collaborators.expenses');
+    
+    // Collaborator Earnings (Ganhos)
+    Route::get('/collaborators/{user}/earnings', [\App\Http\Controllers\Admin\ColabPaymentController::class, 'index'])->name('collaborators.earnings');
+    Route::post('/collaborators/{user}/earnings', [\App\Http\Controllers\Admin\ColabPaymentController::class, 'store'])->name('collaborators.earnings.store');
+    Route::patch('/collaborators/{user}/earnings/{payment}', [\App\Http\Controllers\Admin\ColabPaymentController::class, 'update'])->name('collaborators.earnings.update');
+    Route::delete('/collaborators/{user}/earnings/{payment}', [\App\Http\Controllers\Admin\ColabPaymentController::class, 'destroy'])->name('collaborators.earnings.destroy');
+    Route::post('/collaborators/{user}/earnings/request-payment', [\App\Http\Controllers\Admin\ColabPaymentController::class, 'requestPayment'])->name('collaborators.earnings.request');
 
     // Companies listing page
     Route::get('/companies', [AdminCompanyController::class, 'index'])->name('companies.index');
@@ -144,6 +153,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.update');
     Route::delete('/expenses/{expense}', [\App\Http\Controllers\Admin\ExpenseController::class, 'destroy'])
         ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.destroy');
+
+    // Unlink collaborator payment from expense
+    Route::delete('/expenses/{expense}/colab-payments/{colabPayment}', [\App\Http\Controllers\Admin\ExpenseColabLinkController::class, 'detach'])
+        ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.colab-payments.detach');
     
     // Expense Payments management
     Route::post('/expenses/{expense}/payments', [\App\Http\Controllers\Admin\ExpensePaymentController::class, 'store'])
@@ -157,6 +170,39 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/reports', function () {
         return \Inertia\Inertia::render('admin/reports/index');
     })->name('reports.index');
+
+    // Admin Invoices
+    Route::get('/invoices', [\App\Http\Controllers\Admin\InvoiceController::class, 'index'])->name('invoices.index');
+    Route::get('/invoices/create', [\App\Http\Controllers\Admin\InvoiceController::class, 'create'])->name('invoices.create');
+    Route::post('/invoices', [\App\Http\Controllers\Admin\InvoiceController::class, 'store'])->name('invoices.store');
+    Route::get('/invoices/{invoice}/edit', [\App\Http\Controllers\Admin\InvoiceController::class, 'edit'])->name('invoices.edit');
+    Route::patch('/invoices/{invoice}', [\App\Http\Controllers\Admin\InvoiceController::class, 'update'])->name('invoices.update');
+    Route::get('/invoices/{invoice}/view', [\App\Http\Controllers\Admin\InvoiceController::class, 'show'])->name('invoices.view');
+    Route::delete('/invoices/{invoice}', [\App\Http\Controllers\Admin\InvoiceController::class, 'destroy'])->name('invoices.destroy');
+    Route::post('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'store'])->name('invoices.payments.store');
+    
+    // Admin Financial Settings (Taxa / Items / Group Invoice) - placeholders
+    Route::get('/taxa', [\App\Http\Controllers\Admin\TaxaController::class, 'index'])->name('taxa.index');
+    Route::get('/items', [\App\Http\Controllers\Admin\ItemController::class, 'index'])->name('items.index');
+    Route::get('/group-invoice', [\App\Http\Controllers\Admin\GroupInvoiceController::class, 'index'])->name('group-invoice.index');
+    Route::get('/coupons', [\App\Http\Controllers\Admin\CouponController::class, 'index'])->name('coupons.index');
+
+    // JSON / API endpoints for admin financial settings
+    Route::get('/taxa/json', [\App\Http\Controllers\Admin\TaxaController::class, 'listJson'])->name('taxa.json');
+    Route::post('/taxa', [\App\Http\Controllers\Admin\TaxaController::class, 'store'])->name('taxa.store');
+    Route::delete('/taxa/{taxa}', [\App\Http\Controllers\Admin\TaxaController::class, 'destroy'])->name('taxa.destroy');
+
+    Route::get('/items/json', [\App\Http\Controllers\Admin\ItemController::class, 'listJson'])->name('items.json');
+    Route::post('/items', [\App\Http\Controllers\Admin\ItemController::class, 'store'])->name('items.store');
+    Route::delete('/items/{item}', [\App\Http\Controllers\Admin\ItemController::class, 'destroy'])->name('items.destroy');
+
+    Route::get('/group-invoice/json', [\App\Http\Controllers\Admin\GroupInvoiceController::class, 'listJson'])->name('group-invoice.json');
+    Route::post('/group-invoice', [\App\Http\Controllers\Admin\GroupInvoiceController::class, 'store'])->name('group-invoice.store');
+    Route::delete('/group-invoice/{groupInvoice}', [\App\Http\Controllers\Admin\GroupInvoiceController::class, 'destroy'])->name('group-invoice.destroy');
+
+    Route::get('/coupons/json', [\App\Http\Controllers\Admin\CouponController::class, 'listJson'])->name('coupons.json');
+    Route::post('/coupons', [\App\Http\Controllers\Admin\CouponController::class, 'store'])->name('coupons.store');
+    Route::delete('/coupons/{coupon}', [\App\Http\Controllers\Admin\CouponController::class, 'destroy'])->name('coupons.destroy');
 });
 
 // Serve storage files (for development with php artisan serve on Windows)
@@ -169,3 +215,8 @@ Route::get('/storage/{path}', function ($path) {
     
     return response()->file($file);
 })->where('path', '.*');
+
+// Public invoice view / pay
+use App\Http\Controllers\Public\InvoiceController as PublicInvoiceController;
+Route::get('/invoices/{hash}', [PublicInvoiceController::class, 'show'])->name('public.invoices.show');
+Route::post('/invoices/{hash}/pay', [PublicInvoiceController::class, 'pay'])->name('public.invoices.pay');

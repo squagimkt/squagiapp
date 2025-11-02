@@ -183,6 +183,18 @@ export interface ExpensePayment {
 }
 
 /**
+ * Collaborator (Colab) Payment linked to an Expense
+ */
+export interface ColabLinkedPayment {
+    id: number;
+    value: number;
+    value_formatted: string;
+    status: 'pending' | 'requested' | 'received' | 'cancelled';
+    created_at?: string | null;
+    created_at_formatted?: string | null;
+}
+
+/**
  * Expense model
  */
 export interface Expense {
@@ -220,6 +232,7 @@ export interface Expense {
     user?: Partial<User> | null;
     company?: Partial<Company> | null;
     payments?: ExpensePayment[];
+    payments_colab?: ColabLinkedPayment[];
     parent_expense?: {
         id: number;
         name: string;

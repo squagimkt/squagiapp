@@ -4,6 +4,7 @@
 
     <CollaboratorLayout :collaborator="user" current="view">
       <section class="px-4 md:px-6 pt-0 pb-4 md:pb-6">
+        <!-- flashSuccess is shown as a toast via mounted handler; no static banner to avoid duplicates -->
         <div class="flex items-center justify-between mb-5">
           <h1 class="text-lg font-semibold text-white truncate mb-1 pt-1">Perfil do Colaborador</h1>
         </div>
@@ -145,7 +146,13 @@
 
           <div class="flex items-center justify-between gap-2">
             <div class="flex gap-2">
-              <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:cursor-pointer hover:bg-blue-700">Salvar</button>
+              <button :disabled="isSubmitting" type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:cursor-pointer hover:bg-blue-700 disabled:opacity-50">
+                <svg v-if="isSubmitting" class="animate-spin h-4 w-4 inline-block mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+                <span>{{ isSubmitting ? 'Salvando...' : 'Salvar' }}</span>
+              </button>
             </div>
             <div class="text-sm text-neutral-400">
               <span v-if="user?.created_at">Criado: {{ createdAtText }}</span>
@@ -168,17 +175,17 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import CollaboratorLayout from '@/components/CollaboratorLayout.vue'
-import { Head, usePage } from '@inertiajs/vue3'
-import { reactive, ref, computed } from 'vue'
-import { useToast } from 'vue-toastification'
+import { Head, usePage, router } from '@inertiajs/vue3'
+import { reactive, ref, computed, onMounted } from 'vue'
+import { useToast, POSITION } from 'vue-toastification'
 
 const page = usePage()
 const user = (page.props as any).user || null
 const toast = useToast()
 
-console.log('User data:', user)
-console.log('PIX Type:', user?.pix_type)
-console.log('PIX:', user?.pix)
+const flashSuccess = computed<string | undefined>(() => (page.props as any)?.flash?.success || (page.props as any)?.success)
+
+// flash->toast is handled centrally in AppLayout to avoid duplicate notifications
 
 async function copyToClipboard(text: string, fieldName: string) {
   try {
@@ -208,6 +215,7 @@ const form = reactive({
 
 const showPassword = ref(false)
 const isGenerating = ref(false)
+const isSubmitting = ref(false)
 const errors = reactive({
   email: '',
   phone: '',
@@ -386,44 +394,32 @@ async function submit(){
   const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
 
   try {
-    const res = await fetch(`/admin/collaborators/${user.id}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': token,
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify(form)
-    })
-
-    if (res.redirected) {
-      window.location.href = res.url
-      return
-    }
-
-    if (!res.ok) {
-      const data = await res.json()
-
-      if (data.errors && data.errors.duplicate) {
-        const dup = data.errors.duplicate
-        if (dup.both) {
-          errorMessages.value.push({ text: 'Email e WhatsApp já estão sendo utilizados', url: dup.both })
+    isSubmitting.value = true
+    // Use Inertia router so server flash and validation errors are handled consistently
+    console.log('Submitting collaborator update:', JSON.parse(JSON.stringify(form)))
+    await router.patch(`/admin/collaborators/${user.id}`, form, {
+      preserveState: false,
+      preserveScroll: true,
+      // onSuccess: rely on page flash + onMounted to show the toast/banner to avoid duplicate notifications
+      onSuccess: () => {},
+      onError: (errors) => {
+        // errors is an object keyed by field
+        if (errors && Object.keys(errors).length) {
+          const first = Object.values(errors)[0]
+          const message = Array.isArray(first) ? first[0] : String(first)
+          errorMessages.value.push({ text: message })
+          toast.error(message)
         } else {
-          if (dup.email) errorMessages.value.push({ text: 'O e-mail que você está tentando utilizar já está cadastrado', url: dup.email })
-          if (dup.phone) errorMessages.value.push({ text: 'O WhatsApp que você está tentando utilizar já está cadastrado', url: dup.phone })
+          toast.error('Erro ao atualizar colaborador')
         }
-        return
       }
-
-      if (data.errors) {
-        const firstError = Object.values(data.errors)[0]
-        errorMessages.value.push({ text: Array.isArray(firstError) ? firstError[0] : String(firstError) })
-      }
-    } else {
-      toast.success('Colaborador atualizado com sucesso!')
-    }
+    })
   } catch (error) {
     errorMessages.value.push({ text: 'Erro ao tentar atualizar colaborador' })
+    toast.error('Erro ao tentar atualizar colaborador')
+  }
+  finally {
+    isSubmitting.value = false
   }
 }
 </script>

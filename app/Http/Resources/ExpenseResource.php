@@ -69,6 +69,21 @@ class ExpenseResource extends JsonResource
             'payments' => $this->whenLoaded('payments', function () {
                 return ExpensePaymentResource::collection($this->payments)->resolve();
             }),
+
+            // Ganhos de colaborador vinculados a esta despesa
+            'payments_colab' => $this->whenLoaded('colabPayments', function () {
+                return $this->colabPayments->map(function ($cp) {
+                    return [
+                        'id' => $cp->id,
+                        'value' => (float) $cp->value,
+                        'value_formatted' => 'R$ ' . number_format($cp->value, 2, ',', '.'),
+                        'status' => $cp->status,
+                        'created_at' => optional($cp->created_at)->format('Y-m-d H:i:s'),
+                        // Mostra apenas a data (sem hora)
+                        'created_at_formatted' => optional($cp->created_at)->format('d/m/Y'),
+                    ];
+                });
+            }),
             
             'parent_expense' => $this->whenLoaded('parentExpense', function () {
                 return $this->parentExpense ? [

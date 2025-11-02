@@ -71,19 +71,44 @@
 
               <div>
                 <label class="block text-sm text-neutral-300 mb-1">Valor</label>
-                <input v-model.number="form.value" type="number" step="0.01" inputmode="decimal" placeholder="0,00" required class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                <input 
+                  v-model="form.value" 
+                  type="text" 
+                  inputmode="decimal" 
+                  placeholder="0,00" 
+                  required
+                  @blur="validateValue"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"
+                  :class="{ 'border-red-500': valueError }" 
+                />
+                <p v-if="valueError" class="text-red-400 text-sm mt-1">{{ valueError }}</p>
+                <p v-else class="text-xs text-neutral-400 mt-1">Use vírgula para decimais (ex.: 50,50)</p>
                 <p v-if="errors.value" class="text-red-400 text-sm mt-1">{{ errors.value }}</p>
               </div>
 
               <div>
                 <label class="block text-sm text-neutral-300 mb-1">Desconto</label>
-                <input v-model.number="form.discount_amount" type="number" step="0.01" inputmode="decimal" placeholder="0,00" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                <input 
+                  v-model="form.discount_amount" 
+                  type="text" 
+                  inputmode="decimal" 
+                  placeholder="0,00"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
+                />
                 <p v-if="errors.discount_amount" class="text-red-400 text-sm mt-1">{{ errors.discount_amount }}</p>
               </div>
 
               <div>
                 <label class="block text-sm text-neutral-300 mb-1">Multa/Juros</label>
-                <input v-model.number="form.fine_amount" type="number" step="0.01" inputmode="decimal" placeholder="0,00" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                <input 
+                  v-model="form.fine_amount" 
+                  type="text" 
+                  inputmode="decimal" 
+                  placeholder="0,00"
+                  @blur="validateFine"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"
+                  :class="{ 'border-red-500': fineError }" 
+                />
                 <p v-if="errors.fine_amount" class="text-red-400 text-sm mt-1">{{ errors.fine_amount }}</p>
               </div>
 
@@ -174,6 +199,13 @@
                   <option v-for="c in companies" :key="c.id" :value="c.id">{{ c.name }}</option>
                 </select>
               </div>
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Trabalho</label>
+                <select v-model="form.task_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer">
+                  <option :value="undefined">Selecione um Trabalho...</option>
+                  <option v-for="t in tasks" :key="t.id" :value="t.id">{{ t.name || t.title || ('#' + t.id) }}</option>
+                </select>
+              </div>
             </div>
           </div>
 
@@ -201,7 +233,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
-import { computed, watch } from 'vue'
+import { computed, watch, ref } from 'vue'
 import type { ExpenseCategory, User, Company, ValidationErrors } from '@/types'
 
 const page = usePage()
@@ -210,6 +242,66 @@ const props = page.props as any
 const categories = computed<ExpenseCategory[]>(() => props.categories || [])
 const users = computed<User[]>(() => props.users || [])
 const companies = computed<Company[]>(() => props.companies || [])
+const tasks = computed(() => props.tasks || [])
+
+// Estado de validação dos valores
+const valueError = ref('')
+const fineError = ref('')
+
+// Helper para formatar valores em formato brasileiro
+function formatCurrencyBR(value: number | string | null | undefined): string {
+  if (value === null || value === undefined || value === '') return ''
+  const num = typeof value === 'number' ? value : Number(String(value).toString().replace(',', '.'))
+  if (Number.isNaN(num)) return ''
+  return num.toFixed(2).replace('.', ',')
+}
+
+function validateValue() {
+  valueError.value = ''
+  
+  if (!form.value) return
+  
+  // Converte o valor digitado para número
+  const valueStr = String(form.value).replace(/\./g, '').replace(',', '.')
+  const newValue = parseFloat(valueStr)
+  
+  if (isNaN(newValue)) {
+    valueError.value = 'Valor inválido'
+    return
+  }
+  
+  // Não reformatamos o campo aqui (deixe a exibição para o usuário).
+  // Apenas validamos que é numérico. A transformação para o formato
+  // aceito pelo backend (1234.56) ocorre em `submit()`.
+}
+
+function validateFine() {
+  fineError.value = ''
+  
+  if (!form.fine_amount) return
+  
+  // Converte os valores digitados para número
+  const fineStr = String(form.fine_amount).replace(/\./g, '').replace(',', '.')
+  const fineValue = parseFloat(fineStr)
+  
+  const valueStr = String(form.value).replace(/\./g, '').replace(',', '.')
+  const expenseValue = parseFloat(valueStr)
+  
+  if (isNaN(fineValue)) {
+    fineError.value = 'Valor inválido'
+    return
+  }
+  
+  if (isNaN(expenseValue)) {
+    fineError.value = 'Defina o valor da despesa primeiro'
+    return
+  }
+  
+  // A multa não pode ser maior que o valor da despesa
+  if (fineValue > expenseValue) {
+    fineError.value = 'A multa não pode ser maior que o valor da despesa'
+  }
+}
 
 const form = useForm({
   name: '',
@@ -217,7 +309,7 @@ const form = useForm({
   type: 'variável',
   status: 'pendente',
   payment_limit_date: '',
-  value: undefined as number | undefined,
+  value: formatCurrencyBR(''),
   comment: '',
   code: '',
   file: null as File | null,
@@ -225,6 +317,7 @@ const form = useForm({
   billable: false,
   user_id: undefined as number | undefined,
   company_id: undefined as number | undefined,
+  task_id: undefined as number | undefined,
   // recorrência (apenas para tipo "fixa")
   infinite_recurrence: false as boolean,
   recurrence_period: 'mensal',
@@ -233,8 +326,8 @@ const form = useForm({
   due_date_reminder: false,
   reminder_days: undefined as number | undefined,
   // desconto e multa
-  discount_amount: undefined as number | undefined,
-  fine_amount: undefined as number | undefined,
+  discount_amount: '',
+  fine_amount: '',
 })
 
 const errors = computed<ValidationErrors>(() => (props.errors || {}) as ValidationErrors)
@@ -286,10 +379,37 @@ function onFileChange(e: Event) {
 }
 
 function submit() {
+  // Valida antes de enviar
+  validateValue()
+  validateFine()
+  
+  if (valueError.value || fineError.value) {
+    alert(valueError.value || fineError.value)
+    return
+  }
+  
   form
     .transform((data) => {
-      // Monta objeto "limpo" para evitar envio de chaves com string vazia
       const base = { ...data } as Record<string, any>
+
+      // Converte valores no formato BR para string decimal com ponto
+      // (ex.: '1.234,56' -> '1234.56'). Fazer isso antes de remover campos
+      // relacionados a recorrência para garantir que o backend receba o valor.
+      if (typeof base.value === 'string' && base.value) {
+        base.value = base.value.replace(/\./g, '').replace(',', '.')
+      }
+
+      if (typeof base.discount_amount === 'string' && base.discount_amount) {
+        base.discount_amount = base.discount_amount.replace(/\./g, '').replace(',', '.')
+      } else if (!base.discount_amount) {
+        base.discount_amount = null
+      }
+
+      if (typeof base.fine_amount === 'string' && base.fine_amount) {
+        base.fine_amount = base.fine_amount.replace(/\./g, '').replace(',', '.')
+      } else if (!base.fine_amount) {
+        base.fine_amount = null
+      }
 
       // Se não for fixa, removemos totalmente os campos de recorrência
       if (base.type !== 'fixa') {
@@ -300,15 +420,30 @@ function submit() {
       // Se for fixa e recorrência infinita, não enviar total_parcels
       if (base.infinite_recurrence) {
         const { total_parcels, ...rest } = base
+        // Normalize task_id on the returned object as well
+        if (rest.task_id === undefined) rest.task_id = null
         return rest
       }
+      
+
+      // Normaliza IDs opcionais para evitar string vazia quebrando validações no backend
+      if (base.user_id === undefined) base.user_id = null
+      if (base.company_id === undefined) base.company_id = null
+      if (base.task_id === undefined) base.task_id = null
+      if (base.total_parcels === undefined) base.total_parcels = null
+      if (base.reminder_days === undefined) base.reminder_days = null
 
       return base
     })
     .post('/admin/expenses', {
       forceFormData: true,
       onError: (errs) => {
-        // Exibe uma mensagem curta para erros não renderizados no formulário
+        // Trata erros específicos de validação
+        if (errs?.value) {
+          valueError.value = Array.isArray(errs.value) ? errs.value[0] : errs.value
+          return
+        }
+        // Exibe uma mensagem curta para outros erros não renderizados no formulário
         const keys = Object.keys(errs || {})
         if (keys.length && !('error' in errs)) {
           alert('Verifique os campos: ' + keys[0].replaceAll('_', ' '))

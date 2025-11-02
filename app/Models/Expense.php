@@ -65,6 +65,15 @@ class Expense extends Model
                     $child->delete();
                 });
             }
+
+            // Só desvincula/deleta ganhos se a despesa NÃO estiver paga
+            if ($expense->status !== 'pago' && $expense->colabPayments()->exists()) {
+                $expense->colabPayments()->each(function ($colabPayment) {
+                    // Ao deletar o ColabPayment, registros em expense_colab_payments serão
+                    // removidos em cascata (FK onDelete('cascade')).
+                    $colabPayment->delete();
+                });
+            }
         });
     }
 
@@ -98,6 +107,14 @@ class Expense extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(ExpensePayment::class);
+    }
+
+    /**
+     * Relacionamento com ganhos de colaborador vinculados (colab_payments)
+     */
+    public function colabPayments(): HasMany
+    {
+        return $this->hasMany(ColabPayment::class, 'expense_id');
     }
 
     /**

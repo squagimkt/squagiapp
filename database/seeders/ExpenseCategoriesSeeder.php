@@ -20,6 +20,7 @@ class ExpenseCategoriesSeeder extends Seeder
         }
 
         $categories = [
+            'Colaborador',
             'Designer',
             'VPS',
             'Hospedagem',

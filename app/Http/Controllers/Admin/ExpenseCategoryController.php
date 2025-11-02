@@ -51,6 +51,14 @@ class ExpenseCategoryController extends Controller
 
     public function destroy(Request $request, ExpenseCategory $category)
     {
+        // Block delete for system category "Colaborador"
+        if (mb_strtolower($category->name) === mb_strtolower('Colaborador')) {
+            $msg = 'A categoria "Colaborador" é do sistema e não pode ser excluída.';
+            return $request->wantsJson()
+                ? response()->json(['message' => $msg], 409)
+                : back()->withErrors(['category' => $msg]);
+        }
+
         // Guard: block delete if there are expenses using this category
         $hasExpenses = DB::table('expenses')->where('category_id', $category->id)->exists();
         if ($hasExpenses) {

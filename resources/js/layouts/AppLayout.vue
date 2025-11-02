@@ -137,6 +137,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, defineAsyncComponent, watch } from 'vue'
 import { usePage, Link, router } from '@inertiajs/vue3'
+import { useToast } from '@/composables/useToast'
 // Sidebar nav styles
 import '../../css/sidebar-nav.css'
 
@@ -192,14 +193,7 @@ const toggleUserMenu = () => {
   isUserMenuOpen.value = !isUserMenuOpen.value
 }
 
-// Listen for page changes to close mobile menu
-if (typeof window !== 'undefined') {
-  window.addEventListener('popstate', () => {
-    if (isMobile()) {
-      isOpen.value = false
-    }
-  })
-}
+// NOTE: popstate handled in onMounted via handleRouteChange to avoid duplicate listeners
 
 // Close user menu when clicking outside
 const handleClickOutside = (event: MouseEvent) => {
@@ -256,6 +250,16 @@ const currentSidebar = computed(() => {
   }
 })
 
+// Centralized flash -> toast handler: show server flash success once from layout
+const page = usePage()
+const toast = useToast()
+// watch flash.success and show toast centrally
+watch(() => (page.props as any)?.flash?.success, (val) => {
+  if (val) {
+    toast.success(val)
+  }
+})
+
 // Methods
 const toggleSidebar = () => {
   // Only toggle if explicitly clicked
@@ -274,6 +278,14 @@ if (typeof window !== 'undefined') {
 
 const checkFullscreen = () => {
   return document.fullscreenElement !== null
+}
+
+// Named fullscreen change handler so we can remove it correctly
+const onFullscreenChange = () => {
+  isFullscreen.value = checkFullscreen()
+  if (!isFullscreen.value) {
+    isOpen.value = true // Abre o menu ao sair da tela cheia
+  }
 }
 
 // Fecha o menu no mobile quando a rota muda
@@ -302,12 +314,7 @@ const toggleFullscreen = async () => {
 
 // Watch fullscreen and route changes
 onMounted(() => {
-  document.addEventListener('fullscreenchange', () => {
-    isFullscreen.value = checkFullscreen()
-    if (!isFullscreen.value) {
-      isOpen.value = true // Abre o menu ao sair da tela cheia
-    }
-  })
+  document.addEventListener('fullscreenchange', onFullscreenChange)
 
   // Watch for route changes to close mobile menu
   if (typeof window !== 'undefined') {
@@ -316,9 +323,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', () => {
-    isFullscreen.value = checkFullscreen()
-  })
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
   
   if (typeof window !== 'undefined') {
     window.removeEventListener('popstate', handleRouteChange)

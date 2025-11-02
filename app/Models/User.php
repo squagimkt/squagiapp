@@ -58,6 +58,20 @@ class User extends Authenticatable
     ];
 
     /**
+     * Prevent changing the user's role after creation.
+     * Role may be set at creation time but must remain immutable afterwards.
+     */
+    protected static function booted(): void
+    {
+        static::updating(function ($user) {
+            if ($user->isDirty('role')) {
+                // Revert any attempted change to role so it stays as originally created.
+                $user->role = $user->getOriginal('role');
+            }
+        });
+    }
+
+    /**
      * Send the password reset notification with our custom Portuguese mail.
      *
      * @param  string  $token

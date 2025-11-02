@@ -3,10 +3,7 @@
     <Head title="Despesas" />
 
     <section class="p-4 md:p-6">
-      <!-- Success Toast -->
-      <div v-if="showSuccess" class="fixed top-4 right-4 bg-green-600 text-white px-4 py-2 rounded shadow z-50">
-        {{ flashSuccess }}
-      </div>
+      <!-- flash handled centrally by AppLayout -->
 
       <!-- Header com título e botões -->
       <div class="flex justify-between items-center mb-6">
@@ -275,7 +272,7 @@
               <button v-if="currentExpense" @click="goToEdit(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Editar</button>
               <button v-if="currentExpense && canPay(currentExpense)" @click="goToAddPayment(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-green-300 hover:bg-green-700/30">Pagamento</button>
               <button v-if="currentExpense && showReceipt(currentExpense)" @click="openReceipt(currentExpense); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Comprovante</button>
-              <button v-if="currentExpense" @click="confirmDelete(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-red-300 hover:bg-red-700/30">Deletar</button>
+              <button v-if="currentExpense && canDelete(currentExpense)" @click="confirmDelete(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-red-300 hover:bg-red-700/30">Deletar</button>
             </div>
           </div>
         </div>
@@ -295,14 +292,7 @@ const showStatistics = ref(false);
 const expenses = computed(() => (page.props as any).expenses || { data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 10, from: 0, to: 0 } });
 const statistics = computed(() => (page.props as any).statistics || { total: 0, pending: 0, paid: 0, overdue: 0, total_value: 0, pending_value: 0, paid_value: 0, month_total: 0, month_paid: 0 });
 
-const flashSuccess = computed(() => (page.props as any).flash?.success);
-const showSuccess = ref(!!flashSuccess.value);
-watch(flashSuccess, (val) => {
-  if (val) {
-    showSuccess.value = true;
-    setTimeout(() => { showSuccess.value = false; }, 3000);
-  }
-});
+// flash success is shown centrally by AppLayout; no local flash banner here
 
 
 const initFilters = (page.props as any).filters || {}
@@ -501,6 +491,10 @@ function canPay(expense: any): boolean {
 function showReceipt(expense: any): boolean {
   return expense.status === 'pago' || expense.status === 'reembolso'
 }
+function canDelete(expense: any): boolean {
+  // Evita oferecer deletar quando sabemos que não é permitido
+  return expense.status !== 'pago' && !expense.is_parcel && !expense.parent_expense_id
+}
 function goToAddPayment(id: number) {
   // Vai para a tela de visualização e abre o modal de pagamento
   router.visit(`/admin/expenses/${id}/view?payment=1`)
@@ -517,7 +511,18 @@ function openReceipt(expense: any) {
 }
 function confirmDelete(id: number) {
   if (confirm('Tem certeza que deseja excluir esta despesa?')) {
-    router.delete(`/admin/expenses/${id}`)
+    router.delete(`/admin/expenses/${id}`,
+      {
+        preserveScroll: true,
+        onSuccess: () => {
+          // Recarrega a listagem mantendo filtros e página atuais, com atualização parcial
+          changePage(expenses.value.meta.current_page)
+        },
+        onError: () => {
+          // Nada extra aqui: mensagens amigáveis vêm do backend via flash errors
+        },
+      }
+    )
   }
 }
 

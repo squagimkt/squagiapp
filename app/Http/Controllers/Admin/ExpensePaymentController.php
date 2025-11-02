@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ExpensePaymentResource;
 use App\Models\Expense;
 use App\Models\ExpensePayment;
+use App\Models\ExpenseColabPayment;
+use App\Models\ColabPayment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -43,6 +45,16 @@ class ExpensePaymentController extends Controller
 
         $payment = ExpensePayment::create($validated);
 
+        // Se a despesa ficou totalmente paga, marcar ganhos relacionados como 'received'
+        $expense->refresh();
+        if ($expense->is_fully_paid) {
+            $colabPaymentIds = ExpenseColabPayment::where('expense_id', $expense->id)
+                ->pluck('colab_payment_id');
+            if ($colabPaymentIds->isNotEmpty()) {
+                ColabPayment::whereIn('id', $colabPaymentIds)->update(['status' => 'received']);
+            }
+        }
+
         return back()->with('success', 'Pagamento registrado com sucesso!');
     }
 
@@ -79,6 +91,16 @@ class ExpensePaymentController extends Controller
         }
 
         $payment->update($validated);
+
+        // Se a despesa ficou totalmente paga, marcar ganhos relacionados como 'received'
+        $expense->refresh();
+        if ($expense->is_fully_paid) {
+            $colabPaymentIds = ExpenseColabPayment::where('expense_id', $expense->id)
+                ->pluck('colab_payment_id');
+            if ($colabPaymentIds->isNotEmpty()) {
+                ColabPayment::whereIn('id', $colabPaymentIds)->update(['status' => 'received']);
+            }
+        }
 
         return back()->with('success', 'Pagamento atualizado com sucesso!');
     }

@@ -47,8 +47,8 @@ async function submit(e: Event) {
 			body: JSON.stringify(payload)
 		})
 
-		let json = null
-		try { json = await res.json() } catch (err) { /* ignore */ }
+	let json: any = null
+	try { json = await res.json() } catch (err) { /* ignore */ }
 
 		if (res.ok) {
 			// redirecionar para login ou mostrar mensagem amigável
@@ -59,15 +59,27 @@ async function submit(e: Event) {
 
 		if (res.status === 422) {
 			// validação falhou ou e-mail/token inválido
-			if (json) {
+			if (json && typeof json === 'object') {
 				// Laravel retorna errors: { field: [..] } ou message
-				const firstError = json.message || (json.errors && Object.values(json.errors)[0][0])
+				const js = json as any
+				let firstError: string | null = js.message || null
+				if (!firstError && js.errors && typeof js.errors === 'object') {
+					for (const k in js.errors) {
+						const val = (js.errors as any)[k]
+						if (Array.isArray(val) && val.length) { firstError = String(val[0]); break }
+					}
+				}
 				message.value = firstError || 'Erro de validação. Verifique os campos.'
 			} else {
 				message.value = 'Erro de validação. Verifique os campos.'
 			}
 		} else {
-			message.value = (json && (json.message || json.error)) || 'Erro ao redefinir senha.'
+			if (json && typeof json === 'object') {
+				const js = json as any
+				message.value = (js.message || js.error) || 'Erro ao redefinir senha.'
+			} else {
+				message.value = 'Erro ao redefinir senha.'
+			}
 		}
 
 	} finally {

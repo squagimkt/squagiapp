@@ -102,7 +102,7 @@
       <button 
         type="button" 
         class="nav-btn nav-submenu-toggle"
-        :class="{ 'open': financeiroOpen, 'nav-btn--active': financeiroOpen || currentPath.startsWith('/financeiro') || currentPath.startsWith('/admin/expenses') || currentPath.startsWith('/admin/reports'), 'nav-btn--compact': collapsed }"
+        :class="{ 'open': financeiroOpen, 'nav-btn--active': financeiroOpen || isFinanceiroRoute, 'nav-btn--compact': collapsed }"
         @click="financeiroOpen = !financeiroOpen"
       >
         <span class="flex-1 text-sm truncate">Financeiro</span>
@@ -128,9 +128,9 @@
         </li>
         <li>
           <Link 
-            href="/financeiro/faturas"
+            href="/admin/invoices"
             class="nav-btn"
-            :class="{ 'nav-btn--active': currentPath === '/financeiro/faturas', 'nav-btn--compact': collapsed }"
+            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/invoices'), 'nav-btn--compact': collapsed }"
           >
             <span class="nav-text-sm">Faturas</span>
           </Link>
@@ -144,15 +144,7 @@
             <span class="nav-text-sm">Despesas</span>
           </Link>
         </li>
-        <li>
-          <Link 
-            href="/admin/expenses/categories"
-            class="nav-btn"
-            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/expenses/categories'), 'nav-btn--compact': collapsed }"
-          >
-            <span class="nav-text-sm">Categorias de despesas</span>
-          </Link>
-        </li>
+        <!-- categorias de despesas moved to Configurações (below Colaboradores) -->
         <li>
           <Link 
             href="/admin/reports"
@@ -186,6 +178,64 @@
         <span class="nav-text-sm">Colaboradores</span>
       </Link>
     </li>
+    <!-- Configurações (abaixo de Colaboradores) -->
+    <li>
+      <button 
+        type="button" 
+        class="nav-btn nav-submenu-toggle"
+        :class="{ 'open': configOpen, 'nav-btn--active': configOpen || currentPath.startsWith('/admin/settings'), 'nav-btn--compact': collapsed }"
+        @click="configOpen = !configOpen"
+      >
+        <span class="flex-1 text-sm truncate">Configurações</span>
+      </button>
+      <ul v-show="configOpen" class="mt-1 ml-4">
+        <li>
+          <Link 
+            href="/admin/expenses/categories"
+            class="nav-btn"
+            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/expenses/categories'), 'nav-btn--compact': collapsed }"
+          >
+            <span class="nav-text-sm">Categorias de despesas</span>
+          </Link>
+        </li>
+        <li>
+          <Link 
+            href="/admin/taxa"
+            class="nav-btn"
+            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/taxa'), 'nav-btn--compact': collapsed }"
+          >
+            <span class="nav-text-sm">Taxas</span>
+          </Link>
+        </li>
+        <li>
+          <Link 
+            href="/admin/coupons"
+            class="nav-btn"
+            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/coupons'), 'nav-btn--compact': collapsed }"
+          >
+            <span class="nav-text-sm">Cupons</span>
+          </Link>
+        </li>
+        <li>
+          <Link 
+            href="/admin/group-invoice"
+            class="nav-btn"
+            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/group-invoice'), 'nav-btn--compact': collapsed }"
+          >
+            <span class="nav-text-sm">Grupo de itens</span>
+          </Link>
+        </li>
+        <li>
+          <Link 
+            href="/admin/items"
+            class="nav-btn"
+            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/items'), 'nav-btn--compact': collapsed }"
+          >
+            <span class="nav-text-sm">Itens</span>
+          </Link>
+        </li>
+      </ul>
+    </li>
   </ul>
 </template>
 
@@ -204,6 +254,7 @@ defineProps<{
 const arteDigitalOpen = ref(false)
 const logotipoOpen = ref(false)
 const financeiroOpenState = ref(false)
+const configOpen = ref(false)
 
 // Computed
 const currentPath = computed(() => window.location.pathname)
@@ -211,8 +262,9 @@ const currentPath = computed(() => window.location.pathname)
 // Computed para verificar se está em rotas do financeiro
 const isFinanceiroRoute = computed(() => {
   const path = currentPath.value
+  // Treat /admin/expenses/categories as a settings page (moved to Configurações)
   return path.startsWith('/financeiro') || 
-         path.startsWith('/admin/expenses') || 
+         (path.startsWith('/admin/expenses') && !path.startsWith('/admin/expenses/categories')) || 
          path.startsWith('/admin/reports')
 })
 
