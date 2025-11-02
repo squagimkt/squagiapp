@@ -12,7 +12,7 @@
         </div>
         <div>
           <label class="block text-sm text-neutral-300">Descrição (opcional)</label>
-          <textarea v-model="form.description" rows="3" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" />
+          <textarea v-model="form.description" rows="3" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100"></textarea>
         </div>
         <div class="flex gap-2">
           <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer">Adicionar</button>

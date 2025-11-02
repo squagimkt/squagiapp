@@ -254,7 +254,7 @@ defineProps<{
 const arteDigitalOpen = ref(false)
 const logotipoOpen = ref(false)
 const financeiroOpenState = ref(false)
-const configOpen = ref(false)
+const configOpenState = ref(false)
 
 // Computed
 const currentPath = computed(() => window.location.pathname)
@@ -274,5 +274,20 @@ const financeiroOpen = computed({
   set: (value: boolean) => {
     financeiroOpenState.value = value
   }
+})
+
+// Computed para verificar se está em rotas de configurações relacionadas a faturas
+const isConfigRoute = computed(() => {
+  const path = currentPath.value
+  return path.startsWith('/admin/expenses/categories') ||
+         path.startsWith('/admin/taxa') ||
+         path.startsWith('/admin/coupons') ||
+         path.startsWith('/admin/group-invoice') ||
+         path.startsWith('/admin/items')
+})
+
+const configOpen = computed({
+  get: () => configOpenState.value || isConfigRoute.value,
+  set: (value: boolean) => { configOpenState.value = value }
 })
 </script>
