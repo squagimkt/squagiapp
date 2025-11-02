@@ -9,7 +9,7 @@ class GroupInvoice extends Model
 {
     use HasFactory;
 
-    protected $table = 'group_invoice';
+    protected $table = 'items_categories';
     protected $fillable = ['name', 'description'];
 
     public function items()
