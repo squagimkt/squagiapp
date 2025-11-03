@@ -555,16 +555,3 @@ function formatCurrency(value: number): string {
   }).format(value)
 }
 </script>
-
-<style scoped>
-.date-white-icon::-webkit-calendar-picker-indicator {
-  filter: invert(1) brightness(3) !important;
-}
-.date-white-icon::-webkit-datetime-edit-text { color: #fff }
-
-/* Also target plain date inputs inside this page to ensure icons are white */
-section input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: invert(1) brightness(3) !important;
-}
-section input[type="date"]::-webkit-datetime-edit-text { color: #fff }
-</style>
