@@ -41,7 +41,6 @@
             <tr>
               <th class="px-4 py-3 text-left">Título</th>
               <th class="px-4 py-3 text-left">Tipo / Valor</th>
-              <th class="px-4 py-3 text-left">Status</th>
               <th class="px-4 py-3 text-left">Ações</th>
             </tr>
           </thead>
@@ -64,7 +63,7 @@
               </td>
             </tr>
             <tr v-if="!items.length">
-              <td colspan="4" class="px-4 py-4 text-neutral-400">Nenhuma taxa cadastrada.</td>
+              <td colspan="3" class="px-4 py-4 text-neutral-400">Nenhuma taxa cadastrada.</td>
             </tr>
           </tbody>
         </table>
