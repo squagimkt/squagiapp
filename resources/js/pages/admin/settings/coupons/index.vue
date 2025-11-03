@@ -98,7 +98,7 @@
             <tr v-for="c in items" :key="c.id" class="hover:bg-neutral-800">
               <td class="px-4 py-3">{{ c.code }}</td>
               <td class="px-4 py-3 text-neutral-300">
-                <span v-if="c.type === 'percent'">{{ '%' + formatCurrency(c.value) }}</span>
+                <span v-if="c.type === 'percent'">{{ formatCurrency(c.value) + '%' }}</span>
                 <span v-else>{{ 'R$' + formatCurrency(c.value) }}</span>
               </td>
               <td class="px-4 py-3 text-neutral-300">{{ c.start_date ? formatDate(c.start_date) : '—' }}</td>

@@ -2,20 +2,34 @@
   <div class="relative" ref="pickerRef">
     <!-- Inputs de Data -->
     <div class="flex items-center gap-2 w-full">
-      <input 
-        v-model="localDateStart"
-        type="date"
-        placeholder="Data inicial"
-        class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 [color-scheme:dark] w-full sm:w-auto flex-1"
-        @focus="showCalendar = true"
-      />
-      <input 
-        v-model="localDateEnd"
-        type="date"
-        placeholder="Data Final"
-        class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 [color-scheme:dark] w-full sm:w-auto flex-1"
-        @focus="showCalendar = true"
-      />
+      <div class="relative w-full sm:w-auto flex-1">
+        <input 
+          v-model="localDateStart"
+          type="date"
+          placeholder="Data inicial"
+          readonly
+          class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 [color-scheme:dark] w-full sm:w-auto flex-1"
+          @click="showCalendar = true"
+        />
+        <!-- custom white icon to replace native picker -->
+        <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-100 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3M16 7V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z" />
+        </svg>
+      </div>
+
+      <div class="relative w-full sm:w-auto flex-1">
+        <input 
+          v-model="localDateEnd"
+          type="date"
+          placeholder="Data Final"
+          readonly
+          class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 [color-scheme:dark] w-full sm:w-auto flex-1"
+          @click="showCalendar = true"
+        />
+        <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-100 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3M16 7V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z" />
+        </svg>
+      </div>
     </div>
 
     <!-- Calendário Customizado -->
@@ -327,3 +341,16 @@ onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside)
 })
 </script>
+
+<style scoped>
+/* Hide native calendar picker indicator to avoid browser popup */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+/* For other engines, try to remove default appearance */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+</style>

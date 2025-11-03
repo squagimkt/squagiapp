@@ -48,7 +48,7 @@
           <tbody class="bg-neutral-900 text-neutral-100 divide-y divide-neutral-800">
             <tr v-for="t in items" :key="t.id" class="hover:bg-neutral-800">
               <td class="px-4 py-3">{{ t.title }}</td>
-              <td class="px-4 py-3 text-neutral-300">{{ t.type === 'percent' ? ('%' + formatCurrency(t.value)) : ('R$' + formatCurrency(t.value)) }}</td>
+              <td class="px-4 py-3 text-neutral-300">{{ t.type === 'percent' ? (formatCurrency(t.value) + '%') : ('R$' + formatCurrency(t.value)) }}</td>
               <td class="px-4 py-3">
                 <div class="relative inline-block">
                   <button @click.prevent="toggleMenu(t.id)" class="p-1 rounded hover:bg-neutral-800">

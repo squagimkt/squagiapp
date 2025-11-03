@@ -1126,7 +1126,8 @@ function formatPaymentMethod(method: string): string {
 
 /* Estilizar ícone de calendário do input date */
 input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: invert(1);
+  /* force white icon across dark backgrounds */
+  filter: brightness(0) invert(1);
   cursor: pointer;
 }
 </style>
