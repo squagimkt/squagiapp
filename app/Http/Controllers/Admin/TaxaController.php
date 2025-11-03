@@ -24,7 +24,6 @@ class TaxaController extends Controller
     {
         $data = $request->validate([
             'title' => 'required|string|max:191',
-            'description' => 'nullable|string',
             'type' => 'required|string',
             'value' => 'required|numeric',
         ]);

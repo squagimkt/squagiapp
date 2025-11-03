@@ -10,5 +10,5 @@ class Taxa extends Model
     use HasFactory;
 
     protected $table = 'taxa';
-    protected $fillable = ['title','description','type','value'];
+    protected $fillable = ['title','type','value'];
 }

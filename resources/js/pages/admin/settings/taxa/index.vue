@@ -25,19 +25,9 @@
             <label class="block text-sm text-neutral-300">Valor</label>
             <input v-model="form.value" type="number" step="0.01" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" required />
           </div>
-          <div>
-            <label class="block text-sm text-neutral-300">Ativo</label>
-            <select v-model="form.active" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100">
-              <option :value="true">Sim</option>
-              <option :value="false">Não</option>
-            </select>
-          </div>
         </div>
 
-        <div>
-          <label class="block text-sm text-neutral-300">Descrição (opcional)</label>
-          <textarea v-model="form.description" rows="3" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" />
-        </div>
+        <!-- Descrição removed per design parity with Coupons -->
 
         <div class="flex gap-2">
           <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer">Adicionar</button>
@@ -45,25 +35,36 @@
         </div>
       </form>
 
-      <div class="mt-6 overflow-hidden rounded-md border border-neutral-700">
+      <div class="mt-6 overflow-visible rounded-md border border-neutral-700">
         <table class="min-w-full divide-y divide-neutral-700">
           <thead class="bg-neutral-800 text-neutral-200">
             <tr>
               <th class="px-4 py-3 text-left">Título</th>
               <th class="px-4 py-3 text-left">Tipo / Valor</th>
+              <th class="px-4 py-3 text-left">Status</th>
               <th class="px-4 py-3 text-left">Ações</th>
             </tr>
           </thead>
           <tbody class="bg-neutral-900 text-neutral-100 divide-y divide-neutral-800">
             <tr v-for="t in items" :key="t.id" class="hover:bg-neutral-800">
               <td class="px-4 py-3">{{ t.title }}</td>
-              <td class="px-4 py-3 text-neutral-300">{{ t.type }} — {{ t.value }}</td>
-              <td class="px-4 py-3 space-x-2">
-                <button @click="askDelete(t)" class="px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 cursor-pointer">Excluir</button>
+              <td class="px-4 py-3 text-neutral-300">{{ t.type === 'percent' ? ('%' + formatCurrency(t.value)) : ('R$' + formatCurrency(t.value)) }}</td>
+              <td class="px-4 py-3">
+                <div class="relative inline-block">
+                  <button @click.prevent="toggleMenu(t.id)" class="p-1 rounded hover:bg-neutral-800">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-neutral-100" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M10 6a2 2 0 110-4 2 2 0 010 4zm0 6a2 2 0 110-4 2 2 0 010 4zm0 6a2 2 0 110-4 2 2 0 010 4z" />
+                    </svg>
+                  </button>
+                  <div v-if="activeMenuId === t.id" class="absolute right-0 mt-2 w-40 bg-neutral-900 border border-neutral-700 rounded shadow z-50">
+                    <button @click.prevent="startEdit(t); closeMenu()" class="w-full text-left px-3 py-2 hover:bg-neutral-800">Editar</button>
+                    <button @click.prevent="askDelete(t); closeMenu()" class="w-full text-left px-3 py-2 hover:bg-neutral-800">Excluir</button>
+                  </div>
+                </div>
               </td>
             </tr>
             <tr v-if="!items.length">
-              <td colspan="3" class="px-4 py-4 text-neutral-400">Nenhuma taxa cadastrada.</td>
+              <td colspan="4" class="px-4 py-4 text-neutral-400">Nenhuma taxa cadastrada.</td>
             </tr>
           </tbody>
         </table>
@@ -92,21 +93,31 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Head } from '@inertiajs/vue3'
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 
 const toast = useToast()
+// helper: today's date in YYYY-MM-DD for input[type=date] defaults/mins (used when editing/copying patterns)
+function todayISO() {
+  const d = new Date()
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+const today = todayISO()
+
 const items = ref<any[]>([])
-const form = reactive<{ title: string; description: string | null; type: string; value: number | null; active: boolean }>(
-  { title: '', description: null, type: 'percent', value: null, active: true }
+const form = reactive<{ title: string; type: string; value: number | null }>(
+  { title: '', type: 'percent', value: null }
 )
+const editingId = ref<number | null>(null)
+const activeMenuId = ref<number | null>(null)
 
 function resetForm() {
   form.title = ''
-  form.description = null
   form.type = 'percent'
   form.value = null
-  form.active = true
 }
 
 async function reload() {
@@ -123,18 +134,22 @@ async function createTax() {
   if (!form.title) return
   const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
   try {
-    const res = await fetch('/admin/taxa', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' },
-      body: JSON.stringify(form),
-    })
+    let res
+    if (editingId.value) {
+      res = await fetch(`/admin/taxa/${editingId.value}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify(form) })
+    } else {
+      res = await fetch('/admin/taxa', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify(form) })
+    }
     const data = await res.json().catch(() => null)
     if (res.ok) {
-      toast.success('Taxa criada com sucesso')
+      toast.success(editingId.value ? 'Taxa atualizada' : 'Taxa criada com sucesso')
       resetForm()
+      editingId.value = null
       await reload()
+    } else if (res.status === 422) {
+      toast.error(data?.message || 'Erro de validação')
     } else {
-      toast.error(data?.message || 'Erro ao criar taxa')
+      toast.error(data?.message || 'Erro ao criar/atualizar taxa')
     }
   } catch (e) {
     console.error(e)
@@ -169,4 +184,25 @@ async function performDelete() {
 }
 
 onMounted(() => { reload() })
+
+// UI helpers and actions
+function formatCurrency(value: number | string | null) {
+  if (value === null || value === undefined || value === '') return '0,00'
+  const n = Number(value)
+  if (isNaN(n)) return String(value)
+  return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+function toggleMenu(id: number) {
+  activeMenuId.value = activeMenuId.value === id ? null : id
+}
+
+function cancelEdit() { editingId.value = null; resetForm() }
+function startEdit(t: any) {
+  editingId.value = t.id
+  form.title = t.title
+  form.type = t.type ?? 'percent'
+  form.value = t.value
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 </script>
