@@ -141,10 +141,28 @@
           </div>
           <label class="block text-sm text-neutral-300 mb-2">Itens</label>
           <div class="space-y-2">
-            <div v-for="(it, idx) in items" :key="idx" class="bg-neutral-900 p-2 rounded">
-              <ItemRow :item="it" :taxaList="taxaList" @update="(v) => updateItem(idx, v)" @remove="() => removeItem(idx)" />
+            <div
+              v-for="(it, idx) in items"
+              :key="idx"
+              class="bg-neutral-900 p-2 rounded flex items-start gap-2"
+              draggable="true"
+              @dragstart.prevent="onDragStart($event, idx)"
+              @dragover.prevent="onDragOver($event, idx)"
+              @drop.prevent="onDrop($event, idx)"
+              @dragend="onDragEnd"
+              :class="{ 'ring-2 ring-blue-500': dragOverIndex === idx }">
+              <!-- drag handle -->
+              <div class="w-8 flex items-center justify-center text-neutral-400 cursor-grab select-none" title="Arrastar para reordenar">
+                <!-- six-dots vertical icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" />
+                </svg>
+              </div>
+
+              <div class="flex-1">
+                <ItemRow :item="it" :taxaList="taxaList" @update="(v) => updateItem(idx, v)" @remove="() => removeItem(idx)" />
+              </div>
             </div>
-            
           </div>
         </div>
       </div>
@@ -218,6 +236,45 @@ watch(() => form.recurrence_period, (val) => {
 })
 
 const items = ref<any[]>([])
+
+// drag-and-drop state for reordering items
+const dragIndex = ref<number | null>(null)
+const dragOverIndex = ref<number | null>(null)
+
+function onDragStart(e: DragEvent, idx: number) {
+  dragIndex.value = idx
+  try {
+    e.dataTransfer?.setData('text/plain', String(idx))
+    e.dataTransfer!.effectAllowed = 'move'
+  } catch (err) { /* ignore in environments without DataTransfer */ }
+}
+
+function onDragOver(e: DragEvent, idx: number) {
+  e.preventDefault()
+  dragOverIndex.value = idx
+}
+
+function onDrop(e: DragEvent, idx: number) {
+  e.preventDefault()
+  const from = (dragIndex.value !== null) ? dragIndex.value : Number(e.dataTransfer?.getData('text/plain'))
+  const to = idx
+  if (isNaN(from) || from === to) {
+    dragIndex.value = null
+    dragOverIndex.value = null
+    return
+  }
+  const moved = items.value.splice(from, 1)[0]
+  // if removing an earlier index shifts the target, adjust
+  const insertAt = from < to ? to - 1 : to
+  items.value.splice(insertAt + 1, 0, moved)
+  dragIndex.value = null
+  dragOverIndex.value = null
+}
+
+function onDragEnd() {
+  dragIndex.value = null
+  dragOverIndex.value = null
+}
 
 // lists for master item select and taxe options
 const itemsList = ref<Array<any>>([])
