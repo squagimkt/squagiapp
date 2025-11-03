@@ -87,10 +87,37 @@
                 <label class="block text-sm text-neutral-300">Tipo de Desconto</label>
                 <select v-model="form.discount_type" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
                   <option value="none">Sem desconto</option>
-                  <option value="before_tax">Antes da Taxa</option>
-                  <option value="after_tax">Depois da Taxa</option>
+                  <option value="percent">Percentual (%)</option>
+                  <option value="fixed">Valor (R$)</option>
+                  <option value="coupon">Aplicar Cupom</option>
                 </select>
-                <!-- discount value input removed per request -->
+
+                <!-- conditional inputs for discount -->
+                <div class="mt-2">
+                  <div v-if="form.discount_type === 'percent'">
+                    <label class="text-xs text-neutral-400">Percentual (%)</label>
+                    <input v-model.number="form.discount_value" type="number" step="0.01" min="0" max="100" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" placeholder="0,00" />
+                  </div>
+                  <div v-else-if="form.discount_type === 'fixed'">
+                    <label class="text-xs text-neutral-400">Valor (R$)</label>
+                    <input v-model.number="form.discount_value" type="number" step="0.01" min="0" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" placeholder="0,00" />
+                  </div>
+                  <div v-else-if="form.discount_type === 'coupon'">
+                    <label class="text-xs text-neutral-400">Selecione o Cupom</label>
+                    <select v-model="form.coupon_id" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
+                      <option value="">Selecione um cupom</option>
+                      <option v-for="c in couponsList" :key="c.id" :value="c.id">{{ c.code }} {{ c.value ? `(${String(c.value).replace('.', ',')}${c.type === 'percent' ? '%' : ''})` : '' }}</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              
+              <div>
+                <label class="block text-sm text-neutral-300">Agente de Venda</label>
+                <select v-model="form.agent_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                  <option value="">Nenhum</option>
+                  <option v-for="a in agentsList" :key="a.id" :value="a.id">{{ a.name || a.email || a.id }}</option>
+                </select>
               </div>
             </div>
           </div>
@@ -152,7 +179,7 @@
                 @dragend="onDragEnd"
               :class="{ 'ring-2 ring-blue-500': dragOverIndex === idx }">
               <!-- drag handle -->
-              <div class="w-8 flex items-center justify-center text-neutral-400 cursor-grab select-none" title="Arrastar para reordenar">
+              <div class="w-8 flex items-center justify-center text-neutral-400 cursor-grab hover:cursor-move select-none" title="Arrastar para reordenar">
                 <!-- six-dots vertical icon -->
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" />
@@ -195,6 +222,9 @@ const form = reactive({
   infinite_recurrence: false,
   total_cycles: 1,
   discount_type: 'none',
+  discount_value: null as number | null,
+  coupon_id: null as number | null,
+  agent_id: null as number | null,
   // discount_value removed: only discount_type is stored and sent
 })
 
@@ -280,6 +310,8 @@ function onDragEnd() {
 const itemsList = ref<Array<any>>([])
 const taxaList = ref<Array<any>>([])
 const selectedMasterItem = ref<string | number | null>('')
+const couponsList = ref<Array<any>>([])
+const agentsList = ref<Array<any>>([])
 
 // fixed top editor item (always visible). Selecting a master item pre-fills it; clicking the blue check adds it to the items list.
 const editorItem = reactive({
@@ -430,6 +462,8 @@ onMounted(() => {
   // load master items and taxa for the items UI
   loadItemsList()
   loadTaxaList()
+  loadCouponsList()
+  loadAgentsList()
 })
 
 async function loadItemsList() {
@@ -443,6 +477,33 @@ async function loadTaxaList() {
   try {
     const res = await fetch('/admin/taxa/json', { headers: { Accept: 'application/json' } })
     if (res.ok) taxaList.value = await res.json()
+  } catch (e) { /* ignore */ }
+}
+
+async function loadCouponsList() {
+  try {
+    const res = await fetch('/admin/coupons/json', { headers: { Accept: 'application/json' } })
+    if (!res.ok) return
+    const payload = await res.json().catch(() => null)
+    const list = (payload && payload.data) ? payload.data : payload
+    couponsList.value = list || []
+  } catch (e) { /* ignore */ }
+}
+
+async function loadAgentsList() {
+  try {
+    const res = await fetch('/admin/users/json', { headers: { Accept: 'application/json' } })
+    if (!res.ok) return
+    const payload = await res.json().catch(() => null)
+    const list = (payload && payload.data) ? payload.data : payload
+    if (!Array.isArray(list)) return
+    // filter by role: accept users with role 'colab' or 'admin' or roles array containing them
+    agentsList.value = list.filter((u: any) => {
+      if (!u) return false
+      if (u.role && (String(u.role) === 'colab' || String(u.role) === 'admin')) return true
+      if (Array.isArray(u.roles)) return u.roles.some((r: any) => String(r) === 'colab' || String(r) === 'admin')
+      return false
+    })
   } catch (e) { /* ignore */ }
 }
 
