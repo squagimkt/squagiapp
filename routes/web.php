@@ -190,6 +190,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // JSON / API endpoints for admin financial settings
     Route::get('/taxa/json', [\App\Http\Controllers\Admin\TaxaController::class, 'listJson'])->name('taxa.json');
     Route::post('/taxa', [\App\Http\Controllers\Admin\TaxaController::class, 'store'])->name('taxa.store');
+    Route::put('/taxa/{taxa}', [\App\Http\Controllers\Admin\TaxaController::class, 'update'])->name('taxa.update');
     Route::delete('/taxa/{taxa}', [\App\Http\Controllers\Admin\TaxaController::class, 'destroy'])->name('taxa.destroy');
 
     Route::get('/items/json', [\App\Http\Controllers\Admin\ItemController::class, 'listJson'])->name('items.json');

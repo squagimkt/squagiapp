@@ -32,6 +32,22 @@ class TaxaController extends Controller
         return response()->json($tax, 201);
     }
 
+    public function update(Request $request, Taxa $taxa)
+    {
+        $data = $request->validate([
+            'title' => 'required|string|max:191',
+            'type' => 'required|string',
+            'value' => 'required|numeric',
+        ]);
+
+        try {
+            $taxa->update($data);
+            return response()->json($taxa);
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Erro ao atualizar taxa'], 400);
+        }
+    }
+
     public function destroy(Taxa $taxa)
     {
         try {

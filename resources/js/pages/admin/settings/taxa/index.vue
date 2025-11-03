@@ -30,8 +30,9 @@
         <!-- Descrição removed per design parity with Coupons -->
 
         <div class="flex gap-2">
-          <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer">Adicionar</button>
-          <button type="button" @click="resetForm" class="px-4 py-2 bg-neutral-700 rounded text-white hover:bg-neutral-600 cursor-pointer">Limpar</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer">{{ editingId ? 'Salvar' : 'Adicionar' }}</button>
+          <button v-if="editingId" type="button" @click="cancelEdit" class="px-4 py-2 bg-amber-600 rounded text-white hover:bg-amber-700 cursor-pointer">Cancelar</button>
+          <button v-else type="button" @click="resetForm" class="px-4 py-2 bg-neutral-700 rounded text-white hover:bg-neutral-600 cursor-pointer">Limpar</button>
         </div>
       </form>
 
@@ -195,6 +196,8 @@ function formatCurrency(value: number | string | null) {
 function toggleMenu(id: number) {
   activeMenuId.value = activeMenuId.value === id ? null : id
 }
+
+function closeMenu() { activeMenuId.value = null }
 
 function cancelEdit() { editingId.value = null; resetForm() }
 function startEdit(t: any) {
