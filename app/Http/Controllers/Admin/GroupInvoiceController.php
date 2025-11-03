@@ -30,21 +30,6 @@ class GroupInvoiceController extends Controller
         return response()->json($gi, 201);
     }
 
-    public function update(Request $request, GroupInvoice $groupInvoice)
-    {
-        $data = $request->validate([
-            'name' => 'required|string|max:191',
-            'description' => 'nullable|string',
-        ]);
-
-        try {
-            $groupInvoice->update($data);
-            return response()->json($groupInvoice);
-        } catch (\Exception $e) {
-            return response()->json(['message' => 'Não foi possível atualizar'], 400);
-        }
-    }
-
     public function destroy(GroupInvoice $groupInvoice)
     {
         try {

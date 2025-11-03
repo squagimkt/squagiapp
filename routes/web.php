@@ -195,12 +195,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
     Route::get('/items/json', [\App\Http\Controllers\Admin\ItemController::class, 'listJson'])->name('items.json');
     Route::post('/items', [\App\Http\Controllers\Admin\ItemController::class, 'store'])->name('items.store');
-    Route::put('/items/{item}', [\App\Http\Controllers\Admin\ItemController::class, 'update'])->name('items.update');
     Route::delete('/items/{item}', [\App\Http\Controllers\Admin\ItemController::class, 'destroy'])->name('items.destroy');
 
     Route::get('/items_categories/json', [\App\Http\Controllers\Admin\GroupInvoiceController::class, 'listJson'])->name('items_categories.json');
     Route::post('/items_categories', [\App\Http\Controllers\Admin\GroupInvoiceController::class, 'store'])->name('items_categories.store');
-    Route::put('/items_categories/{groupInvoice}', [\App\Http\Controllers\Admin\GroupInvoiceController::class, 'update'])->name('items_categories.update');
     Route::delete('/items_categories/{groupInvoice}', [\App\Http\Controllers\Admin\GroupInvoiceController::class, 'destroy'])->name('items_categories.destroy');
 
     Route::get('/coupons/json', [\App\Http\Controllers\Admin\CouponController::class, 'listJson'])->name('coupons.json');
