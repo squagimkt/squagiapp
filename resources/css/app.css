@@ -7,6 +7,30 @@
     --font-sans: Instrument Sans, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
+/* Date input calendar icon: force white color across the app */
+input[type="date"],
+.date-white-icon {
+    color: #fff !important;
+}
+
+/* WebKit browsers (Chrome, Safari, Edge Chromium) - make the calendar icon white */
+input[type="date"]::-webkit-calendar-picker-indicator,
+.date-white-icon::-webkit-calendar-picker-indicator {
+    filter: invert(1) brightness(3) !important;
+}
+
+/* Ensure the editable date text is white in WebKit */
+input[type="date"]::-webkit-datetime-edit-text,
+.date-white-icon::-webkit-datetime-edit-text {
+    color: #fff !important;
+}
+
+/* Microsoft browsers */
+input[type="date"]::-ms-clear,
+input[type="date"]::-ms-expand {
+    filter: invert(1) brightness(3) !important;
+}
+
 /* Cursor pointer para elementos clicáveis */
 button,
 [role="button"],

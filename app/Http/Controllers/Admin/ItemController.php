@@ -23,13 +23,12 @@ class ItemController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'group_invoice_id' => 'nullable|exists:group_invoice,id',
+            // table renamed to items_categories
+            'group_invoice_id' => 'nullable|exists:items_categories,id',
             'name' => 'required|string|max:191',
             'description' => 'nullable|string',
             'unit' => 'nullable|string|max:20',
             'value' => 'required|numeric',
-            'tax' => 'nullable|numeric',
-            'tax2' => 'nullable|numeric',
             'active' => 'nullable|boolean',
         ]);
 

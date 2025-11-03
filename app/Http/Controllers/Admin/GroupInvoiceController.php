@@ -11,7 +11,7 @@ class GroupInvoiceController extends Controller
 {
     public function index()
     {
-        return Inertia::render('admin/settings/group-invoice/index');
+        return Inertia::render('admin/settings/items-categories/index');
     }
 
     public function listJson()

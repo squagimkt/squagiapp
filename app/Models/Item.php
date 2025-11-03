@@ -9,7 +9,7 @@ class Item extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['group_invoice_id','name','description','unit','value','tax','tax2','item_order','active'];
+    protected $fillable = ['group_invoice_id','name','description','unit','value','item_order','active'];
 
     public function group()
     {

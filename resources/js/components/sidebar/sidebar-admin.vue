@@ -43,7 +43,7 @@
       >
         <span class="flex-1 text-sm truncate">Arte Digital</span>
       </button>
-      <ul v-show="arteDigitalOpen" class="mt-1 ml-4">
+  <ul v-show="arteDigitalOpen" class="mt-1 ml-4 space-y-2">
         <li>
           <Link 
             href="/arte-digital/solicitacoes"
@@ -75,7 +75,7 @@
       >
         <span class="flex-1 text-sm truncate">Logotipo</span>
       </button>
-      <ul v-show="logotipoOpen" class="mt-1 ml-4">
+  <ul v-show="logotipoOpen" class="mt-1 ml-4 space-y-2">
         <li>
           <Link 
             href="/logotipo/solicitacoes"
@@ -107,7 +107,7 @@
       >
         <span class="flex-1 text-sm truncate">Financeiro</span>
       </button>
-      <ul v-show="financeiroOpen" class="mt-1 ml-4">
+  <ul v-show="financeiroOpen" class="mt-1 ml-4 space-y-2">
         <li>
           <Link 
             href="/financeiro/planos"
@@ -188,7 +188,7 @@
       >
         <span class="flex-1 text-sm truncate">Configurações</span>
       </button>
-      <ul v-show="configOpen" class="mt-1 ml-4">
+  <ul v-show="configOpen" class="mt-1 ml-4 space-y-2">
         <li>
           <Link 
             href="/admin/expenses/categories"
@@ -217,21 +217,21 @@
           </Link>
         </li>
         <li>
-          <Link 
-            href="/admin/group-invoice"
-            class="nav-btn"
-            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/group-invoice'), 'nav-btn--compact': collapsed }"
-          >
-            <span class="nav-text-sm">Grupo de itens</span>
-          </Link>
+            <Link 
+              href="/admin/items_categories"
+              class="nav-btn"
+              :class="{ 'nav-btn--active': currentPath.startsWith('/admin/items_categories'), 'nav-btn--compact': collapsed }"
+            >
+              <span class="nav-text-sm">Categoria de Serviços</span>
+            </Link>
         </li>
         <li>
           <Link 
             href="/admin/items"
             class="nav-btn"
-            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/items'), 'nav-btn--compact': collapsed }"
+            :class="{ 'nav-btn--active': isItemsRoute, 'nav-btn--compact': collapsed }"
           >
-            <span class="nav-text-sm">Itens</span>
+            <span class="nav-text-sm">Serviços</span>
           </Link>
         </li>
       </ul>
@@ -279,15 +279,23 @@ const financeiroOpen = computed({
 // Computed para verificar se está em rotas de configurações relacionadas a faturas
 const isConfigRoute = computed(() => {
   const path = currentPath.value
-  return path.startsWith('/admin/expenses/categories') ||
-         path.startsWith('/admin/taxa') ||
-         path.startsWith('/admin/coupons') ||
-         path.startsWith('/admin/group-invoice') ||
-         path.startsWith('/admin/items')
+  return (
+    path.startsWith('/admin/expenses/categories') ||
+    path.startsWith('/admin/taxa') ||
+    path.startsWith('/admin/coupons') ||
+    path.startsWith('/admin/items_categories') ||
+    path.startsWith('/admin/items')
+  )
 })
 
 const configOpen = computed({
   get: () => configOpenState.value || isConfigRoute.value,
   set: (value: boolean) => { configOpenState.value = value }
+})
+
+// Precise detection for the Items page so it doesn't match items_categories
+const isItemsRoute = computed(() => {
+  const path = currentPath.value
+  return path === '/admin/items' || path.startsWith('/admin/items/')
 })
 </script>

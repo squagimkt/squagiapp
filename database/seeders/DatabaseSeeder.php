@@ -79,5 +79,7 @@ class DatabaseSeeder extends Seeder
 
         // Seed default expense categories
         $this->call(ExpenseCategoriesSeeder::class);
+        // Seed default service categories (items_categories)
+        $this->call(ServiceCategoriesSeeder::class);
     }
 }

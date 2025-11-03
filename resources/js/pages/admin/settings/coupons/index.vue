@@ -36,43 +36,117 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
+            <label class="block text-sm text-neutral-300">Max. usos (global)</label>
+            <input v-model.number="form.max_uses" type="number" min="1" :disabled="!!form.max_uses_per_company" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" placeholder="Ilimitado se vazio" />
+          </div>
+          <div>
+            <label class="block text-sm text-neutral-300">Max. usos por empresa</label>
+            <input v-model.number="form.max_uses_per_company" type="number" min="1" :disabled="!!form.max_uses" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" placeholder="Ilimitado se vazio" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
             <label class="block text-sm text-neutral-300">Data início</label>
-            <input v-model="form.start_date" type="date" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" />
+            <input v-model="form.start_date" :min="today" type="date" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" />
           </div>
           <div>
             <label class="block text-sm text-neutral-300">Data fim</label>
-            <input v-model="form.end_date" type="date" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" />
+            <input v-model="form.end_date" required aria-required="true" :min="form.start_date || today" type="date" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" />
           </div>
         </div>
 
         <div class="flex gap-2">
-          <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer">Adicionar</button>
-          <button type="button" @click="resetForm" class="px-4 py-2 bg-neutral-700 rounded text-white hover:bg-neutral-600 cursor-pointer">Limpar</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer">{{ editingId ? 'Salvar' : 'Adicionar' }}</button>
+          <button v-if="editingId" type="button" @click="cancelEdit" class="px-4 py-2 bg-yellow-600 rounded text-white hover:bg-yellow-700 cursor-pointer">Cancelar</button>
+          <button v-else type="button" @click="resetForm" class="px-4 py-2 bg-neutral-700 rounded text-white hover:bg-neutral-600 cursor-pointer">Limpar</button>
         </div>
       </form>
 
-      <div class="mt-6 overflow-hidden rounded-md border border-neutral-700">
+      <div class="mt-4 mb-2 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <select v-model="pageSize" aria-label="Mostrar" class="p-2 h-10 rounded bg-neutral-800 text-neutral-100 w-16">
+            <option :value="10">10</option>
+            <option :value="25">25</option>
+            <option :value="50">50</option>
+            <option :value="100">100</option>
+            <option :value="0">Todos</option>
+          </select>
+
+          <input v-model="search" placeholder="Pesquisar" aria-label="Pesquisar cupom" class="w-48 p-2 h-10 rounded bg-neutral-800 text-neutral-100" />
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input v-model="filterStart" type="date" placeholder="Início" aria-label="Data início" class="p-2 h-10 rounded bg-neutral-800 text-neutral-100 date-white-icon" />
+          <input v-model="filterEnd" :min="filterStart || today" type="date" placeholder="Fim" aria-label="Data fim" class="p-2 h-10 rounded bg-neutral-800 text-neutral-100 date-white-icon" />
+        </div>
+      </div>
+
+  <div class="mt-2 overflow-visible rounded-md border border-neutral-700">
         <table class="min-w-full divide-y divide-neutral-700">
           <thead class="bg-neutral-800 text-neutral-200">
             <tr>
               <th class="px-4 py-3 text-left">Código</th>
               <th class="px-4 py-3 text-left">Tipo / Valor</th>
+              <th class="px-4 py-3 text-left">Início</th>
+              <th class="px-4 py-3 text-left">Fim</th>
+              <th class="px-4 py-3 text-left">Status</th>
               <th class="px-4 py-3 text-left">Ações</th>
             </tr>
           </thead>
           <tbody class="bg-neutral-900 text-neutral-100 divide-y divide-neutral-800">
             <tr v-for="c in items" :key="c.id" class="hover:bg-neutral-800">
               <td class="px-4 py-3">{{ c.code }}</td>
-              <td class="px-4 py-3 text-neutral-300">{{ c.type }} — {{ c.value }}</td>
-              <td class="px-4 py-3 space-x-2">
-                <button @click="askDelete(c)" class="px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 cursor-pointer">Excluir</button>
+              <td class="px-4 py-3 text-neutral-300">
+                <span v-if="c.type === 'percent'">{{ '%' + formatCurrency(c.value) }}</span>
+                <span v-else>{{ 'R$' + formatCurrency(c.value) }}</span>
+              </td>
+              <td class="px-4 py-3 text-neutral-300">{{ c.start_date ? formatDate(c.start_date) : '—' }}</td>
+              <td class="px-4 py-3 text-neutral-300">{{ c.end_date ? formatDate(c.end_date) : '—' }}</td>
+              <td class="px-4 py-3">
+                <button
+                  :aria-pressed="c.active"
+                  :disabled="(updating[c.id] === true)"
+                  @click.prevent="toggleActive(c)"
+                  class="relative inline-flex items-center h-6 rounded-full transition-colors focus:outline-none"
+                  :class="c.active ? 'w-12 bg-green-500' : 'w-12 bg-neutral-700'"
+                  title="Ativar / Desativar cupom"
+                >
+                  <span :class="c.active ? 'translate-x-6' : 'translate-x-0'" class="inline-block w-5 h-5 bg-white rounded-full transform transition-transform"></span>
+                </button>
+              </td>
+              <td class="px-4 py-3">
+                <div class="relative inline-block">
+                  <button @click.prevent="toggleMenu(c.id)" class="p-1 rounded hover:bg-neutral-800">
+                    <!-- vertical three dots -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-neutral-100" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M10 6a2 2 0 110-4 2 2 0 010 4zm0 6a2 2 0 110-4 2 2 0 010 4zm0 6a2 2 0 110-4 2 2 0 010 4z" />
+                    </svg>
+                  </button>
+                  <div v-if="activeMenuId === c.id" class="absolute right-0 mt-2 w-40 bg-neutral-900 border border-neutral-700 rounded shadow z-50">
+                    <button @click.prevent="startEdit(c); closeMenu()" class="w-full text-left px-3 py-2 hover:bg-neutral-800">Editar</button>
+                    <button @click.prevent="askDelete(c); closeMenu()" class="w-full text-left px-3 py-2 hover:bg-neutral-800">Excluir</button>
+                  </div>
+                </div>
               </td>
             </tr>
             <tr v-if="!items.length">
-              <td colspan="3" class="px-4 py-4 text-neutral-400">Nenhum cupom cadastrado.</td>
+              <td colspan="6" class="px-4 py-4 text-neutral-400">Nenhum cupom cadastrado.</td>
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="mt-4 flex flex-col items-center">
+        <div class="inline-flex items-center gap-2 mb-2">
+          <button @click.prevent="prevPage" :disabled="currentPage === 1" class="px-3 py-1 bg-neutral-800 rounded text-neutral-200 hover:bg-neutral-700">«</button>
+          <template v-for="n in Math.min(5, totalPages())" :key="n">
+            <button @click.prevent="goToPage(n)" :class="{'bg-blue-600 text-white': currentPage === n, 'bg-neutral-800 text-neutral-200': currentPage !== n }" class="px-3 py-1 rounded">{{ n }}</button>
+          </template>
+          <button @click.prevent="nextPage" :disabled="currentPage >= totalPages()" class="px-3 py-1 bg-neutral-800 rounded text-neutral-200 hover:bg-neutral-700">»</button>
+        </div>
+        <div class="text-neutral-400 text-sm">Mostrando {{ fromIndex || 0 }}-{{ toIndex || 0 }} de {{ total }} registros</div>
       </div>
 
       <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -97,31 +171,286 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Head } from '@inertiajs/vue3'
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 
 const toast = useToast()
+// helper: today's date in YYYY-MM-DD for input[type=date] defaults/mins
+function todayISO() {
+  const d = new Date()
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+const today = todayISO()
 const items = ref<any[]>([])
-const form = reactive<any>({ code: '', type: 'percent', value: null, start_date: null, end_date: null, active: true })
+const form = reactive<any>({ code: '', type: 'percent', value: null, max_uses: null, max_uses_per_company: null, start_date: today, end_date: null, active: true })
+const pageSize = ref(10)
+const search = ref('')
+const filterStart = ref<string | null>(today)
+const filterEnd = ref<string | null>(null)
+const currentPage = ref(1)
+const total = ref(0)
+const perPage = ref(0)
+const fromIndex = ref<number | null>(null)
+const toIndex = ref<number | null>(null)
+const editingId = ref<number | null>(null)
+const activeMenuId = ref<number | null>(null)
+const updating = ref<any>({})
 
-function resetForm() { form.code = ''; form.type = 'percent'; form.value = null; form.start_date = null; form.end_date = null; form.active = true }
+function resetForm() { form.code = ''; form.type = 'percent'; form.value = null; form.max_uses = null; form.max_uses_per_company = null; form.start_date = today; form.end_date = null; form.active = true }
 
 async function reload() {
   try {
-    const res = await fetch('/admin/coupons/json', { headers: { Accept: 'application/json' } })
-    items.value = await res.json()
+    const params = new URLSearchParams()
+    if (search.value) params.set('q', search.value)
+    if (pageSize.value !== null) params.set('page_size', String(pageSize.value))
+    if (filterStart.value) params.set('start', filterStart.value)
+    if (filterEnd.value) params.set('end', filterEnd.value)
+    if (currentPage.value) params.set('page', String(currentPage.value))
+
+    const url = '/admin/coupons/json' + (params.toString() ? ('?' + params.toString()) : '')
+    const res = await fetch(url, { headers: { Accept: 'application/json' } })
+    const json = await res.json().catch(() => null)
+    if (!json) { items.value = []; return }
+
+    if (Array.isArray(json)) {
+      // legacy: returned array
+      items.value = json
+      total.value = json.length
+      perPage.value = pageSize.value === 0 ? json.length : pageSize.value
+      fromIndex.value = json.length ? 1 : null
+      toIndex.value = json.length ? json.length : null
+      currentPage.value = 1
+    } else {
+      items.value = json.data || []
+      const m = json.meta || {}
+      total.value = m.total || items.value.length
+      perPage.value = m.per_page || (pageSize.value === 0 ? total.value : pageSize.value)
+      fromIndex.value = m.from || (items.value.length ? 1 : null)
+      toIndex.value = m.to || (items.value.length ? items.value.length : null)
+      currentPage.value = m.current_page || currentPage.value
+    }
   } catch (e) { console.error(e) }
 }
 
 async function createCoupon() {
   if (!form.code) return
+  // require end_date on client-side
+  if (!form.end_date) { toast.error('A data fim é obrigatória.'); return }
   const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
   try {
-    const res = await fetch('/admin/coupons', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify(form) })
+    let res
+    if (editingId.value) {
+      res = await fetch(`/admin/coupons/${editingId.value}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify(form) })
+    } else {
+      res = await fetch('/admin/coupons', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify(form) })
+    }
     const data = await res.json().catch(() => null)
-    if (res.ok) { toast.success('Cupom criado'); resetForm(); await reload() } else { toast.error(data?.message || 'Erro ao criar cupom') }
+    if (res.ok) {
+      toast.success(editingId.value ? 'Cupom atualizado' : 'Cupom criado')
+      resetForm(); editingId.value = null; await reload()
+    } else if (res.status === 422) {
+      // Validation errors from Laravel
+      handleValidationErrors(data)
+    } else {
+      toast.error(data?.message || 'Erro ao criar cupom')
+    }
   } catch (e) { console.error(e); toast.error('Erro ao criar cupom') }
 }
+
+function handleValidationErrors(json: any) {
+  if (!json) { toast.error('Erro de validação'); return }
+  // Laravel returns { message: 'The given data was invalid.', errors: { field: ['msg'] } }
+  const errs: string[] = []
+  if (json.errors && typeof json.errors === 'object') {
+    for (const k in json.errors) {
+      if (Array.isArray(json.errors[k])) {
+        for (const m of json.errors[k]) errs.push(mapValidationMessage(m, k))
+      } else {
+        errs.push(mapValidationMessage(json.errors[k], k))
+      }
+    }
+  }
+  if (!errs.length && json.message) errs.push(json.message)
+  if (errs.length) {
+    // show first message as toast, and log all in console
+    toast.error(errs[0])
+    console.warn('Validation errors:', errs)
+  } else {
+    toast.error('Erro de validação')
+  }
+}
+
+function mapValidationMessage(msg: any, field: string) {
+  const s = String(msg || '')
+  // If backend already sent a friendly message, return it
+  if (!s.startsWith('validation.')) return s
+  // Map some common validation keys to Portuguese messages
+  if (s.includes('after_or_equal')) return 'A data fim deve ser igual ou posterior à data de início.'
+  if (s.includes('required')) return `O campo ${field.replace('_', ' ')} é obrigatório.`
+  if (s.includes('numeric')) return `O campo ${field.replace('_', ' ')} deve ser um número.`
+  if (s.includes('date')) return `O campo ${field.replace('_', ' ')} deve ser uma data válida.`
+  // fallback: remove "validation." prefix
+  return s.replace('validation.', '')
+}
+
+function formatCurrency(value: number | string | null) {
+  if (value === null || value === undefined || value === '') return '0,00'
+  const n = Number(value)
+  if (isNaN(n)) return String(value)
+  return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+function formatDate(dateStr: string | null) {
+  if (!dateStr) return '—'
+  // Accept 'YYYY-MM-DD' or full ISO 'YYYY-MM-DDTHH:mm:ss'
+  try {
+    const onlyDate = String(dateStr).split('T')[0]
+    const parts = onlyDate.split('-')
+    if (parts.length !== 3) return String(dateStr)
+    return `${parts[2]}/${parts[1]}/${parts[0]}`
+  } catch (e) {
+    return String(dateStr)
+  }
+}
+function cancelEdit() {
+  editingId.value = null
+  resetForm()
+}
+
+function startEdit(c: any) {
+  // Populate form with coupon data. Normalize dates into YYYY-MM-DD so
+  // <input type="date"> accepts and displays them correctly even if the
+  // server returned DD/MM/YYYY (display) format.
+  function normalizeDateForInput(d: any) {
+    if (!d) return null
+    const s = String(d)
+    // if already ISO YYYY-MM-DD or full ISO, extract date part
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.split('T')[0]
+    // if DD/MM/YYYY (common display), convert to YYYY-MM-DD
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) {
+      const parts = s.split('/')
+      return `${parts[2]}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`
+    }
+    // attempt Date parse fallback
+    const parsed = new Date(s)
+    if (isNaN(parsed.getTime())) return null
+    const y = parsed.getFullYear()
+    const m = String(parsed.getMonth() + 1).padStart(2, '0')
+    const day = String(parsed.getDate()).padStart(2, '0')
+    return `${y}-${m}-${day}`
+  }
+
+  editingId.value = c.id
+  form.code = c.code
+  form.type = c.type
+  form.value = c.value
+  form.max_uses = c.max_uses ?? null
+  form.max_uses_per_company = c.max_uses_per_company ?? null
+  form.start_date = normalizeDateForInput(c.start_date) || today
+  form.end_date = normalizeDateForInput(c.end_date)
+  form.active = Boolean(c.active)
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+function toggleMenu(id: number) {
+  activeMenuId.value = activeMenuId.value === id ? null : id
+}
+
+function closeMenu() { activeMenuId.value = null }
+
+async function toggleActive(c: any) {
+  if (!c || !c.id) return
+  const id = c.id
+  const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+  // prevent double clicks
+  if (updating.value[id]) return
+  updating.value[id] = true
+
+  const previous = Boolean(c.active)
+  // optimistic update
+  c.active = !previous
+
+  // build full payload because backend validation requires other fields
+  const payload: any = {
+    code: c.code,
+    type: c.type,
+    value: c.value,
+    start_date: c.start_date,
+    end_date: c.end_date,
+    active: c.active,
+    max_uses: c.max_uses ?? null,
+    max_uses_per_company: c.max_uses_per_company ?? null,
+  }
+
+  try {
+    const res = await fetch(`/admin/coupons/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    const data = await res.json().catch(() => null)
+    if (res.ok) {
+      toast.success(c.active ? 'Cupom ativado' : 'Cupom desativado')
+      // reflect change is already applied optimistically
+    } else if (res.status === 422) {
+      // validation error - revert
+      c.active = previous
+      handleValidationErrors(data)
+    } else {
+      c.active = previous
+      toast.error(data?.message || 'Erro ao alterar status do cupom')
+    }
+  } catch (e) {
+    console.error(e)
+    c.active = previous
+    toast.error('Erro de rede ao alterar status do cupom')
+  } finally {
+    updating.value[id] = false
+  }
+}
+
+watch(search, () => {
+  // debounce
+  setTimeout(() => { currentPage.value = 1; reload() }, 400)
+})
+
+watch(pageSize, () => { currentPage.value = 1; reload() })
+watch(filterStart, () => { currentPage.value = 1; reload() })
+watch(filterEnd, () => { currentPage.value = 1; reload() })
+
+// Keep max uses fields mutually exclusive: when one is set, clear the other
+watch(() => form.max_uses, (v) => {
+  if (v !== null && v !== undefined && v !== '') {
+    // clear per-company when global limit is defined
+    form.max_uses_per_company = null
+  }
+})
+watch(() => form.max_uses_per_company, (v) => {
+  if (v !== null && v !== undefined && v !== '') {
+    // clear global when per-company limit is defined
+    form.max_uses = null
+  }
+})
+
+function totalPages() {
+  if (!perPage.value || perPage.value === 0) return 1
+  return Math.max(1, Math.ceil(total.value / perPage.value))
+}
+
+function goToPage(n: number) {
+  if (n < 1) n = 1
+  const last = totalPages()
+  if (n > last) n = last
+  if (n === currentPage.value) return
+  currentPage.value = n
+  reload()
+}
+
+function prevPage() { if (currentPage.value > 1) { currentPage.value--; reload() } }
+function nextPage() { if (currentPage.value < totalPages()) { currentPage.value++; reload() } }
 
 const showDeleteModal = ref(false)
 const deleteTarget = ref<any | null>(null)
@@ -140,3 +469,10 @@ async function performDelete() {
 
 onMounted(() => { reload() })
 </script>
+
+<style scoped>
+.date-white-icon::-webkit-calendar-picker-indicator {
+  filter: invert(1) brightness(3) !important;
+}
+.date-white-icon::-webkit-datetime-edit-text { color: #fff }
+</style>

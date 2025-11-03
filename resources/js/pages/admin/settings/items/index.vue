@@ -1,9 +1,9 @@
 <template>
   <AppLayout>
-    <Head title="Itens" />
+  <Head title="Serviços" />
 
     <section class="p-4 md:p-6 max-w-4xl">
-      <h1 class="text-2xl font-bold text-neutral-100 mb-4">Itens</h1>
+  <h1 class="text-2xl font-bold text-neutral-100 mb-4">Serviços</h1>
 
       <form @submit.prevent="createItem" class="space-y-3 bg-neutral-900 p-4 rounded border border-neutral-800">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -12,7 +12,7 @@
             <input v-model="form.name" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" required maxlength="191" />
           </div>
           <div>
-            <label class="block text-sm text-neutral-300">Grupo (opcional)</label>
+            <label class="block text-sm text-neutral-300">Categoria (opcional)</label>
             <select v-model="form.group_invoice_id" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100">
               <option :value="null">— Nenhum —</option>
               <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
@@ -27,7 +27,8 @@
           </div>
           <div>
             <label class="block text-sm text-neutral-300">Valor</label>
-            <input v-model="form.value" type="number" step="0.01" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" required />
+            <!-- Accept BR format with comma; we'll normalize before sending -->
+            <input v-model="form.value" type="text" inputmode="decimal" placeholder="0,00" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" required />
           </div>
           <div>
             <label class="block text-sm text-neutral-300">Ativo</label>
@@ -40,7 +41,7 @@
 
         <div>
           <label class="block text-sm text-neutral-300">Descrição (opcional)</label>
-          <textarea v-model="form.description" rows="2" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" />
+          <textarea v-model="form.description" rows="2" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100"></textarea>
         </div>
 
         <div class="flex gap-2">
@@ -54,7 +55,7 @@
           <thead class="bg-neutral-800 text-neutral-200">
             <tr>
               <th class="px-4 py-3 text-left">Nome</th>
-              <th class="px-4 py-3 text-left">Grupo</th>
+              <th class="px-4 py-3 text-left">Categoria</th>
               <th class="px-4 py-3 text-left">Valor</th>
               <th class="px-4 py-3 text-left">Ações</th>
             </tr>
@@ -63,13 +64,13 @@
             <tr v-for="it in items" :key="it.id" class="hover:bg-neutral-800">
               <td class="px-4 py-3">{{ it.name }}</td>
               <td class="px-4 py-3 text-neutral-300">{{ it.group?.name || '—' }}</td>
-              <td class="px-4 py-3">{{ it.value }}</td>
+              <td class="px-4 py-3">{{ formatCurrency(it.value) }}</td>
               <td class="px-4 py-3 space-x-2">
                 <button @click="askDelete(it)" class="px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 cursor-pointer">Excluir</button>
               </td>
             </tr>
             <tr v-if="!items.length">
-              <td colspan="4" class="px-4 py-4 text-neutral-400">Nenhum item cadastrado.</td>
+              <td colspan="4" class="px-4 py-4 text-neutral-400">Nenhum serviço cadastrado.</td>
             </tr>
           </tbody>
         </table>
@@ -101,7 +102,7 @@ import { Head } from '@inertiajs/vue3'
 import { ref, reactive, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 
-const toast = useToast()
+  const toast = useToast()
 const items = ref<any[]>([])
 const groups = ref<any[]>([])
 const form = reactive<any>({ group_invoice_id: null, name: '', description: null, unit: null, value: null, active: true })
@@ -112,21 +113,35 @@ async function reload() {
   try {
     const [r1, r2] = await Promise.all([
       fetch('/admin/items/json', { headers: { Accept: 'application/json' } }),
-      fetch('/admin/group-invoice/json', { headers: { Accept: 'application/json' } }),
+  fetch('/admin/items_categories/json', { headers: { Accept: 'application/json' } }),
     ])
     items.value = await r1.json()
     groups.value = await r2.json()
   } catch (e) { console.error(e) }
 }
 
+function formatCurrency(value: number | string | null) {
+  if (value === null || value === undefined || value === '') return '—'
+  const n = Number(value)
+  if (isNaN(n)) return String(value)
+  return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
 async function createItem() {
   if (!form.name || form.value == null) return
+  // Normalize BR currency: allow "1.234,56" or "1234,56" or "1234.56"
+  const raw = String(form.value).replace(/\./g, '').replace(',', '.')
+  const valueNum = Number(raw)
+  if (isNaN(valueNum)) { toast.error('Valor inválido'); return }
+
+  const payload = { ...form, value: valueNum }
+
   const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
   try {
-    const res = await fetch('/admin/items', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify(form) })
+    const res = await fetch('/admin/items', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify(payload) })
     const data = await res.json().catch(() => null)
-    if (res.ok) { toast.success('Item criado'); resetForm(); await reload() } else { toast.error(data?.message || 'Erro ao criar item') }
-  } catch (e) { console.error(e); toast.error('Erro ao criar item') }
+    if (res.ok) { toast.success('Serviço criado'); resetForm(); await reload() } else { toast.error(data?.message || 'Erro ao criar serviço') }
+  } catch (e) { console.error(e); toast.error('Erro ao criar serviço') }
 }
 
 const showDeleteModal = ref(false)
@@ -140,8 +155,8 @@ async function performDelete() {
   const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
   try {
     const res = await fetch(`/admin/items/${id}`, { method: 'DELETE', headers: { 'X-CSRF-TOKEN': token, Accept: 'application/json' } })
-    if (res.ok) { toast.success('Item excluído'); closeDeleteModal(); await reload() } else { const data = await res.json().catch(() => null); toast.error(data?.message || 'Não foi possível excluir o item') }
-  } catch (e) { console.error(e); toast.error('Não foi possível excluir o item') }
+    if (res.ok) { toast.success('Serviço excluído'); closeDeleteModal(); await reload() } else { const data = await res.json().catch(() => null); toast.error(data?.message || 'Não foi possível excluir o serviço') }
+  } catch (e) { console.error(e); toast.error('Não foi possível excluir o serviço') }
 }
 
 onMounted(() => { reload() })
