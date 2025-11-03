@@ -144,12 +144,12 @@
             <div
               v-for="(it, idx) in items"
               :key="idx"
-              class="bg-neutral-900 p-2 rounded flex items-start gap-2"
-              draggable="true"
-              @dragstart.prevent="onDragStart($event, idx)"
-              @dragover.prevent="onDragOver($event, idx)"
-              @drop.prevent="onDrop($event, idx)"
-              @dragend="onDragEnd"
+                class="bg-neutral-900 p-2 rounded flex items-start gap-2"
+                draggable="true"
+                @dragstart="onDragStart($event, idx)"
+                @dragover.prevent="onDragOver($event, idx)"
+                @drop.prevent="onDrop($event, idx)"
+                @dragend="onDragEnd"
               :class="{ 'ring-2 ring-blue-500': dragOverIndex === idx }">
               <!-- drag handle -->
               <div class="w-8 flex items-center justify-center text-neutral-400 cursor-grab select-none" title="Arrastar para reordenar">
@@ -264,9 +264,9 @@ function onDrop(e: DragEvent, idx: number) {
     return
   }
   const moved = items.value.splice(from, 1)[0]
-  // if removing an earlier index shifts the target, adjust
-  const insertAt = from < to ? to - 1 : to
-  items.value.splice(insertAt + 1, 0, moved)
+  // compute insertion index in the array after removal: if source was before target, target index shifts left by 1
+  const insertAt = (from < to) ? (to - 1) : to
+  items.value.splice(insertAt, 0, moved)
   dragIndex.value = null
   dragOverIndex.value = null
 }
