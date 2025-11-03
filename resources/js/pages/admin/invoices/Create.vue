@@ -84,35 +84,6 @@
               </div>
 
               <div>
-                <label class="block text-sm text-neutral-300">Tipo de Desconto</label>
-                <select v-model="form.discount_type" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-                  <option value="none">Sem desconto</option>
-                  <option value="percent">Percentual (%)</option>
-                  <option value="fixed">Valor (R$)</option>
-                  <option value="coupon">Aplicar Cupom</option>
-                </select>
-
-                <!-- conditional inputs for discount -->
-                <div class="mt-2">
-                  <div v-if="form.discount_type === 'percent'">
-                    <label class="text-xs text-neutral-400">Percentual (%)</label>
-                    <input v-model.number="form.discount_value" type="number" step="0.01" min="0" max="100" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" placeholder="0,00" />
-                  </div>
-                  <div v-else-if="form.discount_type === 'fixed'">
-                    <label class="text-xs text-neutral-400">Valor (R$)</label>
-                    <input v-model.number="form.discount_value" type="number" step="0.01" min="0" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" placeholder="0,00" />
-                  </div>
-                  <div v-else-if="form.discount_type === 'coupon'">
-                    <label class="text-xs text-neutral-400">Selecione o Cupom</label>
-                    <select v-model="form.coupon_id" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
-                      <option value="">Selecione um cupom</option>
-                      <option v-for="c in couponsList" :key="c.id" :value="c.id">{{ c.code }} {{ c.value ? `(${String(c.value).replace('.', ',')}${c.type === 'percent' ? '%' : ''})` : '' }}</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-              
-              <div>
                 <label class="block text-sm text-neutral-300">Agente de Venda</label>
                 <select v-model="form.agent_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
                   <option value="">Nenhum</option>
@@ -128,6 +99,26 @@
         </div>
 
         <div class="space-y-6">
+          <!-- Discount controls above totals -->
+          <div class="bg-neutral-900 p-3 rounded mb-2">
+            <label class="block text-sm text-neutral-300 mb-2">Desconto</label>
+            <div class="flex gap-2">
+              <input v-model.number="form.discount_value" :placeholder="form.discount_type === 'percent' ? '0,00 %' : '0,00'" type="number" step="0.01" min="0" class="flex-1 px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" />
+              <select v-model="form.discount_type" class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
+                <option value="none">Sem</option>
+                <option value="percent">% Percentual</option>
+                <option value="fixed">R$ Valor</option>
+                <option value="coupon">Cupom</option>
+              </select>
+            </div>
+            <div v-if="form.discount_type === 'coupon'" class="mt-2">
+              <label class="text-xs text-neutral-400">Cupom</label>
+              <select v-model="form.coupon_id" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
+                <option value="">Selecione um cupom</option>
+                <option v-for="c in couponsList" :key="c.id" :value="c.id">{{ c.code }} {{ c.value ? `(${String(c.value).replace('.', ',')}${c.type === 'percent' ? '%' : ''})` : '' }}</option>
+              </select>
+            </div>
+          </div>
           <InvoiceTotals :subtotal="totals.subtotal" :totalTax="totals.totalTax" :total="totals.total" />
         </div>
       </div>
