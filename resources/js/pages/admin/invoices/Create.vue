@@ -628,16 +628,8 @@ async function loadAgentsList() {
   try {
     let res: Response | null = null
 
-    // 1) If company selected, use the company-scoped JSON endpoint (explicitly defined in routes)
-    if (form.company_id) {
-      try {
-        res = await fetch(`/admin/companies/${form.company_id}/users/json`, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
-        tried.push({ url: `/admin/companies/${form.company_id}/users/json`, status: res.status || null, ok: !!res.ok })
-      } catch (err) {
-        tried.push({ url: `/admin/companies/${form.company_id}/users/json`, status: null, ok: false })
-        res = null
-      }
-    }
+    // Agents are global and should not be tied to a selected company.
+    // Do not attempt to fetch company-scoped users here; prefer the collaborators JSON endpoint below.
 
     // 2) If still not found, try the explicit JSON collaborators endpoint we added
     if (!res || !res.ok) {
@@ -746,15 +738,16 @@ async function loadAgentsList() {
       return false
     })
 
-    if (!filtered.length && normalized.length) {
-      // no strict matches - expose all to avoid empty select
-      agentsList.value = normalized.map((u: any) => ({ id: u.id, name: ((u.first_name || '') + ' ' + (u.last_name || '')).trim() || u.email || String(u.id) }))
-    } else {
-      agentsList.value = filtered.map((u: any) => ({ id: u.id, name: ((u.first_name || '') + ' ' + (u.last_name || '')).trim() || u.email || String(u.id) }))
-    }
+    // Only include users with explicit admin/colab roles. If none found, return an empty list
+    agentsList.value = filtered.map((u: any) => ({ id: u.id, name: ((u.first_name || '') + ' ' + (u.last_name || '')).trim() || u.email || String(u.id) }))
 
-    agentsFetchStatus.value = 'ok'
-    agentsFetchInfo.value = `Encontrados ${agentsList.value.length} usuários (fonte: ${res.url || 'unknown'})`
+    if (!agentsList.value.length) {
+      agentsFetchStatus.value = 'not-found'
+      agentsFetchInfo.value = `Nenhum usuário com role 'colab' ou 'admin' encontrado (tentativas: ${JSON.stringify(tried)})`
+    } else {
+      agentsFetchStatus.value = 'ok'
+      agentsFetchInfo.value = `Encontrados ${agentsList.value.length} usuários (fonte: ${res.url || 'unknown'})`
+    }
   } catch (err: any) {
     agentsFetchStatus.value = 'error'
     agentsFetchInfo.value = `Erro ao carregar: ${String(err && err.message ? err.message : err)}. Tentativas: ${JSON.stringify(tried)}`
