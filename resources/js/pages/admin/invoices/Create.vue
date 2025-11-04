@@ -161,7 +161,7 @@
       <div class="mt-6">
           <div class="bg-neutral-800 p-4 rounded-lg w-full">
           <div class="mb-3">
-              <div class="grid grid-cols-3 gap-3 items-center">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
               <div class="col-span-1">
                 <select v-model="selectedMasterItem" @change="prefillEditor" class="max-w-xs w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
                   <option value="">Adicionar Item</option>
@@ -171,32 +171,32 @@
               <!-- check moved into editor row -->
             </div>
 
-            <div class="mt-3 bg-neutral-900 p-3 rounded">
-              <div class="grid grid-cols-12 gap-2 items-start">
-                <textarea v-model="editorItem.name" placeholder="Descrição" class="col-span-4 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-20"></textarea>
-                <textarea v-model="editorItem.description" placeholder="Descrição longa" class="col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-20"></textarea>
-                <div class="col-span-1">
+              <div class="mt-3 bg-neutral-900 p-3 rounded">
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-start">
+                <textarea v-model="editorItem.name" placeholder="Descrição" class="col-span-1 md:col-span-4 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 md:h-20 h-28"></textarea>
+                <textarea v-model="editorItem.description" placeholder="Descrição longa" class="col-span-1 md:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 md:h-20 h-28"></textarea>
+                <div class="col-span-1 md:col-span-1">
                   <input v-model.number="editorItem.qty" type="number" min="0" step="1" class="w-full px-2 py-1 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-center" />
                   <div class="text-xs text-neutral-400 text-center mt-1">Unidade</div>
                 </div>
-                <div class="col-span-1">
+                <div class="col-span-1 md:col-span-1">
                   <input v-model="editorItem.unit_value" placeholder="0,00" class="w-full px-2 py-1 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-right" />
                 </div>
-                <div class="col-span-2">
+                <div class="col-span-1 md:col-span-2">
                   <MultiTaxSelect v-model="editorItem.taxes" :options="taxaList" placeholder="Sem Taxa" />
                 </div>
-                  <div class="col-span-1 flex items-center justify-end">
-                    <button @click.prevent="confirmAddEditorItem" class="w-10 h-10 flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white rounded">✓</button>
+                  <div class="col-span-1 md:col-span-1 flex items-center md:justify-end">
+                    <button @click.prevent="confirmAddEditorItem" class="w-full md:w-10 h-10 flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white rounded">✓</button>
                   </div>
               </div>
             </div>
           </div>
           <label class="block text-sm text-neutral-300 mb-2">Itens</label>
-          <div class="space-y-2">
+            <div class="space-y-2">
             <div
               v-for="(it, idx) in items"
               :key="idx"
-                class="bg-neutral-900 p-2 rounded flex items-start gap-2"
+                class="bg-neutral-900 p-2 rounded flex flex-col md:flex-row items-start gap-2"
                 draggable="true"
                 @dragstart="onDragStart($event, idx)"
                 @dragover.prevent="onDragOver($event, idx)"
@@ -204,14 +204,14 @@
                 @dragend="onDragEnd"
               :class="{ 'ring-2 ring-blue-500': dragOverIndex === idx }">
               <!-- drag handle -->
-              <div class="w-8 flex items-center justify-center text-neutral-400 cursor-grab hover:cursor-move select-none" title="Arrastar para reordenar">
+              <div class="flex-shrink-0 w-full md:w-8 flex items-center justify-between md:justify-center text-neutral-400 cursor-grab hover:cursor-move select-none" title="Arrastar para reordenar">
                 <!-- six-dots vertical icon -->
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" />
                 </svg>
               </div>
 
-              <div class="flex-1">
+              <div class="flex-1 w-full">
                 <ItemRow :item="it" :taxaList="taxaList" @update="(v) => updateItem(idx, v)" @remove="() => removeItem(idx)" />
               </div>
             </div>
