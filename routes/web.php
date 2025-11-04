@@ -87,6 +87,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
     // Collaborators (admin and colab roles only)
     Route::get('/collaborators', [\App\Http\Controllers\Admin\CollaboratorController::class, 'index'])->name('collaborators.index');
+        Route::get('/collaborators/create', [\App\Http\Controllers\Admin\CollaboratorController::class, 'create'])->name('collaborators.create');
+        Route::post('/collaborators', [\App\Http\Controllers\Admin\CollaboratorController::class, 'store'])->name('collaborators.store');
     // JSON endpoint for collaborators list (returns admin and colab users as JSON)
     Route::get('/collaborators/json', [\App\Http\Controllers\Admin\CollaboratorController::class, 'listJson'])->name('collaborators.json');
     Route::get('/collaborators/{user}/view', [\App\Http\Controllers\Admin\CollaboratorController::class, 'show'])->name('collaborators.show');

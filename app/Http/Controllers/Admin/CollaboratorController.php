@@ -97,6 +97,14 @@ class CollaboratorController extends Controller
     }
 
     /**
+     * Show the create collaborator form (admin can create colab or admin).
+     */
+    public function create()
+    {
+        return Inertia::render('admin/collaborators/create');
+    }
+
+    /**
      * Update the specified collaborator.
      */
     public function update(Request $request, int $id)
@@ -129,6 +137,48 @@ class CollaboratorController extends Controller
 
         return redirect()->route('admin.collaborators.show', $user->id)
             ->with('success', 'Colaborador atualizado com sucesso!');
+    }
+
+    /**
+     * Store a newly created collaborator.
+     */
+    public function store(Request $request)
+    {
+        $rules = [
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'phone' => 'nullable|string|min:10|max:11|unique:users,phone',
+            'role' => 'required|in:colab,admin',
+            'password' => 'nullable|min:6',
+        ];
+
+        $validated = $request->validate($rules);
+
+        if (empty($validated['password'])) {
+            // Generate a random password if not provided (6 chars)
+            $password = bin2hex(random_bytes(3));
+            $validated['password'] = $password;
+            $generatedPassword = $password;
+        } else {
+            $generatedPassword = null;
+        }
+
+        $validated['password'] = bcrypt($validated['password']);
+        $validated['status'] = 1;
+
+        $user = User::create($validated);
+
+        // After creating, redirect to the collaborator view
+        if ($generatedPassword) {
+            // If we generated a password, flash it so admin can copy it
+            return redirect()->route('admin.collaborators.show', $user->id)
+                ->with('success', 'Colaborador criado com sucesso!')
+                ->with('generated_password', $generatedPassword);
+        }
+
+        return redirect()->route('admin.collaborators.show', $user->id)
+            ->with('success', 'Colaborador criado com sucesso!');
     }
 
     /**
