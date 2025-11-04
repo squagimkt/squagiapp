@@ -303,7 +303,7 @@ const paginationPages = computed(() => {
   const pages: number[] = []
   const maxPages = 5
   let start = Math.max(1, current - Math.floor(maxPages / 2))
-  let end = Math.min(total, start + maxPages - 1)
+  const end = Math.min(total, start + maxPages - 1)
   if (end - start < maxPages - 1) start = Math.max(1, end - maxPages + 1)
   for (let i = start; i <= end; i++) pages.push(i)
   return pages

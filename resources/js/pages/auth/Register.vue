@@ -59,7 +59,7 @@ const capitalize = (s: string) => {
 
 const onFirstNameInput = (e: Event) => {
     const target = e.target as HTMLInputElement
-    let v = target.value.trim()
+    const v = target.value.trim()
     if (!v) {
         first_name.value = ''
         firstNameError.value = 'O primeiro nome é obrigatório.'
@@ -80,7 +80,7 @@ const onFirstNameInput = (e: Event) => {
 
 const onLastNameInput = (e: Event) => {
     const target = e.target as HTMLInputElement
-    let v = target.value.trim()
+    const v = target.value.trim()
     if (!v) {
         last_name.value = ''
         lastNameError.value = 'O sobrenome é obrigatório.'

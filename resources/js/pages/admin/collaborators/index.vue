@@ -57,9 +57,9 @@ function onRowClick(payload: any) {
 }
 
 function onNew() {
-  // Open the general user creation form and preselect role=colab so it's easy to create collaborators.
-  // The users create page will read the "role" query param and preselect the role if supported.
-  router.visit('/admin/users/create?role=colab')
+  // Navigate to the dedicated collaborators creation page.
+  // This opens the page where admins can create a 'colab' or 'admin'.
+  router.visit('/admin/collaborators/create')
 }
 
 // Pagination handlers

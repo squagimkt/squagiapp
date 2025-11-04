@@ -215,7 +215,7 @@ function capitalize(s: string) {
 
 function onFirstNameInput(e: Event) {
   const target = e.target as HTMLInputElement
-  let v = target.value.trim()
+  const v = target.value.trim()
   if (!v) {
     form.first_name = ''
     firstNameError.value = 'O primeiro nome é obrigatório.'
@@ -231,7 +231,7 @@ function onFirstNameInput(e: Event) {
 
 function onLastNameInput(e: Event) {
   const target = e.target as HTMLInputElement
-  let v = target.value.trim()
+  const v = target.value.trim()
   if (!v) {
     form.last_name = ''
     lastNameError.value = 'O sobrenome é obrigatório.'
@@ -255,7 +255,7 @@ function formatPhone(digits: string) {
 
 function onPhoneInput(e: Event) {
   const t = e.target as HTMLInputElement
-  let raw = t.value || ''
+  const raw = t.value || ''
   let digits = raw.replace(/\D/g, '')
   if (digits.length > 11) digits = digits.slice(0, 11)
   form.phone = digits

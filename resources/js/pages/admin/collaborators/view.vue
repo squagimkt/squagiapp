@@ -261,7 +261,7 @@ function isOnlyLetters(str: string) {
 
 function onFirstNameInput(e: Event) {
   const target = e.target as HTMLInputElement
-  let v = target.value.trim()
+  const v = target.value.trim()
   if (!v) {
     form.first_name = ''
     errors.first_name = 'O primeiro nome é obrigatório.'
@@ -285,7 +285,7 @@ function onFirstNameInput(e: Event) {
 
 function onLastNameInput(e: Event) {
   const target = e.target as HTMLInputElement
-  let v = target.value.trim()
+  const v = target.value.trim()
   if (!v) {
     form.last_name = ''
     errors.last_name = 'O sobrenome é obrigatório.'

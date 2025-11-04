@@ -64,14 +64,7 @@
 					/>
 				</div>
 
-                <div>
-                    <label class="block text-sm text-neutral-300">Tipo de Conta</label>
-                    <select v-model="form.role" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100">
-                        <option value="user">Usuário comum</option>
-                        <option value="colab">Colaborador</option>
-                        <option value="admin">Administrador</option>
-                    </select>
-                </div>
+
 
 				<div v-if="selectedCompany">
 					<label class="block text-sm text-neutral-300">Tipo de Membro</label>
@@ -146,14 +139,12 @@ import { reactive, ref } from 'vue'
 import type { Company } from '@/types'
 
 const form = reactive({
-	first_name: '',
-	last_name: '',
-	email: '',
-	phone: '',
+    first_name: '',
+    last_name: '',
+    email: '',
+    phone: '',
     password: '',
-    // role: 'user' | 'colab' | 'admin'
-    role: 'user' as 'user' | 'colab' | 'admin',
-	companyRole: 'member' as 'member' | 'owner',
+    companyRole: 'member' as 'member' | 'owner',
 })
 
 const selectedCompany = ref<Company | null>(null)
@@ -167,15 +158,6 @@ const errors = reactive({
 	last_name: '',
 })
 const phoneDisplay = ref('')
-
-// Preselect role from query param if provided (e.g. ?role=colab)
-try {
-    const params = new URLSearchParams(window.location.search)
-    const r = (params.get('role') || '').toLowerCase()
-    if (r === 'colab' || r === 'admin' || r === 'user') {
-        form.role = r as any
-    }
-} catch (e) { /* ignore in SSR or test env */ }
 
 function capitalize(s: string) {
     if (!s) return ''
