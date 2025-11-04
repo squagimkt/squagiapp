@@ -12,6 +12,7 @@
         :initialPerPage="perPage"
         :showRole="true"
         @rowclick="onRowClick"
+        @new="onNew"
         @pagechange="onPageChange"
         @search="onSearch"
         @perpage="onPerPageChange"
@@ -53,6 +54,12 @@ function onRowClick(payload: any) {
   const id = payload?.id
   if (!id && id !== 0) return
   router.visit(`/admin/collaborators/${id}/view`)
+}
+
+function onNew() {
+  // Open the general user creation form and preselect role=colab so it's easy to create collaborators.
+  // The users create page will read the "role" query param and preselect the role if supported.
+  router.visit('/admin/users/create?role=colab')
 }
 
 // Pagination handlers

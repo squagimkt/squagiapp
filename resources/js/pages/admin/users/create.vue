@@ -64,6 +64,15 @@
 					/>
 				</div>
 
+                <div>
+                    <label class="block text-sm text-neutral-300">Tipo de Conta</label>
+                    <select v-model="form.role" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100">
+                        <option value="user">Usuário comum</option>
+                        <option value="colab">Colaborador</option>
+                        <option value="admin">Administrador</option>
+                    </select>
+                </div>
+
 				<div v-if="selectedCompany">
 					<label class="block text-sm text-neutral-300">Tipo de Membro</label>
 					<select 
@@ -141,7 +150,9 @@ const form = reactive({
 	last_name: '',
 	email: '',
 	phone: '',
-	password: '',
+    password: '',
+    // role: 'user' | 'colab' | 'admin'
+    role: 'user' as 'user' | 'colab' | 'admin',
 	companyRole: 'member' as 'member' | 'owner',
 })
 
@@ -156,6 +167,15 @@ const errors = reactive({
 	last_name: '',
 })
 const phoneDisplay = ref('')
+
+// Preselect role from query param if provided (e.g. ?role=colab)
+try {
+    const params = new URLSearchParams(window.location.search)
+    const r = (params.get('role') || '').toLowerCase()
+    if (r === 'colab' || r === 'admin' || r === 'user') {
+        form.role = r as any
+    }
+} catch (e) { /* ignore in SSR or test env */ }
 
 function capitalize(s: string) {
     if (!s) return ''
@@ -178,7 +198,7 @@ function isOnlyLetters(str: string) {
 
 function onFirstNameInput(e: Event) {
     const target = e.target as HTMLInputElement
-    let v = target.value.trim()
+    const v = target.value.trim()
     if (!v) {
         form.first_name = ''
         errors.first_name = 'O primeiro nome é obrigatório.'
@@ -202,7 +222,7 @@ function onFirstNameInput(e: Event) {
 
 function onLastNameInput(e: Event) {
     const target = e.target as HTMLInputElement
-    let v = target.value.trim()
+    const v = target.value.trim()
     if (!v) {
         form.last_name = ''
         errors.last_name = 'O sobrenome é obrigatório.'
@@ -365,7 +385,7 @@ async function submit(){
             return
         }
 
-        // Usuário criado com sucesso! data.user.id contém o ID
+    // Usuário criado com sucesso! data.user.id contém o ID
         console.log('✅ Usuário criado:', data.user)
 
         // Se empresa está selecionada, vincular usuário à empresa
