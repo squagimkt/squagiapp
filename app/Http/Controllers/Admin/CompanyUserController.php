@@ -104,6 +104,8 @@ class CompanyUserController extends Controller
                     'name' => ($cu->user->first_name ?? '') . ' ' . ($cu->user->last_name ?? ''),
                     'email' => $cu->user->email,
                     'phone' => $cu->user->phone,
+                    // expose user's role so frontend can reliably detect admin/colab
+                    'role' => $cu->user->role ?? null,
                 ],
                 'created_at' => $cu->created_at->toDateTimeString(),
             ];

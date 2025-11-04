@@ -5,10 +5,23 @@
     <section class="p-4 md:p-6">
       <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold text-neutral-100">Nova Fatura</h1>
-        <div>
-          <button @click="submit" :disabled="processing" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded">Criar</button>
+        <div ref="createRoot" class="relative inline-flex">
+          <button @click="submit()" :disabled="processing" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-l-md">Criar</button>
+          <button @click.prevent="createDropdownOpen = !createDropdownOpen" :aria-expanded="String(createDropdownOpen)" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-r-md border-l border-blue-700">
+            <span class="inline-block transform" :class="{'rotate-180': createDropdownOpen}">▾</span>
+          </button>
+
+          <div v-if="createDropdownOpen" class="absolute right-0 top-full mt-2 w-56 bg-white rounded shadow z-50 overflow-hidden">
+            <ul class="text-sm text-neutral-800">
+              <li>
+                <button @click.prevent="submit(true)" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Criar e registra pagamento</button>
+              </li>
+              <!-- add more options here later if needed -->
+            </ul>
+          </div>
         </div>
       </div>
+      
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">
@@ -38,6 +51,7 @@
                       </ul>
                     </div>
                   </div>
+                
 
                   <div>
                     <select v-model="form.type" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
@@ -85,10 +99,12 @@
 
               <div>
                 <label class="block text-sm text-neutral-300">Agente de Venda</label>
-                <select v-model="form.agent_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-                  <option value="">Nenhum</option>
-                  <option v-for="a in agentsList" :key="a.id" :value="a.id">{{ a.name || a.email || a.id }}</option>
-                </select>
+                <div>
+                  <select v-model="form.agent_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                    <option value="">Nenhum</option>
+                    <option v-for="a in agentsList" :key="a.id" :value="a.id">{{ a.name || a.email || a.id }}</option>
+                  </select>
+                </div>
               </div>
             </div>
           </div>
@@ -99,27 +115,45 @@
         </div>
 
         <div class="space-y-6">
-          <!-- Discount controls above totals -->
+          <!-- Discount controls above totals grouped together -->
           <div class="bg-neutral-900 p-3 rounded mb-2">
             <label class="block text-sm text-neutral-300 mb-2">Desconto</label>
-            <div class="flex gap-2">
-              <input v-model.number="form.discount_value" :placeholder="form.discount_type === 'percent' ? '0,00 %' : '0,00'" type="number" step="0.01" min="0" class="flex-1 px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" />
-              <select v-model="form.discount_type" class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
-                <option value="none">Sem</option>
+            <div class="flex flex-col gap-2">
+              <select v-model="form.discount_type" class="w-full px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
+                <option value="none">Sem desconto</option>
                 <option value="percent">% Percentual</option>
                 <option value="fixed">R$ Valor</option>
                 <option value="coupon">Cupom</option>
               </select>
-            </div>
-            <div v-if="form.discount_type === 'coupon'" class="mt-2">
-              <label class="text-xs text-neutral-400">Cupom</label>
-              <select v-model="form.coupon_id" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
-                <option value="">Selecione um cupom</option>
-                <option v-for="c in couponsList" :key="c.id" :value="c.id">{{ c.code }} {{ c.value ? `(${String(c.value).replace('.', ',')}${c.type === 'percent' ? '%' : ''})` : '' }}</option>
-              </select>
+
+              <input v-if="form.discount_type === 'percent' || form.discount_type === 'fixed'" v-model.number="form.discount_value" :placeholder="form.discount_type === 'percent' ? '0,00 %' : '0,00'" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" />
+
+              <div v-if="form.discount_type === 'coupon'" class="mt-2">
+                <label class="text-xs text-neutral-400">Cupom (ativos e válidos)</label>
+                <div class="relative" ref="couponRoot">
+                  <input type="text" v-model="couponSearch" @focus="couponDropdownOpen = true" placeholder="Digite o código do cupom" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" />
+                  <div v-if="couponDropdownOpen" class="absolute z-50 mt-1 w-full bg-neutral-900 border border-neutral-700 rounded shadow max-h-48 overflow-auto">
+                    <ul class="p-1">
+                      <li v-if="!couponSuggestions.length" class="px-3 py-2 text-neutral-400">Nenhum cupom encontrado</li>
+                      <li v-for="c in couponSuggestions" :key="c.id" @click="selectCoupon(c)" class="px-3 py-2 hover:bg-neutral-800 cursor-pointer text-neutral-100">
+                        <div class="font-medium">{{ c.code }} <span class="text-xs text-neutral-400">{{ c.title || '' }}</span></div>
+                        <div class="text-xs text-neutral-400">{{ c.value ? (c.type === 'percent' ? (String(c.value).replace('.', ',') + '%') : ('R$ ' + formatCurrency(c.value))) : '' }}</div>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <!-- removed 'Aplicar desconto' option per user request -->
+
+              <div class="mt-3 text-sm text-neutral-200">
+                <div class="flex justify-between"><div>Subtotal</div><div>{{ formatCurrency(displayTotals.subtotal) }}</div></div>
+                <div class="flex justify-between mt-1"><div>Impostos</div><div>{{ formatCurrency(displayTotals.totalTax) }}</div></div>
+                <div class="flex justify-between mt-1"><div>Desconto</div><div class="text-rose-400">- {{ formatCurrency(displayTotals.discountAmount) }}</div></div>
+                <div class="border-t border-neutral-700 mt-2 pt-2 flex justify-between font-semibold"><div>Total</div><div>{{ formatCurrency(displayTotals.total) }}</div></div>
+              </div>
             </div>
           </div>
-          <InvoiceTotals :subtotal="totals.subtotal" :totalTax="totals.totalTax" :total="totals.total" />
         </div>
       </div>
 
@@ -184,6 +218,20 @@
           </div>
         </div>
       </div>
+      <!-- Notes: Admin and Client (full width, stacked) - placed below items panel -->
+      <div class="mt-4">
+        <div class="bg-neutral-800 p-4 rounded-lg w-full space-y-4">
+          <div>
+            <label class="block text-sm text-neutral-300 mb-2">Nota da Admin</label>
+            <textarea v-model="form.admin_note" rows="4" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" placeholder="Observações internas (visível apenas para admins)"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-sm text-neutral-300 mb-2">Nota do Cliente</label>
+            <textarea v-model="form.client_note" rows="4" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" placeholder="Mensagem para o cliente (aparece na fatura)"></textarea>
+          </div>
+        </div>
+      </div>
     </section>
   </AppLayout>
 </template>
@@ -194,7 +242,7 @@ import { Head, router, usePage } from '@inertiajs/vue3'
 import { ref, reactive, computed, watch, onMounted, nextTick, onUnmounted } from 'vue'
 import ItemRow from '@/components/invoice/ItemRow.vue'
 import MultiTaxSelect from '@/components/ui/MultiTaxSelect.vue'
-import InvoiceTotals from '@/components/invoice/InvoiceTotals.vue'
+// InvoiceTotals replaced by inline totals block to show discount effects
 import { useToast } from 'vue-toastification'
 
 const toast = useToast()
@@ -216,6 +264,9 @@ const form = reactive({
   discount_value: null as number | null,
   coupon_id: null as number | null,
   agent_id: null as number | null,
+  // notas de texto livre
+  admin_note: '' as string | null,
+  client_note: '' as string | null,
   // discount_value removed: only discount_type is stored and sent
 })
 
@@ -303,6 +354,10 @@ const taxaList = ref<Array<any>>([])
 const selectedMasterItem = ref<string | number | null>('')
 const couponsList = ref<Array<any>>([])
 const agentsList = ref<Array<any>>([])
+// debug state for agents fetch
+const agentsFetchStatus = ref<'idle' | 'ok' | 'error' | 'not-found'>('idle')
+const agentsFetchInfo = ref<string>('')
+const showAgentsDebug = ref(false)
 
 // fixed top editor item (always visible). Selecting a master item pre-fills it; clicking the blue check adds it to the items list.
 const editorItem = reactive({
@@ -423,6 +478,30 @@ const companyDropdownOpen = ref(false)
 const companyLoading = ref(false)
 let companySearchTimer: number | undefined
 const companyRoot = ref<HTMLElement | null>(null)
+const createRoot = ref<HTMLElement | null>(null)
+const createDropdownOpen = ref(false)
+
+// coupon select quick-search state
+const couponSearch = ref('')
+const couponDropdownOpen = ref(false)
+const couponRoot = ref<HTMLElement | null>(null)
+
+const couponSuggestions = computed(() => {
+  const q = String(couponSearch.value || '').trim().toLowerCase()
+  if (!q) return filteredCoupons.value.slice(0, 50)
+  return filteredCoupons.value.filter((c: any) => {
+    if (!c) return false
+    const code = String(c.code || c.id || '').toLowerCase()
+    const title = String(c.title || '').toLowerCase()
+    return code.indexOf(q) !== -1 || title.indexOf(q) !== -1
+  }).slice(0, 50)
+})
+
+function selectCoupon(c: any) {
+  form.coupon_id = c ? c.id : null
+  couponSearch.value = c ? (c.code || String(c.id)) : ''
+  couponDropdownOpen.value = false
+}
 
 // If server passed a companies list via props, use it as initial suggestions; otherwise fetch all
 const initialCompanies = (page.props as any).companies || []
@@ -455,6 +534,24 @@ onMounted(() => {
   loadTaxaList()
   loadCouponsList()
   loadAgentsList()
+  // expose a temporary debug helper so QA can inspect current items and taxaList from browser console
+  try {
+    // @ts-ignore
+    window.__invoice_debug = () => ({ items: items.value, taxaList: taxaList.value, coupons: couponsList.value, agentsList: agentsList.value })
+  } catch (e) { }
+})
+
+// reload agents when company changes so company-scoped users populate
+watch(() => form.company_id, (val) => {
+  // small delay to allow company selection UX to settle
+  setTimeout(() => loadAgentsList(), 50)
+})
+
+onUnmounted(() => {
+  try { // cleanup the debug helper when leaving the page
+    // @ts-ignore
+    if (window.__invoice_debug) delete (window as any).__invoice_debug
+  } catch (e) { }
 })
 
 async function loadItemsList() {
@@ -481,21 +578,188 @@ async function loadCouponsList() {
   } catch (e) { /* ignore */ }
 }
 
+// only show coupons that are active and valid (client-side heuristic)
+const filteredCoupons = computed(() => {
+  const now = new Date()
+  return (couponsList.value || []).filter((c: any) => {
+    if (!c) return false
+    // prefer explicit active/enabled flags
+    if (c.active === false || c.enabled === false) return false
+    if (c.status && String(c.status).toLowerCase() === 'inactive') return false
+    // start/expiry handling
+    const startKeys = ['starts_at', 'start_at', 'valid_from']
+    const endKeys = ['expires_at', 'expires', 'valid_until', 'ends_at']
+    for (const k of startKeys) {
+      if (c[k]) {
+        const d = new Date(String(c[k]))
+        if (!isNaN(d.getTime()) && d > now) return false
+      }
+    }
+    for (const k of endKeys) {
+      if (c[k]) {
+        const d = new Date(String(c[k]))
+        if (!isNaN(d.getTime()) && d < now) return false
+      }
+    }
+    // usage limits
+    if (c.max_uses != null && c.uses != null) {
+      if (Number(c.uses) >= Number(c.max_uses)) return false
+    }
+    return true
+  })
+})
+
+// keep discount value / coupon selection in sync when type changes
+watch(() => form.discount_type, (val) => {
+  if (val === 'coupon') {
+    // clear numeric value
+    form.discount_value = null
+  } else {
+    // clear coupon selection when not coupon
+    form.coupon_id = null
+  }
+})
+
 async function loadAgentsList() {
+  // make status explicit and capture errors for debugging in the browser
+  agentsFetchStatus.value = 'idle'
+  agentsFetchInfo.value = ''
+  let tried: Array<{ url: string; status: number | null; ok: boolean }> = []
   try {
-    const res = await fetch('/admin/users/json', { headers: { Accept: 'application/json' } })
-    if (!res.ok) return
-    const payload = await res.json().catch(() => null)
-    const list = (payload && payload.data) ? payload.data : payload
-    if (!Array.isArray(list)) return
-    // filter by role: accept users with role 'colab' or 'admin' or roles array containing them
-    agentsList.value = list.filter((u: any) => {
-      if (!u) return false
-      if (u.role && (String(u.role) === 'colab' || String(u.role) === 'admin')) return true
-      if (Array.isArray(u.roles)) return u.roles.some((r: any) => String(r) === 'colab' || String(r) === 'admin')
+    let res: Response | null = null
+
+    // 1) If company selected, use the company-scoped JSON endpoint (explicitly defined in routes)
+    if (form.company_id) {
+      try {
+        res = await fetch(`/admin/companies/${form.company_id}/users/json`, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+        tried.push({ url: `/admin/companies/${form.company_id}/users/json`, status: res.status || null, ok: !!res.ok })
+      } catch (err) {
+        tried.push({ url: `/admin/companies/${form.company_id}/users/json`, status: null, ok: false })
+        res = null
+      }
+    }
+
+    // 2) If still not found, try the explicit JSON collaborators endpoint we added
+    if (!res || !res.ok) {
+      try {
+        const r = await fetch('/admin/collaborators/json?perPage=1000', { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+        tried.push({ url: '/admin/collaborators/json?perPage=1000', status: r.status || null, ok: !!r.ok })
+        if (r.ok) res = r
+      } catch (err) {
+        tried.push({ url: '/admin/collaborators/json?perPage=1000', status: null, ok: false })
+      }
+    }
+
+    // 3) Additional fallbacks: try the users list (Inertia) which may contain 'users' props, or company search routes
+  const fallbacks = ['/admin/collaborators/json', '/admin/users?perPage=1000', '/admin/users', '/admin/collaborators']
+    if (!res || !res.ok) {
+      for (const f of fallbacks) {
+        try {
+          const r = await fetch(f, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+          tried.push({ url: f, status: r.status || null, ok: !!r.ok })
+          if (r.ok) {
+            res = r
+            break
+          }
+        } catch (err) {
+          tried.push({ url: f, status: null, ok: false })
+        }
+      }
+    }
+
+    if (!res) {
+      agentsFetchStatus.value = 'not-found'
+      agentsFetchInfo.value = `Nenhuma resposta válida. Tentativas: ${JSON.stringify(tried)}`
+      agentsList.value = []
+      return
+    }
+
+    // parse response body safely; if JSON parsing fails, capture text preview for debugging
+    let payload: any = null
+    try {
+      payload = await res.json()
+    } catch (jsonErr) {
+      let preview = ''
+      try {
+        preview = await res.clone().text()
+      } catch (e) {
+        preview = ''
+      }
+      agentsFetchStatus.value = 'not-found'
+      agentsFetchInfo.value = `Resposta inválida (status ${res.status}). Preview: ${preview ? preview.slice(0,1000) : '(sem preview)'} - tentativas: ${JSON.stringify(tried)}`
+      agentsList.value = []
+      return
+    }
+
+    // extract candidate array from many possible shapes
+    let list: any = null
+    if (Array.isArray(payload)) list = payload
+    else if (payload.data && Array.isArray(payload.data)) list = payload.data
+    else if (payload.usersData && Array.isArray(payload.usersData)) list = payload.usersData
+    else if (payload.props && Array.isArray(payload.props.usersData)) list = payload.props.usersData
+    else if (payload.props && Array.isArray(payload.props.users)) list = payload.props.users
+    else if (payload.page && payload.page.props && Array.isArray(payload.page.props.usersData)) list = payload.page.props.usersData
+    else if (payload.page && payload.page.props && Array.isArray(payload.page.props.users)) list = payload.page.props.users
+    // nested wrapper (e.g. { usersData: { data: [...] } })
+    else if (payload.usersData && payload.usersData.data && Array.isArray(payload.usersData.data)) list = payload.usersData.data
+    else {
+      // last resort: find the first array anywhere in the payload
+      for (const k in payload) {
+        if (Array.isArray(payload[k])) {
+          list = payload[k]
+          break
+        }
+      }
+    }
+
+    if (!list || !Array.isArray(list)) {
+      agentsFetchStatus.value = 'not-found'
+      agentsFetchInfo.value = `Formato inesperado: ${JSON.stringify(Object.keys(payload)).slice(0, 500)} - tentativas: ${JSON.stringify(tried)}`
+      agentsList.value = []
+      return
+    }
+
+    // normalize entries and extract useful fields. some endpoints return company_user rows with nested user
+    const normalized = (list || []).map((u: any) => {
+      const nestedUser = u.user || (u.userData || null)
+      const first = u.first_name || u.firstName || (nestedUser && nestedUser.first_name) || (nestedUser && nestedUser.name) || ''
+      const last = u.last_name || u.lastName || (nestedUser && nestedUser.last_name) || ''
+      const role = u.role ?? (nestedUser && nestedUser.role) ?? u.role_name ?? null
+      const id = u.id ?? (nestedUser && nestedUser.id) ?? u.user_id ?? u.uid ?? null
+      const email = u.email ?? (nestedUser && nestedUser.email) ?? ''
+      return { id, first_name: first, last_name: last, email, role, raw: u }
+    }).filter((x: any) => x && x.id)
+
+    // prefer explicit collaborator/admin roles (admin/colab) from nested user.role; fallback to returning all normalized entries
+    let filtered = normalized.filter((u: any) => {
+      try {
+        const r = (u.role || '').toString().toLowerCase()
+        if (r.indexOf('colab') !== -1 || r.indexOf('admin') !== -1) return true
+        // numeric role mapping (rare): treat 1/2 as allowed
+        if (!isNaN(Number(u.role))) {
+          const n = Number(u.role)
+          if (n === 1 || n === 2) return true
+        }
+        // some endpoints flag is_colab/is_admin
+        if (u.raw && (u.raw.is_colab === true || u.raw.is_admin === true)) return true
+      } catch (e) { }
       return false
     })
-  } catch (e) { /* ignore */ }
+
+    if (!filtered.length && normalized.length) {
+      // no strict matches - expose all to avoid empty select
+      agentsList.value = normalized.map((u: any) => ({ id: u.id, name: ((u.first_name || '') + ' ' + (u.last_name || '')).trim() || u.email || String(u.id) }))
+    } else {
+      agentsList.value = filtered.map((u: any) => ({ id: u.id, name: ((u.first_name || '') + ' ' + (u.last_name || '')).trim() || u.email || String(u.id) }))
+    }
+
+    agentsFetchStatus.value = 'ok'
+    agentsFetchInfo.value = `Encontrados ${agentsList.value.length} usuários (fonte: ${res.url || 'unknown'})`
+  } catch (err: any) {
+    agentsFetchStatus.value = 'error'
+    agentsFetchInfo.value = `Erro ao carregar: ${String(err && err.message ? err.message : err)}. Tentativas: ${JSON.stringify(tried)}`
+    agentsList.value = []
+  }
 }
 
 function onCompanySearch() {
@@ -557,9 +821,23 @@ function clearCompany() {
 // close dropdown when clicking outside (using component ref)
 function handleDocClick(ev: MouseEvent) {
   const target = ev.target as Node | null
-  if (!companyRoot.value) return
-  if (target && !companyRoot.value.contains(target)) {
-    companyDropdownOpen.value = false
+  // company dropdown
+  if (companyRoot.value) {
+    if (target && !companyRoot.value.contains(target)) {
+      companyDropdownOpen.value = false
+    }
+  }
+  // coupon dropdown
+  if (couponRoot.value) {
+    if (target && !couponRoot.value.contains(target)) {
+      couponDropdownOpen.value = false
+    }
+  }
+  // create dropdown
+  if (createRoot.value) {
+    if (target && !createRoot.value.contains(target)) {
+      createDropdownOpen.value = false
+    }
   }
 }
 document.addEventListener('click', handleDocClick)
@@ -602,73 +880,220 @@ const totals = computed(() => {
     const unit = Number(String(it.unit_value).replace(',', '.')) || 0
     const line = qty * unit
     subtotal += line
-    // compute tax amounts for tax and tax2, supporting percent or fixed amount
-    if (it.tax) totalTax += computeTaxAmount(it.tax, line, qty)
-    if (it.tax2) totalTax += computeTaxAmount(it.tax2, line, qty)
+    // compute tax amounts: prefer explicit taxes array, otherwise fallback to tax/tax2
+    let taxesToApply: any[] = []
+    if (Array.isArray(it.taxes) && it.taxes.length) {
+      taxesToApply = it.taxes.slice()
+    } else {
+      if (it.tax) taxesToApply.push(it.tax)
+      if (it.tax2) taxesToApply.push(it.tax2)
+    }
+    for (const t of taxesToApply) {
+      totalTax += computeTaxAmount(t, line, qty)
+    }
   }
   const total = subtotal + totalTax
   return { subtotal: Number(subtotal.toFixed(2)), totalTax: Number(totalTax.toFixed(2)), total: Number(total.toFixed(2)) }
 })
 
+const displayTotals = computed(() => {
+  // base values
+  const baseSubtotal = totals.value.subtotal
+  const baseTax = totals.value.totalTax
+
+  // determine discount amount (base monetary value)
+  let discountBase = 0
+  const dtype = form.discount_type
+  const dval = Number(form.discount_value || 0)
+  if (dtype === 'percent') {
+    const pct = isNaN(dval) ? 0 : dval
+    discountBase = (baseSubtotal * (pct / 100))
+  } else if (dtype === 'fixed') {
+    discountBase = isNaN(dval) ? 0 : dval
+  } else if (dtype === 'coupon') {
+    const c = couponsList.value.find((x: any) => String(x.id) === String(form.coupon_id))
+    if (c) {
+      if (c.type === 'percent') {
+        const pct = Number(c.value) || 0
+        discountBase = baseSubtotal * (pct / 100)
+      } else {
+        discountBase = Number(c.value) || 0
+      }
+    }
+  }
+
+  // clamp
+  if (discountBase < 0) discountBase = 0
+
+  // apply discount after taxes: taxes are computed on full line amounts and discount only reduces invoice total
+  const totalBefore = baseSubtotal + baseTax
+  let final = totalBefore - discountBase
+  if (final < 0) final = 0
+  return {
+    subtotal: Number(baseSubtotal.toFixed(2)),
+    totalTax: Number(baseTax.toFixed(2)),
+    discountAmount: Number(discountBase.toFixed(2)),
+    total: Number(final.toFixed(2)),
+  }
+})
+
 function computeTaxAmount(tRef: any, lineAmount: number, qty: number) {
   try {
-    const t = taxaList.value.find((x: any) => String(x.value) === String(tRef) || String(x.id) === String(tRef))
-    // if tax definition found, inspect its fields
-    if (t) {
-      // prefer explicit type/value from taxa API
-      if (t.type === 'percent' && t.value != null) {
-        const pct = Number(t.value) || 0
-        return lineAmount * (pct / 100)
+    // debug: if window.__invoice_debug_enabled is true, print details to console for diagnosis
+    try {
+      // @ts-ignore
+      if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computeTaxAmount start', { tRef, lineAmount, qty })
+    } catch (e) { /* ignore */ }
+    // Support: tRef can be an object (tax definition) or an id/value (string/number)
+    let taxObj: any = null
+    // If tRef is not an object (id/value), try to resolve it in taxaList first.
+    if (tRef != null && typeof tRef !== 'object') {
+      taxObj = taxaList.value.find((x: any) => String(x.value) === String(tRef) || String(x.id) === String(tRef)) || null
+    }
+
+    // if we didn't resolve a tax object yet, and tRef is a string literal, try to parse common formats
+    if (!taxObj && typeof tRef === 'string') {
+      const s = tRef.trim()
+      // R$ fixed amount
+      if (s.indexOf('R$') !== -1) {
+        const num = Number(s.replace('R$', '').replace('.', '').replace(',', '.').replace(/[^0-9.\-]/g, '')) || 0
+        return num * qty
       }
-      if (t.type === 'fixed' && t.value != null) {
-        const amt = Number(String(t.value).replace(',', '.')) || 0
-        return amt * qty
+      // percent like '2,5%'
+      if (s.indexOf('%') !== -1) {
+        const num = Number(s.replace('%', '').replace(',', '.').replace(/[^0-9.\-]/g, '')) || 0
+        return lineAmount * (num / 100)
       }
+      // legacy pipe format 'slug|0.49' -> treat as percent
+      if (s.indexOf('|') !== -1) {
+        const part = s.split('|').pop() || ''
+        const num = Number(part.replace(',', '.').replace(/[^0-9.\-]/g, ''))
+        if (!isNaN(num)) return lineAmount * (num / 100)
+      }
+      // numeric string fallback: treat as percent only if no matching taxObj was found
+      const numGuess = Number(s.replace(',', '.').replace(/[^0-9.\-\.]/g, ''))
+      if (!isNaN(numGuess)) return lineAmount * (numGuess / 100)
+    }
+
+    // if tRef provided as object, use it
+    if (tRef && typeof tRef === 'object') {
+      taxObj = tRef
+    }
+
+    if (taxObj) {
+      // If backend provided a type that is explicitly not 'percent', treat as fixed amount per unit.
+      // This covers cases where type may be 'fixed' (or localized variants) but other fields are missing.
+      if (taxObj.type && String(taxObj.type).toLowerCase() !== 'percent') {
+        // prefer explicit amount fields, then value
+        const amtPerUnit = Number(String(taxObj.amount ?? taxObj.data?.taxamount ?? taxObj.value ?? 0).replace(',', '.')) || 0
+        const amt = amtPerUnit * qty
+        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] treated as fixed by non-percent type', { taxObj, amtPerUnit, qty, amt }) } catch(e){}
+        return amt
+      }
+      // helper: detect if the tax object's title/label suggests a currency/fixed amount
+      const titleSuggestsCurrency = (() => {
+        try {
+          const keys = ['title', 'name', 'label', 'displayName', 'text']
+          for (const k of keys) {
+            if (taxObj[k] && typeof taxObj[k] === 'string' && taxObj[k].indexOf('R$') !== -1) return true
+          }
+          // also scan any simple string props for 'R$'
+          for (const k in taxObj) {
+            if (!Object.prototype.hasOwnProperty.call(taxObj, k)) continue
+            const v = taxObj[k]
+            if (typeof v === 'string' && v.indexOf('R$') !== -1) return true
+          }
+        } catch (e) { /* ignore */ }
+        return false
+      })()
+
+      // If taxObj itself has explicit type/value, honor it
+      if (taxObj.type === 'percent' && taxObj.value != null) {
+        const pct = Number(taxObj.value) || 0
+        const amt = lineAmount * (pct / 100)
+        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed percent tax', { taxObj, pct, amt }) } catch(e){}
+        return amt
+      }
+      if (taxObj.type === 'fixed' && taxObj.value != null) {
+        const amtPerUnit = Number(String(taxObj.value).replace(',', '.')) || 0
+        const amt = amtPerUnit * qty
+        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed fixed tax', { taxObj, amtPerUnit, qty, amt }) } catch(e){}
+        return amt
+      }
+
       // legacy fields fallback
-      if (t.data && t.data.taxrate != null) {
-        const pct = Number(t.data.taxrate) || 0
-        return lineAmount * (pct / 100)
+      if (taxObj.data && taxObj.data.taxrate != null) {
+        const pct = Number(taxObj.data.taxrate) || 0
+        const amt = lineAmount * (pct / 100)
+        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed legacy data.taxrate', { taxObj, pct, amt }) } catch(e){}
+        return amt
       }
-      if (t.data && t.data.taxamount != null) {
-        const amt = Number(String(t.data.taxamount).replace(',', '.')) || 0
-        return amt * qty
+      if (taxObj.data && taxObj.data.taxamount != null) {
+        const amtPerUnit = Number(String(taxObj.data.taxamount).replace(',', '.')) || 0
+        const amt = amtPerUnit * qty
+        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed legacy data.taxamount', { taxObj, amtPerUnit, qty, amt }) } catch(e){}
+        return amt
       }
-      if (t.amount != null) {
-        const amt = Number(String(t.amount).replace(',', '.')) || 0
-        return amt * qty
+      if (taxObj.amount != null) {
+        const amtPerUnit = Number(String(taxObj.amount).replace(',', '.')) || 0
+        const amt = amtPerUnit * qty
+        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed amount field', { taxObj, amtPerUnit, qty, amt }) } catch(e){}
+        return amt
       }
-      if (t.fixed === true) {
-        const amt = Number(String(t.value || t.amount || 0).replace(',', '.')) || 0
-        return amt * qty
+      if (taxObj.fixed === true) {
+        const amtPerUnit = Number(String(taxObj.value || taxObj.amount || 0).replace(',', '.')) || 0
+        const amt = amtPerUnit * qty
+        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed fixed flag', { taxObj, amtPerUnit, qty, amt }) } catch(e){}
+        return amt
       }
-      // support value strings with R$ or %
-      if (typeof t.value === 'string') {
-        const v = t.value.trim()
+
+      // support value strings with R$ or % on the tax object
+      if (typeof taxObj.value === 'string') {
+        const v = taxObj.value.trim()
         if (v.indexOf('R$') !== -1) {
           const num = Number(v.replace('R$', '').replace('.', '').replace(',', '.')) || 0
-          return num * qty
+          const amt = num * qty
+          try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed string R$', { taxObj, num, qty, amt }) } catch(e){}
+          return amt
         }
         if (v.indexOf('%') !== -1) {
           const num = Number(v.replace('%', '').replace(',', '.')) || 0
-          return lineAmount * (num / 100)
+          const amt = lineAmount * (num / 100)
+          try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed string %', { taxObj, num, amt }) } catch(e){}
+          return amt
         }
       }
-      // fallback: if value exists and is numeric, treat as percent
-      if (t.value != null && !isNaN(Number(t.value))) {
-        const pct = Number(t.value) || 0
-        return lineAmount * (pct / 100)
+      // numeric value fallback: decide percent vs fixed using heuristics
+      if (taxObj.value != null && !isNaN(Number(taxObj.value))) {
+        const raw = Number(String(taxObj.value).replace(',', '.')) || 0
+        // if title/label suggests currency, or legacy-looking amount fields exist, treat as fixed amount per unit
+        const looksLikeFixed = titleSuggestsCurrency || (taxObj.amount != null) || (taxObj.data && taxObj.data.taxamount != null) || (taxObj.fixed === true)
+        if (looksLikeFixed) {
+          const amt = raw * qty
+          try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] numeric fallback treated as fixed', { taxObj, raw, qty, amt }) } catch(e){}
+          return amt
+        }
+        // otherwise treat as percent
+        const pct = raw || 0
+        const amt = lineAmount * (pct / 100)
+        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] numeric fallback treated as percent', { taxObj, raw, pct, amt }) } catch(e){}
+        return amt
       }
     }
+
     // if tax definition not found, try parsing tRef as number and treat as percent (backwards compatible)
     if (!isNaN(Number(tRef))) {
       const pct = Number(tRef) || 0
-      return lineAmount * (pct / 100)
+      const amt = lineAmount * (pct / 100)
+      try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed numeric tRef percent', { tRef, pct, amt }) } catch(e){}
+      return amt
     }
+
     return 0
   } catch (e) { return 0 }
 }
 
-async function submit() {
+async function submit(registerPayment: boolean = false) {
   if (!form.company_id) {
     toast.error('Informe a empresa emissora')
     return
@@ -691,7 +1116,15 @@ async function submit() {
         recurrence_period: form.recurrence_period,
         infinite_recurrence: form.infinite_recurrence ? 1 : 0,
         total_cycles: form.infinite_recurrence ? null : form.total_cycles,
-  discount_type: form.discount_type,
+        // discount fields
+        discount_type: form.discount_type,
+        discount_value: form.discount_type === 'percent' || form.discount_type === 'fixed' ? Number(form.discount_value || 0) : null,
+        coupon_id: form.discount_type === 'coupon' ? form.coupon_id : null,
+  // discount_apply option removed; always apply discount after taxes
+        agent_id: form.agent_id || null,
+        admin_note: form.admin_note || null,
+        client_note: form.client_note || null,
+        register_payment: registerPayment ? 1 : 0,
         items: items.value.map(it => ({ ...it })),
       }
 

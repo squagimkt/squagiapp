@@ -45,6 +45,45 @@ class CollaboratorController extends Controller
     }
 
     /**
+     * Return a JSON list of collaborators (admin and colab roles) for AJAX consumers.
+     */
+    public function listJson(Request $request)
+    {
+        $query = User::whereIn('role', ['admin', 'colab'])
+            ->orderBy('first_name');
+
+        if ($request->filled('q')) {
+            $search = $request->input('q');
+            $query->where(function ($q) use ($search) {
+                $q->where('first_name', 'like', "%{$search}%")
+                    ->orWhere('last_name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        $perPage = (int) $request->input('perPage', 1000);
+        $users = $query->paginate(max(1, $perPage));
+
+        $items = collect($users->items())->map(function ($u) {
+            return [
+                'id' => $u->id,
+                'first_name' => $u->first_name,
+                'last_name' => $u->last_name,
+                'email' => $u->email,
+                'role' => $u->role,
+            ];
+        })->values();
+
+        return response()->json(['data' => $items, 'meta' => [
+            'current_page' => $users->currentPage(),
+            'last_page' => $users->lastPage(),
+            'per_page' => $users->perPage(),
+            'total' => $users->total(),
+        ]]);
+    }
+
+    /**
      * Display the specified collaborator.
      */
     public function show(int $id)

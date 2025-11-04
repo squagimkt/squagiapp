@@ -69,6 +69,11 @@ watch(() => props.item, (v) => {
   }
 })
 
+// ensure changes to taxes (from the MultiTaxSelect v-model) are emitted to parent
+watch(() => local.taxes, () => {
+  emitUpdate()
+}, { deep: true })
+
 function emitUpdate() {
   // when emitting, keep backward compatibility: map taxes[0] -> tax, taxes[1] -> tax2
   const out: any = { ...local }
