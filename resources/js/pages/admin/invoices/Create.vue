@@ -7,7 +7,7 @@
         <h1 class="text-2xl font-bold text-neutral-100">Nova Fatura</h1>
         <div ref="createRoot" class="relative inline-flex">
           <button @click="submit()" :disabled="processing" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-l-md">Criar</button>
-          <button @click.prevent="createDropdownOpen = !createDropdownOpen" :aria-expanded="String(createDropdownOpen)" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-r-md border-l border-blue-700">
+          <button @click.prevent="createDropdownOpen = !createDropdownOpen" :aria-expanded="createDropdownOpen" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-r-md border-l border-blue-700">
             <span class="inline-block transform" :class="{'rotate-180': createDropdownOpen}">▾</span>
           </button>
 
@@ -534,11 +534,7 @@ onMounted(() => {
   loadTaxaList()
   loadCouponsList()
   loadAgentsList()
-  // expose a temporary debug helper so QA can inspect current items and taxaList from browser console
-  try {
-    // @ts-ignore
-    window.__invoice_debug = () => ({ items: items.value, taxaList: taxaList.value, coupons: couponsList.value, agentsList: agentsList.value })
-  } catch (e) { }
+  // load helpers and data; temporary debug helpers removed in cleanup
 })
 
 // reload agents when company changes so company-scoped users populate
@@ -548,10 +544,7 @@ watch(() => form.company_id, (val) => {
 })
 
 onUnmounted(() => {
-  try { // cleanup the debug helper when leaving the page
-    // @ts-ignore
-    if (window.__invoice_debug) delete (window as any).__invoice_debug
-  } catch (e) { }
+  // nothing to cleanup here
 })
 
 async function loadItemsList() {
@@ -624,15 +617,15 @@ async function loadAgentsList() {
   // make status explicit and capture errors for debugging in the browser
   agentsFetchStatus.value = 'idle'
   agentsFetchInfo.value = ''
-  let tried: Array<{ url: string; status: number | null; ok: boolean }> = []
+  const tried: Array<{ url: string; status: number | null; ok: boolean }> = []
   try {
     let res: Response | null = null
 
     // Agents are global and should not be tied to a selected company.
     // Do not attempt to fetch company-scoped users here; prefer the collaborators JSON endpoint below.
 
-    // 2) If still not found, try the explicit JSON collaborators endpoint we added
-    if (!res || !res.ok) {
+    // Try the explicit JSON collaborators endpoint
+    if (!res) {
       try {
         const r = await fetch('/admin/collaborators/json?perPage=1000', { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
         tried.push({ url: '/admin/collaborators/json?perPage=1000', status: r.status || null, ok: !!r.ok })
@@ -644,7 +637,7 @@ async function loadAgentsList() {
 
     // 3) Additional fallbacks: try the users list (Inertia) which may contain 'users' props, or company search routes
   const fallbacks = ['/admin/collaborators/json', '/admin/users?perPage=1000', '/admin/users', '/admin/collaborators']
-    if (!res || !res.ok) {
+    if (!res) {
       for (const f of fallbacks) {
         try {
           const r = await fetch(f, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
@@ -723,7 +716,7 @@ async function loadAgentsList() {
     }).filter((x: any) => x && x.id)
 
     // prefer explicit collaborator/admin roles (admin/colab) from nested user.role; fallback to returning all normalized entries
-    let filtered = normalized.filter((u: any) => {
+    const filtered = normalized.filter((u: any) => {
       try {
         const r = (u.role || '').toString().toLowerCase()
         if (r.indexOf('colab') !== -1 || r.indexOf('admin') !== -1) return true
