@@ -15,7 +15,7 @@ class InvoiceController extends Controller
     {
         $request->validate([
             'q' => 'nullable|string|max:255',
-            'status' => 'nullable|string|in:Pendente,Pago,Cancelado,pendente,pago,cancelado',
+            'status' => 'nullable|string|max:255', // Allow comma-separated values like "pending,partial"
             'type' => 'nullable|string|in:Avulso,Recorrente',
             'dateStart' => 'nullable|date',
             'dateEnd' => 'nullable|date',
@@ -46,14 +46,36 @@ class InvoiceController extends Controller
         }
 
         if ($filters['status']) {
-            // Map frontend status to database status (capitalize first letter)
-            $statusMap = [
-                'pendente' => 'Pendente',
-                'pago' => 'Pago', 
-                'cancelado' => 'Cancelado'
-            ];
-            $dbStatus = $statusMap[$filters['status']] ?? ucfirst($filters['status']);
-            $query->where('status', $dbStatus);
+            $statusList = explode(',', $filters['status']);
+            $query->where(function($subQuery) use ($statusList) {
+                foreach ($statusList as $status) {
+                    $status = trim($status);
+                    
+                    if ($status === 'pending') {
+                        $subQuery->orWhere('status', 'Pendente');
+                    } elseif ($status === 'partial') {
+                        // Faturas com pagamentos parciais (paid_amount > 0 but < total)
+                        $subQuery->orWhere(function($q) {
+                            $q->where('status', 'Pendente')
+                              ->whereRaw('paid_amount > 0')
+                              ->whereRaw('paid_amount < total');
+                        });
+                    } elseif ($status === 'paid') {
+                        $subQuery->orWhere('status', 'Pago');
+                    } elseif ($status === 'cancelled') {
+                        $subQuery->orWhere('status', 'Cancelado');
+                    } else {
+                        // Map legacy status names
+                        $statusMap = [
+                            'pendente' => 'Pendente',
+                            'pago' => 'Pago', 
+                            'cancelado' => 'Cancelado'
+                        ];
+                        $dbStatus = $statusMap[$status] ?? ucfirst($status);
+                        $subQuery->orWhere('status', $dbStatus);
+                    }
+                }
+            });
         }
 
         if ($filters['type']) {
