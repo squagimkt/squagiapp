@@ -191,6 +191,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::delete('/invoices/{invoice}', [\App\Http\Controllers\Admin\InvoiceController::class, 'destroy'])->name('invoices.destroy');
     Route::post('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'store'])->name('invoices.payments.store');
     
+    // Payments management
+    Route::get('/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'index'])->name('payments.index');
+    Route::get('/payments/create', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'create'])->name('payments.create');
+    Route::post('/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'store'])->name('payments.store');
+    Route::get('/payments/{payment}', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'show'])->name('payments.show');
+    Route::get('/payments/{payment}/edit', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'edit'])->name('payments.edit');
+    Route::patch('/payments/{payment}', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'update'])->name('payments.update');
+    Route::delete('/payments/{payment}', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'destroy'])->name('payments.destroy');
+    
     // Admin Financial Settings (Taxa / Items / Group Invoice) - placeholders
     Route::get('/taxa', [\App\Http\Controllers\Admin\TaxaController::class, 'index'])->name('taxa.index');
     Route::get('/items', [\App\Http\Controllers\Admin\ItemController::class, 'index'])->name('items.index');
@@ -232,3 +241,6 @@ Route::get('/storage/{path}', function ($path) {
 use App\Http\Controllers\Public\InvoiceController as PublicInvoiceController;
 Route::get('/invoices/{hash}', [PublicInvoiceController::class, 'show'])->name('public.invoices.show');
 Route::post('/invoices/{hash}/pay', [PublicInvoiceController::class, 'pay'])->name('public.invoices.pay');
+
+// Public payment receipt
+Route::get('/receipts/{hash}', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'receipt'])->name('public.receipts.show');

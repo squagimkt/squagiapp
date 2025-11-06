@@ -144,6 +144,15 @@
             <span class="nav-text-sm">Despesas</span>
           </Link>
         </li>
+        <li>
+          <Link 
+            href="/admin/payments"
+            class="nav-btn"
+            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/payments'), 'nav-btn--compact': collapsed }"
+          >
+            <span class="nav-text-sm">Pagamentos</span>
+          </Link>
+        </li>
         <!-- categorias de despesas moved to Configurações (below Colaboradores) -->
         <li>
           <Link 
@@ -265,6 +274,8 @@ const isFinanceiroRoute = computed(() => {
   // Treat /admin/expenses/categories as a settings page (moved to Configurações)
   return path.startsWith('/financeiro') || 
          (path.startsWith('/admin/expenses') && !path.startsWith('/admin/expenses/categories')) || 
+         path.startsWith('/admin/invoices') ||
+         path.startsWith('/admin/payments') ||
          path.startsWith('/admin/reports')
 })
 
