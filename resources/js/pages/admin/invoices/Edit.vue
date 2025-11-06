@@ -290,12 +290,14 @@
 </template>
 
 <script setup lang="ts">
-import { usePage, Head } from '@inertiajs/vue3'
+import { usePage, Head, router } from '@inertiajs/vue3'
 import { ref, reactive, computed, watch, onMounted, nextTick, onUnmounted, defineAsyncComponent } from 'vue'
+import { useToast } from 'vue-toastification'
 
 // Import AppLayout component async
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 
+const toast = useToast()
 const processing = ref(false)
 
 const { invoice } = defineProps<{
@@ -841,7 +843,7 @@ function handleDocClick(ev: MouseEvent) {
 
 async function submit(registerPayment: boolean = false) {
   if (!invoice || !invoice.id) {
-    alert('Dados da fatura não encontrados')
+    toast.error('Dados da fatura não encontrados')
     return
   }
   
@@ -852,15 +854,15 @@ async function submit(registerPayment: boolean = false) {
   console.log('Items:', items.value)
   
   if (!form.company_id) {
-    alert('Informe a empresa emissora')
+    toast.error('Informe a empresa emissora')
     return
   }
   if (!form.due_date) {
-    alert('Data de vencimento é obrigatória')
+    toast.error('Data de vencimento é obrigatória')
     return
   }
   if (form.type === 'Assinatura' && form.recurrence_period === 'none') {
-    alert('Faturas do tipo "Assinatura" devem ter recorrência definida')
+    toast.error('Faturas do tipo "Assinatura" devem ter recorrência definida')
     return
   }
   
@@ -870,7 +872,7 @@ async function submit(registerPayment: boolean = false) {
     console.log('CSRF Token:', token)
     
     if (form.due_date && form.invoice_date && form.due_date < form.invoice_date) {
-      alert('Data de vencimento não pode ser anterior à data da fatura')
+      toast.error('Data de vencimento não pode ser anterior à data da fatura')
       processing.value = false
       return
     }
@@ -912,12 +914,6 @@ async function submit(registerPayment: boolean = false) {
     console.log('Response status:', res.status)
     console.log('Response headers:', Object.fromEntries(res.headers.entries()))
     
-    if (res.redirected) { 
-      console.log('Redirected to:', res.url)
-      window.location.href = res.url
-      return 
-    }
-    
     let responseData
     try {
       responseData = await res.json()
@@ -929,12 +925,12 @@ async function submit(registerPayment: boolean = false) {
     }
     
     if (res.ok) {
-      alert(responseData.message || 'Fatura atualizada com sucesso!')
-      if (responseData.redirect) {
-        window.location.href = responseData.redirect
-      } else {
-        window.location.href = '/admin/invoices'
-      }
+      console.log('Success response received, showing toast')
+      toast.success(responseData.message || 'Fatura atualizada com sucesso!')
+      // Recarregar a página atual em vez de redirecionar
+      setTimeout(() => {
+        window.location.reload()
+      }, 1500) // Aguarda 1.5s para mostrar o toast antes de recarregar
     } else {
       console.error('Error response:', responseData)
       console.error('Full response details:', {
@@ -958,10 +954,10 @@ async function submit(registerPayment: boolean = false) {
         errorMessage = responseData
       }
       
-      alert(`Erro ao atualizar fatura: ${res.status} - ${errorMessage}`)
+      toast.error(`Erro ao atualizar fatura: ${res.status} - ${errorMessage}`)
     }
   } catch (e) {
-    alert('Erro ao atualizar fatura')
+    toast.error('Erro ao atualizar fatura')
     console.error(e)
   } finally { 
     processing.value = false 

@@ -154,7 +154,7 @@
         <div v-show="openMenuId !== null" class="fixed inset-0 z-[60]" @click="closeMenu">
           <div @click.stop ref="menuRef" class="absolute w-44 origin-top-right rounded-md bg-neutral-800 border border-neutral-700 shadow-lg" :style="{ top: menuTop + 'px', left: menuLeft + 'px' }">
             <div class="py-1">
-              <button v-if="currentInvoice" @click="goToEdit(currentInvoice.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Ver</button>
+              <button v-if="currentInvoice" @click="goToView(currentInvoice.hash); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Ver</button>
               <button v-if="currentInvoice" @click="goToEdit(currentInvoice.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Editar</button>
               <button v-if="currentInvoice && canPay(currentInvoice)" @click="goToEdit(currentInvoice.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-green-300 hover:bg-green-700/30">Pagamento</button>
               <button v-if="currentInvoice && canDelete(currentInvoice)" @click="confirmDelete(currentInvoice.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-red-300 hover:bg-red-700/30">Deletar</button>
@@ -251,6 +251,11 @@ function changePage(pageNum: number) {
 
 function goToCreate() { router.visit('/admin/invoices/create') }
 function goToEdit(id: number) { router.visit(`/admin/invoices/${id}/edit`) }
+function goToView(hash: string) { 
+  if (hash) {
+    window.open(`/invoices/${hash}`, '_blank')
+  }
+}
 
 // Actions menu state
 const openMenuId = ref<number | null>(null)
