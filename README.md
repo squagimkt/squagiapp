@@ -1,12 +1,13 @@
 # 🚀 Squagi App
 
-![Laravel](https://img.shields.io/badge/Laravel-11.x-red?logo=laravel)
+![Laravel](https://img.shields.io/badge/Laravel-12.x-red?logo=laravel)
 ![Vue.js](https://img.shields.io/badge/Vue.js-3.5-green?logo=vue.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.2-blue?logo=typescript)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.1-38bdf8?logo=tailwind-css)
 ![Inertia.js](https://img.shields.io/badge/Inertia.js-2.0-blueviolet)
+![Pest](https://img.shields.io/badge/Pest-4.1-yellow?logo=pest)
 
-Sistema moderno de gerenciamento empresarial desenvolvido com Laravel 11, Vue 3 (Composition API), TypeScript e Inertia.js.
+Sistema completo de gestão empresarial e financeira desenvolvido com Laravel 12, Vue 3 (Composition API), TypeScript e Inertia.js, especializado em faturamento, controle de despesas e gerenciamento de colaboradores.
 
 ---
 
@@ -36,44 +37,97 @@ Sistema moderno de gerenciamento empresarial desenvolvido com Laravel 11, Vue 3 
 - Middleware de proteção por role (Admin/User/Collaborator)
 - Gestão de perfis e configurações de usuário
 
-### 👥 **Gestão de Usuários**
-- CRUD completo de usuários
+### 👥 **Gestão de Usuários e Colaboradores**
+- CRUD completo de usuários e colaboradores
 - Paginação, busca e filtros avançados
 - Validação de duplicatas (email e telefone)
 - Gerenciamento de status (ativo/inativo)
+- Sistema de PIX integrado para pagamentos
+- Gestão de ganhos de colaboradores
 
 ### 🏢 **Gestão de Empresas**
 - CRUD completo de empresas
 - Vinculação de usuários a empresas (multi-company)
 - Controle de roles por empresa (Owner/Member)
 - Dashboard customizado por empresa
+- Gestão de equipes por empresa
+
+### 💰 **Sistema de Faturamento Completo**
+- **Faturas (Invoices)**: Criação, edição e gestão de faturas com status inteligente
+- **Orçamentos (Estimates)**: Sistema de orçamentos com data de expiração
+- **Itens e Categorias**: Gestão de itens de serviço e categorias
+- **Taxas Configuráveis**: Sistema flexível de taxas (percentual/fixo)
+- **Recorrência Inteligente**: Faturas recorrentes com lógica de assinatura
+- **Desconto Avançado**: Sistema de descontos com recuperação automática
+- **Pagamentos Públicos**: Interface pública para pagamento de faturas
+- **Cálculo Automático**: Subtotal, impostos e totais calculados automaticamente
+
+### � **Gestão Financeira Avançada**
+- **Controle de Despesas**: Sistema completo com categorias hierárquicas
+- **Categorias com Subcategorias**: Estrutura hierárquica auto-referenciada
+- **Parcelamento**: Suporte a despesas parceladas
+- **Recorrência**: Despesas recorrentes automáticas
+- **Sistema de Pagamentos**: Múltiplos métodos (PIX, TED, boleto, cartão, dinheiro)
+- **Anexos**: Upload de comprovantes e documentos
+- **Aprovação de Pagamentos**: Workflow de aprovação com usuário aprovador
+- **Estatísticas em Tempo Real**: Dashboards com métricas financeiras
+- **Filtros Avançados**: Por data, status, tipo, categoria, etc.
+
+### 🎯 **Gestão de Tarefas e Projetos**
+- Sistema de tarefas vinculadas a empresas
+- Vinculação de colaboradores às tarefas
+- Integração com despesas e pagamentos
+- Status de progresso das tarefas
+
+### 🎫 **Sistema de Cupons**
+- Criação e gestão de cupons de desconto
+- Controle de uso global e por empresa
+- Validação de período de validade
+- Tipos: percentual e valor fixo
 
 ### 🎨 **Interface Moderna**
 - Design responsivo com Tailwind CSS 4
 - Componentes reutilizáveis
-- Toast notifications
+- Toast notifications elegantes
 - Sidebar navegável com estados ativos
 - Data tables com paginação
+- Modais de confirmação personalizados
+- Drag-and-drop para itens de fatura
+- Layout padronizado entre telas
 
-### 💼 **Funcionalidades Extras**
-- Configurações de PIX
-- Gestão de senha
-- Exclusão de conta
-- Notificações em tempo real
-- Categorias de despesas com subcategorias (Admin > Financeiro > Categorias de despesas), descrição opcional, bloqueio de exclusão com vínculos
-- Padrão global de fechar modais/menus ao clicar fora (v-click-outside) e notificações unificadas (vue-toastification)
-- Padrão de confirmação por modal (sem alert nativo) para ações destrutivas
-- Em edição de usuário, exibição de "Criado: dd/mm/aaaa" ao lado oposto do botão de ação
+### 📊 **Relatórios e Estatísticas**
+- Estatísticas em tempo real para despesas e faturas
+- Filtros por período personalizado
+- Métricas de valor total, pendente e pago
+- Indicadores visuais de status
+- Dashboards por empresa e colaborador
+
+### 🔒 **Segurança e Validação**
+- Autorização granular por recurso (Policies)
+- Validação completa de dados (Form Requests)
+- Proteção contra duplicatas
+- Validação de CVEs em dependências
+- Sanitização de inputs
+
+### 💻 **Funcionalidades Técnicas**
+- Configurações de PIX com validação por tipo
+- Gestão de senha com geração automática
+- Sistema de notificações unificado
+- Upload de arquivos com validação
+- Formatação automática de moeda brasileira
+- Máscaras de telefone e documentos
+- API tipada com Laravel Wayfinder
 
 ---
 
 ## 🛠 Tecnologias
 
 ### Backend
-- **Laravel 11** - Framework PHP moderno
-- **PHP 8.4** - Última versão do PHP
+- **Laravel 12** - Framework PHP moderno
+- **PHP 8.2+** - Versão atual do PHP
 - **MySQL** - Banco de dados relacional
 - **Inertia.js 2.0** - Stack moderno sem API REST
+- **Laravel Wayfinder** - Geração automática de rotas tipadas
 
 ### Frontend
 - **Vue 3.5** - Framework JavaScript progressivo
@@ -82,13 +136,16 @@ Sistema moderno de gerenciamento empresarial desenvolvido com Laravel 11, Vue 3 
 - **Tailwind CSS 4.1** - Framework CSS utility-first
 - **Vite 7** - Build tool ultra-rápido
 - **Vue Toastification** - Notificações elegantes
-- **ECharts** - Gráficos e dashboards
+- **ECharts 6** - Gráficos e dashboards
+- **VueUse** - Biblioteca de composables utilitários
 
 ### Ferramentas de Desenvolvimento
-- **ESLint** - Linting JavaScript/TypeScript
-- **Prettier** - Formatação de código
-- **TypeScript ESLint** - Lint para TypeScript
-- **Vue TSC** - Type checking para Vue
+- **ESLint 9** - Linting JavaScript/TypeScript
+- **Prettier 3** - Formatação de código
+- **TypeScript ESLint 8** - Lint para TypeScript
+- **Vue TSC 2** - Type checking para Vue
+- **Pest 4** - Framework de testes moderno
+- **Laravel Pint** - Formatação de código PHP
 
 ---
 
@@ -157,13 +214,19 @@ MAIL_FROM_ADDRESS=noreply@squagi.com
 MAIL_FROM_NAME="${APP_NAME}"
 ```
 
-### 5. Execute as migrações
+### 5. Execute as migrações e seeders
 
 ```bash
 php artisan migrate --seed
 ```
 
-### 6. Compile os assets
+### 6. Configure o storage para uploads
+
+```bash
+php artisan storage:link
+```
+
+### 7. Compile os assets
 
 **Desenvolvimento:**
 ```bash
@@ -175,7 +238,7 @@ npm run dev
 npm run build
 ```
 
-### 7. Inicie o servidor
+### 8. Inicie o servidor
 
 ```bash
 php artisan serve
@@ -183,35 +246,82 @@ php artisan serve
 
 Acesse: [http://localhost:8000](http://localhost:8000)
 
+### 9. Comandos adicionais úteis
+
+**Desenvolvimento com concorrência:**
+```bash
+composer run dev
+```
+
+**Testes:**
+```bash
+composer run test
+# ou
+php artisan test
+```
+
+**Linting e formatação:**
+```bash
+npm run lint      # ESLint
+npm run format    # Prettier
+```
+
 ---
 
-## 🆕 Novidades recentes (resumo)
+## 🆕 Funcionalidades Principais (Resumo Técnico)
 
-- Admin > Financeiro > Categorias de despesas
-  - CRUD com subcategorias (self-reference), descrição opcional
-  - Exclusão bloqueada quando houver despesas vinculadas ou subcategorias
-  - Lista responsiva (tabela desktop, cards mobile) e modal para visualizar descrição
-  - Rotas:
-    - GET /admin/expenses/categories (Inertia)
-    - GET /admin/expenses/categories/json?q=...
-    - POST /admin/expenses/categories
-    - DELETE /admin/expenses/categories/{category}
-- UX global
-  - Diretiva v-click-outside para fechar modais/menus ao clicar fora
-  - Toasts com vue-toastification em vez de alert/confirm nativos
-  - Confirmação de exclusão por modal (categorias)
-- Edição de Usuário
-  - Mostra "Criado: dd/mm/aaaa" à direita do botão Salvar
-  - Removido botão "Voltar" na tela de edição
-- Migrações
-  - Tabela expense_categories consolidada: coluna category_id (FK auto-referente) e description agora no create
-  - Migração complementar transformada em no-op idempotente para não quebrar ambientes existentes
-  - Dev: para um schema limpo com 1 arquivo, usar `php artisan migrate:fresh`
-  - Produção: manter sequência atual (sem migrate:fresh) para evitar perda de dados
-- Testes (Pest)
-  - Unit: ExpenseCategory (relações/escopo), User (accessor/pivot), PasswordResetService
-  - Feature: Admin\ExpenseCategoryController (JSON/lista/filtro/criar/excluir com guards), middleware Admin
-  - Como rodar: `php artisan test`
+### 💰 **Sistema de Faturamento**
+- **Faturas**: CRUD completo com status inteligente (Pendente/Pago/Cancelado)
+- **Orçamentos**: Gestão de orçamentos com aceite e expiração
+- **Itens**: Biblioteca de itens de serviço com categorias
+- **Recorrência**: Faturas recorrentes com lógica de assinatura
+- **Desconto**: Sistema avançado com recuperação automática
+- **Taxas**: Configuração flexível (percentual/fixo) com cálculo automático
+- **Pagamentos Públicos**: Interface para clientes pagarem faturas via hash
+
+### 💸 **Gestão Financeira**
+- **Despesas**: Sistema completo com categorias hierárquicas
+- **Pagamentos**: Múltiplos métodos com aprovação e comprovantes
+- **Parcelamento**: Despesas divididas em parcelas automáticas
+- **Recorrência**: Despesas recorrentes configuráveis
+- **Estatísticas**: Dashboards em tempo real com filtros avançados
+- **Colaboradores**: Gestão de ganhos e vínculos com despesas
+
+### 🏢 **Gestão Empresarial**
+- **Multi-tenancy**: Múltiplas empresas por usuário
+- **Equipes**: Gestão de membros com roles (Owner/Member)
+- **Tarefas**: Sistema de tarefas vinculadas a projetos
+- **PIX**: Configuração de chaves PIX por usuário/empresa
+
+### 🔧 **Sistema de Configurações**
+- **Categorias**: Hierárquicas para despesas e itens
+- **Cupons**: Sistema de descontos com controle de uso
+- **Taxas**: Configuração global de impostos
+- **Usuários**: Gestão completa com roles e permissões
+
+### 📊 **Relatórios e Analytics**
+- Estatísticas financeiras em tempo real
+- Filtros por período, status, categoria
+- Métricas de despesas e receitas
+- Indicadores visuais de performance
+- Dashboards personalizados por empresa
+
+### 🎨 **UX/UI Modernas**
+- Interface dark/neutral consistente
+- Responsivo (mobile-first)
+- Notificações toast elegantes
+- Modais de confirmação personalizados
+- Drag-and-drop para itens
+- Máscaras automáticas (telefone, moeda, CPF/CNPJ)
+- Validação em tempo real
+
+### 🔒 **Segurança e Qualidade**
+- Autorização granular (Laravel Policies)
+- Validação server-side e client-side
+- Form Requests tipados
+- Testes automatizados (Pest)
+- TypeScript em 100% do frontend
+- Composables reutilizáveis
 
 ---
 
@@ -222,84 +332,145 @@ squagi-app/
 ├── app/
 │   ├── Http/
 │   │   ├── Controllers/
-│   │   │   ├── Admin/               # Controllers da área administrativa
-│   │   │   │   ├── CompanyController.php
-│   │   │   │   ├── CompanyUserController.php
-│   │   │   │   └── UserController.php
+│   │   │   ├── Admin/                      # Controllers da área administrativa
+│   │   │   │   ├── CompanyController.php   # Gestão de empresas
+│   │   │   │   ├── UserController.php      # Gestão de usuários
+│   │   │   │   ├── ExpenseController.php   # Gestão de despesas
+│   │   │   │   ├── InvoiceController.php   # Sistema de faturamento
+│   │   │   │   ├── EstimateController.php  # Sistema de orçamentos
+│   │   │   │   ├── TaxaController.php      # Gestão de taxas
+│   │   │   │   ├── CouponController.php    # Sistema de cupons
+│   │   │   │   └── CollaboratorController.php # Gestão de colaboradores
+│   │   │   ├── Public/
+│   │   │   │   └── InvoiceController.php   # Pagamento público de faturas
 │   │   │   ├── AuthController.php
 │   │   │   ├── DashboardController.php
-│   │   │   └── SettingsController.php
+│   │   │   └── PixSettingsController.php
 │   │   ├── Middleware/
-│   │   │   ├── AdminMiddleware.php  # Proteção de rotas admin
+│   │   │   ├── AdminMiddleware.php         # Proteção de rotas admin
 │   │   │   └── HandleInertiaRequests.php
-│   │   ├── Requests/                # Form Requests (validações)
+│   │   ├── Requests/                       # Form Requests (validações)
 │   │   │   └── Admin/
 │   │   │       ├── StoreUserRequest.php
-│   │   │       ├── UpdateUserRequest.php
-│   │   │       ├── StoreCompanyRequest.php
-│   │   │       └── UpdateCompanyRequest.php
-│   │   └── Resources/               # API Resources (transformação de dados)
-│   │       ├── UserResource.php
-│   │       ├── CompanyResource.php
-│   │       └── CompanyUserResource.php
+│   │   │       ├── StoreExpenseRequest.php
+│   │   │       └── StoreInvoiceRequest.php
+│   │   ├── Resources/                      # API Resources
+│   │   │   ├── UserResource.php
+│   │   │   ├── ExpenseResource.php
+│   │   │   └── InvoiceResource.php
+│   │   └── Policies/                       # Autorização
+│   │       └── ExpensePolicy.php
 │   ├── Models/
-│   │   ├── User.php
-│   │   ├── Company.php
-│   │   └── CompanyUser.php
-│   ├── Notifications/
-│   │   └── ResetPasswordNotification.php
-│   └── Services/                    # Lógica de negócio
-│       └── PasswordResetService.php
+│   │   ├── User.php                        # Usuários e colaboradores
+│   │   ├── Company.php                     # Empresas
+│   │   ├── Expense.php                     # Despesas
+│   │   ├── ExpenseCategory.php             # Categorias de despesas
+│   │   ├── ExpensePayment.php              # Pagamentos de despesas
+│   │   ├── Invoice.php                     # Faturas
+│   │   ├── InvoiceItem.php                 # Itens de fatura
+│   │   ├── InvoicePayment.php              # Pagamentos de faturas
+│   │   ├── Estimate.php                    # Orçamentos
+│   │   ├── Task.php                        # Tarefas
+│   │   ├── Taxa.php                        # Taxas
+│   │   ├── Item.php                        # Itens de serviço
+│   │   ├── GroupInvoice.php                # Categorias de itens
+│   │   ├── Coupon.php                      # Cupons
+│   │   └── ColabPayment.php                # Pagamentos de colaboradores
+│   ├── Services/                           # Lógica de negócio
+│   │   ├── InvoiceService.php              # Serviços de faturamento
+│   │   ├── ExpenseRecurrenceService.php    # Recorrência de despesas
+│   │   └── PasswordResetService.php
+│   └── Notifications/
+│       └── ResetPasswordNotification.php
 ├── resources/
 │   ├── css/
 │   │   ├── app.css
 │   │   └── sidebar-nav.css
 │   └── js/
-│       ├── app.ts                   # Entry point
-│       ├── ssr.ts                   # Server-side rendering
-│       ├── composables/             # 🆕 Composables reutilizáveis
+│       ├── app.ts                          # Entry point
+│       ├── ssr.ts                          # Server-side rendering
+│       ├── composables/                    # 🆕 Composables reutilizáveis
 │       │   ├── index.ts
-│       │   ├── useAuth.ts           # Gestão de autenticação
-│       │   ├── useForm.ts           # Forms com validação
-│       │   ├── usePagination.ts     # Paginação de dados
-│       │   └── useToast.ts          # Notificações toast
-│       ├── components/              # Componentes Vue reutilizáveis
+│       │   ├── useAuth.ts                  # Gestão de autenticação
+│       │   ├── useForm.ts                  # Forms com validação
+│       │   ├── usePagination.ts            # Paginação de dados
+│       │   └── useToast.ts                 # Notificações toast
+│       ├── components/                     # Componentes Vue reutilizáveis
 │       │   ├── AdminDataTable.vue
 │       │   ├── CompaniesDataTable.vue
-│       │   ├── QuickLinkModal.vue
+│       │   ├── DateRangePicker.vue
 │       │   ├── Sidebar.vue
 │       │   └── sidebar/
+│       │       ├── sidebar-admin.vue
+│       │       └── sidebar-colab.vue
 │       ├── layouts/
-│       │   └── AppLayout.vue        # Layout principal
-│       ├── lib/                     # Utilitários
-│       │   ├── phone.ts
+│       │   └── AppLayout.vue               # Layout principal
+│       ├── lib/                            # Utilitários
+│       │   ├── phone.ts                    # Formatação de telefone
 │       │   └── utils.ts
-│       ├── pages/                   # Páginas da aplicação
+│       ├── pages/                          # Páginas da aplicação
 │       │   ├── auth/
 │       │   │   ├── Login.vue
 │       │   │   ├── Register.vue
 │       │   │   ├── ForgotPassword.vue
 │       │   │   └── ResetPassword.vue
 │       │   ├── admin/
-│       │   │   ├── users/
-│       │   │   └── company/
-│       │   ├── settings/
+│       │   │   ├── users/                  # Gestão de usuários
+│       │   │   ├── company/                # Gestão de empresas
+│       │   │   ├── expenses/               # Sistema de despesas
+│       │   │   ├── invoices/               # Sistema de faturamento
+│       │   │   ├── estimates/              # Sistema de orçamentos
+│       │   │   ├── collaborators/          # Gestão de colaboradores
+│       │   │   ├── reports/                # Relatórios
+│       │   │   └── settings/               # Configurações
+│       │   │       ├── taxa/               # Gestão de taxas
+│       │   │       ├── items/              # Itens de serviço
+│       │   │       └── coupons/            # Sistema de cupons
+│       │   ├── public/
+│       │   │   └── InvoicePay.vue          # Pagamento público de faturas
+│       │   ├── settings/                   # Configurações do usuário
+│       │   │   ├── profile.vue
+│       │   │   ├── password.vue
+│       │   │   └── pix.vue
 │       │   └── Dashboard.vue
-│       └── types/                   # 🆕 Definições TypeScript
-│           ├── index.d.ts           # Tipos principais
+│       ├── routes/                         # 🆕 Rotas tipadas (Wayfinder)
+│       │   ├── admin/
+│       │   ├── public/
+│       │   └── settings/
+│       ├── actions/                        # 🆕 Actions tipadas
+│       │   └── App/Http/Controllers/
+│       └── types/                          # 🆕 Definições TypeScript
+│           ├── index.d.ts                  # Tipos principais
 │           └── globals.d.ts
 ├── routes/
-│   └── web.php                      # Rotas da aplicação
+│   ├── web.php                             # Rotas da aplicação
+│   └── public_invoices.php                 # Rotas públicas de faturas
 ├── database/
-│   ├── migrations/
-│   └── seeders/
+│   ├── migrations/                         # Migrações do banco
+│   │   ├── create_expenses_table.php
+│   │   ├── create_invoices_table.php
+│   │   ├── create_expense_categories_table.php
+│   │   └── create_tasks_table.php
+│   └── seeders/                            # Seeders
+│       ├── ExpenseCategoriesSeeder.php
+│       └── ServiceCategoriesSeeder.php
 ├── tests/
+│   ├── Feature/                            # Testes de feature
+│   │   └── Admin/
+│   │       └── ExpenseCategoryControllerTest.php
+│   └── Unit/                               # Testes unitários
+│       ├── ExpenseCategoryTest.php
+│       └── UserTest.php
+├── docs/
+│   ├── COMPOSABLES_GUIDE.md                # Guia dos composables
+│   └── PAYMENT_SYSTEM_DOCS.md              # Documentação do sistema de pagamentos
 ├── .env.example
 ├── composer.json
 ├── package.json
 ├── tsconfig.json
 ├── tailwind.config.js
 ├── vite.config.ts
+├── CHANGELOG.md
 └── README.md
 ```
 
@@ -682,18 +853,112 @@ GET    /admin/companies/{id}/team          - Equipe da empresa
 POST   /admin/companies/{id}/toggle        - Ativar/desativar empresa
 ```
 
-#### **Admin - Vínculos Empresa-Usuário**
+#### **Admin - Colaboradores**
 ```
-GET    /admin/companies/{company}/users                  - Listar usuários da empresa
-POST   /admin/companies/{company}/users                  - Vincular usuário
-PATCH  /admin/companies/{company}/users/{user}           - Atualizar vínculo
-DELETE /admin/companies/{company}/users/{user}           - Desvincular usuário
-POST   /admin/company-users/quick-link                   - Vínculo rápido
+GET    /admin/collaborators                - Listar colaboradores
+GET    /admin/collaborators/create         - Formulário de criação
+POST   /admin/collaborators                - Criar colaborador
+GET    /admin/collaborators/{id}/view      - Visualizar colaborador
+PATCH  /admin/collaborators/{id}           - Atualizar colaborador
+POST   /admin/collaborators/{id}/toggle    - Ativar/desativar colaborador
+GET    /admin/collaborators/{id}/expenses  - Despesas do colaborador
+GET    /admin/collaborators/{id}/earnings  - Ganhos do colaborador
+```
+
+#### **Admin - Despesas**
+```
+GET    /admin/expenses                     - Listar despesas
+GET    /admin/expenses/create              - Formulário de criação
+POST   /admin/expenses                     - Criar despesa
+GET    /admin/expenses/{id}/view           - Visualizar despesa
+GET    /admin/expenses/{id}/edit           - Formulário de edição
+PATCH  /admin/expenses/{id}                - Atualizar despesa
+DELETE /admin/expenses/{id}                - Excluir despesa
+POST   /admin/expenses/{id}/payments       - Adicionar pagamento
+DELETE /admin/expenses/{id}/payments/{paymentId} - Remover pagamento
+```
+
+#### **Admin - Categorias de Despesas**
+```
+GET    /admin/expenses/categories          - Listar categorias
+GET    /admin/expenses/categories/json     - API JSON para autocomplete
+POST   /admin/expenses/categories          - Criar categoria
+DELETE /admin/expenses/categories/{id}     - Excluir categoria
+```
+
+#### **Admin - Faturas (Invoices)**
+```
+GET    /admin/invoices                     - Listar faturas
+GET    /admin/invoices/create              - Formulário de criação
+POST   /admin/invoices                     - Criar fatura
+GET    /admin/invoices/{id}/edit           - Formulário de edição
+PATCH  /admin/invoices/{id}                - Atualizar fatura
+GET    /admin/invoices/{id}/view           - Visualizar fatura
+DELETE /admin/invoices/{id}                - Excluir fatura
+POST   /admin/invoices/{id}/payments       - Registrar pagamento
+```
+
+#### **Admin - Orçamentos (Estimates)**
+```
+GET    /admin/estimates                    - Listar orçamentos
+GET    /admin/estimates/create             - Formulário de criação
+POST   /admin/estimates                    - Criar orçamento
+GET    /admin/estimates/{id}/edit          - Formulário de edição
+PATCH  /admin/estimates/{id}               - Atualizar orçamento
+GET    /admin/estimates/{id}/view          - Visualizar orçamento
+POST   /admin/estimates/{id}/accept        - Aceitar orçamento
+```
+
+#### **Admin - Configurações**
+```
+GET    /admin/taxa/json                    - Listar taxas (API)
+POST   /admin/taxa                         - Criar taxa
+PUT    /admin/taxa/{id}                    - Atualizar taxa
+DELETE /admin/taxa/{id}                    - Excluir taxa
+
+GET    /admin/items/json                   - Listar itens (API)
+POST   /admin/items                        - Criar item
+PUT    /admin/items/{id}                   - Atualizar item
+DELETE /admin/items/{id}                   - Excluir item
+
+GET    /admin/items_categories/json        - Listar categorias de itens (API)
+POST   /admin/items_categories             - Criar categoria
+DELETE /admin/items_categories/{id}        - Excluir categoria
+
+GET    /admin/coupons/json                 - Listar cupons (API)
+POST   /admin/coupons                      - Criar cupom
+PUT    /admin/coupons/{id}                 - Atualizar cupom
+DELETE /admin/coupons/{id}                 - Excluir cupom
+```
+
+#### **Rotas Públicas**
+```
+GET    /invoices/{hash}                    - Visualizar fatura pública
+POST   /invoices/{hash}/pay                - Processar pagamento da fatura
+```
+
+#### **Configurações do Usuário**
+```
+GET    /settings/profile                   - Configurações de perfil
+POST   /settings/profile                   - Atualizar perfil
+GET    /settings/password                  - Alterar senha
+POST   /settings/password                  - Atualizar senha
+GET    /settings/pix                       - Configurações PIX
+POST   /settings/pix                       - Atualizar PIX
+```
+
+#### **Relatórios**
+```
+GET    /admin/reports                      - Dashboard de relatórios
 ```
 
 ---
 
 ## 🧪 Testes
+
+O projeto utiliza **Pest 4** como framework de testes, proporcionando uma sintaxe elegante e moderna.
+
+### Executando Testes
 
 ```bash
 # Executar todos os testes
@@ -703,7 +968,85 @@ php artisan test
 php artisan test --coverage
 
 # Executar teste específico
-php artisan test --filter UserTest
+php artisan test --filter ExpenseCategoryTest
+
+# Executar testes de uma categoria
+php artisan test tests/Feature/
+php artisan test tests/Unit/
+
+# Executar testes em paralelo
+php artisan test --parallel
+```
+
+### Estrutura de Testes
+
+#### **Testes Unitários (Unit)**
+```
+tests/Unit/
+├── ExpenseCategoryTest.php         # Testes do modelo ExpenseCategory
+├── UserTest.php                    # Testes do modelo User
+└── PasswordResetServiceTest.php    # Testes do serviço de reset de senha
+```
+
+#### **Testes de Feature**
+```
+tests/Feature/
+├── Admin/
+│   ├── ExpenseCategoryControllerTest.php # Testes do controller de categorias
+│   ├── ExpenseControllerTest.php         # Testes do controller de despesas
+│   └── InvoiceControllerTest.php         # Testes do controller de faturas
+├── AuthenticationTest.php                # Testes de autenticação
+└── DashboardTest.php                     # Testes do dashboard
+```
+
+### Exemplos de Testes
+
+#### **Teste de Model (Unit)**
+```php
+it('can create subcategories', function () {
+    $parent = ExpenseCategory::factory()->create();
+    $child = ExpenseCategory::factory()->create([
+        'category_id' => $parent->id
+    ]);
+    
+    expect($child->parent)->toBe($parent);
+    expect($parent->children)->toContain($child);
+});
+```
+
+#### **Teste de Controller (Feature)**
+```php
+it('requires admin role to access categories', function () {
+    $user = User::factory()->create(['role' => 'user']);
+    
+    $this->actingAs($user)
+         ->get('/admin/expenses/categories')
+         ->assertStatus(403);
+});
+```
+
+### Factories e Seeders
+
+#### **Factories Disponíveis**
+- `UserFactory` - Criação de usuários e colaboradores
+- `CompanyFactory` - Criação de empresas
+- `ExpenseCategoryFactory` - Criação de categorias de despesas
+
+#### **Seeders de Teste**
+- `ExpenseCategoriesSeeder` - Categorias padrão de despesas
+- `ServiceCategoriesSeeder` - Categorias de serviços para faturamento
+
+### Comandos de Desenvolvimento
+
+```bash
+# Executar testes automaticamente quando arquivos mudarem
+php artisan test --watch
+
+# Executar apenas testes que falharam
+php artisan test --failed
+
+# Gerar relatório de cobertura HTML
+php artisan test --coverage-html coverage-report
 ```
 
 ---
@@ -727,7 +1070,13 @@ php artisan view:cache
 # 4. Executar migrações
 php artisan migrate --force
 
-# 5. Limpar caches antigos
+# 5. Executar seeders (apenas se necessário)
+php artisan db:seed --force
+
+# 6. Configurar storage
+php artisan storage:link
+
+# 7. Limpar caches antigos
 php artisan cache:clear
 ```
 
@@ -738,14 +1087,108 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://seudominio.com
 
+# Banco de dados
 DB_CONNECTION=mysql
 DB_HOST=seu-host-db
 DB_DATABASE=seu_banco
 DB_USERNAME=seu_usuario
 DB_PASSWORD=senha_segura
 
+# Email
 MAIL_MAILER=smtp
 MAIL_HOST=smtp.seuservidor.com
+
+# Sessão e cache
+SESSION_DRIVER=redis
+CACHE_DRIVER=redis
+QUEUE_CONNECTION=redis
+
+# Redis
+REDIS_HOST=127.0.0.1
+REDIS_PASSWORD=null
+REDIS_PORT=6379
+
+# Logs
+LOG_CHANNEL=daily
+LOG_LEVEL=warning
+```
+
+### Configurações de Servidor
+
+#### **Nginx**
+```nginx
+server {
+    listen 80;
+    listen [::]:80;
+    server_name seudominio.com;
+    root /var/www/squagi-app/public;
+
+    add_header X-Frame-Options "SAMEORIGIN";
+    add_header X-Content-Type-Options "nosniff";
+
+    index index.php;
+
+    charset utf-8;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    error_page 404 /index.php;
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/var/run/php/php8.2-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}
+```
+
+#### **Supervisor (Queues)**
+```ini
+[program:squagi-worker]
+process_name=%(program_name)s_%(process_num)02d
+command=php /var/www/squagi-app/artisan queue:work --sleep=3 --tries=3 --max-time=3600
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+user=www-data
+numprocs=2
+redirect_stderr=true
+stdout_logfile=/var/www/squagi-app/storage/logs/worker.log
+stopwaitsecs=3600
+```
+
+### Otimizações
+
+#### **PHP OPcache**
+```ini
+opcache.enable=1
+opcache.memory_consumption=256
+opcache.max_accelerated_files=10000
+opcache.validate_timestamps=0
+opcache.save_comments=1
+opcache.fast_shutdown=1
+```
+
+#### **Monitoramento**
+```bash
+# Logs de aplicação
+tail -f storage/logs/laravel.log
+
+# Monitorar filas
+php artisan queue:monitor
+
+# Status da aplicação
+php artisan health:check
 ```
 
 ---
@@ -754,41 +1197,173 @@ MAIL_HOST=smtp.seuservidor.com
 
 1. Fork o projeto
 2. Crie uma branch para sua feature (`git checkout -b feature/MinhaFeature`)
-3. Commit suas mudanças (`git commit -m 'Adiciona MinhaFeature'`)
-4. Push para a branch (`git push origin feature/MinhaFeature`)
-5. Abra um Pull Request
+1. Fork o projeto
+2. Crie uma branch para sua feature (`git checkout -b feature/MinhaFeature`)
+3. Faça suas mudanças seguindo os padrões do projeto
+4. Adicione testes para novas funcionalidades
+5. Execute os testes (`composer run test`)
+6. Commit suas mudanças (`git commit -m 'Adiciona MinhaFeature'`)
+7. Push para a branch (`git push origin feature/MinhaFeature`)
+8. Abra um Pull Request
 
-### Padrões de Código
+### 📋 **Padrões de Código**
 
-- **PHP**: PSR-12
-- **JavaScript/TypeScript**: ESLint + Prettier
-- **Vue**: Vue 3 Style Guide (Composition API)
-- **Commits**: Conventional Commits
+#### **PHP (Backend)**
+- **PSR-12** - Padrão de codificação
+- **Laravel Conventions** - Convenções do framework
+- **Type Hints** - Sempre que possível
+- **DocBlocks** - Para métodos públicos
+
+#### **JavaScript/TypeScript (Frontend)**
+- **ESLint + Prettier** - Linting e formatação
+- **Vue 3 Style Guide** - Composition API
+- **TypeScript Strict** - Tipagem rígida
+- **Conventional Commits** - Mensagens padronizadas
+
+#### **Commits**
+Seguimos o padrão **Conventional Commits**:
+```
+feat: adiciona sistema de cupons
+fix: corrige cálculo de impostos na fatura
+docs: atualiza documentação da API
+style: ajusta espaçamento em forms
+refactor: melhora performance do dashboard
+test: adiciona testes para ExpenseCategory
+chore: atualiza dependências
+```
+
+### 🧪 **Executando Testes**
+```bash
+# Backend
+composer run test
+
+# Frontend
+npm run lint
+npm run type-check
+```
+
+### 📚 **Documentação**
+- Mantenha o README atualizado
+- Documente novas funcionalidades
+- Adicione exemplos de uso
+- Atualize o CHANGELOG.md
+
+### 🎯 **Áreas Prioritárias**
+- [ ] Sistema de relatórios avançados
+- [ ] Integração com gateways de pagamento
+- [ ] API REST para integrações
+- [ ] Aplicativo mobile
+- [ ] Dashboards interativos com gráficos
+- [ ] Sistema de templates de faturas
+- [ ] Automação de tarefas
 
 ---
+
+## � Documentação Adicional
+
+### 📝 **Guias Especializados**
+- **[COMPOSABLES_GUIDE.md](docs/COMPOSABLES_GUIDE.md)** - Guia completo dos composables Vue 3
+- **[PAYMENT_SYSTEM_DOCS.md](PAYMENT_SYSTEM_DOCS.md)** - Documentação do sistema de pagamentos
+- **[CHANGELOG.md](CHANGELOG.md)** - Histórico de mudanças e atualizações
+
+### 🔧 **Funcionalidades Avançadas**
+
+#### **Sistema de Faturamento**
+- Faturas com múltiplos itens e taxas dinâmicas
+- Cálculo automático de impostos e descontos
+- Interface pública para pagamento por hash
+- Recorrência inteligente baseada em tipo de fatura
+- Status automatizado (Pendente → Pago → Cancelado)
+
+#### **Gestão Financeira**
+- Despesas com parcelamento automático
+- Categorias hierárquicas (pai → filhos)
+- Múltiplos métodos de pagamento
+- Workflow de aprovação de pagamentos
+- Vinculação com colaboradores e tarefas
+
+#### **Sistema Multi-tenant**
+- Empresas independentes com equipes
+- Isolamento de dados por empresa
+- Roles granulares (Owner/Member)
+- Configurações por empresa
+
+#### **Composables Reutilizáveis**
+- `useAuth()` - Gestão de autenticação
+- `useForm()` - Forms com validação automática
+- `usePagination()` - Paginação de dados
+- `useToast()` - Notificações elegantes
+
+### 🎯 **Características Técnicas**
+
+#### **TypeScript 100%**
+- Tipos completos para todas as entidades
+- Interfaces bem definidas
+- Enums para status e métodos
+- Validação em tempo de compilação
+
+#### **Laravel Wayfinder**
+- Rotas tipadas automaticamente
+- Actions com parâmetros tipados
+- Integração perfeita com TypeScript
+- Autocomplete em todas as rotas
+
+#### **Arquitetura Moderna**
+- Composition API do Vue 3
+- Tailwind CSS 4 com design system
+- Inertia.js para SPA sem API
+- Vite para build ultrarrápido
+
+### 📈 **Performance e Escalabilidade**
+- Eager loading otimizado
+- Paginação eficiente
+- Cache de queries
+- Lazy loading de componentes
+- Otimização de assets com Vite
+
+### 🔒 **Segurança**
+- Policies do Laravel para autorização
+- CSRF protection nativo
+- Validação dupla (client + server)
+- Sanitização de inputs
+- Hash seguro de senhas
+
+### 🌍 **Internacionalização**
+- Formatação de moeda brasileira (R$)
+- Máscaras de telefone BR
+- Validação de CPF/CNPJ
+- Datas no formato brasileiro (dd/mm/aaaa)
+- PIX com validação por tipo
 
 ## 📄 Licença
 
-Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
-
----
+Este projeto está sob a licença **MIT**. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
 
 ## 👨‍💻 Autor
 
 **Cesar Santos**
 - GitHub: [@cesar587c](https://github.com/cesar587c)
 - Email: cesar587c@gmail.com
-
----
+- LinkedIn: [Cesar Santos](https://linkedin.com/in/cesar-santos)
 
 ## 🙏 Agradecimentos
 
-- [Laravel](https://laravel.com)
-- [Vue.js](https://vuejs.org)
-- [Inertia.js](https://inertiajs.com)
-- [Tailwind CSS](https://tailwindcss.com)
-- Comunidade open-source
+Agradecimentos especiais a:
+- [Laravel](https://laravel.com) - Framework PHP elegante
+- [Vue.js](https://vuejs.org) - Framework JavaScript progressivo
+- [Inertia.js](https://inertiajs.com) - Conectando Laravel e Vue
+- [Tailwind CSS](https://tailwindcss.com) - Framework CSS utility-first
+- [Pest](https://pestphp.com) - Framework de testes elegante
+- Comunidade open-source pela inspiração e ferramentas
+
+## 🌟 Mostre seu Apoio
+
+Se este projeto foi útil para você, considere:
+- ⭐ Dar uma estrela no GitHub
+- 🍴 Fazer um fork
+- 📢 Compartilhar com outros desenvolvedores
+- 💬 Reportar bugs e sugerir melhorias
 
 ---
 
-**Made with ❤️ and ☕**
+**Desenvolvido com ❤️ e ☕ no Brasil**
