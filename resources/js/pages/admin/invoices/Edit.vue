@@ -120,6 +120,7 @@
                 <option value="none">Sem desconto</option>
                 <option value="percent">% Percentual</option>
                 <option value="fixed">R$ Valor</option>
+                <option value="coupon">Cupom</option>
               </select>
               
               <input 
@@ -131,6 +132,22 @@
                 min="0" 
                 class="w-full px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" 
               />
+
+              <div v-if="form.discount_type === 'coupon'" class="mt-2">
+                <label class="text-xs text-neutral-400">Cupom (ativos e válidos)</label>
+                <div class="relative" ref="couponRoot">
+                  <input type="text" v-model="couponSearch" @focus="couponDropdownOpen = true" placeholder="Digite o código do cupom" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" />
+                  <div v-if="couponDropdownOpen" class="absolute z-50 mt-1 w-full bg-neutral-900 border border-neutral-700 rounded shadow max-h-48 overflow-auto">
+                    <ul class="p-1">
+                      <li v-if="!couponSuggestions.length" class="px-3 py-2 text-neutral-400">Nenhum cupom encontrado</li>
+                      <li v-for="c in couponSuggestions" :key="c.id" @click="selectCoupon(c)" class="px-3 py-2 hover:bg-neutral-800 cursor-pointer text-neutral-100">
+                        <div class="font-medium">{{ c.code }} <span class="text-xs text-neutral-400">{{ c.title || '' }}</span></div>
+                        <div class="text-xs text-neutral-400">{{ c.value ? (c.type === 'percent' ? (String(c.value).replace('.', ',') + '%') : ('R$ ' + formatCurrency(c.value))) : '' }}</div>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
 
               <div class="mt-3 text-sm text-neutral-200">
                 <div class="flex justify-between"><div>Subtotal</div><div>{{ formatCurrency(displayTotals.subtotal) }}</div></div>
@@ -315,6 +332,7 @@ const form = reactive({
   total_cycles: invoice?.total_cycles || 1,
   discount_type: invoice?.discount_type || 'none',
   discount_value: invoice?.discount || invoice?.discount_value || null as number | null,
+  coupon_id: invoice?.coupon_id || null as number | null,
   agent_id: invoice?.collaborator_id || null as number | null,
   admin_note: invoice?.adminnote || '',
   client_note: invoice?.clientnote || '',
@@ -363,6 +381,17 @@ watch(() => form.type, (newType) => {
     form.recurrence_period = 'none'
     form.infinite_recurrence = false
     form.total_cycles = 1
+  }
+})
+
+// keep discount value / coupon selection in sync when type changes
+watch(() => form.discount_type, (val) => {
+  if (val === 'coupon') {
+    // clear numeric value
+    form.discount_value = null
+  } else {
+    // clear coupon selection when not coupon
+    form.coupon_id = null
   }
 })
 
@@ -425,6 +454,7 @@ function onDragEnd() {
 const itemsList = ref<Array<any>>([])
 const taxaList = ref<Array<any>>([])
 const agentsList = ref<Array<any>>([])
+const couponsList = ref<Array<any>>([])
 const selectedMasterItem = ref<string | number | null>('')
 
 // Editor state
@@ -450,9 +480,19 @@ const companyRoot = ref<HTMLElement | null>(null)
 const updateRoot = ref<HTMLElement | null>(null)
 const updateDropdownOpen = ref(false)
 
+// Coupon search
+const couponSearch = ref('')
+const couponDropdownOpen = ref(false)
+const couponRoot = ref<HTMLElement | null>(null)
+
 // Initialize company
 if (invoice?.company?.name) {
   companySearch.value = invoice.company.name
+}
+
+// Initialize coupon if exists
+if (invoice?.coupon?.code) {
+  couponSearch.value = invoice.coupon.code
 }
 
 // Item tax dropdowns
@@ -501,6 +541,48 @@ const invoiceStatusLabel = computed(() => {
   return labels[status] || status
 })
 
+// only show coupons that are active and valid (client-side heuristic)
+const filteredCoupons = computed(() => {
+  const now = new Date()
+  return (couponsList.value || []).filter((c: any) => {
+    if (!c) return false
+    // prefer explicit active/enabled flags
+    if (c.active === false || c.enabled === false) return false
+    if (c.status && String(c.status).toLowerCase() === 'inactive') return false
+    // start/expiry handling
+    const startKeys = ['starts_at', 'start_at', 'valid_from']
+    const endKeys = ['expires_at', 'expires', 'valid_until', 'ends_at']
+    for (const k of startKeys) {
+      if (c[k]) {
+        const d = new Date(String(c[k]))
+        if (!isNaN(d.getTime()) && d > now) return false
+      }
+    }
+    for (const k of endKeys) {
+      if (c[k]) {
+        const d = new Date(String(c[k]))
+        if (!isNaN(d.getTime()) && d < now) return false
+      }
+    }
+    // usage limits
+    if (c.max_uses != null && c.uses != null) {
+      if (Number(c.uses) >= Number(c.max_uses)) return false
+    }
+    return true
+  })
+})
+
+const couponSuggestions = computed(() => {
+  const q = String(couponSearch.value || '').trim().toLowerCase()
+  if (!q) return filteredCoupons.value.slice(0, 50)
+  return filteredCoupons.value.filter((c: any) => {
+    if (!c) return false
+    const code = String(c.code || c.id || '').toLowerCase()
+    const title = String(c.title || '').toLowerCase()
+    return code.indexOf(q) !== -1 || title.indexOf(q) !== -1
+  }).slice(0, 50)
+})
+
 const totals = computed(() => {
   let subtotal = 0
   let totalTax = 0
@@ -533,6 +615,16 @@ const displayTotals = computed(() => {
     discountBase = (baseSubtotal * (pct / 100))
   } else if (dtype === 'fixed') {
     discountBase = isNaN(dval) ? 0 : dval
+  } else if (dtype === 'coupon') {
+    const c = couponsList.value.find((x: any) => String(x.id) === String(form.coupon_id))
+    if (c) {
+      if (c.type === 'percent') {
+        const pct = Number(c.value) || 0
+        discountBase = baseSubtotal * (pct / 100)
+      } else {
+        discountBase = Number(c.value) || 0
+      }
+    }
   }
 
   if (discountBase < 0) discountBase = 0
@@ -756,6 +848,16 @@ async function loadAgentsList() {
   }
 }
 
+async function loadCouponsList() {
+  try {
+    const res = await fetch('/admin/coupons/json', { headers: { Accept: 'application/json' } })
+    if (!res.ok) return
+    const payload = await res.json().catch(() => null)
+    const list = (payload && payload.data) ? payload.data : payload
+    couponsList.value = list || []
+  } catch (e) { /* ignore */ }
+}
+
 async function loadAllCompanies() {
   companyLoading.value = true
   try {
@@ -801,6 +903,12 @@ function selectCompany(c: { id: number; name: string }) {
   companyDropdownOpen.value = false
 }
 
+function selectCoupon(c: any) {
+  form.coupon_id = c ? c.id : null
+  couponSearch.value = c ? (c.code || String(c.id)) : ''
+  couponDropdownOpen.value = false
+}
+
 function openCompanyDropdown() {
   companyDropdownOpen.value = !companyDropdownOpen.value
   if (companyDropdownOpen.value) {
@@ -827,6 +935,11 @@ function handleDocClick(ev: MouseEvent) {
   if (taxSelectRoot.value) {
     if (target && !taxSelectRoot.value.contains(target)) {
       editorTaxDropdownOpen.value = false
+    }
+  }
+  if (couponRoot.value) {
+    if (target && !couponRoot.value.contains(target)) {
+      couponDropdownOpen.value = false
     }
   }
   // Close item tax dropdowns only if click is outside them
@@ -887,7 +1000,8 @@ async function submit(registerPayment: boolean = false) {
       recurrence_period: form.recurrence_period !== 'none' ? form.recurrence_period : null,
       total_cycles: form.infinite_recurrence ? null : form.total_cycles,
       discount_type: form.discount_type || 'none',
-      discount_value: form.discount_value || 0, // Sempre enviar número, nunca null
+      discount_value: form.discount_type === 'percent' || form.discount_type === 'fixed' ? Number(form.discount_value || 0) : null,
+      coupon_id: form.discount_type === 'coupon' ? form.coupon_id : null,
       agent_id: form.agent_id || null,
       adminnote: form.admin_note || null,
       clientnote: form.client_note || null,
@@ -973,7 +1087,18 @@ onMounted(() => {
   loadItemsList()
   loadTaxaList()
   loadAgentsList()
+  loadCouponsList()
   document.addEventListener('click', handleDocClick)
+})
+
+// Inicializar cupom após carregar a lista de cupons
+watch(() => couponsList.value.length, (newLength) => {
+  if (newLength > 0 && form.coupon_id && !couponSearch.value) {
+    const selectedCoupon = couponsList.value.find((c: any) => String(c.id) === String(form.coupon_id))
+    if (selectedCoupon) {
+      couponSearch.value = selectedCoupon.code || String(selectedCoupon.id)
+    }
+  }
 })
 
 onUnmounted(() => {

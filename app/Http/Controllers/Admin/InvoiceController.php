@@ -278,7 +278,7 @@ class InvoiceController extends Controller
 
     public function edit(Invoice $invoice)
     {
-        $invoice->load(['items','payments','company']);
+        $invoice->load(['items','payments','company','coupon']);
         return Inertia::render('admin/invoices/Edit', ['invoice' => $invoice]);
     }
 
