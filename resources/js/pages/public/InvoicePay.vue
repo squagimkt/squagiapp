@@ -16,7 +16,7 @@
         <h2 class="font-semibold mb-2">Itens</h2>
         <ul>
           <li v-for="it in invoice.items" :key="it.id" class="py-1 border-b border-neutral-800">
-            {{ it.name }} — {{ it.qty }} x {{ format(it.unit_value) }}
+            {{ it.name }} — {{ it.qty }} x {{ format(it.value) }}
           </li>
         </ul>
       </div>

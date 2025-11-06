@@ -1,60 +1,274 @@
 <template>
   <AppLayout>
-    <Head title="Editar Fatura" />
-
+    <Head :title="`Editar Fatura #${invoice?.id || 'Nova'}`" />
+    
     <section class="p-4 md:p-6">
       <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold text-neutral-100">Editar Fatura #{{ invoice.id }}</h1>
-        <div class="flex gap-3">
-          <button @click="goBack" class="px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-white rounded">Voltar</button>
-          <button @click="submit" :disabled="processing" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded">Salvar</button>
+        <h1 class="text-2xl font-bold text-neutral-100">Editar Fatura #{{ invoice?.id || 'Nova' }}</h1>
+        <div ref="updateRoot" class="relative inline-flex">
+          <button @click="submit()" :disabled="processing" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-l-md">Atualizar</button>
+          <button @click.prevent="updateDropdownOpen = !updateDropdownOpen" :aria-expanded="updateDropdownOpen" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-r-md border-l border-blue-700">
+            <span class="inline-block transform" :class="{'rotate-180': updateDropdownOpen}">▾</span>
+          </button>
+
+          <div v-if="updateDropdownOpen" class="absolute right-0 top-full mt-2 w-56 bg-white rounded shadow z-50 overflow-hidden">
+            <ul class="text-sm text-neutral-800">
+              <li>
+                <button @click.prevent="submit(true)" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Atualizar e registrar pagamento</button>
+              </li>
+              <li>
+                <button @click.prevent="goBack()" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Voltar</button>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
-
+      
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">
           <div class="bg-neutral-800 p-4 rounded-lg">
-            <label class="block text-sm text-neutral-300 mb-2">Itens</label>
-            <div class="space-y-2">
-              <div v-for="(it, idx) in items" :key="idx" class="bg-neutral-900 p-2 rounded">
-                <ItemRow :item="it" @update="(v) => updateItem(idx, v)" @remove="() => removeItem(idx)" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+              <div>
+                <label class="block text-sm text-neutral-300 mb-2">Empresa emissora</label>
+              </div>
+              <div>
+                <label class="block text-sm text-neutral-300 mb-2">Tipo</label>
               </div>
 
-              <div class="mt-2">
-                <button @click.prevent="addItem" class="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded">Adicionar item</button>
+              <div class="relative" ref="companyRoot">
+                <button type="button" @click="openCompanyDropdown" class="w-full text-left px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 flex items-center justify-between">
+                  <span class="truncate">{{ companySearch || 'Selecione a empresa...' }}</span>
+                  <span class="ml-2">▾</span>
+                </button>
+
+                <div v-if="companyDropdownOpen" class="absolute z-50 mt-1 w-full bg-neutral-800 border border-neutral-700 rounded shadow max-h-64 overflow-auto">
+                  <div class="p-2">
+                    <input id="company-search-input" v-model="companySearch" @input="onCompanySearch" placeholder="Selecionar e começar a digitar" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                  </div>
+                  <ul class="max-h-40 overflow-auto">
+                    <li v-if="companyLoading" class="px-3 py-2 text-neutral-400">Buscando...</li>
+                    <li v-else-if="!companySuggestions.length" class="px-3 py-2 text-neutral-400">Nenhuma empresa encontrada</li>
+                    <li v-for="c in companySuggestions" :key="c.id" @click="selectCompany(c)" class="px-3 py-2 hover:bg-neutral-700 cursor-pointer text-neutral-100">{{ c.name }}</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div>
+                <select v-model="form.type" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                  <option value="Avulso">Avulso</option>
+                  <option value="Assinatura">Assinatura</option>
+                </select>
               </div>
             </div>
-          </div>
 
-          <div class="bg-neutral-800 p-4 rounded-lg">
-            <label class="block text-sm text-neutral-300 mb-2">Notas</label>
-            <textarea v-model="form.clientnote" rows="4" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"></textarea>
-            <p class="text-sm text-neutral-400 mt-2">Notas do cliente</p>
-            <textarea v-model="form.adminnote" rows="3" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 mt-2"></textarea>
-            <p class="text-sm text-neutral-400 mt-2">Notas internas</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 items-stretch">
+              <div>
+                <label class="block text-sm text-neutral-300 mb-2">Data da fatura <span class="text-red-400">*</span></label>
+                <input v-model="form.invoice_date" type="date" :max="todayStr" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" required />
+              </div>
+              <div>
+                <label class="block text-sm text-neutral-300 mb-2">Data de vencimento <span class="text-red-400">*</span></label>
+                <input v-model="form.due_date" type="date" :min="minDue" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" required />
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="space-y-6">
-          <InvoiceTotals :subtotal="totals.subtotal" :totalTax="totals.totalTax" :total="totals.total" />
-
-          <div class="bg-neutral-800 p-4 rounded-lg">
-            <label class="block text-sm text-neutral-300 mb-2">Status</label>
-            <select v-model="form.status" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-              <option value="Pendente">Pendente</option>
-              <option value="Pago">Pago</option>
-              <option value="Cancelado">Cancelado</option>
-            </select>
-          </div>
-          <div class="bg-neutral-800 p-4 rounded-lg">
-            <label class="block text-sm text-neutral-300 mb-2">Registrar pagamento</label>
-            <input v-model.number="payment.value" type="number" step="0.01" placeholder="Valor" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 mb-2" />
-            <input v-model="payment.payer_company_id" type="number" placeholder="Empresa pagadora (opcional)" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 mb-2" />
-            <input v-model="payment.transactionid" type="text" placeholder="Transaction ID (opcional)" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 mb-2" />
-            <div class="flex gap-2">
-              <button @click.prevent="submitPayment" class="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded">Registrar</button>
-              <button @click.prevent="openPayments" class="px-3 py-2 bg-neutral-700 hover:bg-neutral-600 text-white rounded">Ver pagamentos</button>
+        <div class="lg:col-span-1 space-y-6">
+          <div class="bg-neutral-800 p-4 rounded-lg sticky top-6">
+            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Resumo</h2>
+            <div class="text-sm text-neutral-300 space-y-2">
+              <div class="grid grid-cols-3 gap-2">
+                <div class="text-neutral-300">Subtotal</div>
+                <div class="text-right">{{ formatCurrency(displayTotals.subtotal) }}</div>
+                <div></div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="text-neutral-300">Impostos</div>
+                <div class="text-right">{{ formatCurrency(displayTotals.totalTax) }}</div>
+                <div></div>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="text-neutral-300">Desconto</div>
+                <div class="text-right text-rose-400">-{{ formatCurrency(displayTotals.discountAmount) }}</div>
+                <div></div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 border-t border-neutral-700 pt-2 font-semibold">
+                <div class="text-neutral-100">Total</div>
+                <div class="text-right text-neutral-100">{{ formatCurrency(displayTotals.total) }}</div>
+                <div></div>
+              </div>
             </div>
+
+            <div class="mt-4 pt-4 border-t border-neutral-700">
+              <h3 class="text-sm font-semibold text-neutral-100 mb-3">Desconto</h3>
+              <div class="space-y-3">
+                <div>
+                  <select v-model="form.discount_type" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 text-sm">
+                    <option value="none">Sem desconto</option>
+                    <option value="fixed">Valor fixo</option>
+                    <option value="percent">Porcentagem</option>
+                  </select>
+                </div>
+                <div v-if="form.discount_type !== 'none'">
+                  <input 
+                    v-model="form.discount_value" 
+                    type="number" 
+                    :placeholder="form.discount_type === 'percent' ? 'Ex: 10' : 'Ex: 50,00'"
+                    :step="form.discount_type === 'percent' ? '0.01' : '0.01'"
+                    min="0"
+                    :max="form.discount_type === 'percent' ? '100' : undefined"
+                    class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 text-sm" 
+                  />
+                  <div class="text-xs text-neutral-400 mt-1">
+                    {{ form.discount_type === 'percent' ? 'Porcentagem (0-100%)' : 'Valor em reais' }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full width items panel -->
+      <div class="mt-6">
+        <div class="bg-neutral-800 p-4 rounded-lg w-full">
+          <div class="mb-3">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+              <div class="col-span-1">
+                <select v-model="selectedMasterItem" @change="prefillEditor" class="max-w-xs w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                  <option value="">Adicionar Item</option>
+                  <option v-for="it in itemsList" :key="it.id" :value="it.id">{{ it.name }} {{ it.value ? `(${String(it.value).replace('.', ',')})` : '' }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mt-3 bg-neutral-900 p-3 rounded">
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 lg:grid-cols-11 gap-2 items-center">
+                <input v-model="editorItem.name" placeholder="Descrição" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
+                <input v-model="editorItem.description" placeholder="Descrição longa" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
+                <div class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1">
+                  <input v-model.number="editorItem.unit" type="number" min="0.01" step="0.01" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-center h-10" placeholder="Qtd" />
+                </div>
+                <div class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1">
+                  <input v-model="editorItem.value" placeholder="0,00" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-right h-10" />
+                </div>
+                  <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-2">
+                  <!-- Multi Tax Select Inline Component -->
+                  <div class="relative" ref="taxSelectRoot">
+                    <button type="button" @click.stop="toggleEditorTaxDropdown" :class="['w-full text-left px-2 py-2 rounded bg-neutral-900 text-neutral-100 flex items-center justify-between h-10', editorTaxDropdownOpen ? 'border-blue-600' : 'border-neutral-700']" style="border-width:1px">
+                      <div class="truncate">{{ editorTaxButtonLabel }}</div>
+                      <svg class="ml-2 h-4 w-4 text-neutral-600" :class="{'rotate-180': editorTaxDropdownOpen}" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.293l3.71-4.06a.75.75 0 111.1 1.02l-4.25 4.656a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z" clip-rule="evenodd"/></svg>
+                    </button>                    <div v-if="editorTaxDropdownOpen" class="absolute z-50 mt-1 w-full bg-neutral-900 border border-neutral-700 rounded shadow max-h-56 overflow-auto">
+                      <ul class="p-1">
+                        <li v-for="(opt, idx) in taxaList" :key="idx" class="px-2 py-1 hover:bg-neutral-800 rounded">
+                          <button type="button" @click="toggleEditorTax(String(opt.id))" class="w-full text-left flex items-start gap-3">
+                            <span class="flex-shrink-0 mt-0.5">
+                              <svg v-if="editorItem.tax_id.includes(String(opt.id))" class="h-4 w-4 text-blue-600" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 00-1.414-1.414L8 11.172 4.707 7.879a1 1 0 10-1.414 1.414l4 4a1 1 0 001.414 0l8-8z" clip-rule="evenodd"/></svg>
+                              <svg v-else class="h-4 w-4 text-neutral-500" viewBox="0 0 20 20" fill="none" stroke="currentColor"><rect x="1" y="1" width="18" height="18" rx="2" stroke-width="1.5"/></svg>
+                            </span>
+                            <div class="flex-1">
+                              <div class="text-sm font-medium text-neutral-100">{{ formatTaxLabel(opt) }}</div>
+                              <div class="text-xs text-neutral-400">{{ opt.title }}</div>
+                            </div>
+                          </button>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-1 flex items-center justify-center">
+                  <button @click.prevent="confirmAddEditorItem" class="w-10 h-10 flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white rounded">✓</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <label class="block text-sm text-neutral-300 mb-2">Itens</label>
+          <div class="space-y-2">
+            <div
+              v-for="(it, idx) in items"
+              :key="idx"
+              class="bg-neutral-900 p-2 rounded flex items-center gap-2"
+              draggable="true"
+              @dragstart="onDragStart($event, idx)"
+              @dragover.prevent="onDragOver($event, idx)"
+              @drop.prevent="onDrop($event, idx)"
+              @dragend="onDragEnd"
+              :class="{ 'ring-2 ring-blue-500': dragOverIndex === idx }">
+              
+              <!-- drag handle -->
+              <div class="flex-shrink-0 w-6 flex items-center justify-center text-neutral-400 cursor-grab hover:cursor-move select-none" title="Arrastar para reordenar">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" />
+                </svg>
+              </div>
+
+              <!-- Item Row Inline Component -->
+              <div class="flex-1 w-full">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 lg:grid-cols-11 gap-2 items-center">
+                  <input v-model="it.name" @input="() => updateItem(idx, it)" placeholder="Descrição" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
+                  <input v-model="it.description" @input="() => updateItem(idx, it)" placeholder="Descrição longa" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
+                  <input v-model.number="it.unit" @input="() => updateItem(idx, it)" type="number" min="0.01" step="0.01" class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-center h-10" placeholder="Qtd" />
+                  <input v-model="it.value" @input="formatItemValue(it)" placeholder="0,00" class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-right h-10" />
+                  
+                  <!-- Item Tax Select -->
+                  <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-2">
+                    <div class="relative" :data-item-tax-dropdown="idx">
+                      <button type="button" @click.stop="toggleItemTaxDropdown(idx)" :class="['w-full text-left px-2 py-2 rounded bg-neutral-900 text-neutral-100 flex items-center justify-between h-10', itemTaxDropdowns[idx] ? 'border-blue-600' : 'border-neutral-700']" style="border-width:1px">
+                        <div class="truncate">{{ getItemTaxLabel(it) }}</div>
+                        <svg class="ml-2 h-4 w-4 text-neutral-600" :class="{'rotate-180': itemTaxDropdowns[idx]}" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.293l3.71-4.06a.75.75 0 111.1 1.02l-4.25 4.656a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z" clip-rule="evenodd"/></svg>
+                      </button>
+
+                      <div v-if="itemTaxDropdowns[idx]" class="absolute z-50 mt-1 w-full bg-neutral-900 border border-neutral-700 rounded shadow max-h-56 overflow-auto">
+                        <ul class="p-1">
+                          <li v-for="(opt, optIdx) in taxaList" :key="optIdx" class="px-2 py-1 hover:bg-neutral-800 rounded">
+                            <button type="button" @click="toggleItemTax(idx, String(opt.id))" class="w-full text-left flex items-start gap-3">
+                              <span class="flex-shrink-0 mt-0.5">
+                                <svg v-if="(it.tax_id || []).includes(String(opt.id))" class="h-4 w-4 text-blue-600" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 00-1.414-1.414L8 11.172 4.707 7.879a1 1 0 10-1.414 1.414l4 4a1 1 0 001.414 0l8-8z" clip-rule="evenodd"/></svg>
+                                <svg v-else class="h-4 w-4 text-neutral-500" viewBox="0 0 20 20" fill="none" stroke="currentColor"><rect x="1" y="1" width="18" height="18" rx="2" stroke-width="1.5"/></svg>
+                              </span>
+                              <div class="flex-1">
+                                <div class="text-sm font-medium text-neutral-100">{{ formatTaxLabel(opt) }}</div>
+                                <div class="text-xs text-neutral-400">{{ opt.title }}</div>
+                              </div>
+                            </button>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-1 flex items-center justify-center h-10">
+                    <button @click.prevent="removeItem(idx)" class="w-8 h-8 flex items-center justify-center bg-red-600 hover:bg-red-700 text-white rounded">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H3a1 1 0 100 2h1v9a2 2 0 002 2h6a2 2 0 002-2V6h1a1 1 0 100-2h-2V3a1 1 0 00-1-1H6zm2 4a1 1 0 012 0v7a1 1 0 11-2 0V6zm4 0a1 1 0 10-2 0v7a1 1 0 102 0V6z" clip-rule="evenodd" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Empty State -->
+            <div v-if="!items.length" class="text-center py-8 text-neutral-400">
+              <p>Nenhum item adicionado ainda.</p>
+              <p class="text-sm mt-1">Use o seletor acima para adicionar itens à fatura.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notes: Admin and Client -->
+      <div class="mt-4">
+        <div class="bg-neutral-800 p-4 rounded-lg space-y-4">
+          <div>
+            <label class="block text-sm text-neutral-300 mb-2">Nota do Admin</label>
+            <textarea v-model="form.admin_note" rows="4" placeholder="Observações internas (visível apenas para admins)" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"></textarea>
+          </div>
+          <div>
+            <label class="block text-sm text-neutral-300 mb-2">Nota do Cliente</label>
+            <textarea v-model="form.client_note" rows="4" placeholder="Observações para o cliente" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"></textarea>
           </div>
         </div>
       </div>
@@ -63,38 +277,361 @@
 </template>
 
 <script setup lang="ts">
-import AppLayout from '@/layouts/AppLayout.vue'
-import { Head, router, usePage } from '@inertiajs/vue3'
-import { ref, reactive, computed } from 'vue'
-import ItemRow from '@/components/invoice/ItemRow.vue'
-import InvoiceTotals from '@/components/invoice/InvoiceTotals.vue'
-import { useToast } from 'vue-toastification'
+import { usePage, Head } from '@inertiajs/vue3'
+import { ref, reactive, computed, watch, onMounted, nextTick, onUnmounted, defineAsyncComponent } from 'vue'
 
-const page = usePage()
-const props: any = page.props.value
-const invoice = props.invoice
-
-const toast = useToast()
+// Import AppLayout component async
+const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 
 const processing = ref(false)
+const page = usePage()
+const invoice = (page.props as any)?.invoice || {}
 
+console.log('Invoice data:', invoice)
+
+// Form fields
 const form = reactive({
-  clientnote: invoice.clientnote || '',
-  adminnote: invoice.adminnote || '',
-  status: invoice.status || 'Pendente',
+  company_id: invoice?.company_id || null,
+  type: invoice?.type || 'Avulso',
+  invoice_date: invoice?.date ? (new Date(invoice.date)).toISOString().slice(0,10) : '',
+  due_date: invoice?.duedate ? (new Date(invoice.duedate)).toISOString().slice(0,10) : '',
+  discount_type: invoice?.discount_type || 'none',
+  discount_value: invoice?.discount_value || null as number | null,
+  admin_note: invoice?.adminnote || '',
+  client_note: invoice?.clientnote || '',
 })
 
-const items = ref(invoice.items.map((i: any) => ({
-  name: i.name,
-  description: i.description,
-  qty: Number(i.qty) || 1,
-  unit_value: Number(i.unit_value) || 0,
-  tax: i.tax || null,
-  tax2: i.tax2 || null,
-})))
+// Helper functions
+function formatYMD(d: Date) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const dd = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${dd}`
+}
 
-function addItem() {
-  items.value.push({ name: '', description: '', qty: 1, unit_value: 0.0, tax: null, tax2: null })
+const todayStr = formatYMD(new Date())
+const minDue = computed(() => form.invoice_date || todayStr)
+
+// Watchers
+watch(() => form.invoice_date, (newVal) => {
+  if (!newVal) return
+  if (form.due_date && form.due_date < newVal) {
+    form.due_date = newVal
+  }
+})
+
+// Items management
+const items = ref<any[]>([])
+
+// Initialize items from invoice
+if (invoice?.items && Array.isArray(invoice.items)) {
+  items.value = invoice.items.map((i: any) => ({
+    item_id: i?.id || i?.item_id || null,
+    name: i?.name || '',
+    description: i?.description || '',
+    unit: Number(i?.unit || i?.qty) || 1,
+    value: i?.value != null ? String(i.value).replace('.', ',') : '0,00',
+    tax_id: Array.isArray(i?.tax_id) 
+      ? i.tax_id.map((t: any) => String(t)).filter(Boolean)
+      : [i?.tax_id, i?.tax2_id].filter(Boolean).map((t: any) => String(t)),
+  }))
+}
+
+// Drag and drop
+const dragIndex = ref<number | null>(null)
+const dragOverIndex = ref<number | null>(null)
+
+function onDragStart(e: DragEvent, idx: number) {
+  dragIndex.value = idx
+  try {
+    e.dataTransfer?.setData('text/plain', String(idx))
+    e.dataTransfer!.effectAllowed = 'move'
+  } catch (err) { /* ignore */ }
+}
+
+function onDragOver(e: DragEvent, idx: number) {
+  e.preventDefault()
+  dragOverIndex.value = idx
+}
+
+function onDrop(e: DragEvent, idx: number) {
+  e.preventDefault()
+  const from = (dragIndex.value !== null) ? dragIndex.value : Number(e.dataTransfer?.getData('text/plain'))
+  const to = idx
+  if (isNaN(from) || from === to) {
+    dragIndex.value = null
+    dragOverIndex.value = null
+    return
+  }
+  const moved = items.value.splice(from, 1)[0]
+  const insertAt = (from < to) ? (to - 1) : to
+  items.value.splice(insertAt, 0, moved)
+  dragIndex.value = null
+  dragOverIndex.value = null
+}
+
+function onDragEnd() {
+  dragIndex.value = null
+  dragOverIndex.value = null
+}
+
+// Lists
+const itemsList = ref<Array<any>>([])
+const taxaList = ref<Array<any>>([])
+const selectedMasterItem = ref<string | number | null>('')
+
+// Editor state
+const editorItem = reactive({
+  item_id: null as number | null,
+  name: '',
+  description: '',
+  unit: 1,
+  value: '0,00',
+  tax_id: [] as string[],
+})
+
+const editorTaxDropdownOpen = ref(false)
+const taxSelectRoot = ref<HTMLElement | null>(null)
+
+// Company search
+const companySearch = ref('')
+const companySuggestions = ref<Array<{ id: number; name: string }>>([])
+const companyDropdownOpen = ref(false)
+const companyLoading = ref(false)
+let companySearchTimer: number | undefined
+const companyRoot = ref<HTMLElement | null>(null)
+const updateRoot = ref<HTMLElement | null>(null)
+const updateDropdownOpen = ref(false)
+
+// Initialize company
+if (invoice?.company?.name) {
+  companySearch.value = invoice.company.name
+}
+
+// Item tax dropdowns
+const itemTaxDropdowns = ref<{ [key: number]: boolean }>({})
+
+// Computed
+const editorTaxButtonLabel = computed(() => {
+  if (!editorItem.tax_id || !editorItem.tax_id.length) return 'Sem Taxa'
+  try {
+    const labels = editorItem.tax_id.map(v => {
+      const o = taxaList.value.find(x => String(x.id) === String(v))
+      if (o) return formatTaxLabel(o)
+      return `${String(v)}%`
+    })
+    return labels.join(', ')
+  } catch (e) {
+    return 'Sem Taxa'
+  }
+})
+
+const totals = computed(() => {
+  let subtotal = 0
+  let totalTax = 0
+  for (const it of items.value) {
+    const unit = Number(it.unit) || 0
+    const unitValue = Number(String(it.value).replace(',', '.')) || 0
+    const line = unit * unitValue
+    subtotal += line
+    
+    let taxesToApply: any[] = []
+    if (Array.isArray(it.tax_id) && it.tax_id.length) {
+      taxesToApply = it.tax_id.slice()
+    }
+    for (const t of taxesToApply) {
+      totalTax += computeTaxAmount(t, line, unit)
+    }
+  }
+  return { subtotal: Number(subtotal.toFixed(2)), totalTax: Number(totalTax.toFixed(2)), total: Number((subtotal + totalTax).toFixed(2)) }
+})
+
+const displayTotals = computed(() => {
+  const baseSubtotal = totals.value.subtotal
+  const baseTax = totals.value.totalTax
+
+  let discountBase = 0
+  const dtype = form.discount_type
+  const dval = Number(form.discount_value || 0)
+  if (dtype === 'percent') {
+    const pct = isNaN(dval) ? 0 : dval
+    discountBase = (baseSubtotal * (pct / 100))
+  } else if (dtype === 'fixed') {
+    discountBase = isNaN(dval) ? 0 : dval
+  }
+
+  if (discountBase < 0) discountBase = 0
+
+  const totalBefore = baseSubtotal + baseTax
+  let final = totalBefore - discountBase
+  if (final < 0) final = 0
+  return {
+    subtotal: Number(baseSubtotal.toFixed(2)),
+    totalTax: Number(baseTax.toFixed(2)),
+    discountAmount: Number(discountBase.toFixed(2)),
+    total: Number(final.toFixed(2)),
+  }
+})
+
+// Functions
+function convertBrazilianToDecimal(value: any): string {
+  if (value == null) return '0.00'
+  
+  let strValue = String(value)
+  
+  // Check if it has thousand separators (dots) and decimal separator (comma)
+  if (strValue.includes('.') && strValue.includes(',')) {
+    // Format like "1.234,56" - remove dots, replace comma with dot
+    strValue = strValue.replace(/\./g, '').replace(',', '.')
+  } else if (strValue.includes(',')) {
+    // Format like "45,00" - just replace comma with dot
+    strValue = strValue.replace(',', '.')
+  }
+  // If only dots or already in English format, keep as is
+  
+  return strValue
+}
+
+function formatTaxLabel(o: any) {
+  if (o.type === 'percent' && o.value != null) {
+    return `${String(o.value).replace('.', ',')}%`
+  }
+  if (o.type === 'fixed' && o.value != null) {
+    return `R$ ${formatCurrency(o.value)}`
+  }
+  if (o.value != null && !isNaN(Number(o.value))) {
+    return `${String(o.value).replace('.', ',')}%`
+  }
+  return o.title || String(o)
+}
+
+function formatCurrency(v: any) {
+  const n = Number(String(v).replace(',', '.'))
+  if (isNaN(n)) return String(v)
+  return n.toFixed(2).replace('.', ',')
+}
+
+function computeTaxAmount(tRef: any, lineAmount: number, unit: number) {
+  try {
+    let taxObj: any = null
+    if (tRef != null && typeof tRef !== 'object') {
+      taxObj = taxaList.value.find((x: any) => String(x.id) === String(tRef)) || null
+    }
+
+    if (taxObj) {
+      if (taxObj.type === 'percent' && taxObj.value != null) {
+        const pct = Number(taxObj.value) || 0
+        return lineAmount * (pct / 100)
+      }
+      if (taxObj.type === 'fixed' && taxObj.value != null) {
+        return Number(taxObj.value) * unit
+      }
+    }
+
+    if (!isNaN(Number(tRef))) {
+      const pct = Number(tRef) || 0
+      return lineAmount * (pct / 100)
+    }
+
+    return 0
+  } catch (e) { return 0 }
+}
+
+function toggleEditorTax(val: string) {
+  const cur = Array.isArray(editorItem.tax_id) ? [...editorItem.tax_id] : []
+  const idx = cur.indexOf(val)
+  if (idx === -1) cur.push(val)
+  else cur.splice(idx, 1)
+  editorItem.tax_id = cur
+}
+
+function toggleEditorTaxDropdown() {
+  editorTaxDropdownOpen.value = !editorTaxDropdownOpen.value
+  console.log('Editor tax dropdown toggled:', editorTaxDropdownOpen.value)
+}
+
+function toggleItemTaxDropdown(idx: number) {
+  // Close all other item dropdowns first
+  for (const key in itemTaxDropdowns.value) {
+    if (Number(key) !== idx) {
+      itemTaxDropdowns.value[key] = false
+    }
+  }
+  // Toggle the current one
+  itemTaxDropdowns.value[idx] = !itemTaxDropdowns.value[idx]
+  console.log(`Item tax dropdown ${idx} toggled:`, itemTaxDropdowns.value[idx])
+}
+
+function toggleItemTax(itemIdx: number, taxId: string) {
+  const item = items.value[itemIdx]
+  if (!Array.isArray(item.tax_id)) {
+    item.tax_id = []
+  }
+  const idx = item.tax_id.indexOf(taxId)
+  if (idx === -1) {
+    item.tax_id.push(taxId)
+  } else {
+    item.tax_id.splice(idx, 1)
+  }
+  updateItem(itemIdx, item)
+}
+
+function getItemTaxLabel(item: any) {
+  if (!item.tax_id || !item.tax_id.length) return 'Sem Taxa'
+  try {
+    const labels = item.tax_id.map((v: any) => {
+      const o = taxaList.value.find(x => String(x.id) === String(v))
+      if (o) return formatTaxLabel(o)
+      return `${String(v)}%`
+    })
+    return labels.join(', ')
+  } catch (e) {
+    return 'Sem Taxa'
+  }
+}
+
+function formatItemValue(item: any) {
+  let value = item.value
+  value = value.replace(/[^\d,]/g, '')
+  const parts = value.split(',')
+  if (parts.length > 2) {
+    value = parts[0] + ',' + parts.slice(1).join('')
+  }
+  item.value = value
+}
+
+function prefillEditor() {
+  const id = selectedMasterItem.value
+  if (!id) {
+    editorItem.item_id = null
+    editorItem.name = ''
+    editorItem.description = ''
+    editorItem.unit = 1
+    editorItem.value = '0,00'
+    editorItem.tax_id = []
+    return
+  }
+  const it = itemsList.value.find((x: any) => String(x.id) === String(id))
+  if (!it) return
+  editorItem.item_id = it.id
+  editorItem.name = it.name || ''
+  editorItem.description = it.description || ''
+  editorItem.unit = 1
+  editorItem.value = it.value != null ? String(it.value).replace('.', ',') : '0,00'
+  editorItem.tax_id = []
+}
+
+function confirmAddEditorItem() {
+  const newItem: any = { ...editorItem }
+  newItem.tax_id = Array.isArray(editorItem.tax_id) ? [...editorItem.tax_id] : []
+  items.value.push(newItem)
+  selectedMasterItem.value = ''
+  editorItem.item_id = null
+  editorItem.name = ''
+  editorItem.description = ''
+  editorItem.unit = 1
+  editorItem.value = '0,00'
+  editorItem.tax_id = []
 }
 
 function updateItem(idx: number, payload: any) {
@@ -105,80 +642,279 @@ function removeItem(idx: number) {
   items.value.splice(idx, 1)
 }
 
-const totals = computed(() => {
-  let subtotal = 0
-  let totalTax = 0
-  for (const it of items.value) {
-    const qty = Number(it.qty) || 0
-    const unit = Number(String(it.unit_value).replace(',', '.')) || 0
-    const line = qty * unit
-    subtotal += line
-    if (it.tax) totalTax += line * (Number(it.tax) / 100)
-    if (it.tax2) totalTax += line * (Number(it.tax2) / 100)
-  }
-  const total = subtotal + totalTax
-  return { subtotal: Number(subtotal.toFixed(2)), totalTax: Number(totalTax.toFixed(2)), total: Number(total.toFixed(2)) }
-})
-
-async function submit() {
+// API functions
+async function loadItemsList() {
   try {
-    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-    const payload = {
-      clientnote: form.clientnote,
-      adminnote: form.adminnote,
-      status: form.status,
-      items: items.value.map((it: any) => ({ ...it })),
-    }
-    const res = await fetch(`/admin/invoices/${invoice.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
-      body: JSON.stringify(payload),
-    })
-    if (res.redirected) {
-      window.location.href = res.url
-      return
-    }
+    const res = await fetch('/admin/items/json', { headers: { Accept: 'application/json' } })
+    if (res.ok) itemsList.value = await res.json()
+  } catch (e) { /* ignore */ }
+}
+
+async function loadTaxaList() {
+  try {
+    const res = await fetch('/admin/taxa/json', { headers: { Accept: 'application/json' } })
     if (res.ok) {
-      toast.success('Fatura salva')
-    } else {
-      toast.error('Erro ao salvar fatura')
+      taxaList.value = await res.json()
+      console.log('Taxas carregadas:', taxaList.value)
+    }
+  } catch (e) { 
+    console.error('Erro ao carregar taxas:', e)
+  }
+}
+
+async function loadAllCompanies() {
+  companyLoading.value = true
+  try {
+    const res = await fetch('/admin/companies?perPage=1000', { headers: { Accept: 'application/json' } })
+    if (res.ok) {
+      const payload = await res.json()
+      const list = (payload && payload.data) ? payload.data : payload
+      companySuggestions.value = (list || []).map((c: any) => ({ id: c.id, name: c.name }))
     }
   } catch (e) {
-    toast.error('Erro ao salvar fatura')
+    // ignore
+  }
+  companyLoading.value = false
+}
+
+function onCompanySearch() {
+  if (companySearchTimer) window.clearTimeout(companySearchTimer)
+  companySearchTimer = window.setTimeout(async () => {
+    const q = String(companySearch.value || '').trim()
+    if (!q) {
+      await loadAllCompanies()
+      return
+    }
+    try {
+      companyLoading.value = true
+      const res = await fetch(`/admin/companies?q=${encodeURIComponent(q)}&perPage=50`, { headers: { Accept: 'application/json' } })
+      if (res.ok) {
+        const payload = await res.json()
+        const list = (payload && payload.data) ? payload.data : payload
+        companySuggestions.value = (list || []).map((c: any) => ({ id: c.id, name: c.name }))
+      }
+    } catch (e) {
+      // ignore
+    } finally {
+      companyLoading.value = false
+    }
+  }, 250)
+}
+
+function selectCompany(c: { id: number; name: string }) {
+  form.company_id = c.id
+  companySearch.value = c.name
+  companyDropdownOpen.value = false
+}
+
+function openCompanyDropdown() {
+  companyDropdownOpen.value = !companyDropdownOpen.value
+  if (companyDropdownOpen.value) {
+    if (!companySuggestions.value.length) loadAllCompanies()
+    nextTick(() => {
+      const el = document.getElementById('company-search-input') as HTMLInputElement | null
+      if (el) el.focus()
+    })
   }
 }
 
-function goBack() {
-  router.visit('/admin/invoices')
+function handleDocClick(ev: MouseEvent) {
+  const target = ev.target as Node | null
+  if (companyRoot.value) {
+    if (target && !companyRoot.value.contains(target)) {
+      companyDropdownOpen.value = false
+    }
+  }
+  if (updateRoot.value) {
+    if (target && !updateRoot.value.contains(target)) {
+      updateDropdownOpen.value = false
+    }
+  }
+  if (taxSelectRoot.value) {
+    if (target && !taxSelectRoot.value.contains(target)) {
+      editorTaxDropdownOpen.value = false
+    }
+  }
+  // Close item tax dropdowns only if click is outside them
+  for (const key in itemTaxDropdowns.value) {
+    const dropdownElement = document.querySelector(`[data-item-tax-dropdown="${key}"]`)
+    if (dropdownElement && target && !dropdownElement.contains(target)) {
+      itemTaxDropdowns.value[key] = false
+    } else if (!dropdownElement && target) {
+      // Fallback: close all if we can't find the specific dropdown
+      itemTaxDropdowns.value[key] = false
+    }
+  }
 }
 
-const payment = ref({ value: totals.value.total, payer_company_id: null, transactionid: '' })
-
-async function submitPayment() {
-  if (!payment.value || Number(payment.value) <= 0) {
-    toast.error('Informe um valor válido')
+async function submit(registerPayment: boolean = false) {
+  if (!invoice || !invoice.id) {
+    alert('Dados da fatura não encontrados')
     return
   }
-  const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-  const res = await fetch(`/admin/invoices/${invoice.id}/payments`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
-    body: JSON.stringify(payment)
-  })
-  if (res.redirected) {
-    window.location.href = res.url
+  
+  // Teste simples primeiro - apenas campos básicos
+  console.log('=== INÍCIO DEBUG SUBMIT ===')
+  console.log('Invoice ID:', invoice.id)
+  console.log('Form data:', form)
+  console.log('Items:', items.value)
+  
+  if (!form.company_id) {
+    alert('Informe a empresa emissora')
     return
   }
-  if (res.ok) {
-    toast.success('Pagamento registrado')
-    window.location.reload()
-  } else {
-    toast.error('Erro ao registrar pagamento')
+  if (!form.due_date) {
+    alert('Data de vencimento é obrigatória')
+    return
+  }
+  
+  processing.value = true
+  try {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    console.log('CSRF Token:', token)
+    
+    if (form.due_date && form.invoice_date && form.due_date < form.invoice_date) {
+      alert('Data de vencimento não pode ser anterior à data da fatura')
+      processing.value = false
+      return
+    }
+    
+    // Teste com payload mínimo primeiro
+    const payload = {
+      company_id: form.company_id,
+      type: form.type,
+      invoice_date: form.invoice_date || undefined,
+      due_date: form.due_date || undefined,
+      discount_type: form.discount_type || 'none',
+      discount_value: form.discount_value || 0, // Sempre enviar número, nunca null
+      adminnote: form.admin_note || null,
+      clientnote: form.client_note || null,
+      register_payment: registerPayment ? 1 : 0,
+      items: items.value.map(it => ({ 
+        name: it.name,
+        description: it.description,
+        unit: it.unit,
+        value: convertBrazilianToDecimal(it.value),
+        tax_id: Array.isArray(it.tax_id) ? it.tax_id.map((t: any) => String(t)).filter(Boolean) : [],
+      })),
+    }
+    
+    console.log('Payload completo:', JSON.stringify(payload, null, 2))
+    console.log('Invoice ID:', invoice.id)
+    console.log('Items detalhados:', items.value)
+    
+    const res = await fetch(`/admin/invoices/${invoice.id}`, { 
+      method: 'PATCH', 
+      headers: { 'Content-Type':'application/json', 'X-CSRF-TOKEN': token }, 
+      body: JSON.stringify(payload) 
+    })
+    
+    console.log('Response status:', res.status)
+    console.log('Response headers:', Object.fromEntries(res.headers.entries()))
+    
+    if (res.redirected) { 
+      console.log('Redirected to:', res.url)
+      window.location.href = res.url
+      return 
+    }
+    
+    let responseData
+    try {
+      responseData = await res.json()
+      console.log('Response data:', responseData)
+    } catch (e) {
+      const responseText = await res.text()
+      console.log('Response text (not JSON):', responseText)
+      responseData = { message: responseText }
+    }
+    
+    if (res.ok) {
+      alert(responseData.message || 'Fatura atualizada com sucesso!')
+      if (responseData.redirect) {
+        window.location.href = responseData.redirect
+      } else {
+        window.location.href = '/admin/invoices'
+      }
+    } else {
+      console.error('Error response:', responseData)
+      console.error('Full response details:', {
+        status: res.status,
+        statusText: res.statusText,
+        headers: Object.fromEntries(res.headers.entries()),
+        data: responseData
+      })
+      
+      // Try to show more specific error message
+      let errorMessage = 'Erro desconhecido'
+      if (responseData.message) {
+        errorMessage = responseData.message
+      } else if (responseData.error) {
+        errorMessage = responseData.error
+      } else if (responseData.errors) {
+        // Laravel validation errors
+        const validationErrors = Object.values(responseData.errors).flat()
+        errorMessage = validationErrors.join(', ')
+      } else if (typeof responseData === 'string') {
+        errorMessage = responseData
+      }
+      
+      alert(`Erro ao atualizar fatura: ${res.status} - ${errorMessage}`)
+    }
+  } catch (e) {
+    alert('Erro ao atualizar fatura')
+    console.error(e)
+  } finally { 
+    processing.value = false 
   }
 }
 
-function openPayments() {
-  router.visit(`/admin/invoices/${invoice.id}/view`)
+function goBack() { 
+  window.location.href = '/admin/invoices'
 }
+
+onMounted(() => {
+  loadAllCompanies()
+  loadItemsList()
+  loadTaxaList()
+  document.addEventListener('click', handleDocClick)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleDocClick)
+})
 </script>
 
+<style scoped>
+.menu-icon {
+  width: 20px;
+  height: 16px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.menu-icon span {
+  height: 2px;
+  background-color: currentColor;
+  border-radius: 1px;
+  transition: all 0.3s ease;
+  transform-origin: left center;
+}
+
+/* Closed (compact) state: staggered widths */
+.menu-icon:not(.opened) span:first-child {
+  width: 50%;
+}
+.menu-icon:not(.opened) span:nth-child(2) {
+  width: 75%;
+}
+.menu-icon:not(.opened) span:last-child {
+  width: 100%;
+}
+
+/* Open state: uniform full-width lines */
+.menu-icon.opened span {
+  width: 100%;
+}
+</style>

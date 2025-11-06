@@ -5,13 +5,14 @@ namespace App\Services;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\InvoicePayment;
+use App\Models\Taxa;
 use Illuminate\Support\Facades\DB;
 
 class InvoiceService
 {
     /**
      * Calculate totals for an invoice given an items array.
-     * Items: [ ['name'=>..., 'qty'=>int, 'unit_value'=>float, 'tax_id'=>int|null, 'tax2_id'=>int|null], ... ]
+     * Items: [ ['name'=>..., 'unit'=>float, 'value'=>float, 'tax_id'=>array], ... ]
      * Returns array with subtotal, total_tax, total, coupon_discount
      */
     public function calculateTotals(array $items): array
@@ -20,18 +21,14 @@ class InvoiceService
         $totalTax = 0.0;
 
         foreach ($items as $it) {
-            $qty = isset($it['qty']) ? (float)$it['qty'] : 1.0;
-            $unit = isset($it['unit_value']) ? (float)$it['unit_value'] : 0.0;
-            $line = $qty * $unit;
+            $unit = isset($it['unit']) ? (float)$it['unit'] : (isset($it['qty']) ? (float)$it['qty'] : 1.0);
+            $unitValue = isset($it['value']) ? (float)$it['value'] : 0.0;
+            $line = $unit * $unitValue;
             $subtotal += $line;
 
-            // For now tax fields are numeric percent values (nullable). If tax id provided, this should be resolved to value by caller; we'll accept numeric percentage in tax_id/tax2_id
-            if (!empty($it['tax'])) {
-                $totalTax += ($line * ((float)$it['tax'] / 100.0));
-            }
-            if (!empty($it['tax2'])) {
-                $totalTax += ($line * ((float)$it['tax2'] / 100.0));
-            }
+            // Process tax_id as array of tax IDs
+            $taxIds = $this->processTaxIds($it);
+            $totalTax += $this->calculateItemTaxAmount($line, $taxIds);
         }
 
         $total = $subtotal + $totalTax;
@@ -56,42 +53,44 @@ class InvoiceService
             // Delete existing items and recreate (simple approach)
             $invoice->items()->delete();
 
-            $prepared = [];
-            foreach ($items as $order => $it) {
-                $prepared[] = new InvoiceItem([
-                    'name' => $it['name'] ?? '',
-                    'description' => $it['description'] ?? null,
-                    'unit' => $it['unit'] ?? null,
-                    'qty' => isset($it['qty']) ? (float)$it['qty'] : 1.0,
-                    'unit_value' => isset($it['unit_value']) ? (float)$it['unit_value'] : 0.0,
-                    'tax' => $it['tax'] ?? null,
-                    'tax2' => $it['tax2'] ?? null,
-                    'item_order' => $order,
+            $subtotal = 0;
+            $totalTax = 0;
+
+            foreach ($items as $index => $itemData) {
+                // Normaliza os dados do item
+                $unit = $this->normalizeDecimal($itemData['unit'] ?? $itemData['qty'] ?? 1);
+                $unitValue = $this->normalizeDecimal($itemData['value'] ?? 0);
+                
+                // Processa as taxas - converte para array de IDs
+                $taxIds = $this->processTaxIds($itemData);
+
+                // Cria o item
+                $invoiceItem = InvoiceItem::create([
+                    'invoice_id' => $invoice->id,
+                    'name' => $itemData['name'] ?? '',
+                    'description' => $itemData['description'] ?? '',
+                    'unit' => $unit,
+                    'value' => $unitValue,
+                    'tax_id' => $taxIds, // Array de IDs das taxas
+                    'item_order' => $index + 1,
                 ]);
+
+                // Calcula subtotal
+                $itemSubtotal = $unit * $unitValue;
+                $subtotal += $itemSubtotal;
+
+                // Calcula impostos deste item
+                $itemTaxAmount = $this->calculateItemTaxAmount($itemSubtotal, $taxIds);
+                $totalTax += $itemTaxAmount;
             }
 
-            if (!empty($prepared)) {
-                $invoice->items()->saveMany($prepared);
-            }
-
-            // compute totals using calculateTotals (we expect tax/tax2 values on items)
-            $itemsArray = array_map(function ($it) {
-                return [
-                    'qty' => $it['qty'] ?? 1.0,
-                    'unit_value' => $it['unit_value'] ?? 0.0,
-                    'tax' => $it['tax'] ?? null,
-                    'tax2' => $it['tax2'] ?? null,
-                ];
-            }, $items);
-
-            $totals = $this->calculateTotals($itemsArray);
-
-            $invoice->subtotal = $totals['subtotal'];
-            $invoice->total_tax = $totals['total_tax'];
-            $invoice->coupon_discount = $totals['coupon_discount'];
-            $invoice->total = $totals['total'];
-            $invoice->value = $totals['total'];
-            $invoice->save();
+            // Atualiza totais da fatura
+            $invoice->update([
+                'subtotal' => $subtotal,
+                'total_tax' => $totalTax,
+                'total' => $subtotal + $totalTax,
+                'value' => $subtotal + $totalTax, // Alias para total
+            ]);
 
             return $invoice;
         });
@@ -141,5 +140,83 @@ class InvoiceService
 
             return $payment;
         });
+    }
+
+    private function processTaxIds(array $itemData): ?array
+    {
+        $taxIds = [];
+
+        // Coleta IDs das taxas de diferentes fontes
+        if (!empty($itemData['tax_id'])) {
+            if (is_array($itemData['tax_id'])) {
+                $taxIds = array_merge($taxIds, $itemData['tax_id']);
+            } else {
+                $taxIds[] = $itemData['tax_id'];
+            }
+        }
+
+        // Suporte a tax2_id legacy (se ainda vier do frontend)
+        if (!empty($itemData['tax2_id'])) {
+            $taxIds[] = $itemData['tax2_id'];
+        }
+
+        // Suporte a tax/tax2 legacy
+        if (!empty($itemData['tax'])) {
+            $taxIds[] = $itemData['tax'];
+        }
+        if (!empty($itemData['tax2'])) {
+            $taxIds[] = $itemData['tax2'];
+        }
+
+        // Suporte ao campo taxes array (do MultiTaxSelect)
+        if (!empty($itemData['taxes']) && is_array($itemData['taxes'])) {
+            $taxIds = array_merge($taxIds, $itemData['taxes']);
+        }
+
+        // Remove duplicatas e valores nulos
+        $taxIds = array_filter(array_unique($taxIds));
+
+        return empty($taxIds) ? null : array_values($taxIds);
+    }
+
+    private function calculateItemTaxAmount(float $itemSubtotal, ?array $taxIds): float
+    {
+        if (!$taxIds) {
+            return 0;
+        }
+
+        $taxes = Taxa::whereIn('id', $taxIds)->get();
+        $taxAmount = 0;
+
+        foreach ($taxes as $tax) {
+            if ($tax->type === 'percent') {
+                $taxAmount += $itemSubtotal * ($tax->value / 100);
+            } elseif ($tax->type === 'fixed') {
+                $taxAmount += $tax->value;
+            }
+        }
+
+        return $taxAmount;
+    }
+
+    private function normalizeDecimal($value): float
+    {
+        if (is_string($value)) {
+            // Convert Brazilian format to float correctly
+            // "45,00" -> 45.00
+            // "1.234,56" -> 1234.56
+            
+            // Check if it has thousand separators (dots) and decimal separator (comma)
+            if (strpos($value, '.') !== false && strpos($value, ',') !== false) {
+                // Format like "1.234,56" - remove dots, replace comma with dot
+                $value = str_replace('.', '', $value);
+                $value = str_replace(',', '.', $value);
+            } else if (strpos($value, ',') !== false) {
+                // Format like "45,00" - just replace comma with dot
+                $value = str_replace(',', '.', $value);
+            }
+            // If only dots, assume it's already in English format
+        }
+        return (float) $value;
     }
 }

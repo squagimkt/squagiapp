@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Invoice;
+use App\Models\Coupon;
 use App\Services\InvoiceService;
 
 class InvoiceController extends Controller
@@ -13,9 +14,13 @@ class InvoiceController extends Controller
     public function index(Request $request)
     {
         $q = $request->input('q');
-        $query = Invoice::query();
+        $query = Invoice::with('company');
         if ($q) {
-            $query->where('hash', 'like', "%{$q}%");
+            // keep searching by hash or id for convenience
+            $query->where(function ($sub) use ($q) {
+                $sub->where('hash', 'like', "%{$q}%")
+                    ->orWhere('id', $q);
+            });
         }
         $invoices = $query->orderBy('created_at', 'desc')->paginate(15);
 
@@ -31,36 +36,152 @@ class InvoiceController extends Controller
 
     public function store(Request $request)
     {
-        // Accept same payload as update, including items
-        $data = $request->validate([
+        try {
+            // Accept same payload as update, including items
+            $data = $request->validate([
             'company_id' => 'required|exists:companies,id',
             'user_company_id' => 'nullable|exists:companies,id',
             'type' => 'required|string',
-            'date' => 'nullable|date',
-            'duedate' => 'nullable|date',
+            'invoice_date' => 'nullable|date',
+            'due_date' => 'required|date',
+            'agent_id' => 'nullable|exists:users,id',
+            'coupon_id' => 'nullable|exists:coupons,id',
+            'discount_type' => 'nullable|string|in:none,percent,fixed,coupon',
+            'discount_value' => 'nullable|numeric',
+            'client_note' => 'nullable|string',
+            'admin_note' => 'nullable|string',
             'items' => 'nullable|array',
             'items.*.name' => 'required_with:items|string',
-            'items.*.qty' => 'nullable|numeric',
-            'items.*.unit_value' => 'nullable|numeric',
-            'items.*.tax' => 'nullable|numeric',
-            'items.*.tax2' => 'nullable|numeric',
+            'items.*.unit' => 'nullable|numeric',
+            'items.*.value' => 'nullable', // may be string from frontend, will normalize below
+            'items.*.tax_id' => 'nullable|array', // Aceita array de IDs
+            // 'items.*.tax_id.*' => 'exists:taxa,id', // Temporariamente removido para debug
+            'items.*.taxes' => 'nullable|array', // Suporte alternativo para taxes array
+            'items.*.taxes.*' => 'exists:taxa,id',
         ]);
 
-        $data['hash'] = bin2hex(random_bytes(16));
-        $invoice = Invoice::create(array_merge($data, ['subtotal' => 0, 'total' => 0]));
+        // Map frontend names to DB column names
+        $createPayload = [
+            'company_id' => $data['company_id'],
+            'user_company_id' => $data['user_company_id'] ?? null,
+            'type' => $data['type'],
+            'date' => $data['invoice_date'] ?? null,
+            'duedate' => $data['due_date'] ?? null,
+            'coupon_id' => $data['coupon_id'] ?? null,
+            'discount_type' => $data['discount_type'] ?? 'none',
+            'clientnote' => $data['client_note'] ?? null,
+            'adminnote' => $data['admin_note'] ?? null,
+            'hash' => bin2hex(random_bytes(16)),
+            'subtotal' => 0,
+            'total' => 0,
+            'addedfrom' => auth()->id() ?? null,
+            'collaborator_id' => $data['agent_id'] ?? null,
+        ];
+
+        $invoice = Invoice::create($createPayload);
 
         // If items provided, persist and calculate totals
         if (!empty($data['items'])) {
+            // Normalize items: convert Brazilian format correctly
+            $items = array_map(function ($it) {
+                if (isset($it['value']) && is_string($it['value'])) {
+                    $value = $it['value'];
+                    
+                    // Check if it has thousand separators (dots) and decimal separator (comma)
+                    if (strpos($value, '.') !== false && strpos($value, ',') !== false) {
+                        // Format like "1.234,56" - remove dots, replace comma with dot
+                        $value = str_replace('.', '', $value);
+                        $value = str_replace(',', '.', $value);
+                    } else if (strpos($value, ',') !== false) {
+                        // Format like "45,00" - just replace comma with dot
+                        $value = str_replace(',', '.', $value);
+                    }
+                    
+                    $it['value'] = floatval($value);
+                }
+                return $it;
+            }, $data['items']);
+
             $service = new InvoiceService();
-            $service->persistItemsAndTotals($invoice, $data['items']);
+            $invoice = $service->persistItemsAndTotals($invoice, $items);
         }
 
-        return redirect()->route('admin.invoices.edit', $invoice->id)->with('success', 'Fatura criada.');
+        // After totals are computed, store discount information
+        // Compute coupon discount if coupon selected
+        $discountAmount = 0.0;
+        if (!empty($data['discount_type']) && $data['discount_type'] === 'coupon' && !empty($data['coupon_id'])) {
+            $coupon = Coupon::find($data['coupon_id']);
+            if ($coupon) {
+                // ensure we have the latest invoice values
+                $invoice->refresh();
+                if (strtolower($coupon->type) === 'percent') {
+                    $discountAmount = round(($invoice->subtotal * ((float)$coupon->value / 100.0)), 2);
+                } else {
+                    $discountAmount = round((float)$coupon->value, 2);
+                }
+                $invoice->coupon_discount = $discountAmount;
+            }
+        } else if (!empty($data['discount_type']) && in_array($data['discount_type'], ['percent','fixed'])) {
+            // store discount raw value and type on invoice
+            $val = isset($data['discount_value']) ? (float)$data['discount_value'] : 0.0;
+            
+            // Refresh ANTES de definir os valores
+            $invoice->refresh();
+            
+            $invoice->discount = $val;
+            $invoice->discount_type = $data['discount_type'];
+            
+            // compute monetary discount amount to subtract from total
+            if ($data['discount_type'] === 'percent') {
+                $discountAmount = round(($invoice->subtotal * ($val / 100.0)), 2);
+            } else {
+                $discountAmount = round($val, 2);
+            }
+        }
+
+        // Recalculate total considering taxes, coupon_discount and discountAmount
+        if ($invoice) {
+            $invoice->total = max(0, round($invoice->subtotal + $invoice->total_tax - ($invoice->coupon_discount ?? 0) - $discountAmount, 2));
+            $invoice->value = $invoice->total;
+            $invoice->save();
+        }
+
+            // If the request is JSON (frontend fetch sends Content-Type: application/json),
+            // return JSON so the client can show a toast and navigate explicitly.
+            if ($request->isJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Fatura criada',
+                    'id' => $invoice->id,
+                    'redirect' => route('admin.invoices.index'),
+                ], 201);
+            }
+
+            // Non-JSON requests (regular browser form submit) follow the redirect flow
+            return redirect()->route('admin.invoices.index')->with('success', 'Fatura criada.');
+        } catch (\Throwable $e) {
+            // Log full exception and payload for debugging
+            \Log::error('InvoiceController@store error', [
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+                'payload' => $request->all(),
+            ]);
+
+            if ($request->isJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => $e->getMessage(),
+                ], 500);
+            }
+
+            // Re-throw for non-json requests so default handling applies
+            throw $e;
+        }
     }
 
     public function edit(Invoice $invoice)
     {
-        $invoice->load(['items','payments']);
+        $invoice->load(['items','payments','company']);
         return Inertia::render('admin/invoices/Edit', ['invoice' => $invoice]);
     }
 
@@ -72,28 +193,177 @@ class InvoiceController extends Controller
 
     public function update(Request $request, Invoice $invoice)
     {
-        // Accept invoice fields and items array
-        $data = $request->validate([
-            'clientnote' => 'nullable|string',
-            'adminnote' => 'nullable|string',
-            'items' => 'nullable|array',
-            'items.*.name' => 'required_with:items|string',
-            'items.*.qty' => 'nullable|numeric',
-            'items.*.unit_value' => 'nullable|numeric',
-            'items.*.tax' => 'nullable|numeric',
-            'items.*.tax2' => 'nullable|numeric',
-        ]);
+        try {
+            // Accept invoice fields and items array
+            $data = $request->validate([
+                'company_id' => 'nullable|exists:companies,id',
+                'type' => 'nullable|string',
+                'invoice_date' => 'nullable|date',
+                'due_date' => 'nullable|date',
+                'clientnote' => 'nullable|string',
+                'adminnote' => 'nullable|string',
+                'agent_id' => 'nullable|exists:users,id',
+                'coupon_id' => 'nullable|exists:coupons,id',
+                'discount_type' => 'nullable|string|in:none,percent,fixed,coupon',
+                'discount_value' => 'nullable|numeric',
+                'register_payment' => 'nullable|boolean',
+                'items' => 'nullable|array',
+                'items.*.name' => 'required_with:items|string',
+                'items.*.description' => 'nullable|string',
+                'items.*.unit' => 'nullable|numeric',
+                'items.*.qty' => 'nullable|numeric', // Suporte legacy
+                'items.*.value' => 'nullable', // may be string; normalize below
+                'items.*.tax_id' => 'nullable|array', // Aceita array de IDs
+                'items.*.tax_id.*' => 'exists:taxa,id', // Cada ID deve existir na tabela taxa
+                'items.*.tax2_id' => 'nullable|numeric', // Suporte legacy
+            ]);
 
-        // update notes
-        $invoice->update([ 'clientnote' => $data['clientnote'] ?? $invoice->clientnote, 'adminnote' => $data['adminnote'] ?? $invoice->adminnote ]);
+            // Log dos dados recebidos para debug
+            \Log::info('Invoice update data received:', [
+                'invoice_id' => $invoice->id,
+                'data' => $data
+            ]);
 
-        // persist items and recalc totals if provided
-        if (!empty($data['items']) && is_array($data['items'])) {
-            $service = new InvoiceService();
-            $service->persistItemsAndTotals($invoice, $data['items']);
+            // update invoice basic fields if provided
+            $updatePayload = [];
+            
+            if (array_key_exists('company_id', $data)) {
+                $updatePayload['company_id'] = $data['company_id'];
+            }
+            if (array_key_exists('type', $data)) {
+                $updatePayload['type'] = $data['type'];
+            }
+            if (array_key_exists('invoice_date', $data)) {
+                $updatePayload['date'] = $data['invoice_date'];
+            }
+            if (array_key_exists('due_date', $data)) {
+                $updatePayload['duedate'] = $data['due_date'];
+            }
+            if (array_key_exists('clientnote', $data)) {
+                $updatePayload['clientnote'] = $data['clientnote'];
+            }
+            if (array_key_exists('adminnote', $data)) {
+                $updatePayload['adminnote'] = $data['adminnote'];
+            }
+            if (array_key_exists('agent_id', $data)) {
+                $updatePayload['collaborator_id'] = $data['agent_id'];
+            }
+            if (array_key_exists('coupon_id', $data)) {
+                $updatePayload['coupon_id'] = $data['coupon_id'];
+            }
+            if (array_key_exists('discount_type', $data)) {
+                // save raw discount value/type; calculation applied after items persisted
+                $updatePayload['discount_type'] = $data['discount_type'];
+                // Ensure discount is never null - default to 0
+                $updatePayload['discount'] = isset($data['discount_value']) ? (float)$data['discount_value'] : 0.0;
+            }
+            
+            if (!empty($updatePayload)) {
+                $invoice->update($updatePayload);
+            }
+
+            // persist items and recalc totals if provided
+            if (!empty($data['items']) && is_array($data['items'])) {
+                $items = array_map(function ($it) {
+                    if (isset($it['value']) && is_string($it['value'])) {
+                        $originalValue = $it['value'];
+                        
+                        // Convert Brazilian format to float correctly
+                        // "45,00" -> 45.00
+                        // "1.234,56" -> 1234.56
+                        $value = $it['value'];
+                        
+                        // Check if it has thousand separators (dots) and decimal separator (comma)
+                        if (strpos($value, '.') !== false && strpos($value, ',') !== false) {
+                            // Format like "1.234,56" - remove dots, replace comma with dot
+                            $value = str_replace('.', '', $value);
+                            $value = str_replace(',', '.', $value);
+                        } else if (strpos($value, ',') !== false) {
+                            // Format like "45,00" - just replace comma with dot
+                            $value = str_replace(',', '.', $value);
+                        }
+                        // If only dots, assume it's already in English format
+                        
+                        $it['value'] = floatval($value);
+                        
+                        // Log the conversion for debugging
+                        \Log::info('Value conversion:', [
+                            'original' => $originalValue,
+                            'processed' => $value,
+                            'final' => $it['value']
+                        ]);
+                    }
+                    return $it;
+                }, $data['items']);
+
+                $service = new InvoiceService();
+                $invoice = $service->persistItemsAndTotals($invoice, $items);
+            }
+
+        // After totals are computed, recompute coupon_discount or discount effect
+        $discountAmount = 0.0;
+        if (!empty($data['discount_type']) && $data['discount_type'] === 'coupon' && !empty($data['coupon_id'])) {
+            $coupon = Coupon::find($data['coupon_id']);
+            if ($coupon) {
+                $invoice->refresh();
+                if (strtolower($coupon->type) === 'percent') {
+                    $discountAmount = round(($invoice->subtotal * ((float)$coupon->value / 100.0)), 2);
+                } else {
+                    $discountAmount = round((float)$coupon->value, 2);
+                }
+                $invoice->coupon_discount = $discountAmount;
+            }
+        } else if (!empty($data['discount_type']) && in_array($data['discount_type'], ['percent','fixed'])) {
+            $val = isset($data['discount_value']) ? (float)$data['discount_value'] : 0.0;
+            $invoice->discount = $val;
+            $invoice->discount_type = $data['discount_type'];
+            $invoice->refresh();
+            if ($data['discount_type'] === 'percent') {
+                $discountAmount = round(($invoice->subtotal * ($val / 100.0)), 2);
+            } else {
+                $discountAmount = round($val, 2);
+            }
+        }
+
+        if ($invoice) {
+            $invoice->refresh();
+            $invoice->total = max(0, round($invoice->subtotal + $invoice->total_tax - ($invoice->coupon_discount ?? 0) - $discountAmount, 2));
+            $invoice->value = $invoice->total;
+            $invoice->save();
+        }
+
+        // Handle JSON requests (fetch from frontend)
+        if ($request->isJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Fatura atualizada com sucesso!',
+                'invoice' => $invoice,
+                'redirect' => route('admin.invoices.index'),
+            ]);
         }
 
         return redirect()->route('admin.invoices.edit', $invoice->id)->with('success', 'Fatura atualizada.');
+        
+        } catch (\Throwable $e) {
+            // Log full exception for debugging
+            \Log::error('InvoiceController@update error', [
+                'invoice_id' => $invoice->id,
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+                'payload' => $request->all(),
+            ]);
+
+            if ($request->isJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => $e->getMessage(),
+                    'message' => 'Erro interno do servidor: ' . $e->getMessage(),
+                ], 500);
+            }
+
+            // Re-throw for non-json requests so default handling applies
+            throw $e;
+        }
     }
 
     public function destroy(Invoice $invoice)

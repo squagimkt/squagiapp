@@ -96,8 +96,9 @@
           <table class="w-full">
             <thead class="bg-neutral-700">
               <tr>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">ID</th>
                 <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Data</th>
-                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Hash</th>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Vencimento</th>
                 <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Status</th>
                 <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300 hidden md:table-cell">Tipo</th>
                 <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300 hidden md:table-cell">Cliente</th>
@@ -108,11 +109,12 @@
             <tbody class="divide-y divide-neutral-700">
               <template v-if="invoices.data && invoices.data.length > 0">
                 <tr v-for="inv in invoices.data" :key="inv.id" class="hover:bg-neutral-700 cursor-pointer" @click="goToView(inv.id)">
-                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ inv.created_at_formatted || '-' }}</td>
-                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">{{ inv.hash }}</td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">{{ inv.id }}</td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDateShort(inv.date || inv.invoice_date) }}</td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDateShort(inv.duedate || inv.due_date) }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm"><span :class="getStatusClass(inv.status)">{{ getStatusLabel(inv.status) }}</span></td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{ inv.type || '—' }}</td>
-                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{ inv.clientCompany?.name || '-' }}</td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{ inv.company?.name || '-' }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-right font-semibold text-neutral-100">{{ inv.total_formatted || formatCurrency(inv.total) }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-center">
                     <div v-if="inv.status !== 'cancelado'" class="relative inline-block text-left">
@@ -126,7 +128,7 @@
                 </tr>
               </template>
               <tr v-else>
-                <td colspan="7" class="px-4 py-8 text-center text-neutral-400">Nenhuma fatura encontrada</td>
+                <td colspan="8" class="px-4 py-8 text-center text-neutral-400">Nenhuma fatura encontrada</td>
               </tr>
             </tbody>
           </table>
@@ -310,4 +312,19 @@ const paginationPages = computed(() => {
 })
 
 function formatCurrency(value: number): string { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value) }
+
+function formatDateShort(date: string | null | undefined): string {
+  if (!date) return '-'
+  try {
+    // Some backends provide 'YYYY-MM-DD' or full ISO strings. Use Date to parse then format dd/mm/yy.
+    const d = new Date(date)
+    if (isNaN(d.getTime())) return '-'
+    const dd = String(d.getDate()).padStart(2, '0')
+    const mm = String(d.getMonth() + 1).padStart(2, '0')
+    const yy = String(d.getFullYear()).slice(-2)
+    return `${dd}/${mm}/${yy}`
+  } catch (e) {
+    return '-'
+  }
+}
 </script>

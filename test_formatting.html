@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Formatação Brasileira</title>
+</head>
+<body>
+    <h1>Teste de Formatação</h1>
+    <p>Se as correções funcionaram, quando você selecionar uma taxa no sistema, o campo de valor deve manter o formato brasileiro com vírgula (ex: 4500,00) em vez de perder a vírgula.</p>
+    
+    <script>
+        // Função para converter valor americano para formato brasileiro
+        function convertToBrazilian(value) {
+            if (!value) return '';
+            const numStr = String(value);
+            // Se já está no formato brasileiro, retorna como está
+            if (numStr.includes(',') && !numStr.includes('.')) return numStr;
+            // Converte de formato americano para brasileiro
+            return numStr.replace('.', ',');
+        }
+
+        // Testes
+        console.log('Teste 1 - Valor americano:', convertToBrazilian('4500.00')); // Deve retornar: 4500,00
+        console.log('Teste 2 - Valor brasileiro:', convertToBrazilian('4500,00')); // Deve retornar: 4500,00
+        console.log('Teste 3 - Valor vazio:', convertToBrazilian('')); // Deve retornar: ''
+        console.log('Teste 4 - Número:', convertToBrazilian(4500)); // Deve retornar: 4500,00 (assumindo que não tem ponto decimal)
+    </script>
+</body>
+</html>

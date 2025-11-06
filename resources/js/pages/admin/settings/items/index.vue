@@ -56,6 +56,7 @@
             <tr>
               <th class="px-4 py-3 text-left">Nome</th>
               <th class="px-4 py-3 text-left">Categoria</th>
+              <th class="px-4 py-3 text-left">Unidade</th>
               <th class="px-4 py-3 text-left">Valor</th>
               <th class="px-4 py-3 text-left">Ações</th>
             </tr>
@@ -64,13 +65,14 @@
             <tr v-for="it in items" :key="it.id" class="hover:bg-neutral-800">
               <td class="px-4 py-3">{{ it.name }}</td>
               <td class="px-4 py-3 text-neutral-300">{{ it.group?.name || '—' }}</td>
+              <td class="px-4 py-3">{{ it.unit || '—' }}</td>
               <td class="px-4 py-3">{{ formatCurrency(it.value) }}</td>
               <td class="px-4 py-3 space-x-2">
                 <button @click="askDelete(it)" class="px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 cursor-pointer">Excluir</button>
               </td>
             </tr>
             <tr v-if="!items.length">
-              <td colspan="4" class="px-4 py-4 text-neutral-400">Nenhum serviço cadastrado.</td>
+              <td colspan="5" class="px-4 py-4 text-neutral-400">Nenhum serviço cadastrado.</td>
             </tr>
           </tbody>
         </table>

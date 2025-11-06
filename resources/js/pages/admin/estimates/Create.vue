@@ -36,7 +36,7 @@
 
         <div class="mt-4">
           <label class="block text-sm text-neutral-300">Itens</label>
-          <textarea v-model="itemsJson" rows="4" class="w-full mt-1 p-2 rounded bg-neutral-900 text-neutral-100" placeholder='JSON de itens (ex: [{"name":"Serviço","qty":1,"unit_value":100}])'></textarea>
+          <textarea v-model="itemsJson" rows="4" class="w-full mt-1 p-2 rounded bg-neutral-900 text-neutral-100" placeholder='JSON de itens (ex: [{"name":"Serviço","qty":1,"value":100}])'></textarea>
         </div>
 
         <div class="mt-4">

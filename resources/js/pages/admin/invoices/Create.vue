@@ -69,8 +69,8 @@
               </div>
 
               <div>
-                <label class="block text-sm text-neutral-300">Data de Vencimento</label>
-                <input v-model="form.due_date" :min="minDue" type="date" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                <label class="block text-sm text-neutral-300">Data de Vencimento <span class="text-red-400">*</span></label>
+                <input v-model="form.due_date" :min="minDue" type="date" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" required />
               </div>
 
               <div>
@@ -172,21 +172,20 @@
             </div>
 
               <div class="mt-3 bg-neutral-900 p-3 rounded">
-              <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-start">
-                <textarea v-model="editorItem.name" placeholder="Descrição" class="col-span-1 md:col-span-4 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 md:h-20 h-28"></textarea>
-                <textarea v-model="editorItem.description" placeholder="Descrição longa" class="col-span-1 md:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 md:h-20 h-28"></textarea>
-                <div class="col-span-1 md:col-span-1">
-                  <input v-model.number="editorItem.qty" type="number" min="0" step="1" class="w-full px-2 py-1 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-center" />
-                  <div class="text-xs text-neutral-400 text-center mt-1">Unidade</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 lg:grid-cols-11 gap-2 items-center">
+                <input v-model="editorItem.name" placeholder="Descrição" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
+                <input v-model="editorItem.description" placeholder="Descrição longa" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
+                <div class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1">
+                  <input v-model.number="editorItem.unit" type="number" min="0.01" step="0.01" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-center h-10" placeholder="Qtd" />
                 </div>
-                <div class="col-span-1 md:col-span-1">
-                  <input v-model="editorItem.unit_value" placeholder="0,00" class="w-full px-2 py-1 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-right" />
+                <div class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1">
+                  <input v-model="editorItem.value" placeholder="0,00" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-right h-10" />
                 </div>
-                <div class="col-span-1 md:col-span-2">
-                  <MultiTaxSelect v-model="editorItem.taxes" :options="taxaList" placeholder="Sem Taxa" />
+                <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-2">
+                  <MultiTaxSelect v-model="editorItem.tax_id" :options="taxaList" placeholder="Sem Taxa" />
                 </div>
-                  <div class="col-span-1 md:col-span-1 flex items-center md:justify-end">
-                    <button @click.prevent="confirmAddEditorItem" class="w-full md:w-10 h-10 flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white rounded">✓</button>
+                  <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-1 flex items-center justify-center">
+                    <button @click.prevent="confirmAddEditorItem" class="w-10 h-10 flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white rounded">✓</button>
                   </div>
               </div>
             </div>
@@ -196,7 +195,7 @@
             <div
               v-for="(it, idx) in items"
               :key="idx"
-                class="bg-neutral-900 p-2 rounded flex flex-col md:flex-row items-start gap-2"
+                class="bg-neutral-900 p-2 rounded flex items-center gap-2"
                 draggable="true"
                 @dragstart="onDragStart($event, idx)"
                 @dragover.prevent="onDragOver($event, idx)"
@@ -204,9 +203,9 @@
                 @dragend="onDragEnd"
               :class="{ 'ring-2 ring-blue-500': dragOverIndex === idx }">
               <!-- drag handle -->
-              <div class="flex-shrink-0 w-full md:w-8 flex items-center justify-between md:justify-center text-neutral-400 cursor-grab hover:cursor-move select-none" title="Arrastar para reordenar">
+              <div class="flex-shrink-0 w-6 flex items-center justify-center text-neutral-400 cursor-grab hover:cursor-move select-none" title="Arrastar para reordenar">
                 <!-- six-dots vertical icon -->
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" />
                 </svg>
               </div>
@@ -364,16 +363,16 @@ const editorItem = reactive({
   item_id: null as number | null,
   name: '',
   description: '',
-  qty: 1,
-  unit_value: '0,00',
-  // single select that accepts multiple choices
-  taxes: [] as string[],
+  unit: 1,
+  value: '0,00',
+  // array de IDs das taxas
+  tax_id: [] as string[],
 })
 
 const editorTaxesSummary = computed(() => {
   try {
-    if (!editorItem.taxes || !editorItem.taxes.length) return ''
-    return editorItem.taxes.map((v: any) => formatTaxLabel(v)).join(', ')
+    if (!editorItem.tax_id || !editorItem.tax_id.length) return ''
+    return editorItem.tax_id.map((v: any) => formatTaxLabel(v)).join(', ')
   } catch (e) { return '' }
 })
 
@@ -419,8 +418,8 @@ function prefillEditor() {
     editorItem.item_id = null
     editorItem.name = ''
     editorItem.description = ''
-    editorItem.qty = 1
-    editorItem.unit_value = '0,00'
+    editorItem.unit = 1
+    editorItem.value = '0,00'
     // migrated to editorItem.taxes (array)
     return
   }
@@ -429,19 +428,19 @@ function prefillEditor() {
   editorItem.item_id = it.id
   editorItem.name = it.name || ''
   editorItem.description = it.description || ''
-  editorItem.qty = 1
-  editorItem.unit_value = it.value != null ? String(it.value).replace('.', ',') : (it.unit != null ? String(it.unit).replace('.', ',') : '0,00')
-  editorItem.taxes = []
+  editorItem.unit = 1
+  editorItem.value = it.value != null ? String(it.value).replace('.', ',') : (it.unit != null ? String(it.unit).replace('.', ',') : '0,00')
+  editorItem.tax_id = []
 }
 
 function confirmAddEditorItem() {
   // push a shallow copy so editing editorItem afterwards doesn't modify the pushed item
   // maintain compatibility with existing single-tax/two-tax fields by mapping first two selected taxes
   const newItem: any = { ...editorItem }
-  newItem.tax = editorItem.taxes && editorItem.taxes.length ? editorItem.taxes[0] : null
-  newItem.tax2 = editorItem.taxes && editorItem.taxes.length > 1 ? editorItem.taxes[1] : null
-  // also keep taxes array for future-proofing
-  newItem.taxes = Array.isArray(editorItem.taxes) ? [...editorItem.taxes] : []
+  newItem.tax = editorItem.tax_id && editorItem.tax_id.length ? editorItem.tax_id[0] : null
+  newItem.tax2 = editorItem.tax_id && editorItem.tax_id.length > 1 ? editorItem.tax_id[1] : null
+  // also keep tax_id array for new backend processing
+  newItem.tax_id = Array.isArray(editorItem.tax_id) ? [...editorItem.tax_id] : []
   items.value.push(newItem)
   // reset master select back to default placeholder
   selectedMasterItem.value = ''
@@ -449,9 +448,9 @@ function confirmAddEditorItem() {
   editorItem.item_id = null
   editorItem.name = ''
   editorItem.description = ''
-  editorItem.qty = 1
-  editorItem.unit_value = '0,00'
-  editorItem.taxes = []
+  editorItem.unit = 1
+  editorItem.value = '0,00'
+  editorItem.tax_id = []
 }
 
 function addSelectedMasterItem() {
@@ -462,8 +461,8 @@ function addSelectedMasterItem() {
     item_id: it.id,
     name: it.name || '',
     description: it.description || '',
-    qty: 1,
-    unit_value: it.value != null ? String(it.value).replace('.', ',') : (it.unit != null ? String(it.unit).replace('.', ',') : '0,00'),
+    unit: 1,
+    value: it.value != null ? String(it.value).replace('.', ',') : (it.unit != null ? String(it.unit).replace('.', ',') : '0,00'),
     tax: null,
     tax2: null,
   })
@@ -838,8 +837,8 @@ function addItem() {
         item_id: it.id,
         name: it.name || '',
         description: it.description || '',
-        qty: 1,
-        unit_value: it.value != null ? String(it.value).replace('.', ',') : (it.unit != null ? String(it.unit).replace('.', ',') : '0,00'),
+        unit: 1,
+        value: it.value != null ? String(it.value).replace('.', ',') : (it.unit != null ? String(it.unit).replace('.', ',') : '0,00'),
         tax: null,
         tax2: null,
       })
@@ -847,7 +846,7 @@ function addItem() {
       return
     }
   }
-  items.value.push({ name: '', description: '', qty: 1, unit_value: '0,00', tax: null, tax2: null })
+  items.value.push({ name: '', description: '', unit: 1, value: '0,00', tax: null, tax2: null })
 }
 
 function updateItem(idx: number, payload: any) {
@@ -862,20 +861,22 @@ const totals = computed(() => {
   let subtotal = 0
   let totalTax = 0
   for (const it of items.value) {
-    const qty = Number(it.qty) || 0
-    const unit = Number(String(it.unit_value).replace(',', '.')) || 0
-    const line = qty * unit
+    const unit = Number(it.unit) || 0
+    const unitValue = Number(String(it.value).replace(',', '.')) || 0
+    const line = unit * unitValue
     subtotal += line
-    // compute tax amounts: prefer explicit taxes array, otherwise fallback to tax/tax2
+    // compute tax amounts: prefer explicit tax_id array, otherwise fallback to tax/tax2
     let taxesToApply: any[] = []
-    if (Array.isArray(it.taxes) && it.taxes.length) {
+    if (Array.isArray(it.tax_id) && it.tax_id.length) {
+      taxesToApply = it.tax_id.slice()
+    } else if (Array.isArray(it.taxes) && it.taxes.length) {
       taxesToApply = it.taxes.slice()
     } else {
       if (it.tax) taxesToApply.push(it.tax)
       if (it.tax2) taxesToApply.push(it.tax2)
     }
     for (const t of taxesToApply) {
-      totalTax += computeTaxAmount(t, line, qty)
+      totalTax += computeTaxAmount(t, line, unit)
     }
   }
   const total = subtotal + totalTax
@@ -923,12 +924,12 @@ const displayTotals = computed(() => {
   }
 })
 
-function computeTaxAmount(tRef: any, lineAmount: number, qty: number) {
+function computeTaxAmount(tRef: any, lineAmount: number, unit: number) {
   try {
     // debug: if window.__invoice_debug_enabled is true, print details to console for diagnosis
     try {
       // @ts-ignore
-      if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computeTaxAmount start', { tRef, lineAmount, qty })
+      if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computeTaxAmount start', { tRef, lineAmount, unit })
     } catch (e) { /* ignore */ }
     // Support: tRef can be an object (tax definition) or an id/value (string/number)
     let taxObj: any = null
@@ -943,7 +944,7 @@ function computeTaxAmount(tRef: any, lineAmount: number, qty: number) {
       // R$ fixed amount
       if (s.indexOf('R$') !== -1) {
         const num = Number(s.replace('R$', '').replace('.', '').replace(',', '.').replace(/[^0-9.\-]/g, '')) || 0
-        return num * qty
+        return num * unit
       }
       // percent like '2,5%'
       if (s.indexOf('%') !== -1) {
@@ -972,8 +973,8 @@ function computeTaxAmount(tRef: any, lineAmount: number, qty: number) {
       if (taxObj.type && String(taxObj.type).toLowerCase() !== 'percent') {
         // prefer explicit amount fields, then value
         const amtPerUnit = Number(String(taxObj.amount ?? taxObj.data?.taxamount ?? taxObj.value ?? 0).replace(',', '.')) || 0
-        const amt = amtPerUnit * qty
-        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] treated as fixed by non-percent type', { taxObj, amtPerUnit, qty, amt }) } catch(e){}
+        const amt = amtPerUnit * unit
+        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] treated as fixed by non-percent type', { taxObj, amtPerUnit, unit, amt }) } catch(e){}
         return amt
       }
       // helper: detect if the tax object's title/label suggests a currency/fixed amount
@@ -1002,8 +1003,8 @@ function computeTaxAmount(tRef: any, lineAmount: number, qty: number) {
       }
       if (taxObj.type === 'fixed' && taxObj.value != null) {
         const amtPerUnit = Number(String(taxObj.value).replace(',', '.')) || 0
-        const amt = amtPerUnit * qty
-        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed fixed tax', { taxObj, amtPerUnit, qty, amt }) } catch(e){}
+        const amt = amtPerUnit * unit
+        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed fixed tax', { taxObj, amtPerUnit, unit, amt }) } catch(e){}
         return amt
       }
 
@@ -1016,20 +1017,20 @@ function computeTaxAmount(tRef: any, lineAmount: number, qty: number) {
       }
       if (taxObj.data && taxObj.data.taxamount != null) {
         const amtPerUnit = Number(String(taxObj.data.taxamount).replace(',', '.')) || 0
-        const amt = amtPerUnit * qty
-        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed legacy data.taxamount', { taxObj, amtPerUnit, qty, amt }) } catch(e){}
+        const amt = amtPerUnit * unit
+        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed legacy data.taxamount', { taxObj, amtPerUnit, unit, amt }) } catch(e){}
         return amt
       }
       if (taxObj.amount != null) {
         const amtPerUnit = Number(String(taxObj.amount).replace(',', '.')) || 0
-        const amt = amtPerUnit * qty
-        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed amount field', { taxObj, amtPerUnit, qty, amt }) } catch(e){}
+        const amt = amtPerUnit * unit
+        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed amount field', { taxObj, amtPerUnit, unit, amt }) } catch(e){}
         return amt
       }
       if (taxObj.fixed === true) {
         const amtPerUnit = Number(String(taxObj.value || taxObj.amount || 0).replace(',', '.')) || 0
-        const amt = amtPerUnit * qty
-        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed fixed flag', { taxObj, amtPerUnit, qty, amt }) } catch(e){}
+        const amt = amtPerUnit * unit
+        try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed fixed flag', { taxObj, amtPerUnit, unit, amt }) } catch(e){}
         return amt
       }
 
@@ -1038,8 +1039,8 @@ function computeTaxAmount(tRef: any, lineAmount: number, qty: number) {
         const v = taxObj.value.trim()
         if (v.indexOf('R$') !== -1) {
           const num = Number(v.replace('R$', '').replace('.', '').replace(',', '.')) || 0
-          const amt = num * qty
-          try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed string R$', { taxObj, num, qty, amt }) } catch(e){}
+          const amt = num * unit
+          try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] computed string R$', { taxObj, num, unit, amt }) } catch(e){}
           return amt
         }
         if (v.indexOf('%') !== -1) {
@@ -1055,8 +1056,8 @@ function computeTaxAmount(tRef: any, lineAmount: number, qty: number) {
         // if title/label suggests currency, or legacy-looking amount fields exist, treat as fixed amount per unit
         const looksLikeFixed = titleSuggestsCurrency || (taxObj.amount != null) || (taxObj.data && taxObj.data.taxamount != null) || (taxObj.fixed === true)
         if (looksLikeFixed) {
-          const amt = raw * qty
-          try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] numeric fallback treated as fixed', { taxObj, raw, qty, amt }) } catch(e){}
+          const amt = raw * unit
+          try { if ((window as any).__invoice_debug_enabled) console.debug('[invoice-tax] numeric fallback treated as fixed', { taxObj, raw, unit, amt }) } catch(e){}
           return amt
         }
         // otherwise treat as percent
@@ -1082,6 +1083,10 @@ function computeTaxAmount(tRef: any, lineAmount: number, qty: number) {
 async function submit(registerPayment: boolean = false) {
   if (!form.company_id) {
     toast.error('Informe a empresa emissora')
+    return
+  }
+  if (!form.due_date) {
+    toast.error('Data de vencimento é obrigatória')
     return
   }
   processing.value = true

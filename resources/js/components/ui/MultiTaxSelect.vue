@@ -1,6 +1,6 @@
 <template>
   <div class="relative" ref="root">
-    <button type="button" @click="toggle" :class="['w-full text-left px-2 py-1 rounded bg-neutral-900 text-neutral-100 flex items-center justify-between', open ? 'border-blue-600' : 'border-neutral-700']" style="border-width:1px">
+    <button type="button" @click="toggle" :class="['w-full text-left px-2 py-2 rounded bg-neutral-900 text-neutral-100 flex items-center justify-between h-10', open ? 'border-blue-600' : 'border-neutral-700']" style="border-width:1px">
       <div class="truncate">{{ buttonLabel }}</div>
       <svg class="ml-2 h-4 w-4 text-neutral-600" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.293l3.71-4.06a.75.75 0 111.1 1.02l-4.25 4.656a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z" clip-rule="evenodd"/></svg>
     </button>
@@ -38,9 +38,10 @@ const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 
 function optValue(o: any) {
-  // prefer explicit value property, otherwise try id or value
-  if (o.value != null) return String(o.value)
+  // Use id as the unique identifier instead of value to avoid conflicts
+  // when multiple taxes have the same rate/amount
   if (o.id != null) return String(o.id)
+  if (o.value != null) return String(o.value)
   return String(o)
 }
 
@@ -69,29 +70,44 @@ onUnmounted(() => document.removeEventListener('click', closeIfOutside))
 
 const buttonLabel = computed(() => {
   if (!props.modelValue || !props.modelValue.length) return props.placeholder || 'Sem Taxa'
-  // show percent or currency label list by finding options by value
+  if (!props.options || !Array.isArray(props.options)) return props.placeholder || 'Sem Taxa'
+  
+  // show percent or currency label list by finding options by id (not value)
   try {
     const labels = props.modelValue.map(v => {
-      const o = props.options.find(x => String(x.value) === String(v) || String(x.id) === String(v))
+      // First try to find by ID, then by value
+      const o = props.options.find(x => String(x.id) === String(v)) || 
+                props.options.find(x => String(x.value) === String(v))
       if (o) return displayLabel(o)
+      // If not found, try to format the raw value as percentage
+      if (!isNaN(Number(v))) {
+        return `${String(v).replace('.', ',')}%`
+      }
       return String(v)
     })
     return labels.join(', ')
-  } catch (e) { return props.placeholder || 'Sem Taxa' }
+  } catch (e) { 
+    console.warn('Error in buttonLabel computed:', e)
+    return props.placeholder || 'Sem Taxa' 
+  }
 })
 
 function displayLabel(o: any) {
-  // Prefer explicit data fields from the server
-  // Newer API: explicit type/value
-  if (o.type === 'percent' && o.value != null) return `${String(o.value).replace('.', ',')}%`
-  if (o.type === 'fixed' && o.value != null) return `R$ ${formatCurrency(o.value)}`
+  // Based on Taxa model structure: id, title, type, value
+  if (o.type === 'percent' && o.value != null) {
+    return `${String(o.value).replace('.', ',')}% ${o.title || ''}`
+  }
+  if (o.type === 'fixed' && o.value != null) {
+    return `R$ ${formatCurrency(o.value)} ${o.title || ''}`
+  }
 
-  if (o.data && o.data.taxrate != null) return `${String(o.data.taxrate).replace('.', ',')}%`
-  if (o.data && o.data.taxamount != null) return `R$ ${formatCurrency(o.data.taxamount)}`
-  if (o.amount != null) return `R$ ${formatCurrency(o.amount)}`
+  // Legacy support - check for older data structures
+  if (o.data && o.data.taxrate != null) return `${String(o.data.taxrate).replace('.', ',')}% ${o.title || ''}`
+  if (o.data && o.data.taxamount != null) return `R$ ${formatCurrency(o.data.taxamount)} ${o.title || ''}`
+  if (o.amount != null) return `R$ ${formatCurrency(o.amount)} ${o.title || ''}`
   if (o.fixed === true) {
     // fixed amount may be provided in value or amount
-    if (o.value != null) return `R$ ${formatCurrency(o.value)}`
+    if (o.value != null) return `R$ ${formatCurrency(o.value)} ${o.title || ''}`
     return o.title || String(o)
   }
 
@@ -101,21 +117,21 @@ function displayLabel(o: any) {
     if (v.indexOf('R$') !== -1) {
       // extract numeric part
       const num = v.replace('R$', '').replace('.', '').replace(',', '.')
-      return `R$ ${formatCurrency(num)}`
+      return `R$ ${formatCurrency(num)} ${o.title || ''}`
     }
     if (v.indexOf('%') !== -1) {
       const num = v.replace('%', '').replace(',', '.')
-      return `${String(num).replace('.', ',')}%`
+      return `${String(num).replace('.', ',')}% ${o.title || ''}`
     }
   }
 
   // fallback: if value is a string with a pipe like 'slug|0.49' keep previous behavior
   if (o.value && typeof o.value === 'string' && o.value.indexOf('|') !== -1) {
-    return `${o.value.split('|').pop()?.replace('.', ',')}%`
+    return `${o.value.split('|').pop()?.replace('.', ',')}% ${o.title || ''}`
   }
 
   // if value is numeric, treat as percent by default
-  if (o.value != null && !isNaN(Number(o.value))) return `${String(o.value).replace('.', ',')}%`
+  if (o.value != null && !isNaN(Number(o.value))) return `${String(o.value).replace('.', ',')}% ${o.title || ''}`
 
   // last resort: use title or toString
   return o.title || String(o)
