@@ -1,44 +1,139 @@
 <template>
-  <AppLayout>
-    <Head :title="`Fatura ${invoice.hash}`" />
-
-    <section class="p-6 max-w-3xl mx-auto">
-      <h1 class="text-2xl font-bold mb-4">Fatura #{{ invoice.hash }}</h1>
-
-      <div class="bg-neutral-900 p-4 rounded mb-4">
-        <div>Empresa: {{ invoice.company?.name || '—' }}</div>
-        <div>Cliente: {{ invoice.clientCompany ? invoice.clientCompany.name : '—' }}</div>
-        <div>Vencimento: {{ invoice.duedate || '—' }}</div>
-        <div class="mt-2">Total: {{ format(invoice.total) }}</div>
-      </div>
-
-      <div class="bg-neutral-900 p-4 rounded mb-4">
-        <h2 class="font-semibold mb-2">Itens</h2>
-        <ul>
-          <li v-for="it in invoice.items" :key="it.id" class="py-1 border-b border-neutral-800">
-            {{ it.name }} — {{ it.qty }} x {{ format(it.value) }}
-          </li>
-        </ul>
-      </div>
-
-      <div class="bg-neutral-900 p-4 rounded">
-        <h2 class="font-semibold mb-2">Pagar</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <input v-model.number="payload.value" type="number" step="0.01" class="p-2 bg-neutral-800 rounded" placeholder="Valor a pagar" />
-          <input v-model="payload.payer_company_id" type="number" class="p-2 bg-neutral-800 rounded" placeholder="Empresa pagadora (opcional)" />
+  <div class="min-h-screen bg-neutral-950">
+    <Head :title="`Fatura - ${invoice.id}`" />
+    
+    <!-- Header -->
+    <header class="bg-neutral-900 border-b border-neutral-800 p-6 fixed top-0 left-0 right-0 z-50 transition-all duration-300" :class="{ 'py-3': !showLogo, 'py-6': showLogo }">
+      <div class="max-w-4xl mx-auto space-y-3">
+        <!-- Logo row -->
+        <div v-show="showLogo" class="flex justify-start transition-all duration-300">
+          <img src="/logo.webp" alt="SQUAGI" class="h-8 w-auto">
         </div>
-        <div class="mt-3 flex gap-2">
-          <button @click.prevent="pay" :disabled="processing" class="px-4 py-2 bg-green-600 text-white rounded">Pagar (sandbox)</button>
+        
+        <!-- Status and Button row -->
+        <div class="flex items-center justify-between">
+          <span :class="getStatusClass(invoice.status)" class="px-2 py-1 rounded text-xs font-medium">
+            {{ getStatusLabel(invoice.status) }}
+          </span>
+          <button class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded">
+            Pagar agora
+          </button>
         </div>
       </div>
-    </section>
-  </AppLayout>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto p-6 pt-40 space-y-6">
+      <!-- Invoice Header -->
+      <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+        <div class="flex flex-col lg:flex-row lg:justify-between lg:items-start mb-6 space-y-6 lg:space-y-0">
+          <div>
+            <h2 class="text-2xl font-bold text-white mb-2">FAT-{{ invoice.id || 'DRAFT' }}</h2>
+            <div class="text-blue-400 font-semibold text-lg">SQUAGI LTDA</div>
+            
+            <!-- Company Address -->
+            <div class="mt-3 text-neutral-400 text-sm space-y-1">
+              <div>Belo Horizonte, MG</div>
+              <div>(31) 97306-2390</div>
+              <div>CNPJ: 30.375.461/0001-00</div>
+            </div>
+          </div>
+          
+          <div class="text-left lg:text-right">
+            <div class="text-neutral-400 text-sm mb-2">Faturar para</div>
+            <div class="text-white font-semibold">{{ invoice.company?.name || 'SQUAGI' }}</div>
+            
+            <div class="mt-4 space-y-1 text-sm">
+              <div class="text-neutral-400">Data da Fatura: <span class="text-white">05/11/2025</span></div>
+              <div class="text-neutral-400">Data de Vencimento: <span class="text-white">06/11/2025</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Items Table -->
+      <div class="bg-neutral-900 border border-neutral-800 rounded-lg overflow-hidden">
+        <table class="w-full">
+          <thead class="bg-neutral-800">
+            <tr>
+              <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">#</th>
+              <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Item</th>
+              <th class="px-4 py-3 text-center text-neutral-300 text-sm font-medium">Qtd</th>
+              <th class="px-4 py-3 text-center text-neutral-300 text-sm font-medium">Valor</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-neutral-800">
+            <tr v-for="(item, index) in invoice.items" :key="item.id" class="hover:bg-neutral-800/50">
+              <td class="px-4 py-3 text-neutral-400">{{ index + 1 }}</td>
+              <td class="px-4 py-3">
+                <div class="text-white font-medium">{{ item.name }}</div>
+                <div v-if="item.description" class="text-neutral-400 text-sm mt-1">{{ item.description }}</div>
+              </td>
+              <td class="px-4 py-3 text-center text-white">{{ Math.floor(item.qty || item.unit || 1) }}</td>
+              <td class="px-4 py-3 text-center text-white">{{ formatCurrency(item.value) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        
+        <!-- Totals -->
+        <div class="bg-neutral-800 px-4 py-3">
+          <div class="flex justify-end">
+            <div class="text-right space-y-2 w-full sm:min-w-[200px] sm:w-auto">
+              <div class="flex justify-between text-neutral-300">
+                <span>Sub Total</span>
+                <span>{{ formatCurrency(invoice.subtotal || calculateSubtotal()) }}</span>
+              </div>
+              <div v-if="invoice.total_tax && invoice.total_tax > 0" class="flex justify-between text-neutral-300">
+                <span>Impostos</span>
+                <span>{{ formatCurrency(invoice.total_tax) }}</span>
+              </div>
+              <div v-if="hasDiscount && invoice.discount > 0" class="flex justify-between text-neutral-300">
+                <span>Desconto</span>
+                <span>-{{ formatCurrency(invoice.discount) }}</span>
+              </div>
+              <div class="flex justify-between text-white font-bold text-lg border-t border-neutral-700 pt-2">
+                <span>Total</span>
+                <span>{{ formatCurrency(invoice.total) }}</span>
+              </div>
+              <div v-if="invoice.pending_amount && invoice.pending_amount < invoice.total" class="flex justify-between text-red-400 font-semibold">
+                <span>Valor Devido</span>
+                <span>{{ formatCurrency(invoice.pending_amount) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Client Note Section -->
+      <div v-if="invoice.clientnote" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+        <div class="space-y-3">
+          <h3 class="text-white font-semibold text-lg">Nota</h3>
+          <p class="text-neutral-300 leading-relaxed">{{ invoice.clientnote }}</p>
+        </div>
+      </div>
+
+      <!-- Payment Section -->
+      <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+        <div class="flex justify-between items-center">
+          <div class="text-2xl font-bold text-white">
+            Total: {{ formatCurrency(invoice.total) }}
+          </div>
+          <button 
+            @click.prevent="pay" 
+            :disabled="processing" 
+            class="px-6 py-3 bg-green-600 hover:bg-green-700 disabled:bg-green-800 text-white font-semibold rounded transition-colors"
+          >
+            {{ processing ? 'Processando...' : 'Pagar agora' }}
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
 </template>
 
 <script setup lang="ts">
-import AppLayout from '@/layouts/AppLayout.vue'
 import { Head } from '@inertiajs/vue3'
-import { ref, reactive } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useToast } from 'vue-toastification'
 
 const toast = useToast()
@@ -46,22 +141,86 @@ const props = defineProps(['invoice'])
 const invoice = props.invoice
 
 const processing = ref(false)
-const payload = reactive({ value: Number(invoice.total) || 0, payer_company_id: null as number | null })
+const showLogo = ref(true)
 
+// Computed properties para regras condicionais
+const hasDiscount = computed(() => {
+  return invoice.discount && invoice.discount > 0
+})
+
+// Função para controlar a visibilidade da logo no scroll
+function handleScroll() {
+  showLogo.value = window.scrollY <= 50
+}
+
+// Lifecycle hooks
+onMounted(() => {
+  window.addEventListener('scroll', handleScroll)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', handleScroll)
+})
+
+// Helper functions
+function formatCurrency(value: number | string): string {
+  const num = typeof value === 'string' ? parseFloat(value) : value
+  if (isNaN(num)) return 'R$ 0,00'
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL'
+  }).format(num)
+}
+
+function formatDate(date: string | Date): string {
+  if (!date) return '—'
+  const d = typeof date === 'string' ? new Date(date) : date
+  return d.toLocaleDateString('pt-BR')
+}
+
+function calculateSubtotal(): number {
+  if (!invoice.items || !Array.isArray(invoice.items)) return 0
+  return invoice.items.reduce((sum: number, item: any) => {
+    const qty = item.qty || item.unit || 1
+    const value = item.value || 0
+    return sum + (qty * value)
+  }, 0)
+}
+
+function getStatusClass(status: string): string {
+  const statusLower = status?.toLowerCase() || 'pendente'
+  const statusMap: Record<string, string> = {
+    'pendente': 'bg-yellow-600/20 text-yellow-400 border border-yellow-600/30',
+    'pago': 'bg-green-600/20 text-green-400 border border-green-600/30',
+    'cancelado': 'bg-red-600/20 text-red-400 border border-red-600/30'
+  }
+  return statusMap[statusLower] || statusMap['pendente']
+}
+
+function getStatusLabel(status: string): string {
+  const statusLower = status?.toLowerCase() || 'pendente'
+  const statusMap: Record<string, string> = {
+    'pendente': 'Pendente',
+    'pago': 'Pago',
+    'cancelado': 'Cancelado'
+  }
+  return statusMap[statusLower] || 'Pendente'
+}
+
+// Legacy format function for compatibility
 function format(v: number) {
   if (v === null || v === undefined) return '0,00'
   return Number(v).toFixed(2).replace('.', ',')
 }
 
 async function pay() {
-  if (!payload.value || Number(payload.value) <= 0) {
-    toast.error('Informe um valor válido')
-    return
-  }
   processing.value = true
   try {
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-    const body = { value: payload.value, payer_company_id: payload.payer_company_id }
+    const body = { 
+      value: invoice.total,
+      company_id: invoice.company?.id || null
+    }
     const res = await fetch(`/invoices/${invoice.hash}/pay`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' },
@@ -82,4 +241,30 @@ async function pay() {
   }
 }
 </script>
+
+<style>
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: #171717; /* neutral-900 */
+}
+
+::-webkit-scrollbar-thumb {
+  background: #404040; /* neutral-700 */
+  border-radius: 6px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #525252; /* neutral-600 */
+}
+
+/* Firefox */
+html {
+  scrollbar-width: auto;
+  scrollbar-color: #404040 #171717;
+}
+</style>
 

@@ -4,7 +4,12 @@
     
     <section class="p-4 md:p-6">
       <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold text-neutral-100">Fatura #{{ invoice?.id || 'Nova' }}</h1>
+        <div class="flex items-center gap-3">
+          <h1 class="text-2xl font-bold text-neutral-100">Fatura #{{ invoice?.id || 'Nova' }}</h1>
+          <span v-if="invoice?.status" :class="invoiceStatusClass" class="text-sm font-semibold">
+            {{ invoiceStatusLabel }}
+          </span>
+        </div>
         <div ref="updateRoot" class="relative inline-flex">
           <button @click="submit()" :disabled="processing" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-l-md">Atualizar</button>
           <button @click.prevent="updateDropdownOpen = !updateDropdownOpen" :aria-expanded="updateDropdownOpen" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-r-md border-l border-blue-700">
@@ -345,6 +350,20 @@ watch(() => form.recurrence_period, (val) => {
   }
 })
 
+// Watch form.type to auto-set recurrence when Assinatura is selected
+watch(() => form.type, (newType) => {
+  if (newType === 'Assinatura') {
+    // Automatically set recurrence to monthly for subscriptions
+    form.recurrence_period = 'mensal'
+    form.infinite_recurrence = true
+  } else if (newType === '50/50' || newType === 'Avulso') {
+    // Reset recurrence for non-subscription types
+    form.recurrence_period = 'none'
+    form.infinite_recurrence = false
+    form.total_cycles = 1
+  }
+})
+
 // Items management
 const items = ref<any[]>([])
 
@@ -450,6 +469,34 @@ const editorTaxButtonLabel = computed(() => {
   } catch (e) {
     return 'Sem Taxa'
   }
+})
+
+const invoiceStatusClass = computed(() => {
+  const status = invoice?.status
+  const classes: Record<string,string> = {
+    'Pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'Pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'Cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    // Keep old format for compatibility
+    'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400'
+  }
+  return classes[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+})
+
+const invoiceStatusLabel = computed(() => {
+  const status = invoice?.status
+  const labels: Record<string,string> = { 
+    'Pendente': 'Pendente', 
+    'Pago': 'Pago', 
+    'Cancelado': 'Cancelado',
+    // Keep old format for compatibility
+    'pendente': 'Pendente', 
+    'pago': 'Pago', 
+    'cancelado': 'Cancelado' 
+  }
+  return labels[status] || status
 })
 
 const totals = computed(() => {
@@ -810,6 +857,10 @@ async function submit(registerPayment: boolean = false) {
   }
   if (!form.due_date) {
     alert('Data de vencimento é obrigatória')
+    return
+  }
+  if (form.type === 'Assinatura' && form.recurrence_period === 'none') {
+    alert('Faturas do tipo "Assinatura" devem ter recorrência definida')
     return
   }
   

@@ -302,6 +302,22 @@ watch(() => form.recurrence_period, (val) => {
   }
 })
 
+// Watch form.type to auto-set recurrence when Assinatura is selected
+watch(() => form.type, (newType) => {
+  if (newType === 'Assinatura') {
+    // Automatically set recurrence to monthly for subscriptions
+    form.recurrence_period = 'mensal'
+    form.is_recurring = true
+    form.infinite_recurrence = true
+  } else if (newType === '50/50' || newType === 'Avulso') {
+    // Reset recurrence for non-subscription types
+    form.recurrence_period = 'none'
+    form.is_recurring = false
+    form.infinite_recurrence = false
+    form.total_cycles = 1
+  }
+})
+
 const items = ref<any[]>([])
 
 // drag-and-drop state for reordering items
@@ -1083,6 +1099,10 @@ async function submit(registerPayment: boolean = false) {
   }
   if (!form.due_date) {
     toast.error('Data de vencimento é obrigatória')
+    return
+  }
+  if (form.type === 'Assinatura' && form.recurrence_period === 'none') {
+    toast.error('Faturas do tipo "Assinatura" devem ter recorrência definida')
     return
   }
   processing.value = true

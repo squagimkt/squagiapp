@@ -108,7 +108,7 @@
             </thead>
             <tbody class="divide-y divide-neutral-700">
               <template v-if="invoices.data && invoices.data.length > 0">
-                <tr v-for="inv in invoices.data" :key="inv.id" class="hover:bg-neutral-700 cursor-pointer" @click="goToView(inv.id)">
+                <tr v-for="inv in invoices.data" :key="inv.id" class="hover:bg-neutral-700 cursor-pointer" @click="goToEdit(inv.id)">
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">{{ inv.id }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDateShort(inv.date) }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDateShort(inv.duedate) }}</td>
@@ -154,9 +154,9 @@
         <div v-show="openMenuId !== null" class="fixed inset-0 z-[60]" @click="closeMenu">
           <div @click.stop ref="menuRef" class="absolute w-44 origin-top-right rounded-md bg-neutral-800 border border-neutral-700 shadow-lg" :style="{ top: menuTop + 'px', left: menuLeft + 'px' }">
             <div class="py-1">
-              <button v-if="currentInvoice" @click="goToView(currentInvoice.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Ver</button>
+              <button v-if="currentInvoice" @click="goToEdit(currentInvoice.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Ver</button>
               <button v-if="currentInvoice" @click="goToEdit(currentInvoice.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Editar</button>
-              <button v-if="currentInvoice && canPay(currentInvoice)" @click="goToAddPayment(currentInvoice.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-green-300 hover:bg-green-700/30">Pagamento</button>
+              <button v-if="currentInvoice && canPay(currentInvoice)" @click="goToEdit(currentInvoice.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-green-300 hover:bg-green-700/30">Pagamento</button>
               <button v-if="currentInvoice && canDelete(currentInvoice)" @click="confirmDelete(currentInvoice.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-red-300 hover:bg-red-700/30">Deletar</button>
             </div>
           </div>
@@ -250,9 +250,7 @@ function changePage(pageNum: number) {
 }
 
 function goToCreate() { router.visit('/admin/invoices/create') }
-function goToView(id: number) { router.visit(`/admin/invoices/${id}/view`) }
 function goToEdit(id: number) { router.visit(`/admin/invoices/${id}/edit`) }
-function goToAddPayment(id: number) { router.visit(`/admin/invoices/${id}/view?payment=1`) }
 
 // Actions menu state
 const openMenuId = ref<number | null>(null)

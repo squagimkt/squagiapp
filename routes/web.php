@@ -181,7 +181,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('/invoices', [\App\Http\Controllers\Admin\InvoiceController::class, 'store'])->name('invoices.store');
     Route::get('/invoices/{invoice}/edit', [\App\Http\Controllers\Admin\InvoiceController::class, 'edit'])->name('invoices.edit');
     Route::patch('/invoices/{invoice}', [\App\Http\Controllers\Admin\InvoiceController::class, 'update'])->name('invoices.update');
-    Route::get('/invoices/{invoice}/view', [\App\Http\Controllers\Admin\InvoiceController::class, 'show'])->name('invoices.view');
     // Estimates (orçamentos) - similar to invoices but with expiry_date and accept action
     Route::get('/estimates', [\App\Http\Controllers\Admin\EstimateController::class, 'index'])->name('estimates.index');
     Route::get('/estimates/create', [\App\Http\Controllers\Admin\EstimateController::class, 'create'])->name('estimates.create');
