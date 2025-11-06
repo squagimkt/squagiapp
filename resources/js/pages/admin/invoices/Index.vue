@@ -110,14 +110,14 @@
               <template v-if="invoices.data && invoices.data.length > 0">
                 <tr v-for="inv in invoices.data" :key="inv.id" class="hover:bg-neutral-700 cursor-pointer" @click="goToView(inv.id)">
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">{{ inv.id }}</td>
-                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDateShort(inv.date || inv.invoice_date) }}</td>
-                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDateShort(inv.duedate || inv.due_date) }}</td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDateShort(inv.date) }}</td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDateShort(inv.duedate) }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm"><span :class="getStatusClass(inv.status)">{{ getStatusLabel(inv.status) }}</span></td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{ inv.type || '—' }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{ inv.company?.name || '-' }}</td>
-                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-right font-semibold text-neutral-100">{{ inv.total_formatted || formatCurrency(inv.total) }}</td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-right font-semibold text-neutral-100">{{ formatCurrency(inv.total) }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-center">
-                    <div v-if="inv.status !== 'cancelado'" class="relative inline-block text-left">
+                    <div v-if="inv.status !== 'Cancelado' && inv.status !== 'cancelado'" class="relative inline-block text-left">
                       <button @click.stop="toggleMenu(inv, $event)" class="px-2 py-1 rounded hover:bg-neutral-600 focus:outline-none" title="Ações">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 text-neutral-300 transform rotate-90">
                           <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM18 10a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -186,10 +186,28 @@ const invoices = computed(() => {
 
 // Estatísticas similar ao padrão de despesas
 const showStatistics = ref(false)
-const statistics = computed(() => (page.props as any).statistics || { total: 0, pending: 0, paid: 0, overdue: 0, cancelled: 0, total_value: 0, pending_value: 0, paid_value: 0 })
+const statistics = computed(() => {
+  const stats = (page.props as any).statistics || { 
+    total: 0, 
+    pending: 0, 
+    paid: 0, 
+    cancelled: 0, 
+    total_value: 0, 
+    pending_value: 0, 
+    paid_value: 0 
+  };
+  return stats;
+})
 
 const initFilters = (page.props as any).filters || {}
-const filters = ref({ q: initFilters.q || '', status: initFilters.status || '', type: initFilters.type || '', dateStart: initFilters.dateStart || '', dateEnd: initFilters.dateEnd || '', perPage: initFilters.perPage || 10 });
+const filters = ref({
+  q: initFilters.q || '',
+  status: initFilters.status || '',
+  type: initFilters.type || '',
+  dateStart: initFilters.dateStart || '',
+  dateEnd: initFilters.dateEnd || '',
+  perPage: initFilters.perPage || 10
+});
 
 watch(() => (page.props as any).filters, (newFilters) => {
   if (newFilters) {
@@ -200,18 +218,20 @@ watch(() => (page.props as any).filters, (newFilters) => {
       }
     });
   }
-});
+}, { immediate: true });
 
 let searchTimer: number | undefined
 function buildQuery() {
   const data: Record<string, any> = {}
   const f = filters.value as Record<string, any>
+  
   if (f.perPage) data.perPage = f.perPage
   if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
   if (f.status && String(f.status).trim() !== '') data.status = String(f.status).trim()
   if (f.type && String(f.type).trim() !== '') data.type = String(f.type).trim()
   if (f.dateStart) data.dateStart = f.dateStart
   if (f.dateEnd) data.dateEnd = f.dateEnd
+  
   return data
 }
 
@@ -276,8 +296,8 @@ const onWindowChange = () => { if (openMenuId.value !== null) closeMenu() }
 onMounted(() => { document.addEventListener('keydown', onKeyDown); window.addEventListener('scroll', onWindowChange, true); window.addEventListener('resize', onWindowChange) })
 onBeforeUnmount(() => { document.removeEventListener('keydown', onKeyDown); window.removeEventListener('scroll', onWindowChange, true); window.removeEventListener('resize', onWindowChange) })
 
-function canPay(inv: any): boolean { return inv.status === 'pendente' }
-function canDelete(inv: any): boolean { return inv.status !== 'pago' }
+function canPay(inv: any): boolean { return inv.status === 'Pendente' || inv.status === 'pendente' }
+function canDelete(inv: any): boolean { return inv.status !== 'Pago' && inv.status !== 'pago' }
 
 function confirmDelete(id: number) {
   if (confirm('Tem certeza que deseja excluir esta fatura?')) {
@@ -287,6 +307,10 @@ function confirmDelete(id: number) {
 
 function getStatusClass(status: string): string {
   const classes: Record<string,string> = {
+    'Pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'Pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'Cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    // Keep old format for compatibility
     'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400'
@@ -295,7 +319,15 @@ function getStatusClass(status: string): string {
 }
 
 function getStatusLabel(status: string): string {
-  const labels: Record<string,string> = { 'pendente': 'Pendente', 'pago': 'Pago', 'cancelado': 'Cancelado' }
+  const labels: Record<string,string> = { 
+    'Pendente': 'Pendente', 
+    'Pago': 'Pago', 
+    'Cancelado': 'Cancelado',
+    // Keep old format for compatibility
+    'pendente': 'Pendente', 
+    'pago': 'Pago', 
+    'cancelado': 'Cancelado' 
+  }
   return labels[status] || status
 }
 

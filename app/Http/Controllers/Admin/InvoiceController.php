@@ -13,19 +13,106 @@ class InvoiceController extends Controller
 {
     public function index(Request $request)
     {
-        $q = $request->input('q');
+        $request->validate([
+            'q' => 'nullable|string|max:255',
+            'status' => 'nullable|string|in:Pendente,Pago,Cancelado,pendente,pago,cancelado',
+            'type' => 'nullable|string|in:Avulso,Recorrente',
+            'dateStart' => 'nullable|date',
+            'dateEnd' => 'nullable|date',
+            'perPage' => 'nullable|integer|min:5|max:100'
+        ]);
+
+        $filters = [
+            'q' => $request->input('q'),
+            'status' => $request->input('status'),
+            'type' => $request->input('type'),
+            'dateStart' => $request->input('dateStart'),
+            'dateEnd' => $request->input('dateEnd'),
+            'perPage' => $request->input('perPage', 10)
+        ];
+
         $query = Invoice::with('company');
-        if ($q) {
-            // keep searching by hash or id for convenience
+
+        // Apply filters
+        if ($filters['q']) {
+            $q = $filters['q'];
             $query->where(function ($sub) use ($q) {
                 $sub->where('hash', 'like', "%{$q}%")
-                    ->orWhere('id', $q);
+                    ->orWhere('id', $q)
+                    ->orWhereHas('company', function ($company) use ($q) {
+                        $company->where('name', 'like', "%{$q}%");
+                    });
             });
         }
-        $invoices = $query->orderBy('created_at', 'desc')->paginate(15);
+
+        if ($filters['status']) {
+            // Map frontend status to database status (capitalize first letter)
+            $statusMap = [
+                'pendente' => 'Pendente',
+                'pago' => 'Pago', 
+                'cancelado' => 'Cancelado'
+            ];
+            $dbStatus = $statusMap[$filters['status']] ?? ucfirst($filters['status']);
+            $query->where('status', $dbStatus);
+        }
+
+        if ($filters['type']) {
+            $query->where('type', $filters['type']);
+        }
+
+        if ($filters['dateStart']) {
+            $query->whereDate('date', '>=', $filters['dateStart']);
+        }
+
+        if ($filters['dateEnd']) {
+            $query->whereDate('date', '<=', $filters['dateEnd']);
+        }
+
+        $invoices = $query->orderBy('created_at', 'desc')
+                          ->paginate($filters['perPage'])
+                          ->withQueryString();
+
+        // Calculate statistics
+        $statisticsQuery = Invoice::query();
+        
+        // Apply same filters to statistics (except pagination)
+        if ($filters['q']) {
+            $q = $filters['q'];
+            $statisticsQuery->where(function ($sub) use ($q) {
+                $sub->where('hash', 'like', "%{$q}%")
+                    ->orWhere('id', $q)
+                    ->orWhereHas('company', function ($company) use ($q) {
+                        $company->where('name', 'like', "%{$q}%");
+                    });
+            });
+        }
+
+        if ($filters['type']) {
+            $statisticsQuery->where('type', $filters['type']);
+        }
+
+        if ($filters['dateStart']) {
+            $statisticsQuery->whereDate('date', '>=', $filters['dateStart']);
+        }
+
+        if ($filters['dateEnd']) {
+            $statisticsQuery->whereDate('date', '<=', $filters['dateEnd']);
+        }
+
+        $statistics = [
+            'total' => $statisticsQuery->count(),
+            'pending' => (clone $statisticsQuery)->where('status', 'Pendente')->count(),
+            'paid' => (clone $statisticsQuery)->where('status', 'Pago')->count(),
+            'cancelled' => (clone $statisticsQuery)->where('status', 'Cancelado')->count(),
+            'total_value' => $statisticsQuery->sum('total'),
+            'pending_value' => (clone $statisticsQuery)->where('status', 'Pendente')->sum('total'),
+            'paid_value' => (clone $statisticsQuery)->where('status', 'Pago')->sum('total')
+        ];
 
         return Inertia::render('admin/invoices/Index', [
-            'invoices' => $invoices
+            'invoices' => $invoices,
+            'statistics' => $statistics,
+            'filters' => $filters
         ]);
     }
 
