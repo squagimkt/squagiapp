@@ -124,6 +124,9 @@ class InvoiceController extends Controller
     public function store(Request $request)
     {
         try {
+            // Log payload for debugging
+            \Log::info('InvoiceController@store - Payload received', ['payload' => $request->all()]);
+            
             // Accept same payload as update, including items
             $data = $request->validate([
             'company_id' => 'required|exists:companies,id',
@@ -132,11 +135,14 @@ class InvoiceController extends Controller
             'invoice_date' => 'nullable|date',
             'due_date' => 'required|date',
             'agent_id' => 'nullable|exists:users,id',
-            'coupon_id' => 'nullable|exists:coupons,id',
+            'coupon_id' => 'nullable', // Temporariamente removido exists:coupons,id
             'discount_type' => 'nullable|string|in:none,percent,fixed,coupon',
             'discount_value' => 'nullable|numeric',
             'client_note' => 'nullable|string',
             'admin_note' => 'nullable|string',
+            'infinite_recurrence' => 'nullable|boolean',
+            'recurrence_period' => 'nullable|string|in:none,semanal,quinzenal,mensal,bimestral,trimestral,semestral,anual',
+            'total_cycles' => 'nullable|integer|min:1',
             'items' => 'nullable|array',
             'items.*.name' => 'required_with:items|string',
             'items.*.unit' => 'nullable|numeric',
@@ -144,8 +150,10 @@ class InvoiceController extends Controller
             'items.*.tax_id' => 'nullable|array', // Aceita array de IDs
             // 'items.*.tax_id.*' => 'exists:taxa,id', // Temporariamente removido para debug
             'items.*.taxes' => 'nullable|array', // Suporte alternativo para taxes array
-            'items.*.taxes.*' => 'exists:taxa,id',
+            // 'items.*.taxes.*' => 'exists:taxa,id', // Temporariamente removido para debug
         ]);
+
+        \Log::info('InvoiceController@store - Validation passed', ['data' => $data]);
 
         // Map frontend names to DB column names
         $createPayload = [
@@ -156,6 +164,7 @@ class InvoiceController extends Controller
             'duedate' => $data['due_date'] ?? null,
             'coupon_id' => $data['coupon_id'] ?? null,
             'discount_type' => $data['discount_type'] ?? 'none',
+            'discount' => isset($data['discount_value']) ? (float)$data['discount_value'] : 0,
             'clientnote' => $data['client_note'] ?? null,
             'adminnote' => $data['admin_note'] ?? null,
             'hash' => bin2hex(random_bytes(16)),
@@ -163,7 +172,14 @@ class InvoiceController extends Controller
             'total' => 0,
             'addedfrom' => auth()->id() ?? null,
             'collaborator_id' => $data['agent_id'] ?? null,
+            'infinite_recurrence' => $data['infinite_recurrence'] ?? false,
+            'recurrence_period' => (!empty($data['recurrence_period']) && $data['recurrence_period'] !== 'none') ? $data['recurrence_period'] : null,
+            'total_cycles' => (!$data['infinite_recurrence'] && !empty($data['total_cycles'])) ? $data['total_cycles'] : null,
+            'is_recurring' => (!empty($data['recurrence_period']) && $data['recurrence_period'] !== 'none'),
+            'cycle_number' => (!empty($data['recurrence_period']) && $data['recurrence_period'] !== 'none') ? 1 : null,
         ];
+
+        \Log::info('InvoiceController@store - Create payload prepared', ['payload' => $createPayload]);
 
         $invoice = Invoice::create($createPayload);
 
@@ -209,14 +225,8 @@ class InvoiceController extends Controller
                 $invoice->coupon_discount = $discountAmount;
             }
         } else if (!empty($data['discount_type']) && in_array($data['discount_type'], ['percent','fixed'])) {
-            // store discount raw value and type on invoice
+            // store discount raw value and type on invoice - already set in createPayload
             $val = isset($data['discount_value']) ? (float)$data['discount_value'] : 0.0;
-            
-            // Refresh ANTES de definir os valores
-            $invoice->refresh();
-            
-            $invoice->discount = $val;
-            $invoice->discount_type = $data['discount_type'];
             
             // compute monetary discount amount to subtract from total
             if ($data['discount_type'] === 'percent') {
@@ -293,6 +303,9 @@ class InvoiceController extends Controller
                 'coupon_id' => 'nullable|exists:coupons,id',
                 'discount_type' => 'nullable|string|in:none,percent,fixed,coupon',
                 'discount_value' => 'nullable|numeric',
+                'infinite_recurrence' => 'nullable|boolean',
+                'recurrence_period' => 'nullable|string|in:none,semanal,quinzenal,mensal,bimestral,trimestral,semestral,anual',
+                'total_cycles' => 'nullable|integer|min:1',
                 'register_payment' => 'nullable|boolean',
                 'items' => 'nullable|array',
                 'items.*.name' => 'required_with:items|string',
@@ -337,6 +350,12 @@ class InvoiceController extends Controller
             }
             if (array_key_exists('coupon_id', $data)) {
                 $updatePayload['coupon_id'] = $data['coupon_id'];
+            }
+            if (array_key_exists('infinite_recurrence', $data)) {
+                $updatePayload['infinite_recurrence'] = $data['infinite_recurrence'];
+                $updatePayload['is_recurring'] = $data['infinite_recurrence'];
+                $updatePayload['recurrence_period'] = $data['infinite_recurrence'] ? ($data['recurrence_period'] ?? 'mensal') : null;
+                $updatePayload['total_cycles'] = $data['infinite_recurrence'] && isset($data['total_cycles']) ? $data['total_cycles'] : null;
             }
             if (array_key_exists('discount_type', $data)) {
                 // save raw discount value/type; calculation applied after items persisted

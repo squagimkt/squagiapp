@@ -77,13 +77,13 @@
                 <label class="block text-sm text-neutral-300">Fatura recorrente?</label>
                 <select v-model="form.recurrence_period" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
                   <option value="none">Não</option>
-                  <option value="weekly">Semanal</option>
-                  <option value="biweekly">Quinzenal</option>
-                  <option value="monthly">Mensal</option>
-                  <option value="bimonthly">Bimestral</option>
-                  <option value="quarterly">Trimestral</option>
-                  <option value="semiannual">Semestral</option>
-                  <option value="yearly">Anual</option>
+                  <option value="semanal">Semanal</option>
+                  <option value="quinzenal">Quinzenal</option>
+                  <option value="mensal">Mensal</option>
+                  <option value="bimestral">Bimestral</option>
+                  <option value="trimestral">Trimestral</option>
+                  <option value="semestral">Semestral</option>
+                  <option value="anual">Anual</option>
                 </select>
 
                 <div v-if="form.recurrence_period !== 'none'" class="mt-2 space-y-2">

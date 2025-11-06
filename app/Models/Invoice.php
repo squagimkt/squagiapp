@@ -14,7 +14,8 @@ class Invoice extends Model
         'type', 'company_id', 'user_company_id', 'hash', 'date', 'duedate', 'date_payment',
         'coupon_id', 'taxa_id', 'subtotal', 'total_tax', 'coupon_discount', 'total', 'value',
         'status', 'addedfrom', 'allowed_payment_modes', 'clientnote', 'adminnote', 'collaborator_id',
-        'discount', 'discount_type'
+        'discount', 'discount_type', 'infinite_recurrence', 'recurrence_period', 'total_cycles',
+        'parent_invoice_id', 'is_recurring', 'cycle_number'
     ];
 
     protected $casts = [
@@ -22,6 +23,10 @@ class Invoice extends Model
         'date' => 'date',
         'duedate' => 'date',
         'date_payment' => 'date',
+        'infinite_recurrence' => 'boolean',
+        'is_recurring' => 'boolean',
+        'total_cycles' => 'integer',
+        'cycle_number' => 'integer',
     ];
 
     public function items()
@@ -52,5 +57,38 @@ class Invoice extends Model
     public function collaborator()
     {
         return $this->belongsTo(User::class, 'collaborator_id');
+    }
+
+    /**
+     * Relacionamento com a fatura pai (recorrência)
+     */
+    public function parentInvoice()
+    {
+        return $this->belongsTo(Invoice::class, 'parent_invoice_id');
+    }
+
+    /**
+     * Relacionamento com faturas filhas (recorrência)
+     */
+    public function childInvoices()
+    {
+        return $this->hasMany(Invoice::class, 'parent_invoice_id');
+    }
+
+    /**
+     * Scope para faturas recorrentes
+     */
+    public function scopeRecurring($query)
+    {
+        return $query->where('infinite_recurrence', true)
+                    ->orWhereNotNull('recurrence_period');
+    }
+
+    /**
+     * Scope para faturas mestras (sem pai)
+     */
+    public function scopeMaster($query)
+    {
+        return $query->whereNull('parent_invoice_id');
     }
 }

@@ -60,8 +60,8 @@
                 </select>
               </div>
             </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 items-stretch">
+            <!-- merged metadata: dates, recurrence and discount inside same panel -->
+            <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-sm text-neutral-300 mb-2">Data da fatura <span class="text-red-400">*</span></label>
                 <input v-model="form.invoice_date" type="date" :max="todayStr" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" required />
@@ -69,6 +69,40 @@
               <div>
                 <label class="block text-sm text-neutral-300 mb-2">Data de vencimento <span class="text-red-400">*</span></label>
                 <input v-model="form.due_date" type="date" :min="minDue" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" required />
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300">Fatura recorrente?</label>
+                <select v-model="form.recurrence_period" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                  <option value="none">Não</option>
+                  <option value="semanal">Semanal</option>
+                  <option value="quinzenal">Quinzenal</option>
+                  <option value="mensal">Mensal</option>
+                  <option value="bimestral">Bimestral</option>
+                  <option value="trimestral">Trimestral</option>
+                  <option value="semestral">Semestral</option>
+                  <option value="anual">Anual</option>
+                </select>
+
+                <div v-if="form.recurrence_period !== 'none'" class="mt-2 space-y-2">
+                  <label class="inline-flex items-center gap-2 text-sm text-neutral-300">
+                    <input type="checkbox" v-model="form.infinite_recurrence" /> <span>Recorrência infinita</span>
+                  </label>
+                  <div v-if="!form.infinite_recurrence">
+                    <label class="text-sm text-neutral-300">Total de ciclos</label>
+                    <input type="number" v-model.number="form.total_cycles" min="1" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300">Agente de Venda</label>
+                <div>
+                  <select v-model="form.agent_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                    <option value="">Nenhum</option>
+                    <option v-for="a in agentsList" :key="a.id" :value="a.id">{{ a.name || a.email || a.id }}</option>
+                  </select>
+                </div>
               </div>
             </div>
           </div>
@@ -295,8 +329,12 @@ const form = reactive({
   type: invoice?.type || 'Avulso',
   invoice_date: invoice?.date ? (new Date(invoice.date)).toISOString().slice(0,10) : '',
   due_date: invoice?.duedate ? (new Date(invoice.duedate)).toISOString().slice(0,10) : '',
+  recurrence_period: invoice?.recurrence_period || 'none',
+  infinite_recurrence: invoice?.infinite_recurrence || false,
+  total_cycles: invoice?.total_cycles || 1,
   discount_type: invoice?.discount_type || 'none',
   discount_value: invoice?.discount_value || null as number | null,
+  agent_id: invoice?.collaborator_id || null as number | null,
   admin_note: invoice?.adminnote || '',
   client_note: invoice?.clientnote || '',
 })
@@ -317,6 +355,19 @@ watch(() => form.invoice_date, (newVal) => {
   if (!newVal) return
   if (form.due_date && form.due_date < newVal) {
     form.due_date = newVal
+  }
+})
+
+// Keep infinite_recurrence in sync with recurrence_period select
+watch(() => form.recurrence_period, (val) => {
+  form.infinite_recurrence = val !== 'none'
+  if (val === 'none') {
+    // not recurring: reset recurrence controls
+    form.infinite_recurrence = false
+    form.total_cycles = 1
+  } else {
+    // when user selects a recurrence, default to infinite recurrence
+    form.infinite_recurrence = true
   }
 })
 
@@ -378,6 +429,7 @@ function onDragEnd() {
 // Lists
 const itemsList = ref<Array<any>>([])
 const taxaList = ref<Array<any>>([])
+const agentsList = ref<Array<any>>([])
 const selectedMasterItem = ref<string | number | null>('')
 
 // Editor state
@@ -662,6 +714,25 @@ async function loadTaxaList() {
   }
 }
 
+async function loadAgentsList() {
+  try {
+    const res = await fetch('/admin/collaborators/json?perPage=1000', { 
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } 
+    })
+    if (res.ok) {
+      const data = await res.json()
+      const list = Array.isArray(data) ? data : (data.data || [])
+      agentsList.value = list.map((u: any) => ({ 
+        id: u.id, 
+        name: ((u.first_name || '') + ' ' + (u.last_name || '')).trim() || u.email || String(u.id) 
+      }))
+    }
+  } catch (e) {
+    console.error('Erro ao carregar agentes:', e)
+    agentsList.value = []
+  }
+}
+
 async function loadAllCompanies() {
   companyLoading.value = true
   try {
@@ -785,8 +856,12 @@ async function submit(registerPayment: boolean = false) {
       type: form.type,
       invoice_date: form.invoice_date || undefined,
       due_date: form.due_date || undefined,
+      infinite_recurrence: form.infinite_recurrence || false,
+      recurrence_period: form.recurrence_period !== 'none' ? form.recurrence_period : null,
+      total_cycles: form.infinite_recurrence ? null : form.total_cycles,
       discount_type: form.discount_type || 'none',
       discount_value: form.discount_value || 0, // Sempre enviar número, nunca null
+      agent_id: form.agent_id || null,
       adminnote: form.admin_note || null,
       clientnote: form.client_note || null,
       register_payment: registerPayment ? 1 : 0,
@@ -876,6 +951,7 @@ onMounted(() => {
   loadAllCompanies()
   loadItemsList()
   loadTaxaList()
+  loadAgentsList()
   document.addEventListener('click', handleDocClick)
 })
 
