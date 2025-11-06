@@ -109,6 +109,37 @@
         </div>
 
         <div class="lg:col-span-1 space-y-6">
+          <!-- Seção de Desconto ANTES do Resumo -->
+          <div class="bg-neutral-800 p-4 rounded-lg">
+            <h3 class="text-lg font-semibold text-neutral-100 mb-4">Desconto</h3>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-sm text-neutral-300 mb-2">Tipo de Desconto</label>
+                <select v-model="form.discount_type" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                  <option value="none">Sem desconto</option>
+                  <option value="fixed">Valor fixo</option>
+                  <option value="percent">Porcentagem</option>
+                </select>
+              </div>
+              <div v-if="form.discount_type !== 'none'">
+                <label class="block text-sm text-neutral-300 mb-2">Valor do Desconto</label>
+                <input 
+                  v-model="form.discount_value" 
+                  type="number" 
+                  :placeholder="form.discount_type === 'percent' ? 'Ex: 10' : 'Ex: 50,00'"
+                  :step="form.discount_type === 'percent' ? '0.01' : '0.01'"
+                  min="0"
+                  :max="form.discount_type === 'percent' ? '100' : undefined"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
+                />
+                <div class="text-xs text-neutral-400 mt-1">
+                  {{ form.discount_type === 'percent' ? 'Porcentagem (0-100%)' : 'Valor em reais' }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Seção de Resumo DEPOIS do Desconto -->
           <div class="bg-neutral-800 p-4 rounded-lg sticky top-6">
             <h2 class="text-lg font-semibold text-neutral-100 mb-4">Resumo</h2>
             <div class="text-sm text-neutral-300 space-y-2">
@@ -131,33 +162,6 @@
                 <div class="text-neutral-100">Total</div>
                 <div class="text-right text-neutral-100">{{ formatCurrency(displayTotals.total) }}</div>
                 <div></div>
-              </div>
-            </div>
-
-            <div class="mt-4 pt-4 border-t border-neutral-700">
-              <h3 class="text-sm font-semibold text-neutral-100 mb-3">Desconto</h3>
-              <div class="space-y-3">
-                <div>
-                  <select v-model="form.discount_type" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 text-sm">
-                    <option value="none">Sem desconto</option>
-                    <option value="fixed">Valor fixo</option>
-                    <option value="percent">Porcentagem</option>
-                  </select>
-                </div>
-                <div v-if="form.discount_type !== 'none'">
-                  <input 
-                    v-model="form.discount_value" 
-                    type="number" 
-                    :placeholder="form.discount_type === 'percent' ? 'Ex: 10' : 'Ex: 50,00'"
-                    :step="form.discount_type === 'percent' ? '0.01' : '0.01'"
-                    min="0"
-                    :max="form.discount_type === 'percent' ? '100' : undefined"
-                    class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 text-sm" 
-                  />
-                  <div class="text-xs text-neutral-400 mt-1">
-                    {{ form.discount_type === 'percent' ? 'Porcentagem (0-100%)' : 'Valor em reais' }}
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -318,10 +322,10 @@ import { ref, reactive, computed, watch, onMounted, nextTick, onUnmounted, defin
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 
 const processing = ref(false)
-const page = usePage()
-const invoice = (page.props as any)?.invoice || {}
 
-console.log('Invoice data:', invoice)
+const { invoice } = defineProps<{
+  invoice: any
+}>()
 
 // Form fields
 const form = reactive({
@@ -333,7 +337,7 @@ const form = reactive({
   infinite_recurrence: invoice?.infinite_recurrence || false,
   total_cycles: invoice?.total_cycles || 1,
   discount_type: invoice?.discount_type || 'none',
-  discount_value: invoice?.discount_value || null as number | null,
+  discount_value: invoice?.discount || invoice?.discount_value || null as number | null,
   agent_id: invoice?.collaborator_id || null as number | null,
   admin_note: invoice?.adminnote || '',
   client_note: invoice?.clientnote || '',
