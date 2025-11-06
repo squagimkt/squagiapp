@@ -1,10 +1,10 @@
 <template>
   <AppLayout>
-    <Head :title="`Editar Fatura #${invoice?.id || 'Nova'}`" />
+    <Head :title="`Fatura #${invoice?.id || 'Nova'}`" />
     
     <section class="p-4 md:p-6">
       <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold text-neutral-100">Editar Fatura #{{ invoice?.id || 'Nova' }}</h1>
+        <h1 class="text-2xl font-bold text-neutral-100">Fatura #{{ invoice?.id || 'Nova' }}</h1>
         <div ref="updateRoot" class="relative inline-flex">
           <button @click="submit()" :disabled="processing" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-l-md">Atualizar</button>
           <button @click.prevent="updateDropdownOpen = !updateDropdownOpen" :aria-expanded="updateDropdownOpen" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-r-md border-l border-blue-700">
@@ -27,35 +27,33 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">
           <div class="bg-neutral-800 p-4 rounded-lg">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-sm text-neutral-300 mb-2">Empresa emissora</label>
-              </div>
-              <div>
-                <label class="block text-sm text-neutral-300 mb-2">Tipo</label>
-              </div>
+                <label class="block text-sm text-neutral-300">Empresa emissora</label>
+                <div class="relative" ref="companyRoot">
+                  <button type="button" @click="openCompanyDropdown" class="w-full text-left px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 flex items-center justify-between">
+                    <span class="truncate">{{ companySearch || 'Selecione a empresa...' }}</span>
+                    <span class="ml-2">▾</span>
+                  </button>
 
-              <div class="relative" ref="companyRoot">
-                <button type="button" @click="openCompanyDropdown" class="w-full text-left px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 flex items-center justify-between">
-                  <span class="truncate">{{ companySearch || 'Selecione a empresa...' }}</span>
-                  <span class="ml-2">▾</span>
-                </button>
-
-                <div v-if="companyDropdownOpen" class="absolute z-50 mt-1 w-full bg-neutral-800 border border-neutral-700 rounded shadow max-h-64 overflow-auto">
-                  <div class="p-2">
-                    <input id="company-search-input" v-model="companySearch" @input="onCompanySearch" placeholder="Selecionar e começar a digitar" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                  <div v-if="companyDropdownOpen" class="absolute z-50 mt-1 w-full bg-neutral-800 border border-neutral-700 rounded shadow max-h-64 overflow-auto">
+                    <div class="p-2">
+                      <input id="company-search-input" v-model="companySearch" @input="onCompanySearch" placeholder="Selecionar e começar a digitar" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                    </div>
+                    <ul class="max-h-40 overflow-auto">
+                      <li v-if="companyLoading" class="px-3 py-2 text-neutral-400">Buscando...</li>
+                      <li v-else-if="!companySuggestions.length" class="px-3 py-2 text-neutral-400">Nenhuma empresa encontrada</li>
+                      <li v-for="c in companySuggestions" :key="c.id" @click="selectCompany(c)" class="px-3 py-2 hover:bg-neutral-700 cursor-pointer text-neutral-100">{{ c.name }}</li>
+                    </ul>
                   </div>
-                  <ul class="max-h-40 overflow-auto">
-                    <li v-if="companyLoading" class="px-3 py-2 text-neutral-400">Buscando...</li>
-                    <li v-else-if="!companySuggestions.length" class="px-3 py-2 text-neutral-400">Nenhuma empresa encontrada</li>
-                    <li v-for="c in companySuggestions" :key="c.id" @click="selectCompany(c)" class="px-3 py-2 hover:bg-neutral-700 cursor-pointer text-neutral-100">{{ c.name }}</li>
-                  </ul>
                 </div>
               </div>
 
               <div>
+                <label class="block text-sm text-neutral-300">Tipo</label>
                 <select v-model="form.type" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
                   <option value="Avulso">Avulso</option>
+                  <option value="50/50">50/50</option>
                   <option value="Assinatura">Assinatura</option>
                 </select>
               </div>
@@ -63,11 +61,11 @@
             <!-- merged metadata: dates, recurrence and discount inside same panel -->
             <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-sm text-neutral-300 mb-2">Data da fatura <span class="text-red-400">*</span></label>
+                <label class="block text-sm text-neutral-300">Data da fatura <span class="text-red-400">*</span></label>
                 <input v-model="form.invoice_date" type="date" :max="todayStr" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" required />
               </div>
               <div>
-                <label class="block text-sm text-neutral-300 mb-2">Data de vencimento <span class="text-red-400">*</span></label>
+                <label class="block text-sm text-neutral-300">Data de vencimento <span class="text-red-400">*</span></label>
                 <input v-model="form.due_date" type="date" :min="minDue" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" required />
               </div>
 
@@ -109,59 +107,31 @@
         </div>
 
         <div class="lg:col-span-1 space-y-6">
-          <!-- Seção de Desconto ANTES do Resumo -->
-          <div class="bg-neutral-800 p-4 rounded-lg">
-            <h3 class="text-lg font-semibold text-neutral-100 mb-4">Desconto</h3>
-            <div class="space-y-3">
-              <div>
-                <label class="block text-sm text-neutral-300 mb-2">Tipo de Desconto</label>
-                <select v-model="form.discount_type" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-                  <option value="none">Sem desconto</option>
-                  <option value="fixed">Valor fixo</option>
-                  <option value="percent">Porcentagem</option>
-                </select>
-              </div>
-              <div v-if="form.discount_type !== 'none'">
-                <label class="block text-sm text-neutral-300 mb-2">Valor do Desconto</label>
-                <input 
-                  v-model="form.discount_value" 
-                  type="number" 
-                  :placeholder="form.discount_type === 'percent' ? 'Ex: 10' : 'Ex: 50,00'"
-                  :step="form.discount_type === 'percent' ? '0.01' : '0.01'"
-                  min="0"
-                  :max="form.discount_type === 'percent' ? '100' : undefined"
-                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
-                />
-                <div class="text-xs text-neutral-400 mt-1">
-                  {{ form.discount_type === 'percent' ? 'Porcentagem (0-100%)' : 'Valor em reais' }}
-                </div>
-              </div>
-            </div>
-          </div>
+          <!-- Desconto e Resumo agrupados em um único bloco -->
+          <div class="bg-neutral-900 p-3 rounded mb-2">
+            <label class="block text-sm text-neutral-300">Desconto</label>
+            <div class="flex flex-col gap-2">
+              <select v-model="form.discount_type" class="w-full px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
+                <option value="none">Sem desconto</option>
+                <option value="percent">% Percentual</option>
+                <option value="fixed">R$ Valor</option>
+              </select>
+              
+              <input 
+                v-if="form.discount_type === 'percent' || form.discount_type === 'fixed'" 
+                v-model.number="form.discount_value" 
+                :placeholder="form.discount_type === 'percent' ? '0,00 %' : '0,00'" 
+                type="number" 
+                step="0.01" 
+                min="0" 
+                class="w-full px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" 
+              />
 
-          <!-- Seção de Resumo DEPOIS do Desconto -->
-          <div class="bg-neutral-800 p-4 rounded-lg sticky top-6">
-            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Resumo</h2>
-            <div class="text-sm text-neutral-300 space-y-2">
-              <div class="grid grid-cols-3 gap-2">
-                <div class="text-neutral-300">Subtotal</div>
-                <div class="text-right">{{ formatCurrency(displayTotals.subtotal) }}</div>
-                <div></div>
-              </div>
-              <div class="grid grid-cols-3 gap-2">
-                <div class="text-neutral-300">Impostos</div>
-                <div class="text-right">{{ formatCurrency(displayTotals.totalTax) }}</div>
-                <div></div>
-              </div>
-              <div class="grid grid-cols-3 gap-2">
-                <div class="text-neutral-300">Desconto</div>
-                <div class="text-right text-rose-400">-{{ formatCurrency(displayTotals.discountAmount) }}</div>
-                <div></div>
-              </div>
-              <div class="grid grid-cols-3 gap-2 border-t border-neutral-700 pt-2 font-semibold">
-                <div class="text-neutral-100">Total</div>
-                <div class="text-right text-neutral-100">{{ formatCurrency(displayTotals.total) }}</div>
-                <div></div>
+              <div class="mt-3 text-sm text-neutral-200">
+                <div class="flex justify-between"><div>Subtotal</div><div>{{ formatCurrency(displayTotals.subtotal) }}</div></div>
+                <div class="flex justify-between mt-1"><div>Impostos</div><div>{{ formatCurrency(displayTotals.totalTax) }}</div></div>
+                <div class="flex justify-between mt-1"><div>Desconto</div><div class="text-rose-400">- {{ formatCurrency(displayTotals.discountAmount) }}</div></div>
+                <div class="border-t border-neutral-700 mt-2 pt-2 flex justify-between font-semibold"><div>Total</div><div>{{ formatCurrency(displayTotals.total) }}</div></div>
               </div>
             </div>
           </div>

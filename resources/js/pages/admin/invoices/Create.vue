@@ -26,34 +26,30 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">
               <div class="bg-neutral-800 p-4 rounded-lg">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-sm text-neutral-300 mb-2">Empresa emissora</label>
-                  </div>
-                  <div>
-                    <label class="block text-sm text-neutral-300 mb-2">Tipo</label>
-                  </div>
+                    <label class="block text-sm text-neutral-300">Empresa emissora</label>
+                    <div class="relative" ref="companyRoot">
+                      <button type="button" @click="openCompanyDropdown" class="w-full text-left px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 flex items-center justify-between">
+                        <span class="truncate">{{ companySearch || 'Selecione a empresa...' }}</span>
+                        <span class="ml-2">▾</span>
+                      </button>
 
-                  <div class="relative" ref="companyRoot">
-                    <button type="button" @click="openCompanyDropdown" class="w-full text-left px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 flex items-center justify-between">
-                      <span class="truncate">{{ companySearch || 'Selecione a empresa...' }}</span>
-                      <span class="ml-2">▾</span>
-                    </button>
-
-                    <div v-if="companyDropdownOpen" class="absolute z-50 mt-1 w-full bg-neutral-800 border border-neutral-700 rounded shadow max-h-64 overflow-auto">
-                      <div class="p-2">
-                        <input id="company-search-input" v-model="companySearch" @input="onCompanySearch" placeholder="Selecionar e começar a digitar" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                      <div v-if="companyDropdownOpen" class="absolute z-50 mt-1 w-full bg-neutral-800 border border-neutral-700 rounded shadow max-h-64 overflow-auto">
+                        <div class="p-2">
+                          <input id="company-search-input" v-model="companySearch" @input="onCompanySearch" placeholder="Selecionar e começar a digitar" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                        </div>
+                        <ul class="max-h-40 overflow-auto">
+                          <li v-if="companyLoading" class="px-3 py-2 text-neutral-400">Buscando...</li>
+                          <li v-else-if="!companySuggestions.length" class="px-3 py-2 text-neutral-400">Nenhuma empresa encontrada</li>
+                          <li v-for="c in companySuggestions" :key="c.id" @click="selectCompany(c)" class="px-3 py-2 hover:bg-neutral-700 cursor-pointer text-neutral-100">{{ c.name }}</li>
+                        </ul>
                       </div>
-                      <ul class="max-h-40 overflow-auto">
-                        <li v-if="companyLoading" class="px-3 py-2 text-neutral-400">Buscando...</li>
-                        <li v-else-if="!companySuggestions.length" class="px-3 py-2 text-neutral-400">Nenhuma empresa encontrada</li>
-                        <li v-for="c in companySuggestions" :key="c.id" @click="selectCompany(c)" class="px-3 py-2 hover:bg-neutral-700 cursor-pointer text-neutral-100">{{ c.name }}</li>
-                      </ul>
                     </div>
                   </div>
-                
 
                   <div>
+                    <label class="block text-sm text-neutral-300">Tipo</label>
                     <select v-model="form.type" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
                       <option value="Avulso">Avulso</option>
                       <option value="50/50">50/50</option>
@@ -117,7 +113,7 @@
         <div class="space-y-6">
           <!-- Discount controls above totals grouped together -->
           <div class="bg-neutral-900 p-3 rounded mb-2">
-            <label class="block text-sm text-neutral-300 mb-2">Desconto</label>
+            <label class="block text-sm text-neutral-300">Desconto</label>
             <div class="flex flex-col gap-2">
               <select v-model="form.discount_type" class="w-full px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
                 <option value="none">Sem desconto</option>
