@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use App\Models\Lead;
+use App\Models\LeadStage;
+
+class LeadController extends Controller
+{
+    public function index(Request $request)
+    {
+        $filters = $request->validate([
+            'q' => 'nullable|string|max:255',
+            'stage_id' => 'nullable|integer|exists:lead_stages,id',
+            'perPage' => 'nullable|integer|min:5|max:100',
+        ]);
+        $perPage = $filters['perPage'] ?? 10;
+
+        $query = Lead::with('stage');
+        if (!empty($filters['q'])) {
+            $q = $filters['q'];
+            $query->where(function($sub) use ($q){
+                $sub->where('first_name','like',"%{$q}%")
+                    ->orWhere('last_name','like',"%{$q}%")
+                    ->orWhere('email','like',"%{$q}%")
+                    ->orWhere('whatsapp','like',"%{$q}%");
+            });
+        }
+        if (!empty($filters['stage_id'])) {
+            $query->where('stage_id', $filters['stage_id']);
+        }
+
+        $leads = $query->orderBy('created_at','desc')->paginate($perPage)->withQueryString();
+        $stages = LeadStage::orderBy('position')->get();
+
+        return Inertia::render('admin/leads/Index', [
+            'leads' => $leads,
+            'stages' => $stages,
+            'filters' => [
+                'q' => $filters['q'] ?? null,
+                'stage_id' => $filters['stage_id'] ?? null,
+                'perPage' => $perPage,
+            ],
+        ]);
+    }
+
+    public function kanban()
+    {
+        $stages = LeadStage::with(['leads' => function($q){ $q->orderBy('created_at','desc'); }])->orderBy('position')->get();
+        return Inertia::render('admin/leads/Kanban', [
+            'stages' => $stages,
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'first_name' => 'required|string|max:120',
+            'last_name' => 'nullable|string|max:120',
+            'email' => 'nullable|email|max:190',
+            'whatsapp' => 'nullable|string|max:50',
+            'stage_id' => 'required|exists:lead_stages,id',
+            'notes' => 'nullable|string',
+        ]);
+
+        $lead = Lead::create($data);
+
+        return $request->wantsJson()
+            ? response()->json(['success' => true, 'lead' => $lead], 201)
+            : redirect()->route('admin.leads.index')->with('success', 'Lead criado');
+    }
+
+    public function update(Request $request, Lead $lead)
+    {
+        $data = $request->validate([
+            'first_name' => 'sometimes|required|string|max:120',
+            'last_name' => 'nullable|string|max:120',
+            'email' => 'nullable|email|max:190',
+            'whatsapp' => 'nullable|string|max:50',
+            'stage_id' => 'sometimes|required|exists:lead_stages,id',
+            'notes' => 'nullable|string',
+        ]);
+
+        $lead->update($data);
+
+        return $request->wantsJson()
+            ? response()->json(['success' => true, 'lead' => $lead])
+            : redirect()->route('admin.leads.index')->with('success', 'Lead atualizado');
+    }
+
+    public function destroy(Lead $lead)
+    {
+        $lead->delete();
+        return request()->wantsJson()
+            ? response()->json(['success' => true])
+            : redirect()->route('admin.leads.index')->with('success', 'Lead removido');
+    }
+
+    public function move(Request $request, Lead $lead)
+    {
+        $data = $request->validate([
+            'stage_id' => 'required|exists:lead_stages,id'
+        ]);
+        $lead->update(['stage_id' => $data['stage_id']]);
+        return response()->json(['success' => true, 'lead' => $lead->fresh('stage')]);
+    }
+}

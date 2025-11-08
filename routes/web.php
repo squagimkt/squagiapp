@@ -201,6 +201,20 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/payments/{payment}/edit', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'edit'])->name('payments.edit');
     Route::patch('/payments/{payment}', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'update'])->name('payments.update');
     Route::delete('/payments/{payment}', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'destroy'])->name('payments.destroy');
+
+    // Leads (CRM simples)
+    Route::get('/leads', [\App\Http\Controllers\Admin\LeadController::class, 'index'])->name('leads.index');
+    Route::get('/leads/kanban', [\App\Http\Controllers\Admin\LeadController::class, 'kanban'])->name('leads.kanban');
+    Route::post('/leads', [\App\Http\Controllers\Admin\LeadController::class, 'store'])->name('leads.store');
+    Route::patch('/leads/{lead}', [\App\Http\Controllers\Admin\LeadController::class, 'update'])->name('leads.update');
+    Route::delete('/leads/{lead}', [\App\Http\Controllers\Admin\LeadController::class, 'destroy'])->name('leads.destroy');
+    Route::post('/leads/{lead}/move', [\App\Http\Controllers\Admin\LeadController::class, 'move'])->name('leads.move');
+    // Lead Stages management
+    Route::get('/leads/stages', [\App\Http\Controllers\Admin\LeadStageController::class, 'index'])->name('leads.stages.index');
+    Route::post('/leads/stages', [\App\Http\Controllers\Admin\LeadStageController::class, 'store'])->name('leads.stages.store');
+    Route::patch('/leads/stages/{stage}', [\App\Http\Controllers\Admin\LeadStageController::class, 'update'])->name('leads.stages.update');
+    Route::delete('/leads/stages/{stage}', [\App\Http\Controllers\Admin\LeadStageController::class, 'destroy'])->name('leads.stages.destroy');
+    Route::post('/leads/stages/reorder', [\App\Http\Controllers\Admin\LeadStageController::class, 'reorder'])->name('leads.stages.reorder');
     
     // Admin Financial Settings (Taxa / Items / Group Invoice) - placeholders
     Route::get('/taxa', [\App\Http\Controllers\Admin\TaxaController::class, 'index'])->name('taxa.index');
