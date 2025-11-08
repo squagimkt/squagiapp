@@ -302,13 +302,99 @@
           </div>
         </div>
       </div>
+
+      <!-- Payments Section -->
+      <div v-if="invoice?.payments && invoice.payments.length > 0" class="mt-6">
+        <div class="bg-neutral-800 p-4 rounded-lg" style="position: relative; overflow: visible;">
+          <h3 class="text-lg font-semibold text-neutral-100 mb-4">Pagamentos</h3>
+          <div class="overflow-x-auto" style="overflow-y: visible; overflow: visible;">
+            <table class="w-full">
+              <thead class="bg-neutral-700">
+                <tr>
+                  <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">ID</th>
+                  <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Data</th>
+                  <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Método</th>
+                  <th class="px-4 py-3 text-right text-neutral-300 text-sm font-medium">Valor</th>
+                  <th class="px-4 py-3 text-center text-neutral-300 text-sm font-medium">Ações</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-neutral-700">
+                <tr v-for="payment in invoice.payments" :key="payment.id" class="hover:bg-neutral-700/50">
+                  <td class="px-4 py-3 text-neutral-100">#{{ payment.id }}</td>
+                  <td class="px-4 py-3 text-neutral-300">{{ formatPaymentDate(payment.created_at || payment.date) }}</td>
+                  <td class="px-4 py-3">
+                    <span class="text-neutral-100">{{ formatPaymentMethod(payment.paymentmethod || payment.payment_method) }}</span>
+                  </td>
+                  <td class="px-4 py-3 text-right text-green-400 font-semibold">{{ formatCurrency(payment.value) }}</td>
+                  <td class="px-4 py-3 text-center">
+                    <div class="relative" :data-payment-actions="payment.id">
+                      <button 
+                        @click.stop="togglePaymentActionsDropdown(payment.id, $event)"
+                        class="p-1 text-neutral-400 hover:text-neutral-100 transition-colors"
+                        title="Ações"
+                      >
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                          <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"/>
+                        </svg>
+                      </button>
+                      
+                      <div 
+                        v-if="paymentActionsDropdowns[payment.id]" 
+                        class="absolute right-0 top-full mt-1 w-48 bg-neutral-800 border border-neutral-600 rounded shadow-xl"
+                        style="z-index: 999999 !important; position: fixed;"
+                        :style="{ 
+                          top: (dropdownPositions[payment.id]?.top || 0) + 'px',
+                          left: (dropdownPositions[payment.id]?.left || 0) + 'px'
+                        }"
+                      >
+                        <div class="py-1">
+                          <button 
+                            @click="viewPaymentReceipt(payment.id)"
+                            class="w-full px-4 py-2 text-left text-sm text-neutral-300 hover:bg-neutral-700 transition-colors"
+                          >
+                            Ver
+                          </button>
+                          <button 
+                            @click="editPayment(payment.id)"
+                            class="w-full px-4 py-2 text-left text-sm text-neutral-300 hover:bg-neutral-700 transition-colors"
+                          >
+                            Editar
+                          </button>
+                          <button 
+                            @click="deletePayment(payment.id)"
+                            class="w-full px-4 py-2 text-left text-sm text-red-400 hover:bg-neutral-700 transition-colors"
+                          >
+                            Apagar
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <!-- Payment Summary -->
+          <div class="mt-4 pt-4 border-t border-neutral-700">
+            <div class="flex justify-between items-center text-sm">
+              <span class="text-neutral-300">Total de Pagamentos:</span>
+              <span class="text-green-400 font-semibold">{{ formatCurrency(totalPayments) }}</span>
+            </div>
+            <div v-if="remainingAmount > 0" class="flex justify-between items-center text-sm mt-2">
+              <span class="text-neutral-300">Valor Restante:</span>
+              <span class="text-red-400 font-semibold">{{ formatCurrency(remainingAmount) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   </AppLayout>
 </template>
 
 <script setup lang="ts">
 import { usePage, Head, router } from '@inertiajs/vue3'
-import { ref, reactive, computed, watch, onMounted, nextTick, onUnmounted, defineAsyncComponent } from 'vue'
+import { ref, reactive, computed, watch, onMounted, nextTick, onUnmounted, defineAsyncComponent, Teleport } from 'vue'
 import { useToast } from 'vue-toastification'
 
 // Import AppLayout component async
@@ -498,6 +584,10 @@ if (invoice?.coupon?.code) {
 // Item tax dropdowns
 const itemTaxDropdowns = ref<{ [key: number]: boolean }>({})
 
+// Payment actions dropdowns
+const paymentActionsDropdowns = ref<{ [key: number]: boolean }>({})
+const dropdownPositions = ref<{ [key: number]: { top: number; left: number } }>({})
+
 // Computed
 const editorTaxButtonLabel = computed(() => {
   if (!editorItem.tax_id || !editorItem.tax_id.length) return 'Sem Taxa'
@@ -638,6 +728,17 @@ const displayTotals = computed(() => {
     discountAmount: Number(discountBase.toFixed(2)),
     total: Number(final.toFixed(2)),
   }
+})
+
+const totalPayments = computed(() => {
+  if (!invoice?.payments || !Array.isArray(invoice.payments)) return 0
+  return invoice.payments.reduce((sum: number, payment: any) => sum + (Number(payment.value) || 0), 0)
+})
+
+const remainingAmount = computed(() => {
+  const invoiceTotal = displayTotals.value.total
+  const paid = totalPayments.value
+  return Math.max(0, invoiceTotal - paid)
 })
 
 // Functions
@@ -952,6 +1053,16 @@ function handleDocClick(ev: MouseEvent) {
       itemTaxDropdowns.value[key] = false
     }
   }
+  
+  // Close payment actions dropdowns when clicking outside
+  for (const key in paymentActionsDropdowns.value) {
+    const paymentDropdown = document.querySelector(`[data-payment-actions="${key}"]`)
+    if (paymentDropdown && target && !paymentDropdown.contains(target)) {
+      paymentActionsDropdowns.value[key] = false
+    } else if (!paymentDropdown && target) {
+      paymentActionsDropdowns.value[key] = false
+    }
+  }
 }
 
 async function submit(registerPayment: boolean = false) {
@@ -1094,6 +1205,106 @@ function goBack() {
   window.location.href = '/admin/invoices'
 }
 
+function formatPaymentDate(date: string | Date): string {
+  if (!date) return '—'
+  const d = typeof date === 'string' ? new Date(date) : date
+  return d.toLocaleDateString('pt-BR')
+}
+
+function formatPaymentMethod(method: string): string {
+  if (!method) return 'Não informado'
+  
+  const methodLower = String(method).toLowerCase().trim()
+  const methods: Record<string, string> = {
+    'pix': 'PIX',
+    'boleto': 'Boleto', 
+    'credit_card': 'Cartão de Crédito',
+    'debit_card': 'Cartão de Débito',
+    'bank_transfer': 'Transferência Bancária',
+    'cash': 'Dinheiro',
+    'mercado_pago': 'Mercado Pago',
+    'mercadopago': 'Mercado Pago',
+    'paypal': 'PayPal',
+    'stripe': 'Stripe'
+  }
+  
+  return methods[methodLower] || method || 'Método Personalizado'
+}
+
+function viewPaymentReceipt(paymentId: number) {
+  window.open(`/receipts/${paymentId}`, '_blank')
+  paymentActionsDropdowns.value[paymentId] = false
+}
+
+function editPayment(paymentId: number) {
+  window.location.href = `/admin/payments/${paymentId}/edit`
+  paymentActionsDropdowns.value[paymentId] = false
+}
+
+function togglePaymentActionsDropdown(paymentId: number, event?: MouseEvent) {
+  console.log('togglePaymentActionsDropdown called with paymentId:', paymentId)
+  
+  // Fechar todos os outros dropdowns
+  for (const key in paymentActionsDropdowns.value) {
+    if (Number(key) !== paymentId) {
+      paymentActionsDropdowns.value[key] = false
+    }
+  }
+  
+  // Alternar o dropdown atual
+  paymentActionsDropdowns.value[paymentId] = !paymentActionsDropdowns.value[paymentId]
+  
+  console.log('Dropdown state after toggle:', paymentActionsDropdowns.value[paymentId])
+  
+  // Calcular posição se estiver abrindo o dropdown
+  if (paymentActionsDropdowns.value[paymentId] && event) {
+    const button = event.currentTarget as HTMLElement
+    const rect = button.getBoundingClientRect()
+    
+    dropdownPositions.value[paymentId] = {
+      top: rect.bottom + window.scrollY + 5,
+      left: rect.right + window.scrollX - 192 // 192px = w-48 (width do dropdown)
+    }
+    
+    console.log('Dropdown position calculated:', dropdownPositions.value[paymentId])
+  }
+}
+
+async function deletePayment(paymentId: number) {
+  if (!confirm('Tem certeza que deseja apagar este pagamento? Esta ação não pode ser desfeita.')) {
+    return
+  }
+
+  try {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    
+    const res = await fetch(`/admin/payments/${paymentId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': token,
+        Accept: 'application/json'
+      }
+    })
+
+    if (res.ok) {
+      toast.success('Pagamento apagado com sucesso!')
+      // Recarregar a página após 1 segundo para atualizar os dados
+      setTimeout(() => {
+        window.location.reload()
+      }, 1000)
+    } else {
+      const errorData = await res.json().catch(() => ({ message: 'Erro desconhecido' }))
+      toast.error(`Erro ao apagar pagamento: ${errorData.message}`)
+    }
+  } catch (e) {
+    console.error('Erro ao apagar pagamento:', e)
+    toast.error('Erro ao apagar pagamento')
+  } finally {
+    paymentActionsDropdowns.value[paymentId] = false
+  }
+}
+
 onMounted(() => {
   loadAllCompanies()
   loadItemsList()
@@ -1101,6 +1312,12 @@ onMounted(() => {
   loadAgentsList()
   loadCouponsList()
   document.addEventListener('click', handleDocClick)
+  
+  // Debug payment data
+  console.log('Invoice payments:', invoice.payments)
+  if (invoice.payments && invoice.payments.length > 0) {
+    console.log('First payment object:', invoice.payments[0])
+  }
 })
 
 // Inicializar cupom após carregar a lista de cupons
