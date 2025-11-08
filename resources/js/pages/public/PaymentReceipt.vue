@@ -1,10 +1,10 @@
 <template>
-  <div class="min-h-screen bg-neutral-900 py-8">
+  <div class="min-h-screen bg-neutral-900 flex items-center justify-center">
     <Head :title="`Comprovante de Pagamento #${payment.id}`" />
     
-    <div class="max-w-4xl mx-auto px-4">
+    <div class="max-w-4xl w-full mx-auto p-4">
       <!-- Receipt Card -->
-      <div class="bg-white text-black shadow-2xl rounded-lg overflow-hidden">
+      <div class="bg-white text-black shadow-2xl rounded-2xl overflow-hidden">
         <!-- Receipt Header -->
         <div class="bg-neutral-800 text-white p-6">
           <div class="flex justify-between items-center">
@@ -23,7 +23,6 @@
             <div class="text-sm text-neutral-600 font-semibold">Recebedor</div>
             <div class="mt-2 text-neutral-800 font-bold">SQUAGI LTDA</div>
             <div class="text-neutral-600 text-sm">Belo Horizonte, MG</div>
-            <div class="text-neutral-600 text-sm">(31) 97306-2390</div>
             <div class="text-neutral-600 text-sm">CNPJ: 30.375.461/0001-00</div>
           </div>
 
@@ -93,7 +92,7 @@
         </div>
 
         <!-- Receipt Footer -->
-        <div class="bg-neutral-50 p-6 border-t">
+        <div class="bg-neutral-50 p-6 border-t rounded-b-2xl">
           <div class="text-center text-sm text-gray-500 space-y-2">
             <div>Este comprovante foi gerado automaticamente pelo sistema Squagi</div>
             <div>Comprovante gerado em {{ formatDateTime(new Date()) }}</div>
@@ -117,9 +116,8 @@ function printReceipt() {
   window.print()
 }
 
-// Download PDF (placeholder - would need PDF generation library)
+// Download PDF (placeholder)
 function downloadPDF() {
-  // This would typically use a library like jsPDF or call a backend endpoint
   alert('Funcionalidade de download PDF em desenvolvimento')
 }
 
@@ -152,15 +150,6 @@ function formatDateTime(date: any) {
   return `${dateStr} | ${timeStr}`
 }
 
-function formatDateTimeStacked(date: any) {
-  if (!date) return { date: '-', time: '-' }
-  const d = new Date(date)
-  return {
-    date: d.toLocaleDateString('pt-BR'),
-    time: d.toLocaleTimeString('pt-BR')
-  }
-}
-
 function getPaymentMethodLabel(method: string) {
   const methods: Record<string, string> = {
     pix: 'PIX',
@@ -170,16 +159,6 @@ function getPaymentMethodLabel(method: string) {
     dinheiro: 'Dinheiro'
   }
   return methods[method] || method
-}
-
-function getBalanceClass(balance: number) {
-  if (balance <= 0) return 'text-green-600'
-  return 'text-red-600'
-}
-
-function getBalanceAmount(invoice: any) {
-  if (invoice.balance_amount !== undefined) return invoice.balance_amount
-  return (invoice.total || 0) - (invoice.paid_amount || 0)
 }
 </script>
 

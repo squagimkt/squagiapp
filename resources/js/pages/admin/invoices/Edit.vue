@@ -18,8 +18,8 @@
 
           <div v-if="updateDropdownOpen" class="absolute right-0 top-full mt-2 w-56 bg-white rounded shadow z-50 overflow-hidden">
             <ul class="text-sm text-neutral-800">
-              <li>
-                <button @click.prevent="submit(true)" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Atualizar e registrar pagamento</button>
+              <li v-if="invoice?.status?.toLowerCase() === 'pendente'">
+                <button @click.prevent="goToNewPayment()" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Registrar pagamento</button>
               </li>
               <li>
                 <button @click.prevent="goBack()" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Voltar</button>
@@ -1355,6 +1355,15 @@ function createPayment() {
     toast.error('ID da fatura não encontrado')
     return
   }
+  window.location.href = `/admin/payments/${invoice.id}/create`
+}
+
+function goToNewPayment() {
+  if (!invoice || !invoice.id) {
+    toast.error('ID da fatura não encontrado')
+    return
+  }
+  updateDropdownOpen.value = false
   window.location.href = `/admin/payments/${invoice.id}/create`
 }
 
