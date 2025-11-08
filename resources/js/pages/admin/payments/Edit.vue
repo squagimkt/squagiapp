@@ -15,25 +15,25 @@
             <!-- Left Column -->
             <div class="space-y-6">
               <!-- Invoice Info -->
-              <div v-if="selectedInvoice" class="bg-neutral-900 p-4 rounded mb-4">
+              <div v-if="currentInvoice" class="bg-neutral-900 p-4 rounded mb-4">
                 <h4 class="text-sm font-medium text-neutral-200 mb-3">Fatura Selecionada</h4>
                 <div class="space-y-2 text-sm">
                   <div class="flex justify-between">
                     <span class="text-neutral-400">ID:</span>
                     <Link 
-                      :href="route('admin.invoices.edit', selectedInvoice.id)"
-                      class="text-blue-400 hover:text-blue-300 cursor-pointer underline"
+                      :href="route('admin.invoices.edit', currentInvoice.id)"
+                      class="text-neutral-100 hover:text-neutral-300 cursor-pointer underline"
                     >
-                      #{{ selectedInvoice.id }}
+                      #{{ currentInvoice.id }}
                     </Link>
                   </div>
                   <div class="flex justify-between">
                     <span class="text-neutral-400">Empresa:</span>
-                    <span class="text-neutral-100">{{ selectedInvoice.company?.name || 'Carregando...' }}</span>
+                    <span class="text-neutral-100">{{ currentInvoice.company?.name || 'Carregando...' }}</span>
                   </div>
                   <div class="flex justify-between">
                     <span class="text-neutral-400">Total da Fatura:</span>
-                    <span class="font-medium text-neutral-100">{{ formatCurrency(selectedInvoice.total) }}</span>
+                    <span class="font-medium text-neutral-100">{{ formatCurrency(currentInvoice.total) }}</span>
                   </div>
                   <div class="flex justify-between">
                     <span class="text-neutral-400">Pagos (outros):</span>
@@ -88,7 +88,7 @@
                     ]"
                     required 
                   />
-                  <div v-if="selectedInvoice" class="text-xs text-neutral-400 mt-1">
+                  <div v-if="currentInvoice" class="text-xs text-neutral-400 mt-1">
                     <div v-if="!valueValidation.isValid" class="text-red-400 font-medium mb-1">
                       ❌ {{ valueValidation.message }}
                     </div>
@@ -178,7 +178,7 @@
 
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3'
-import { ref, reactive, nextTick, onMounted, onUnmounted, defineAsyncComponent } from 'vue'
+import { ref, reactive, nextTick, onMounted, onUnmounted, defineAsyncComponent, computed } from 'vue'
 
 // Import AppLayout component async
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
@@ -222,7 +222,7 @@ const invoiceSearch = ref('')
 const invoiceDropdownOpen = ref(false)
 const invoiceLoading = ref(false)
 const invoiceSuggestions = ref<Array<any>>([])
-const selectedInvoice = ref<any>(payment.invoice || null)
+const selectedInvoice = ref<any>(null)
 const invoiceRoot = ref<HTMLElement | null>(null)
 
 const userSearch = ref('')
@@ -241,9 +241,16 @@ const invoicePayments = ref<Array<any>>([])
 let invoiceSearchTimer: number | undefined
 let userSearchTimer: number | undefined
 
-// Initialize from existing payment
+// Computed property para garantir acesso aos dados da fatura
+const currentInvoice = computed(() => {
+  return selectedInvoice.value || payment.invoice
+})
+
+// Initialize search fields from existing payment
 if (payment.invoice) {
   invoiceSearch.value = `#${payment.invoice.id} - ${payment.invoice.hash}`
+  // Também inicializar o selectedInvoice imediatamente se possível
+  selectedInvoice.value = payment.invoice
 }
 if (payment.payer_user) {
   userSearch.value = payment.payer_user.name || payment.payer_user.email
@@ -493,9 +500,10 @@ function calculateOtherPaymentsTotal(): number {
 
 // Saldo devedor = Total - Outros pagamentos - Este pagamento
 function getBalanceAmount(): number {
-  if (!selectedInvoice.value) return 0
+  const invoice = selectedInvoice.value || payment.invoice
+  if (!invoice) return 0
   
-  const total = selectedInvoice.value.total || 0
+  const total = invoice.total || 0
   const otherPaymentsTotal = calculateOtherPaymentsTotal()
   const currentPaymentValue = Number(form.value) || 0
   
@@ -505,9 +513,10 @@ function getBalanceAmount(): number {
 
 // Valor máximo permitido para o pagamento = Total - Outros pagamentos
 function getMaxPaymentValue(): number {
-  if (!selectedInvoice.value) return 0
+  const invoice = selectedInvoice.value || payment.invoice
+  if (!invoice) return 0
   
-  const total = selectedInvoice.value.total || 0
+  const total = invoice.total || 0
   const otherPaymentsTotal = calculateOtherPaymentsTotal()
   
   // Valor máximo = Total da fatura - Pagos (outros)
@@ -516,8 +525,9 @@ function getMaxPaymentValue(): number {
 
 // Função para validar se o valor é válido
 function validatePaymentValue(newValue: number): { isValid: boolean; message: string } {
-  if (!selectedInvoice.value) {
-    return { isValid: false, message: 'Selecione uma fatura primeiro' }
+  const invoice = selectedInvoice.value || payment.invoice
+  if (!invoice) {
+    return { isValid: false, message: 'Fatura não encontrada' }
   }
   
   if (newValue <= 0) {
@@ -644,22 +654,34 @@ onMounted(() => {
   document.addEventListener('click', handleDocClick)
   
   // Initialize from existing payment
-  if (payment.invoice_id) {
-    selectedInvoice.value = payment.invoice
-    loadInvoicePayments(payment.invoice_id)
+  if (payment && payment.invoice_id) {
+    // Garantir que selectedInvoice tenha os dados da fatura
+    selectedInvoice.value = payment.invoice || null
     
-    // Nome da empresa já vem carregado pelo backend
+    // Log para debug
+    console.log('Payment data:', payment)
+    console.log('Payment invoice:', payment.invoice)
+    console.log('Selected invoice after setting:', selectedInvoice.value)
+    
+    // Se temos uma fatura, carregar seus pagamentos
+    if (selectedInvoice.value) {
+      loadInvoicePayments(payment.invoice_id)
+    }
     
     // Se a empresa não veio no relacionamento, carregar separadamente
     if (payment.invoice?.company_id && !payment.invoice?.company) {
+      console.log('Loading company info for:', payment.invoice.company_id)
       loadCompanyInfo(payment.invoice.company_id)
     }
     
     // Load company users if we have the company
     const companyId = payment.invoice?.company?.id || payment.invoice?.company_id
     if (companyId) {
+      console.log('Loading company users for company:', companyId)
       loadCompanyUsers(companyId)
     }
+  } else {
+    console.log('No payment or invoice_id found:', payment)
   }
   
   // Initialize validation

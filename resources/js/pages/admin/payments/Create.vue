@@ -20,23 +20,32 @@
                 <div class="space-y-2 text-sm">
                   <div class="flex justify-between">
                     <span class="text-neutral-400">ID:</span>
-                    <span class="text-neutral-100">#{{ selectedInvoice.id }}</span>
+                    <Link 
+                      :href="route('admin.invoices.edit', selectedInvoice.id)"
+                      class="text-neutral-100 hover:text-neutral-300 cursor-pointer underline"
+                    >
+                      #{{ selectedInvoice.id }}
+                    </Link>
                   </div>
                   <div class="flex justify-between">
                     <span class="text-neutral-400">Empresa:</span>
-                    <span class="text-neutral-100">{{ selectedInvoice.company?.name }}</span>
+                    <span class="text-neutral-100">{{ selectedInvoice.company?.name || 'Carregando...' }}</span>
                   </div>
                   <div class="flex justify-between">
                     <span class="text-neutral-400">Total da Fatura:</span>
                     <span class="font-medium text-neutral-100">{{ formatCurrency(selectedInvoice.total) }}</span>
                   </div>
                   <div class="flex justify-between">
-                    <span class="text-neutral-400">Valor Pago:</span>
-                    <span class="text-green-400">{{ formatCurrency(selectedInvoice.paid_amount || totalPaid || 0) }}</span>
+                    <span class="text-neutral-400">Pagos (outros):</span>
+                    <span class="text-green-400">{{ formatCurrency(calculateOtherPaymentsTotal()) }}</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-neutral-400">Este Pagamento:</span>
+                    <span class="text-blue-400">{{ formatCurrency(Number(form.value) || 0) }}</span>
                   </div>
                   <div class="flex justify-between border-t border-neutral-700 pt-2">
                     <span class="text-neutral-400">Saldo Devedor:</span>
-                    <span class="font-bold text-red-400">{{ formatCurrency(selectedInvoice.balance_amount || getBalanceAmount()) }}</span>
+                    <span class="font-bold text-red-400">{{ formatCurrency(getBalanceAmount()) }}</span>
                   </div>
                 </div>
               </div>
@@ -68,13 +77,13 @@
                     type="number" 
                     step="0.01" 
                     :min="0.01"
-                    :max="getBalanceAmount()"
+                    :max="getMaxPaymentValue()"
                     placeholder="0,00"
                     class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
                     required 
                   />
                   <div v-if="selectedInvoice" class="text-xs text-neutral-400 mt-1">
-                    Valor máximo: {{ formatCurrency(getBalanceAmount()) }}
+                    Valor máximo: {{ formatCurrency(getMaxPaymentValue()) }}
                   </div>
                 </div>
                 
@@ -167,7 +176,8 @@ const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 const route = (name: string, params?: any) => {
   const routes: Record<string, string> = {
     'admin.payments.index': '/admin/payments',
-    'admin.payments.store': '/admin/payments'
+    'admin.payments.store': '/admin/payments',
+    'admin.invoices.edit': `/admin/invoices/${params}/edit`
   }
   return routes[name] || name
 }
@@ -211,6 +221,9 @@ const userRoot = ref<HTMLElement | null>(null)
 
 // Company users for select
 const companyUsers = ref<Array<any>>(initialCompanyUsers || [])
+
+// Invoice payments for calculation
+const invoicePayments = ref<Array<any>>([])
 
 // Search timers
 let invoiceSearchTimer: number | undefined
@@ -273,6 +286,9 @@ function selectInvoice(invoice: any) {
   // Recarregar dados atualizados da fatura e pré-preencher valor
   refreshInvoiceData(invoice.id)
   
+  // Carregar pagamentos da fatura para cálculos
+  loadInvoicePayments(invoice.id)
+  
   invoiceSearch.value = `#${invoice.id} - ${invoice.hash}`
   invoiceDropdownOpen.value = false
   
@@ -298,10 +314,13 @@ async function refreshInvoiceData(invoiceId: number) {
       const updatedInvoice = data.invoice || data
       selectedInvoice.value = updatedInvoice
       
-      // Pré-preencher o valor com o saldo devedor atualizado
-      const balance = getBalanceAmount()
-      if (balance > 0) {
-        form.value = balance.toString()
+      // Aguardar carregamento dos pagamentos antes de calcular o saldo
+      await loadInvoicePayments(invoiceId)
+      
+      // Pré-preencher o valor com o saldo máximo permitido
+      const maxValue = getMaxPaymentValue()
+      if (maxValue > 0) {
+        form.value = maxValue.toString()
       } else {
         form.value = ''
       }
@@ -395,25 +414,63 @@ function selectUser(user: any) {
   userDropdownOpen.value = false
 }
 
+// Carregar pagamentos da fatura
+async function loadInvoicePayments(invoiceId: number) {
+  try {
+    const response = await fetch(`/admin/invoices/${invoiceId}/payments`, {
+      headers: { Accept: 'application/json' }
+    })
+    
+    if (response.ok) {
+      const data = await response.json()
+      invoicePayments.value = data.payments || data || []
+      console.log('Pagamentos carregados:', invoicePayments.value)
+    }
+  } catch (error) {
+    console.error('Error loading invoice payments:', error)
+    invoicePayments.value = []
+  }
+}
+
 // Payment validation functions
+function calculateTotalPaid(): number {
+  if (!invoicePayments.value.length) return 0
+  
+  return invoicePayments.value.reduce((total, payment) => {
+    return total + (Number(payment.value) || 0)
+  }, 0)
+}
+
+function calculateOtherPaymentsTotal(): number {
+  if (!invoicePayments.value.length) return 0
+  
+  // Para criação, todos os pagamentos existentes são "outros pagamentos"
+  return invoicePayments.value.reduce((total, payment) => {
+    return total + (Number(payment.value) || 0)
+  }, 0)
+}
+
+// Saldo devedor = Total - Outros pagamentos - Este pagamento
 function getBalanceAmount(): number {
   if (!selectedInvoice.value) return 0
   
-  // Usar balance_amount se disponível (calculado no backend)
-  if (selectedInvoice.value?.balance_amount !== undefined) {
-    return Math.max(0, selectedInvoice.value.balance_amount)
-  }
-  
-  // Usar balanceAmount se passou via props
-  if (balanceAmount !== undefined) {
-    return Math.max(0, balanceAmount)
-  }
-  
-  // Calcular manualmente: Total da fatura - Valor já pago
   const total = selectedInvoice.value.total || 0
-  const paidAmount = selectedInvoice.value.paid_amount || totalPaid || 0
+  const otherPaymentsTotal = calculateOtherPaymentsTotal()
+  const currentPaymentValue = Number(form.value) || 0
   
-  return Math.max(0, total - paidAmount)
+  // Saldo devedor = Total da fatura - Pagos (outros) - Este pagamento
+  return Math.max(0, total - otherPaymentsTotal - currentPaymentValue)
+}
+
+// Valor máximo permitido para o pagamento = Total - Outros pagamentos
+function getMaxPaymentValue(): number {
+  if (!selectedInvoice.value) return 0
+  
+  const total = selectedInvoice.value.total || 0
+  const otherPaymentsTotal = calculateOtherPaymentsTotal()
+  
+  // Valor máximo = Total da fatura - Pagos (outros)
+  return Math.max(0, total - otherPaymentsTotal)
 }
 
 // Função para validar se o valor é válido
@@ -426,7 +483,7 @@ function validatePaymentValue(newValue: number): { isValid: boolean; message: st
     return { isValid: false, message: 'O valor deve ser maior que zero' }
   }
   
-  const maxValue = getBalanceAmount()
+  const maxValue = getMaxPaymentValue()
   
   if (maxValue <= 0) {
     return { 
@@ -438,7 +495,7 @@ function validatePaymentValue(newValue: number): { isValid: boolean; message: st
   if (newValue > maxValue) {
     return { 
       isValid: false, 
-      message: `O valor máximo permitido é ${formatCurrency(maxValue)} (saldo restante da fatura).`
+      message: `O valor máximo permitido é ${formatCurrency(maxValue)} (saldo disponível da fatura).`
     }
   }
   
@@ -479,7 +536,7 @@ async function submit() {
   const validation = validatePaymentValue(paymentValue)
   if (!validation.isValid) {
     alert(validation.message)
-    if (getBalanceAmount() <= 0) {
+    if (getMaxPaymentValue() <= 0) {
       router.visit('/admin/invoices')
     }
     return
@@ -516,12 +573,12 @@ async function submit() {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   document.addEventListener('click', handleDocClick)
   
   // Se temos uma fatura vinda do backend, inicializar os dados
   if (invoice) {
-    initializeFromInvoice()
+    await initializeFromInvoice()
   } else {
     // Se chegou aqui sem uma fatura, provavelmente acessou a URL diretamente
     // Redirecionar para a lista de faturas
@@ -530,16 +587,21 @@ onMounted(() => {
 })
 
 // Initialize form when creating payment from a specific invoice
-function initializeFromInvoice() {
+async function initializeFromInvoice() {
   if (!invoice) return
   
   selectedInvoice.value = invoice
   form.invoice_id = invoice.id
   form.payer_company_id = invoice.company?.id || null
   
+  // Carregar pagamentos existentes primeiro
+  await loadInvoicePayments(invoice.id)
+  
   // Set payment value to remaining balance
-  const balance = invoice.balance_amount || balanceAmount || 0
-  form.value = balance.toString()
+  const maxValue = getMaxPaymentValue()
+  if (maxValue > 0) {
+    form.value = maxValue.toString()
+  }
   
   // Set invoice search display
   invoiceSearch.value = `#${invoice.id} - ${invoice.hash}`
