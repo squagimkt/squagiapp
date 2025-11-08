@@ -121,7 +121,7 @@
       <div v-if="!isPaid" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
         <div class="flex justify-between items-center">
           <div class="text-2xl font-bold text-white">
-            Total: {{ formatCurrency(invoice.total) }}
+            {{ isPartiallyPaid ? 'Restante:' : 'Total:' }} {{ formatCurrency(pendingAmount) }}
           </div>
           <button 
             @click.prevent="pay" 
@@ -208,9 +208,23 @@ const isPaid = computed(() => {
   return invoice.status?.toLowerCase() === 'pago'
 })
 
+const isPartiallyPaid = computed(() => {
+  if (!invoice.payments || !Array.isArray(invoice.payments) || invoice.payments.length === 0) {
+    return false
+  }
+  const paid = totalPaid.value
+  return paid > 0 && paid < invoice.total
+})
+
 const totalPaid = computed(() => {
   if (!invoice.payments || !Array.isArray(invoice.payments)) return 0
   return invoice.payments.reduce((sum: number, payment: any) => sum + (payment.value || 0), 0)
+})
+
+const pendingAmount = computed(() => {
+  const total = invoice.total || 0
+  const paid = totalPaid.value
+  return Math.max(0, total - paid)
 })
 
 // Função para controlar a visibilidade da logo no scroll
@@ -270,6 +284,11 @@ function viewReceipt(payment: any): void {
 }
 
 function getStatusClass(status: string): string {
+  // Verifica se é parcialmente pago primeiro
+  if (isPartiallyPaid.value && !isPaid.value) {
+    return 'bg-yellow-600/20 text-yellow-400 border border-yellow-600/30'
+  }
+  
   const statusLower = status?.toLowerCase() || 'pendente'
   const statusMap: Record<string, string> = {
     'pendente': 'bg-yellow-600/20 text-yellow-400 border border-yellow-600/30',
@@ -280,6 +299,11 @@ function getStatusClass(status: string): string {
 }
 
 function getStatusLabel(status: string): string {
+  // Verifica se é parcialmente pago primeiro
+  if (isPartiallyPaid.value && !isPaid.value) {
+    return 'Parcialmente Pago'
+  }
+  
   const statusLower = status?.toLowerCase() || 'pendente'
   const statusMap: Record<string, string> = {
     'pendente': 'Pendente',
@@ -300,7 +324,7 @@ async function pay() {
   try {
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
     const body = { 
-      value: invoice.total,
+      value: pendingAmount.value,
       company_id: invoice.company?.id || null
     }
     const res = await fetch(`/invoices/${invoice.hash}/pay`, {
