@@ -1149,7 +1149,12 @@ async function submit(registerPayment: boolean = false) {
     if (res.ok) {
       toast.success('Fatura criada')
       const data = await res.json().catch(() => null)
-      // if backend returns created id or redirects, we already handled redirect; otherwise go to list
+      // Se o usuário escolheu criar e registrar pagamento, redireciona direto para a tela de novo pagamento da fatura recém criada
+      if (registerPayment && data && data.id) {
+        router.visit(`/admin/payments/${data.id}/create`)
+        return
+      }
+      // Caso contrário segue fluxo normal para listagem de faturas
       router.visit('/admin/invoices')
     } else {
       toast.error('Erro ao criar fatura')
