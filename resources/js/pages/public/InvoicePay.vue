@@ -15,8 +15,13 @@
           <span :class="getStatusClass(invoice.status)" class="px-2 py-1 rounded text-xs font-medium">
             {{ getStatusLabel(invoice.status) }}
           </span>
-          <button class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded">
-            Pagar agora
+          <button 
+            v-if="!isPaid"
+            @click.prevent="pay" 
+            :disabled="processing"
+            class="px-4 py-2 text-white rounded transition-colors bg-green-600 hover:bg-green-700"
+          >
+            {{ processing ? 'Processando...' : 'Pagar agora' }}
           </button>
         </div>
       </div>
@@ -113,18 +118,69 @@
       </div>
 
       <!-- Payment Section -->
-      <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+      <div v-if="!isPaid" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
         <div class="flex justify-between items-center">
           <div class="text-2xl font-bold text-white">
             Total: {{ formatCurrency(invoice.total) }}
           </div>
           <button 
             @click.prevent="pay" 
-            :disabled="processing" 
-            class="px-6 py-3 bg-green-600 hover:bg-green-700 disabled:bg-green-800 text-white font-semibold rounded transition-colors"
+            :disabled="processing || isPaid" 
+            class="px-6 py-3 text-white font-semibold rounded transition-colors"
+            :class="isPaid ? 'bg-gray-600 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 disabled:bg-green-800'"
           >
-            {{ processing ? 'Processando...' : 'Pagar agora' }}
+            {{ isPaid ? 'Fatura Paga' : (processing ? 'Processando...' : 'Pagar agora') }}
           </button>
+        </div>
+      </div>
+
+      <!-- Payments History Section -->
+      <div v-if="invoice.payments && invoice.payments.length > 0" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+        <h3 class="text-white font-semibold text-lg mb-4">Pagamentos Registrados</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead class="bg-neutral-800">
+              <tr>
+                <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Pagamento #</th>
+                <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Modo de Pagamento</th>
+                <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Data</th>
+                <th class="px-4 py-3 text-right text-neutral-300 text-sm font-medium">Valor</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-neutral-800">
+              <tr v-for="payment in invoice.payments" :key="payment.id" class="hover:bg-neutral-800/50">
+                <td class="px-4 py-3 text-white">{{ payment.id }}</td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center space-x-2">
+                    <button 
+                      @click="viewReceipt(payment)" 
+                      class="w-6 h-6 bg-blue-600 hover:bg-blue-700 rounded flex items-center justify-center transition-colors cursor-pointer"
+                      title="Ver comprovante"
+                    >
+                      <svg class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"/>
+                      </svg>
+                    </button>
+                    <span class="text-white">{{ getPaymentMethod(payment.payment_method) }}</span>
+                  </div>
+                </td>
+                <td class="px-4 py-3 text-neutral-300">{{ formatDate(payment.created_at || payment.date) }}</td>
+                <td class="px-4 py-3 text-right text-green-400 font-semibold">{{ formatCurrency(payment.value) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <!-- Payment Summary -->
+        <div class="mt-4 pt-4 border-t border-neutral-800">
+          <div class="flex justify-between items-center text-sm">
+            <span class="text-neutral-400">Total de Pagamentos:</span>
+            <span class="text-green-400 font-semibold">{{ formatCurrency(totalPaid) }}</span>
+          </div>
+          <div v-if="invoice.pending_amount && invoice.pending_amount > 0" class="flex justify-between items-center text-sm mt-2">
+            <span class="text-neutral-400">Saldo Devedor:</span>
+            <span class="text-red-400 font-semibold">{{ formatCurrency(invoice.pending_amount) }}</span>
+          </div>
         </div>
       </div>
     </main>
@@ -146,6 +202,15 @@ const showLogo = ref(true)
 // Computed properties para regras condicionais
 const hasDiscount = computed(() => {
   return invoice.discount && invoice.discount > 0
+})
+
+const isPaid = computed(() => {
+  return invoice.status?.toLowerCase() === 'pago'
+})
+
+const totalPaid = computed(() => {
+  if (!invoice.payments || !Array.isArray(invoice.payments)) return 0
+  return invoice.payments.reduce((sum: number, payment: any) => sum + (payment.value || 0), 0)
 })
 
 // Função para controlar a visibilidade da logo no scroll
@@ -185,6 +250,23 @@ function calculateSubtotal(): number {
     const value = item.value || 0
     return sum + (qty * value)
   }, 0)
+}
+
+function getPaymentMethod(method: string): string {
+  const methods: Record<string, string> = {
+    'pix': 'PIX',
+    'boleto': 'Boleto',
+    'credit_card': 'Cartão de Crédito',
+    'debit_card': 'Cartão de Débito',
+    'bank_transfer': 'Transferência Bancária',
+    'cash': 'Dinheiro'
+  }
+  return methods[method] || method || 'PIX'
+}
+
+function viewReceipt(payment: any): void {
+  // Navegar para a página do comprovante do pagamento
+  window.open(`/receipts/${payment.id}`, '_blank')
 }
 
 function getStatusClass(status: string): string {
