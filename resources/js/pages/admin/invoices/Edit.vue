@@ -990,6 +990,18 @@ async function submit(registerPayment: boolean = false) {
       return
     }
     
+    // Validar se fatura paga pode ter valor alterado
+    if (invoice?.status?.toLowerCase() === 'pago') {
+      const totalPaid = invoice.paid_amount || 0
+      const currentTotal = displayTotals.value.total
+      
+      if (currentTotal < totalPaid) {
+        toast.error(`Não é possível alterar o valor para ${formatCurrency(currentTotal)} pois já foi pago ${formatCurrency(totalPaid)}. O novo valor deve ser superior ao valor pago.`)
+        processing.value = false
+        return
+      }
+    }
+    
     // Teste com payload mínimo primeiro
     const payload = {
       company_id: form.company_id,

@@ -307,6 +307,43 @@ class InvoiceController extends Controller
     public function update(Request $request, Invoice $invoice)
     {
         try {
+            // Verificar se a fatura está paga e validar valor mínimo
+            if (strtolower($invoice->status) === 'pago') {
+                $totalPaid = $invoice->paid_amount;
+                
+                // Se há items sendo enviados, calcular o novo total
+                if (!empty($request->input('items')) && is_array($request->input('items'))) {
+                    $service = new InvoiceService();
+                    $totals = $service->calculateTotals($request->input('items'));
+                    $newTotal = $totals['total'];
+                    
+                    // Aplicar descontos se houver
+                    $discountAmount = 0;
+                    if ($request->input('discount_type') === 'percent' && $request->input('discount_value')) {
+                        $discountAmount = $totals['subtotal'] * ((float)$request->input('discount_value') / 100);
+                    } elseif ($request->input('discount_type') === 'fixed' && $request->input('discount_value')) {
+                        $discountAmount = (float)$request->input('discount_value');
+                    }
+                    
+                    $finalTotal = $newTotal - $discountAmount;
+                    
+                    if ($finalTotal < $totalPaid) {
+                        $message = "Não é possível alterar o valor da fatura para " . number_format($finalTotal, 2, ',', '.') . 
+                                 " pois já foi pago o valor de R$ " . number_format($totalPaid, 2, ',', '.') . 
+                                 ". O novo valor deve ser superior ao valor já pago.";
+                        
+                        if ($request->isJson()) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => $message
+                            ], 422);
+                        }
+                        
+                        return redirect()->back()->withErrors(['valor' => $message])->withInput();
+                    }
+                }
+            }
+
             // Accept invoice fields and items array
             $data = $request->validate([
                 'company_id' => 'nullable|exists:companies,id',
