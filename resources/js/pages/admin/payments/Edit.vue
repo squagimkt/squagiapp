@@ -5,91 +5,96 @@
     <section class="p-4 md:p-6">
       <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold text-neutral-100">Editar Pagamento #{{ payment.id }}</h1>
-        <div class="flex gap-2">
-          <button 
-            @click="viewReceipt" 
-            class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded"
-          >
-            Ver Comprovante
-          </button>
-          <Link :href="route('admin.payments.index')" class="px-4 py-2 bg-neutral-600 hover:bg-neutral-700 text-white rounded">
-            Voltar
-          </Link>
-        </div>
       </div>
 
-      <form @submit.prevent="submit" class="max-w-4xl">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- Left Column -->
-          <div class="space-y-6">
-            <div class="bg-neutral-800 p-4 rounded-lg">
-              <h3 class="text-lg font-medium text-neutral-100 mb-4">Informações da Fatura</h3>
-              
-              <div>
-                <label class="block text-sm text-neutral-300 mb-2">Fatura <span class="text-red-400">*</span></label>
-                <div class="relative" ref="invoiceRoot">
-                  <button 
-                    type="button" 
-                    @click="toggleInvoiceDropdown"
-                    class="w-full text-left px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 flex items-center justify-between"
-                  >
-                    <span class="truncate">{{ invoiceSearch || 'Selecione a fatura...' }}</span>
-                    <span class="ml-2">▾</span>
-                  </button>
-
-                  <div v-if="invoiceDropdownOpen" class="absolute z-50 mt-1 w-full bg-neutral-800 border border-neutral-700 rounded shadow max-h-64 overflow-auto">
-                    <div class="p-2">
-                      <input 
-                        id="invoice-search-input"
-                        v-model="invoiceSearch" 
-                        @input="onInvoiceSearch"
-                        placeholder="Digite ID ou hash da fatura"
-                        class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"
-                      />
-                    </div>
-                    <ul class="max-h-40 overflow-auto">
-                      <li v-if="invoiceLoading" class="px-3 py-2 text-neutral-400">Buscando...</li>
-                      <li v-else-if="!invoiceSuggestions.length" class="px-3 py-2 text-neutral-400">Nenhuma fatura encontrada</li>
-                      <li 
-                        v-for="inv in invoiceSuggestions" 
-                        :key="inv.id" 
-                        @click="selectInvoice(inv)"
-                        class="px-3 py-2 hover:bg-neutral-700 cursor-pointer text-neutral-100"
-                      >
-                        <div class="font-medium">#{{ inv.id }} - {{ inv.hash }}</div>
-                        <div class="text-xs text-neutral-400">{{ inv.company?.name }} - {{ formatCurrency(inv.total) }}</div>
-                      </li>
-                    </ul>
+      <form @submit.prevent="submit" class="w-full max-w-4xl">
+        <!-- Single Block Layout -->
+        <div class="bg-neutral-800 p-4 sm:p-6 rounded-lg">
+          
+          <div class="grid grid-cols-1 gap-6">
+            <!-- Left Column -->
+            <div class="space-y-6">
+              <!-- Invoice Info -->
+              <div v-if="selectedInvoice" class="bg-neutral-900 p-4 rounded mb-4">
+                <h4 class="text-sm font-medium text-neutral-200 mb-3">Fatura Selecionada</h4>
+                <div class="space-y-2 text-sm">
+                  <div class="flex justify-between">
+                    <span class="text-neutral-400">ID:</span>
+                    <Link 
+                      :href="route('admin.invoices.edit', selectedInvoice.id)"
+                      class="text-blue-400 hover:text-blue-300 cursor-pointer underline"
+                    >
+                      #{{ selectedInvoice.id }}
+                    </Link>
                   </div>
-                </div>
-                <div v-if="selectedInvoice" class="mt-2 p-3 bg-neutral-900 rounded">
-                  <div class="text-sm text-neutral-200">
-                    <div class="flex justify-between"><span>Total da Fatura:</span><span class="font-medium">{{ formatCurrency(selectedInvoice.total) }}</span></div>
-                    <div class="flex justify-between"><span>Valor Pago:</span><span class="text-green-400">{{ formatCurrency(selectedInvoice.paid_amount || 0) }}</span></div>
-                    <div class="flex justify-between"><span>Saldo Devedor:</span><span class="text-red-400">{{ formatCurrency(getInvoiceRemainingBalance()) }}</span></div>
+                  <div class="flex justify-between">
+                    <span class="text-neutral-400">Empresa:</span>
+                    <span class="text-neutral-100">{{ selectedInvoice.company?.name || 'Carregando...' }}</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-neutral-400">Total da Fatura:</span>
+                    <span class="font-medium text-neutral-100">{{ formatCurrency(selectedInvoice.total) }}</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-neutral-400">Pagos (outros):</span>
+                    <span class="text-green-400">{{ formatCurrency(calculateOtherPaymentsTotal()) }}</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-neutral-400">Este Pagamento:</span>
+                    <span class="text-blue-400">{{ formatCurrency(Number(form.value) || 0) }}</span>
+                  </div>
+                  <div class="flex justify-between border-t border-neutral-700 pt-2">
+                    <span class="text-neutral-400">Saldo Devedor:</span>
+                    <span class="font-bold text-red-400">{{ formatCurrency(getBalanceAmount()) }}</span>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div class="bg-neutral-800 p-4 rounded-lg">
-              <h3 class="text-lg font-medium text-neutral-100 mb-4">Informações do Pagamento</h3>
-              
+              <!-- User Selection -->
+              <div>
+                <label class="block text-sm text-neutral-300 mb-2">Usuário Pagador</label>
+                <select 
+                  v-model="form.payer_user_id" 
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"
+                >
+                  <option value="">Selecione o usuário...</option>
+                  <option 
+                    v-for="user in companyUsers" 
+                    :key="user.id" 
+                    :value="user.id"
+                  >
+                    {{ user.name || user.email }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Payment Value and Date -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block text-sm text-neutral-300 mb-2">Valor <span class="text-red-400">*</span></label>
+                  <label class="block text-sm text-neutral-300 mb-2">Valor do Pagamento <span class="text-red-400">*</span></label>
                   <input 
                     v-model="form.value" 
                     type="number" 
                     step="0.01" 
-                    min="0.01"
+                    :min="0.01"
                     :max="getMaxPaymentValue()"
                     placeholder="0,00"
-                    class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
+                    @input="onValueChange"
+                    :class="[
+                      'w-full px-3 py-2 rounded text-neutral-100 border',
+                      valueValidation.isValid 
+                        ? 'bg-neutral-900 border-neutral-700' 
+                        : 'bg-red-900/20 border-red-500'
+                    ]"
                     required 
                   />
                   <div v-if="selectedInvoice" class="text-xs text-neutral-400 mt-1">
-                    Valor máximo: {{ formatCurrency(getMaxPaymentValue()) }}
+                    <div v-if="!valueValidation.isValid" class="text-red-400 font-medium mb-1">
+                      ❌ {{ valueValidation.message }}
+                    </div>
+                    <div v-else class="text-neutral-400">
+                      Valor máximo: {{ formatCurrency(getMaxPaymentValue()) }}
+                    </div>
                   </div>
                 </div>
                 
@@ -104,31 +109,32 @@
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-                <div>
-                  <label class="block text-sm text-neutral-300 mb-2">Método de Pagamento <span class="text-red-400">*</span></label>
-                  <select v-model="form.paymentmethod" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" required>
-                    <option value="">Selecione...</option>
-                    <option value="pix">PIX</option>
-                    <option value="cartao">Cartão</option>
-                    <option value="boleto">Boleto</option>
-                    <option value="transferencia">Transferência</option>
-                    <option value="dinheiro">Dinheiro</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label class="block text-sm text-neutral-300 mb-2">Modo de Pagamento</label>
-                  <input 
-                    v-model="form.paymentmode" 
-                    type="text"
-                    placeholder="Ex: Cartão de Crédito, PIX..."
-                    class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
-                  />
-                </div>
+              <!-- Payment Method -->
+              <div>
+                <label class="block text-sm text-neutral-300 mb-2">Método de Pagamento <span class="text-red-400">*</span></label>
+                <select v-model="form.paymentmethod" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" required>
+                  <option value="">Selecione...</option>
+                  <option value="pix">PIX</option>
+                  <option value="cartao">Cartão</option>
+                  <option value="boleto">Boleto</option>
+                  <option value="transferencia">Transferência</option>
+                  <option value="dinheiro">Dinheiro</option>
+                </select>
               </div>
 
-              <div class="mt-4">
+              <!-- Payment Mode -->
+              <div>
+                <label class="block text-sm text-neutral-300 mb-2">Modo de Pagamento</label>
+                <input 
+                  v-model="form.paymentmode" 
+                  type="text"
+                  placeholder="Ex: Cartão de Crédito, PIX..."
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
+                />
+              </div>
+
+              <!-- Transaction ID -->
+              <div>
                 <label class="block text-sm text-neutral-300 mb-2">ID da Transação</label>
                 <input 
                   v-model="form.transactionid" 
@@ -138,108 +144,9 @@
                 />
               </div>
 
-              <div class="mt-4 p-3 bg-neutral-900 rounded">
-                <div class="text-sm text-neutral-400">
-                  <div>Registrado em: {{ formatDateTime(payment.daterecorded) }}</div>
-                  <div>Criado em: {{ formatDateTime(payment.created_at) }}</div>
-                  <div v-if="payment.updated_at !== payment.created_at">Atualizado em: {{ formatDateTime(payment.updated_at) }}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right Column -->
-          <div class="space-y-6">
-            <div class="bg-neutral-800 p-4 rounded-lg">
-              <h3 class="text-lg font-medium text-neutral-100 mb-4">Pagador</h3>
-              
-              <div class="space-y-4">
-                <div>
-                  <label class="block text-sm text-neutral-300 mb-2">Empresa Pagadora</label>
-                  <div class="relative" ref="companyRoot">
-                    <button 
-                      type="button" 
-                      @click="toggleCompanyDropdown"
-                      class="w-full text-left px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 flex items-center justify-between"
-                    >
-                      <span class="truncate">{{ companySearch || 'Selecione a empresa...' }}</span>
-                      <span class="ml-2">▾</span>
-                    </button>
-
-                    <div v-if="companyDropdownOpen" class="absolute z-50 mt-1 w-full bg-neutral-800 border border-neutral-700 rounded shadow max-h-64 overflow-auto">
-                      <div class="p-2">
-                        <input 
-                          id="company-search-input"
-                          v-model="companySearch" 
-                          @input="onCompanySearch"
-                          placeholder="Digite o nome da empresa"
-                          class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"
-                        />
-                      </div>
-                      <ul class="max-h-40 overflow-auto">
-                        <li v-if="companyLoading" class="px-3 py-2 text-neutral-400">Buscando...</li>
-                        <li v-else-if="!companySuggestions.length" class="px-3 py-2 text-neutral-400">Nenhuma empresa encontrada</li>
-                        <li 
-                          v-for="comp in companySuggestions" 
-                          :key="comp.id" 
-                          @click="selectCompany(comp)"
-                          class="px-3 py-2 hover:bg-neutral-700 cursor-pointer text-neutral-100"
-                        >
-                          {{ comp.name }}
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="text-center text-neutral-400 text-sm">ou</div>
-
-                <div>
-                  <label class="block text-sm text-neutral-300 mb-2">Usuário Pagador</label>
-                  <div class="relative" ref="userRoot">
-                    <button 
-                      type="button" 
-                      @click="toggleUserDropdown"
-                      class="w-full text-left px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 flex items-center justify-between"
-                    >
-                      <span class="truncate">{{ userSearch || 'Selecione o usuário...' }}</span>
-                      <span class="ml-2">▾</span>
-                    </button>
-
-                    <div v-if="userDropdownOpen" class="absolute z-50 mt-1 w-full bg-neutral-800 border border-neutral-700 rounded shadow max-h-64 overflow-auto">
-                      <div class="p-2">
-                        <input 
-                          id="user-search-input"
-                          v-model="userSearch" 
-                          @input="onUserSearch"
-                          placeholder="Digite o nome ou email"
-                          class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"
-                        />
-                      </div>
-                      <ul class="max-h-40 overflow-auto">
-                        <li v-if="userLoading" class="px-3 py-2 text-neutral-400">Buscando...</li>
-                        <li v-else-if="!userSuggestions.length" class="px-3 py-2 text-neutral-400">Nenhum usuário encontrado</li>
-                        <li 
-                          v-for="user in userSuggestions" 
-                          :key="user.id" 
-                          @click="selectUser(user)"
-                          class="px-3 py-2 hover:bg-neutral-700 cursor-pointer text-neutral-100"
-                        >
-                          <div class="font-medium">{{ user.name || user.email }}</div>
-                          <div class="text-xs text-neutral-400">{{ user.email }}</div>
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="bg-neutral-800 p-4 rounded-lg">
-              <h3 class="text-lg font-medium text-neutral-100 mb-4">Observações</h3>
-              
+              <!-- Notes -->
               <div>
-                <label class="block text-sm text-neutral-300 mb-2">Nota</label>
+                <label class="block text-sm text-neutral-300 mb-2">Observações</label>
                 <textarea 
                   v-model="form.note" 
                   rows="4"
@@ -249,20 +156,20 @@
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- Submit Button -->
-        <div class="mt-8 flex justify-end gap-4">
-          <Link :href="route('admin.payments.index')" class="px-6 py-2 bg-neutral-600 hover:bg-neutral-700 text-white rounded">
-            Cancelar
-          </Link>
-          <button 
-            type="submit" 
-            :disabled="processing"
-            class="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded"
-          >
-            {{ processing ? 'Salvando...' : 'Atualizar Pagamento' }}
-          </button>
+          <!-- Submit Button -->
+          <div class="mt-8 flex justify-end gap-4">
+            <Link :href="route('admin.payments.index')" class="px-6 py-2 bg-neutral-600 hover:bg-neutral-700 text-white rounded">
+              Cancelar
+            </Link>
+            <button 
+              type="submit" 
+              :disabled="processing || !valueValidation.isValid"
+              class="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded"
+            >
+              {{ processing ? 'Salvando...' : 'Atualizar Pagamento' }}
+            </button>
+          </div>
         </div>
       </form>
     </section>
@@ -281,21 +188,26 @@ const route = (name: string, params?: any) => {
   const routes: Record<string, string> = {
     'admin.payments.index': '/admin/payments',
     'admin.payments.update': `/admin/payments/${params}`,
+    'admin.invoices.edit': `/admin/invoices/${params}/edit`,
     'public.receipts.show': `/receipts/${params}`
   }
   return routes[name] || name
 }
 
+// Get props from backend - adapted for edit
 const { payment } = defineProps<{
   payment: any
 }>()
 
 const processing = ref(false)
 
-// Form data
+// Validation state
+const valueValidation = ref({ isValid: true, message: '' })
+
+// Form data - initialized with existing payment data
 const form = reactive({
   invoice_id: payment.invoice_id,
-  value: payment.value || '',
+  value: payment.value?.toString() || '',
   payer_company_id: payment.payer_company_id,
   payer_user_id: payment.payer_user_id,
   paymentmode: payment.paymentmode || '',
@@ -313,35 +225,31 @@ const invoiceSuggestions = ref<Array<any>>([])
 const selectedInvoice = ref<any>(payment.invoice || null)
 const invoiceRoot = ref<HTMLElement | null>(null)
 
-const companySearch = ref('')
-const companyDropdownOpen = ref(false)
-const companyLoading = ref(false)
-const companySuggestions = ref<Array<any>>([])
-const companyRoot = ref<HTMLElement | null>(null)
-
 const userSearch = ref('')
 const userDropdownOpen = ref(false)
 const userLoading = ref(false)
 const userSuggestions = ref<Array<any>>([])
 const userRoot = ref<HTMLElement | null>(null)
 
-// Initialize search fields
+// Company users for select
+const companyUsers = ref<Array<any>>([])
+
+// Invoice payments for calculation
+const invoicePayments = ref<Array<any>>([])
+
+// Search timers
+let invoiceSearchTimer: number | undefined
+let userSearchTimer: number | undefined
+
+// Initialize from existing payment
 if (payment.invoice) {
   invoiceSearch.value = `#${payment.invoice.id} - ${payment.invoice.hash}`
-}
-if (payment.payer_company) {
-  companySearch.value = payment.payer_company.name
 }
 if (payment.payer_user) {
   userSearch.value = payment.payer_user.name || payment.payer_user.email
 }
 
-// Search timers
-let invoiceSearchTimer: number | undefined
-let companySearchTimer: number | undefined
-let userSearchTimer: number | undefined
-
-// Invoice search functions (same as Create.vue)
+// Invoice search
 function toggleInvoiceDropdown() {
   invoiceDropdownOpen.value = !invoiceDropdownOpen.value
   if (invoiceDropdownOpen.value) {
@@ -385,11 +293,27 @@ async function loadInvoices(search = '') {
 function selectInvoice(invoice: any) {
   form.invoice_id = invoice.id
   selectedInvoice.value = invoice
-  invoiceSearch.value = `#${invoice.id} - ${invoice.hash}`
-  invoiceDropdownOpen.value = false
+  
+  // Automaticamente definir a empresa pagadora como a empresa emissora da fatura
+  form.payer_company_id = invoice.company?.id || null
+  
+  // Nome da empresa será carregado automaticamente pelo relacionamento
   
   // Recarregar dados atualizados da fatura
   refreshInvoiceData(invoice.id)
+  
+  invoiceSearch.value = `#${invoice.id} - ${invoice.hash}`
+  invoiceDropdownOpen.value = false
+  
+  // Limpar seleção de usuário e carregar usuários da empresa
+  userSearch.value = ''
+  form.payer_user_id = null
+  
+  // Carregar usuários da empresa da fatura
+  const companyId = invoice.company?.id || invoice.company_id
+  if (companyId) {
+    loadCompanyUsers(companyId)
+  }
 }
 
 // Recarregar dados atualizados da fatura
@@ -401,67 +325,74 @@ async function refreshInvoiceData(invoiceId: number) {
     
     if (response.ok) {
       const data = await response.json()
-      selectedInvoice.value = data.invoice || data
+      const updatedInvoice = data.invoice || data
+      selectedInvoice.value = updatedInvoice
+      
+      // Se a empresa não veio no relacionamento, buscar separadamente
+      if (updatedInvoice.company_id && !updatedInvoice.company) {
+        await loadCompanyInfo(updatedInvoice.company_id)
+      }
+      
+      // Carregar pagamentos da fatura
+      await loadInvoicePayments(invoiceId)
     }
   } catch (error) {
     console.error('Error refreshing invoice data:', error)
   }
 }
 
-// Company search functions (same as Create.vue)
-function toggleCompanyDropdown() {
-  companyDropdownOpen.value = !companyDropdownOpen.value
-  if (companyDropdownOpen.value) {
-    loadCompanies()
-    nextTick(() => {
-      const el = document.getElementById('company-search-input')
-      if (el) el.focus()
+// Carregar informações da empresa se não vier no relacionamento
+async function loadCompanyInfo(companyId: number) {
+  try {
+    const response = await fetch(`/admin/companies/${companyId}`, {
+      headers: { Accept: 'application/json' }
     })
+    
+    if (response.ok) {
+      const companyData = await response.json()
+      const company = companyData.company || companyData
+      
+      // Adicionar a empresa ao selectedInvoice
+      if (selectedInvoice.value) {
+        selectedInvoice.value.company = company
+      }
+    }
+  } catch (error) {
+    console.error('Error loading company info:', error)
   }
 }
 
-function onCompanySearch() {
-  if (companySearchTimer) clearTimeout(companySearchTimer)
-  companySearchTimer = window.setTimeout(() => {
-    loadCompanies(companySearch.value)
-  }, 300)
-}
-
-async function loadCompanies(search = '') {
-  companyLoading.value = true
+// Carregar pagamentos da fatura
+async function loadInvoicePayments(invoiceId: number) {
   try {
-    const url = search 
-      ? `/admin/companies?q=${encodeURIComponent(search)}&perPage=20` 
-      : '/admin/companies?perPage=20'
-    
-    const response = await fetch(url, {
+    const response = await fetch(`/admin/invoices/${invoiceId}/payments`, {
       headers: { Accept: 'application/json' }
     })
     
     if (response.ok) {
       const data = await response.json()
-      companySuggestions.value = data.data || []
+      invoicePayments.value = data.payments || data || []
+      console.log('Pagamentos carregados:', invoicePayments.value)
+      
+      // Revalidar após carregar os pagamentos
+      onValueChange()
     }
   } catch (error) {
-    console.error('Error loading companies:', error)
-  } finally {
-    companyLoading.value = false
+    console.error('Error loading invoice payments:', error)
+    invoicePayments.value = []
   }
 }
 
-function selectCompany(company: any) {
-  form.payer_company_id = company.id
-  form.payer_user_id = null // Clear user selection
-  userSearch.value = ''
-  companySearch.value = company.name
-  companyDropdownOpen.value = false
-}
-
-// User search functions (same as Create.vue)
+// User search
 function toggleUserDropdown() {
+  if (!selectedInvoice.value) {
+    alert('Selecione uma fatura primeiro')
+    return
+  }
+  
   userDropdownOpen.value = !userDropdownOpen.value
   if (userDropdownOpen.value) {
-    loadUsers()
+    loadCompanyUsers(selectedInvoice.value.company?.id)
     nextTick(() => {
       const el = document.getElementById('user-search-input')
       if (el) el.focus()
@@ -472,8 +403,41 @@ function toggleUserDropdown() {
 function onUserSearch() {
   if (userSearchTimer) clearTimeout(userSearchTimer)
   userSearchTimer = window.setTimeout(() => {
-    loadUsers(userSearch.value)
+    if (selectedInvoice.value?.company?.id) {
+      loadCompanyUsers(selectedInvoice.value.company.id, userSearch.value)
+    }
   }, 300)
+}
+
+// Load company users (users that belong to the selected invoice company)
+async function loadCompanyUsers(companyId: number, search = '') {
+  if (!companyId) return
+  
+  userLoading.value = true
+  try {
+    const url = search 
+      ? `/admin/companies/${companyId}/users?q=${encodeURIComponent(search)}&perPage=20`
+      : `/admin/companies/${companyId}/users?perPage=20`
+    
+    const response = await fetch(url, {
+      headers: { Accept: 'application/json' }
+    })
+    
+    if (response.ok) {
+      const data = await response.json()
+      companyUsers.value = data.data || []
+      userSuggestions.value = data.data || []
+    } else {
+      // Fallback to all users if company users endpoint doesn't exist
+      await loadUsers(search)
+    }
+  } catch (error) {
+    console.error('Error loading company users:', error)
+    // Fallback to all users
+    await loadUsers(search)
+  } finally {
+    userLoading.value = false
+  }
 }
 
 async function loadUsers(search = '') {
@@ -489,6 +453,7 @@ async function loadUsers(search = '') {
     
     if (response.ok) {
       const data = await response.json()
+      companyUsers.value = data.data || []
       userSuggestions.value = data.data || []
     }
   } catch (error) {
@@ -500,10 +465,113 @@ async function loadUsers(search = '') {
 
 function selectUser(user: any) {
   form.payer_user_id = user.id
-  form.payer_company_id = null // Clear company selection
-  companySearch.value = ''
   userSearch.value = user.name || user.email
   userDropdownOpen.value = false
+}
+
+// Payment validation functions
+function calculateTotalPaid(): number {
+  if (!invoicePayments.value.length) return 0
+  
+  return invoicePayments.value.reduce((total, payment) => {
+    return total + (Number(payment.value) || 0)
+  }, 0)
+}
+
+function calculateOtherPaymentsTotal(): number {
+  if (!invoicePayments.value.length) return 0
+  
+  const currentPaymentId = payment.id
+  
+  // Sum all payments EXCEPT the current one being edited
+  return invoicePayments.value
+    .filter(p => p.id !== currentPaymentId)
+    .reduce((total, payment) => {
+      return total + (Number(payment.value) || 0)
+    }, 0)
+}
+
+// Saldo devedor = Total - Outros pagamentos - Este pagamento
+function getBalanceAmount(): number {
+  if (!selectedInvoice.value) return 0
+  
+  const total = selectedInvoice.value.total || 0
+  const otherPaymentsTotal = calculateOtherPaymentsTotal()
+  const currentPaymentValue = Number(form.value) || 0
+  
+  // Saldo devedor = Total da fatura - Pagos (outros) - Este pagamento
+  return Math.max(0, total - otherPaymentsTotal - currentPaymentValue)
+}
+
+// Valor máximo permitido para o pagamento = Total - Outros pagamentos
+function getMaxPaymentValue(): number {
+  if (!selectedInvoice.value) return 0
+  
+  const total = selectedInvoice.value.total || 0
+  const otherPaymentsTotal = calculateOtherPaymentsTotal()
+  
+  // Valor máximo = Total da fatura - Pagos (outros)
+  return Math.max(0, total - otherPaymentsTotal)
+}
+
+// Função para validar se o valor é válido
+function validatePaymentValue(newValue: number): { isValid: boolean; message: string } {
+  if (!selectedInvoice.value) {
+    return { isValid: false, message: 'Selecione uma fatura primeiro' }
+  }
+  
+  if (newValue <= 0) {
+    return { isValid: false, message: 'O valor deve ser maior que zero' }
+  }
+  
+  const maxValue = getMaxPaymentValue()
+  
+  if (maxValue <= 0) {
+    // Check if we can keep the current value
+    const currentValue = Number(payment.value) || 0
+    if (newValue <= currentValue) {
+      return { isValid: true, message: 'Editando pagamento existente em fatura paga' }
+    }
+    return { 
+      isValid: false, 
+      message: 'Esta fatura já está totalmente paga. Você só pode manter ou diminuir o valor atual.'
+    }
+  }
+  
+  if (newValue > maxValue) {
+    return { 
+      isValid: false, 
+      message: `O valor máximo permitido é ${formatCurrency(maxValue)} (saldo disponível da fatura).`
+    }
+  }
+  
+  return { isValid: true, message: '' }
+}
+
+// Validação em tempo real do valor
+function onValueChange() {
+  const newValue = Number(form.value) || 0
+  valueValidation.value = validatePaymentValue(newValue)
+}
+
+function formatCurrency(value: any) {
+  const num = Number(value) || 0
+  return num.toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL'
+  })
+}
+
+function formatDateTime(date: any) {
+  if (!date) return '-'
+  return new Date(date).toLocaleString('pt-BR')
+}
+
+// Função para obter o nome da empresa da fatura
+function getInvoiceCompanyName(): string {
+  if (!selectedInvoice.value) return '-'
+  
+  return selectedInvoice.value.company?.name || 'Empresa não informada'
 }
 
 // Document click handler
@@ -514,10 +582,6 @@ function handleDocClick(ev: MouseEvent) {
     invoiceDropdownOpen.value = false
   }
   
-  if (companyRoot.value && !companyRoot.value.contains(target)) {
-    companyDropdownOpen.value = false
-  }
-  
   if (userRoot.value && !userRoot.value.contains(target)) {
     userDropdownOpen.value = false
   }
@@ -525,27 +589,22 @@ function handleDocClick(ev: MouseEvent) {
 
 // Submit form
 async function submit() {
-  if (!form.invoice_id) {
-    alert('Selecione uma fatura')
+  if (!selectedInvoice.value) {
+    alert('Por favor, selecione uma fatura.')
     return
   }
-  
+
   const paymentValue = Number(form.value)
   
-  if (!paymentValue || paymentValue <= 0) {
-    alert('Informe um valor válido maior que zero')
-    return
-  }
-  
-  // Validar se o valor não excede o saldo disponível
-  const maxValue = getMaxPaymentValue()
-  if (paymentValue > maxValue) {
-    alert(`O valor do pagamento (${formatCurrency(paymentValue)}) não pode ser maior que o valor disponível (${formatCurrency(maxValue)}).`)
+  // Usar a função de validação robusta
+  const validation = validatePaymentValue(paymentValue)
+  if (!validation.isValid) {
+    alert(validation.message)
     return
   }
   
   if (!form.paymentmethod) {
-    alert('Selecione o método de pagamento')
+    alert('Selecione o método de pagamento.')
     return
   }
 
@@ -581,43 +640,37 @@ function viewReceipt() {
   window.open(url, '_blank')
 }
 
-// Payment validation functions
-function getInvoiceRemainingBalance(): number {
-  if (!selectedInvoice.value) return 0
-  
-  const total = selectedInvoice.value.total || 0
-  const paidAmount = selectedInvoice.value.paid_amount || 0
-  
-  return total - paidAmount
-}
-
-function getMaxPaymentValue(): number {
-  // Saldo restante da fatura + valor atual do pagamento (para permitir edição)
-  const remainingBalance = getInvoiceRemainingBalance()
-  const currentPaymentValue = payment.value || 0
-  
-  return remainingBalance + currentPaymentValue
-}
-
-// Utility functions
-function formatCurrency(value: any) {
-  const num = Number(value) || 0
-  return num.toLocaleString('pt-BR', {
-    style: 'currency',
-    currency: 'BRL'
-  })
-}
-
-function formatDateTime(date: any) {
-  if (!date) return '-'
-  return new Date(date).toLocaleString('pt-BR')
-}
-
 onMounted(() => {
   document.addEventListener('click', handleDocClick)
+  
+  // Initialize from existing payment
+  if (payment.invoice_id) {
+    selectedInvoice.value = payment.invoice
+    loadInvoicePayments(payment.invoice_id)
+    
+    // Nome da empresa já vem carregado pelo backend
+    
+    // Se a empresa não veio no relacionamento, carregar separadamente
+    if (payment.invoice?.company_id && !payment.invoice?.company) {
+      loadCompanyInfo(payment.invoice.company_id)
+    }
+    
+    // Load company users if we have the company
+    const companyId = payment.invoice?.company?.id || payment.invoice?.company_id
+    if (companyId) {
+      loadCompanyUsers(companyId)
+    }
+  }
+  
+  // Initialize validation
+  onValueChange()
 })
 
 onUnmounted(() => {
   document.removeEventListener('click', handleDocClick)
+  
+  // Clear timeouts
+  if (invoiceSearchTimer) clearTimeout(invoiceSearchTimer)
+  if (userSearchTimer) clearTimeout(userSearchTimer)
 })
 </script>

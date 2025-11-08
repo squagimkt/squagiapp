@@ -165,7 +165,7 @@
                   </div>
                 </td>
                 <td class="px-4 py-3 text-neutral-300">{{ formatDate(payment.created_at || payment.date) }}</td>
-                <td class="px-4 py-3 text-right text-green-400 font-semibold">{{ formatCurrency(payment.value) }}</td>
+                <td class="px-4 py-3 text-right text-green-400 font-semibold">{{ formatCurrency(Number(payment.value) || 0) }}</td>
               </tr>
             </tbody>
           </table>
@@ -174,12 +174,18 @@
         <!-- Payment Summary -->
         <div class="mt-4 pt-4 border-t border-neutral-800">
           <div class="flex justify-between items-center text-sm">
-            <span class="text-neutral-400">Total de Pagamentos:</span>
+            <span class="text-neutral-400">{{ invoice.payments.length }} Pagamento{{ invoice.payments.length !== 1 ? 's' : '' }}:</span>
             <span class="text-green-400 font-semibold">{{ formatCurrency(totalPaid) }}</span>
           </div>
-          <div v-if="invoice.pending_amount && invoice.pending_amount > 0" class="flex justify-between items-center text-sm mt-2">
-            <span class="text-neutral-400">Saldo Devedor:</span>
-            <span class="text-red-400 font-semibold">{{ formatCurrency(invoice.pending_amount) }}</span>
+          <div class="flex justify-between items-center text-sm mt-2">
+            <span class="text-neutral-400">Valor Total da Fatura:</span>
+            <span class="text-white font-semibold">{{ formatCurrency(invoice.total) }}</span>
+          </div>
+          <div class="flex justify-between items-center text-sm mt-2">
+            <span class="text-neutral-400">Saldo Restante:</span>
+            <span :class="pendingAmount > 0 ? 'text-red-400' : 'text-green-400'" class="font-semibold">
+              {{ formatCurrency(pendingAmount) }}
+            </span>
           </div>
         </div>
       </div>
@@ -218,7 +224,12 @@ const isPartiallyPaid = computed(() => {
 
 const totalPaid = computed(() => {
   if (!invoice.payments || !Array.isArray(invoice.payments)) return 0
-  return invoice.payments.reduce((sum: number, payment: any) => sum + (payment.value || 0), 0)
+  
+  return invoice.payments.reduce((sum: number, payment: any) => {
+    // Garantir que o valor seja um número válido
+    const paymentValue = Number(payment.value) || 0
+    return sum + paymentValue
+  }, 0)
 })
 
 const pendingAmount = computed(() => {
@@ -242,9 +253,26 @@ onUnmounted(() => {
 })
 
 // Helper functions
-function formatCurrency(value: number | string): string {
-  const num = typeof value === 'string' ? parseFloat(value) : value
-  if (isNaN(num)) return 'R$ 0,00'
+function formatCurrency(value: number | string | null | undefined): string {
+  // Converter para número de forma segura
+  let num: number
+  
+  if (value === null || value === undefined) {
+    num = 0
+  } else if (typeof value === 'string') {
+    // Remover caracteres não numéricos exceto ponto e vírgula
+    const cleanValue = value.replace(/[^\d.,-]/g, '').replace(',', '.')
+    num = parseFloat(cleanValue)
+  } else {
+    num = Number(value)
+  }
+  
+  // Verificar se é um número válido
+  if (isNaN(num)) {
+    console.warn('Valor inválido para formatação:', value)
+    num = 0
+  }
+  
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL'

@@ -401,12 +401,12 @@ function getBalanceAmount(): number {
   
   // Usar balance_amount se disponível (calculado no backend)
   if (selectedInvoice.value?.balance_amount !== undefined) {
-    return selectedInvoice.value.balance_amount
+    return Math.max(0, selectedInvoice.value.balance_amount)
   }
   
   // Usar balanceAmount se passou via props
   if (balanceAmount !== undefined) {
-    return balanceAmount
+    return Math.max(0, balanceAmount)
   }
   
   // Calcular manualmente: Total da fatura - Valor já pago
@@ -414,6 +414,35 @@ function getBalanceAmount(): number {
   const paidAmount = selectedInvoice.value.paid_amount || totalPaid || 0
   
   return Math.max(0, total - paidAmount)
+}
+
+// Função para validar se o valor é válido
+function validatePaymentValue(newValue: number): { isValid: boolean; message: string } {
+  if (!selectedInvoice.value) {
+    return { isValid: false, message: 'Selecione uma fatura primeiro' }
+  }
+  
+  if (newValue <= 0) {
+    return { isValid: false, message: 'O valor deve ser maior que zero' }
+  }
+  
+  const maxValue = getBalanceAmount()
+  
+  if (maxValue <= 0) {
+    return { 
+      isValid: false, 
+      message: 'Esta fatura já está totalmente paga. Não é possível criar novos pagamentos.'
+    }
+  }
+  
+  if (newValue > maxValue) {
+    return { 
+      isValid: false, 
+      message: `O valor máximo permitido é ${formatCurrency(maxValue)} (saldo restante da fatura).`
+    }
+  }
+  
+  return { isValid: true, message: '' }
 }
 
 function formatCurrency(value: any) {
@@ -446,20 +475,13 @@ async function submit() {
 
   const paymentValue = Number(form.value)
   
-  if (!paymentValue || paymentValue <= 0) {
-    alert('Informe um valor válido maior que zero.')
-    return
-  }
-  
-  const maxValue = getBalanceAmount()
-  if (maxValue <= 0) {
-    alert('Esta fatura já está totalmente paga. Não é possível criar novos pagamentos.')
-    router.visit('/admin/invoices')
-    return
-  }
-  
-  if (paymentValue > maxValue) {
-    alert(`O valor do pagamento (${formatCurrency(paymentValue)}) não pode ser maior que o saldo devedor (${formatCurrency(maxValue)}).`)
+  // Usar a função de validação robusta
+  const validation = validatePaymentValue(paymentValue)
+  if (!validation.isValid) {
+    alert(validation.message)
+    if (getBalanceAmount() <= 0) {
+      router.visit('/admin/invoices')
+    }
     return
   }
   

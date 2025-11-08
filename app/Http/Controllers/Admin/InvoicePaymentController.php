@@ -220,7 +220,7 @@ class InvoicePaymentController extends Controller
 
     public function edit(InvoicePayment $payment)
     {
-        $payment->load(['invoice', 'payerCompany', 'payerUser']);
+        $payment->load(['invoice.company', 'payerCompany', 'payerUser']);
         
         return Inertia::render('admin/payments/Edit', [
             'payment' => $payment

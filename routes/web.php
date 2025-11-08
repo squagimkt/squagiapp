@@ -189,6 +189,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::patch('/estimates/{estimate}', [\App\Http\Controllers\Admin\EstimateController::class, 'update'])->name('estimates.update');
     Route::post('/estimates/{estimate}/accept', [\App\Http\Controllers\Admin\EstimateController::class, 'accept'])->name('estimates.accept');
     Route::delete('/invoices/{invoice}', [\App\Http\Controllers\Admin\InvoiceController::class, 'destroy'])->name('invoices.destroy');
+    Route::get('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoiceController::class, 'payments'])->name('invoices.payments');
     Route::post('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'store'])->name('invoices.payments.store');
     
     // Payments management

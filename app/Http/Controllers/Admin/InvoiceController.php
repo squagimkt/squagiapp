@@ -563,4 +563,16 @@ class InvoiceController extends Controller
         $invoice->delete();
         return redirect()->route('admin.invoices.index');
     }
+
+    /**
+     * Buscar pagamentos de uma fatura específica
+     */
+    public function payments(Invoice $invoice)
+    {
+        $payments = $invoice->payments()->orderBy('date', 'desc')->get();
+        
+        return response()->json([
+            'payments' => $payments
+        ]);
+    }
 }
