@@ -66,7 +66,7 @@
                   <div class="text-sm text-neutral-200">
                     <div class="flex justify-between"><span>Total da Fatura:</span><span class="font-medium">{{ formatCurrency(selectedInvoice.total) }}</span></div>
                     <div class="flex justify-between"><span>Valor Pago:</span><span class="text-green-400">{{ formatCurrency(selectedInvoice.paid_amount || 0) }}</span></div>
-                    <div class="flex justify-between"><span>Saldo Devedor:</span><span class="text-red-400">{{ formatCurrency((selectedInvoice.total || 0) - (selectedInvoice.paid_amount || 0)) }}</span></div>
+                    <div class="flex justify-between"><span>Saldo Devedor:</span><span class="text-red-400">{{ formatCurrency(getInvoiceRemainingBalance()) }}</span></div>
                   </div>
                 </div>
               </div>
@@ -83,10 +83,14 @@
                     type="number" 
                     step="0.01" 
                     min="0.01"
+                    :max="getMaxPaymentValue()"
                     placeholder="0,00"
                     class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
                     required 
                   />
+                  <div v-if="selectedInvoice" class="text-xs text-neutral-400 mt-1">
+                    Valor máximo: {{ formatCurrency(getMaxPaymentValue()) }}
+                  </div>
                 </div>
                 
                 <div>
@@ -383,6 +387,25 @@ function selectInvoice(invoice: any) {
   selectedInvoice.value = invoice
   invoiceSearch.value = `#${invoice.id} - ${invoice.hash}`
   invoiceDropdownOpen.value = false
+  
+  // Recarregar dados atualizados da fatura
+  refreshInvoiceData(invoice.id)
+}
+
+// Recarregar dados atualizados da fatura
+async function refreshInvoiceData(invoiceId: number) {
+  try {
+    const response = await fetch(`/admin/invoices/${invoiceId}`, {
+      headers: { Accept: 'application/json' }
+    })
+    
+    if (response.ok) {
+      const data = await response.json()
+      selectedInvoice.value = data.invoice || data
+    }
+  } catch (error) {
+    console.error('Error refreshing invoice data:', error)
+  }
 }
 
 // Company search functions (same as Create.vue)
@@ -507,8 +530,17 @@ async function submit() {
     return
   }
   
-  if (!form.value || Number(form.value) <= 0) {
-    alert('Informe um valor válido')
+  const paymentValue = Number(form.value)
+  
+  if (!paymentValue || paymentValue <= 0) {
+    alert('Informe um valor válido maior que zero')
+    return
+  }
+  
+  // Validar se o valor não excede o saldo disponível
+  const maxValue = getMaxPaymentValue()
+  if (paymentValue > maxValue) {
+    alert(`O valor do pagamento (${formatCurrency(paymentValue)}) não pode ser maior que o valor disponível (${formatCurrency(maxValue)}).`)
     return
   }
   
@@ -547,6 +579,24 @@ async function submit() {
 function viewReceipt() {
   const url = route('public.receipts.show', payment.id)
   window.open(url, '_blank')
+}
+
+// Payment validation functions
+function getInvoiceRemainingBalance(): number {
+  if (!selectedInvoice.value) return 0
+  
+  const total = selectedInvoice.value.total || 0
+  const paidAmount = selectedInvoice.value.paid_amount || 0
+  
+  return total - paidAmount
+}
+
+function getMaxPaymentValue(): number {
+  // Saldo restante da fatura + valor atual do pagamento (para permitir edição)
+  const remainingBalance = getInvoiceRemainingBalance()
+  const currentPaymentValue = payment.value || 0
+  
+  return remainingBalance + currentPaymentValue
 }
 
 // Utility functions

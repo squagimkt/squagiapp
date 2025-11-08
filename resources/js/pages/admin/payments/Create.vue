@@ -74,7 +74,7 @@
                     required 
                   />
                   <div v-if="selectedInvoice" class="text-xs text-neutral-400 mt-1">
-                    Máximo: {{ formatCurrency(getBalanceAmount()) }}
+                    Valor máximo: {{ formatCurrency(getBalanceAmount()) }}
                   </div>
                 </div>
                 
@@ -270,9 +270,8 @@ function selectInvoice(invoice: any) {
   // Automaticamente definir a empresa pagadora como a empresa emissora da fatura
   form.payer_company_id = invoice.company?.id || null
   
-  // Pré-preencher o valor com o saldo devedor
-  const balance = invoice.balance_amount || ((invoice.total || 0) - (invoice.paid_amount || 0))
-  form.value = balance.toString()
+  // Recarregar dados atualizados da fatura e pré-preencher valor
+  refreshInvoiceData(invoice.id)
   
   invoiceSearch.value = `#${invoice.id} - ${invoice.hash}`
   invoiceDropdownOpen.value = false
@@ -284,6 +283,31 @@ function selectInvoice(invoice: any) {
   // Carregar usuários da empresa da fatura
   if (invoice.company?.id) {
     loadCompanyUsers(invoice.company.id)
+  }
+}
+
+// Recarregar dados atualizados da fatura
+async function refreshInvoiceData(invoiceId: number) {
+  try {
+    const response = await fetch(`/admin/invoices/${invoiceId}`, {
+      headers: { Accept: 'application/json' }
+    })
+    
+    if (response.ok) {
+      const data = await response.json()
+      const updatedInvoice = data.invoice || data
+      selectedInvoice.value = updatedInvoice
+      
+      // Pré-preencher o valor com o saldo devedor atualizado
+      const balance = getBalanceAmount()
+      if (balance > 0) {
+        form.value = balance.toString()
+      } else {
+        form.value = ''
+      }
+    }
+  } catch (error) {
+    console.error('Error refreshing invoice data:', error)
   }
 }
 
@@ -371,13 +395,25 @@ function selectUser(user: any) {
   userDropdownOpen.value = false
 }
 
-// Utility functions
+// Payment validation functions
 function getBalanceAmount(): number {
-  if (selectedInvoice.value?.balance_amount !== undefined) return selectedInvoice.value.balance_amount
-  if (balanceAmount !== undefined) return balanceAmount
   if (!selectedInvoice.value) return 0
+  
+  // Usar balance_amount se disponível (calculado no backend)
+  if (selectedInvoice.value?.balance_amount !== undefined) {
+    return selectedInvoice.value.balance_amount
+  }
+  
+  // Usar balanceAmount se passou via props
+  if (balanceAmount !== undefined) {
+    return balanceAmount
+  }
+  
+  // Calcular manualmente: Total da fatura - Valor já pago
+  const total = selectedInvoice.value.total || 0
   const paidAmount = selectedInvoice.value.paid_amount || totalPaid || 0
-  return (selectedInvoice.value.total || 0) - paidAmount
+  
+  return Math.max(0, total - paidAmount)
 }
 
 function formatCurrency(value: any) {
