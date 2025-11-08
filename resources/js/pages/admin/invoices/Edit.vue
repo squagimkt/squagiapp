@@ -304,10 +304,22 @@
       </div>
 
       <!-- Payments Section -->
-      <div v-if="invoice?.payments && invoice.payments.length > 0" class="mt-6">
+      <div class="mt-6">
         <div class="bg-neutral-800 p-4 rounded-lg" style="position: relative; overflow: visible;">
-          <h3 class="text-lg font-semibold text-neutral-100 mb-4">Pagamentos</h3>
-          <div class="overflow-x-auto" style="overflow-y: visible; overflow: visible;">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold text-neutral-100">Pagamentos</h3>
+            <button 
+              v-if="invoice?.payments && invoice.payments.length > 0"
+              @click="createPayment"
+              class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded text-sm font-medium transition-colors"
+              title="Registrar novo pagamento"
+            >
+              + Novo Pagamento
+            </button>
+          </div>
+
+          <!-- Payments Table -->
+          <div v-if="invoice?.payments && invoice.payments.length > 0" class="overflow-x-auto" style="overflow-y: visible; overflow: visible;">
             <table class="w-full">
               <thead class="bg-neutral-700">
                 <tr>
@@ -340,19 +352,14 @@
                       
                       <div 
                         v-if="paymentActionsDropdowns[payment.id]" 
-                        class="absolute right-0 top-full mt-1 w-48 bg-neutral-800 border border-neutral-600 rounded shadow-xl"
-                        style="z-index: 999999 !important; position: fixed;"
-                        :style="{ 
-                          top: (dropdownPositions[payment.id]?.top || 0) + 'px',
-                          left: (dropdownPositions[payment.id]?.left || 0) + 'px'
-                        }"
+                        class="absolute right-0 top-full mt-1 w-48 bg-neutral-800 border border-neutral-600 rounded shadow-xl z-50"
                       >
                         <div class="py-1">
                           <button 
                             @click="viewPaymentReceipt(payment.id)"
                             class="w-full px-4 py-2 text-left text-sm text-neutral-300 hover:bg-neutral-700 transition-colors"
                           >
-                            Ver
+                            Ver Comprovante
                           </button>
                           <button 
                             @click="editPayment(payment.id)"
@@ -360,6 +367,13 @@
                           >
                             Editar
                           </button>
+                          <button 
+                            @click="duplicatePayment(payment.id)"
+                            class="w-full px-4 py-2 text-left text-sm text-neutral-300 hover:bg-neutral-700 transition-colors"
+                          >
+                            Duplicar
+                          </button>
+                          <hr class="my-1 border-neutral-600" />
                           <button 
                             @click="deletePayment(payment.id)"
                             class="w-full px-4 py-2 text-left text-sm text-red-400 hover:bg-neutral-700 transition-colors"
@@ -374,16 +388,45 @@
               </tbody>
             </table>
           </div>
+
+          <!-- Empty State -->
+          <div v-else class="text-center py-8 text-neutral-400">
+            <svg class="w-16 h-16 mx-auto mb-4 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <p class="text-lg font-medium mb-2">Nenhum pagamento registrado</p>
+            <p class="text-sm mb-4">Esta fatura ainda não possui pagamentos registrados.</p>
+            <button 
+              @click="createPayment"
+              class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded text-sm font-medium transition-colors"
+            >
+              Registrar Primeiro Pagamento
+            </button>
+          </div>
           
           <!-- Payment Summary -->
-          <div class="mt-4 pt-4 border-t border-neutral-700">
-            <div class="flex justify-between items-center text-sm">
-              <span class="text-neutral-300">Total de Pagamentos:</span>
-              <span class="text-green-400 font-semibold">{{ formatCurrency(totalPayments) }}</span>
+          <div v-if="invoice?.payments && invoice.payments.length > 0" class="mt-4 pt-4 border-t border-neutral-700">
+            <div class="flex justify-start items-center text-sm gap-2">
+              <span class="text-neutral-300">Saldo Restante: R$</span>
+              <span :class="remainingAmount <= 0 ? 'text-green-400' : 'text-red-400'" class="font-semibold">
+                {{ formatCurrency(remainingAmount) }}
+              </span>
             </div>
-            <div v-if="remainingAmount > 0" class="flex justify-between items-center text-sm mt-2">
-              <span class="text-neutral-300">Valor Restante:</span>
-              <span class="text-red-400 font-semibold">{{ formatCurrency(remainingAmount) }}</span>
+            
+            <!-- Payment Status Indicator -->
+            <div class="mt-3 p-3 rounded" :class="getPaymentStatusIndicatorClass()">
+              <div class="flex items-center gap-2">
+                <svg v-if="remainingAmount <= 0" class="w-5 h-5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                </svg>
+                <svg v-else-if="totalPayments > 0" class="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                </svg>
+                <svg v-else class="w-5 h-5 text-red-400" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                </svg>
+                <span class="font-medium">{{ getPaymentStatusText() }}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -586,7 +629,6 @@ const itemTaxDropdowns = ref<{ [key: number]: boolean }>({})
 
 // Payment actions dropdowns
 const paymentActionsDropdowns = ref<{ [key: number]: boolean }>({})
-const dropdownPositions = ref<{ [key: number]: { top: number; left: number } }>({})
 
 // Computed
 const editorTaxButtonLabel = computed(() => {
@@ -1244,7 +1286,7 @@ function editPayment(paymentId: number) {
 function togglePaymentActionsDropdown(paymentId: number, event?: MouseEvent) {
   console.log('togglePaymentActionsDropdown called with paymentId:', paymentId)
   
-  // Fechar todos os outros dropdowns
+  // Fechar todos os outros dropdowns primeiro
   for (const key in paymentActionsDropdowns.value) {
     if (Number(key) !== paymentId) {
       paymentActionsDropdowns.value[key] = false
@@ -1255,19 +1297,6 @@ function togglePaymentActionsDropdown(paymentId: number, event?: MouseEvent) {
   paymentActionsDropdowns.value[paymentId] = !paymentActionsDropdowns.value[paymentId]
   
   console.log('Dropdown state after toggle:', paymentActionsDropdowns.value[paymentId])
-  
-  // Calcular posição se estiver abrindo o dropdown
-  if (paymentActionsDropdowns.value[paymentId] && event) {
-    const button = event.currentTarget as HTMLElement
-    const rect = button.getBoundingClientRect()
-    
-    dropdownPositions.value[paymentId] = {
-      top: rect.bottom + window.scrollY + 5,
-      left: rect.right + window.scrollX - 192 // 192px = w-48 (width do dropdown)
-    }
-    
-    console.log('Dropdown position calculated:', dropdownPositions.value[paymentId])
-  }
 }
 
 async function deletePayment(paymentId: number) {
@@ -1294,14 +1323,67 @@ async function deletePayment(paymentId: number) {
         window.location.reload()
       }, 1000)
     } else {
-      const errorData = await res.json().catch(() => ({ message: 'Erro desconhecido' }))
-      toast.error(`Erro ao apagar pagamento: ${errorData.message}`)
+      let errorMessage = 'Erro desconhecido'
+      
+      if (res.status === 404) {
+        errorMessage = 'Pagamento não encontrado. Pode ter sido removido anteriormente.'
+      } else if (res.status === 403) {
+        errorMessage = 'Você não tem permissão para apagar este pagamento.'
+      } else if (res.status === 422) {
+        errorMessage = 'Não é possível apagar este pagamento. Verifique se não há dependências.'
+      } else {
+        try {
+          const errorData = await res.json()
+          errorMessage = errorData.message || errorData.error || `Erro HTTP ${res.status}`
+        } catch (e) {
+          errorMessage = `Erro HTTP ${res.status}: ${res.statusText}`
+        }
+      }
+      
+      toast.error(`Erro ao apagar pagamento: ${errorMessage}`)
     }
   } catch (e) {
     console.error('Erro ao apagar pagamento:', e)
     toast.error('Erro ao apagar pagamento')
   } finally {
     paymentActionsDropdowns.value[paymentId] = false
+  }
+}
+
+function createPayment() {
+  if (!invoice || !invoice.id) {
+    toast.error('ID da fatura não encontrado')
+    return
+  }
+  window.location.href = `/admin/payments/${invoice.id}/create`
+}
+
+function duplicatePayment(paymentId: number) {
+  if (!invoice || !invoice.id) {
+    toast.error('ID da fatura não encontrado')
+    return
+  }
+  window.location.href = `/admin/payments/${invoice.id}/create?duplicate=${paymentId}`
+  paymentActionsDropdowns.value[paymentId] = false
+}
+
+function getPaymentStatusIndicatorClass(): string {
+  if (remainingAmount.value <= 0) {
+    return 'bg-green-900/20 border border-green-700'
+  } else if (totalPayments.value > 0) {
+    return 'bg-yellow-900/20 border border-yellow-700'
+  } else {
+    return 'bg-red-900/20 border border-red-700'
+  }
+}
+
+function getPaymentStatusText(): string {
+  if (remainingAmount.value <= 0) {
+    return 'Fatura totalmente paga'
+  } else if (totalPayments.value > 0) {
+    return 'Fatura parcialmente paga'
+  } else {
+    return 'Fatura não paga'
   }
 }
 
