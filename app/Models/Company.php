@@ -33,4 +33,20 @@ class Company extends Model
     {
         return $this->hasMany(Expense::class);
     }
+
+    /**
+     * Get all users associated with this company
+     */
+    public function users()
+    {
+        return $this->hasMany(CompanyUser::class)->with('user');
+    }
+
+    /**
+     * Get users through CompanyUser relationship
+     */
+    public function getUsersAttribute()
+    {
+        return $this->users()->get()->pluck('user');
+    }
 }

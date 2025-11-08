@@ -27,7 +27,7 @@ class InvoicePaymentController extends Controller
             'sortOrder' => 'nullable|string|in:asc,desc',
         ]);
 
-        $filters['perPage'] = $filters['perPage'] ?? 15;
+        $filters['perPage'] = $filters['perPage'] ?? 10;
         $filters['sortBy'] = $filters['sortBy'] ?? 'daterecorded';
         $filters['sortOrder'] = $filters['sortOrder'] ?? 'desc';
 
@@ -92,6 +92,57 @@ class InvoicePaymentController extends Controller
         return Inertia::render('admin/payments/Create');
     }
 
+    public function createFromInvoice($invoiceId)
+    {
+        // Buscar a fatura pelo ID
+        $invoice = Invoice::with(['company', 'payments'])->find($invoiceId);
+        
+        // Se a fatura não existe, redirecionar para a lista de faturas
+        if (!$invoice) {
+            return redirect()->route('admin.invoices.index')
+                ->with('error', 'Fatura não encontrada.');
+        }
+        
+        // Verificar se a fatura pode receber pagamentos
+        if (!$invoice->canReceivePayments()) {
+            $message = 'Esta fatura não pode receber pagamentos.';
+            if ($invoice->balance_amount <= 0) {
+                $message = 'Esta fatura já está totalmente paga.';
+            } elseif (strtolower($invoice->status) !== 'pendente') {
+                $message = 'Esta fatura não pode receber pagamentos pois não está pendente.';
+            }
+            
+            return redirect()->route('admin.invoices.index')->with('error', $message);
+        }
+        
+        // Buscar usuários da empresa da fatura
+        $companyUsers = collect();
+        if ($invoice->company) {
+            $companyUsers = \App\Models\CompanyUser::where('company_id', $invoice->company->id)
+                ->with('user')
+                ->get()
+                ->map(function($companyUser) {
+                    return $companyUser->user;
+                })
+                ->filter();
+        }
+        
+        // Se não há usuários da empresa, buscar todos os usuários como fallback
+        if ($companyUsers->isEmpty()) {
+            $companyUsers = \App\Models\User::select('id', 'name', 'email')->get();
+        }
+        
+        // Refresh para garantir que os accessors são recalculados
+        $invoice->refresh();
+        
+        return Inertia::render('admin/payments/Create', [
+            'invoice' => $invoice->append(['paid_amount', 'balance_amount']),
+            'balanceAmount' => $invoice->balance_amount,
+            'totalPaid' => $invoice->paid_amount,
+            'companyUsers' => $companyUsers->values()
+        ]);
+    }
+
     public function store(Request $request, Invoice $invoice = null)
     {
         $data = $request->validate([
@@ -109,6 +160,27 @@ class InvoicePaymentController extends Controller
         // If called from invoice context, use that invoice
         if ($invoice) {
             $data['invoice_id'] = $invoice->id;
+        }
+
+        // Buscar a fatura para validações
+        $invoiceModel = Invoice::with('payments')->find($data['invoice_id']);
+        
+        if (!$invoiceModel) {
+            return response()->json(['message' => 'Fatura não encontrada.'], 404);
+        }
+
+        // Verificar se a fatura ainda pode receber pagamentos
+        if (!$invoiceModel->canReceivePayments()) {
+            return response()->json([
+                'message' => 'Esta fatura não pode mais receber pagamentos.'
+            ], 422);
+        }
+
+        // Verificar se o valor do pagamento não excede o saldo devedor
+        if ($data['value'] > $invoiceModel->balance_amount) {
+            return response()->json([
+                'message' => "O valor do pagamento não pode ser maior que o saldo devedor (R$ " . number_format($invoiceModel->balance_amount, 2, ',', '.') . ")."
+            ], 422);
         }
 
         $data['daterecorded'] = now();

@@ -194,6 +194,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Payments management
     Route::get('/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'index'])->name('payments.index');
     Route::get('/payments/create', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'create'])->name('payments.create');
+    Route::get('/payments/{invoice}/create', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'createFromInvoice'])->name('payments.createFromInvoice');
     Route::post('/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'store'])->name('payments.store');
     Route::get('/payments/{payment}', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'show'])->name('payments.show');
     Route::get('/payments/{payment}/edit', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'edit'])->name('payments.edit');

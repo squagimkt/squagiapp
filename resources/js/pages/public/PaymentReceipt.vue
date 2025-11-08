@@ -3,176 +3,91 @@
     <Head :title="`Comprovante de Pagamento #${payment.id}`" />
     
     <div class="max-w-4xl mx-auto px-4">
-      <!-- Header -->
-      <div class="text-center mb-8">
-        <h1 class="text-3xl font-bold text-neutral-100 mb-2">Comprovante de Pagamento</h1>
-        <p class="text-neutral-400">Número #{{ payment.id }}</p>
-      </div>
-
       <!-- Receipt Card -->
       <div class="bg-white text-black shadow-2xl rounded-lg overflow-hidden">
         <!-- Receipt Header -->
         <div class="bg-neutral-800 text-white p-6">
-          <div class="flex justify-between items-start">
+          <div class="flex justify-between items-center">
             <div>
-              <h2 class="text-xl font-bold">Squagi</h2>
-              <p class="text-neutral-300 text-sm mt-1">Sistema de Gestão</p>
+              <h2 class="text-xl font-bold">Comprovante de Pagamento</h2>
             </div>
             <div class="text-right">
-              <div class="text-2xl font-bold">{{ formatCurrency(payment.value) }}</div>
-              <div class="text-sm text-neutral-300">{{ formatDate(payment.date) }}</div>
             </div>
           </div>
         </div>
 
-        <!-- Receipt Body -->
+        <!-- Receipt Body - Single Column Clean Layout -->
         <div class="p-6 space-y-6">
+          <!-- Recebedor (SQUAGI) -->
+          <div class="text-left">
+            <div class="text-sm text-neutral-600 font-semibold">Recebedor</div>
+            <div class="mt-2 text-neutral-800 font-bold">SQUAGI LTDA</div>
+            <div class="text-neutral-600 text-sm">Belo Horizonte, MG</div>
+            <div class="text-neutral-600 text-sm">(31) 97306-2390</div>
+            <div class="text-neutral-600 text-sm">CNPJ: 30.375.461/0001-00</div>
+          </div>
+
+          <hr class="border-t border-neutral-200" />
+
           <!-- Payment Information -->
           <div>
-            <h3 class="text-lg font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">
-              Informações do Pagamento
-            </h3>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="space-y-3">
-                <div class="flex justify-between">
-                  <span class="text-gray-600">ID do Pagamento:</span>
-                  <span class="font-medium">#{{ payment.id }}</span>
-                </div>
-                
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Valor:</span>
-                  <span class="font-bold text-green-600">{{ formatCurrency(payment.value) }}</span>
-                </div>
-                
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Método:</span>
-                  <span class="font-medium">{{ getPaymentMethodLabel(payment.paymentmethod) }}</span>
-                </div>
-
-                <div v-if="payment.paymentmode" class="flex justify-between">
-                  <span class="text-gray-600">Modo:</span>
-                  <span class="font-medium">{{ payment.paymentmode }}</span>
-                </div>
+            <div class="text-sm text-neutral-600 font-semibold mb-2">Informações do Pagamento</div>
+            <div class="space-y-2">
+              <div class="flex justify-between">
+                <div class="text-neutral-600">Valor Pago</div>
+                <div class="font-bold text-green-600">{{ formatCurrency(payment.value) }}</div>
               </div>
-              
-              <div class="space-y-3">
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Data do Pagamento:</span>
-                  <span class="font-medium">{{ formatDate(payment.date) }}</span>
-                </div>
-                
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Data de Registro:</span>
-                  <span class="font-medium">{{ formatDateTime(payment.daterecorded) }}</span>
-                </div>
 
-                <div v-if="payment.transactionid" class="flex justify-between">
-                  <span class="text-gray-600">ID da Transação:</span>
-                  <span class="font-mono text-sm">{{ payment.transactionid }}</span>
-                </div>
+              <div class="flex justify-between">
+                <div class="text-neutral-600">Método de Pagamento</div>
+                <div class="font-medium">{{ getPaymentMethodLabel(payment.paymentmethod) }}</div>
+              </div>
 
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Status:</span>
-                  <span class="inline-flex px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                    Confirmado
-                  </span>
-                </div>
+              <div v-if="payment.paymentmode" class="flex justify-between">
+                <div class="text-neutral-600">Modo</div>
+                <div class="font-medium">{{ payment.paymentmode }}</div>
+              </div>
+
+              <div class="flex justify-between">
+                <div class="text-neutral-600">Data / Hora</div>
+                <div class="font-medium">{{ formatDateTime(payment.daterecorded) }}</div>
+              </div>
+
+              <div v-if="payment.transactionid" class="flex justify-between">
+                <div class="text-neutral-600">ID da Transação</div>
+                <div class="font-mono text-sm">{{ payment.transactionid }}</div>
               </div>
             </div>
           </div>
 
-          <!-- Invoice Information -->
-          <div v-if="payment.invoice">
-            <h3 class="text-lg font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">
-              Fatura Relacionada
-            </h3>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="space-y-3">
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Número da Fatura:</span>
-                  <span class="font-medium">#{{ payment.invoice.id }}</span>
-                </div>
-                
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Hash:</span>
-                  <span class="font-mono text-sm">{{ payment.invoice.hash }}</span>
-                </div>
+          <hr class="border-t border-neutral-200" />
 
-                <div v-if="payment.invoice.company" class="flex justify-between">
-                  <span class="text-gray-600">Empresa:</span>
-                  <span class="font-medium">{{ payment.invoice.company.name }}</span>
-                </div>
+          <!-- Related Invoice & Payer -->
+          <div>
+            <div class="text-sm text-neutral-600 font-semibold mb-2">Fatura Relacionada</div>
+            <div class="space-y-2">
+              <div class="flex justify-between">
+                <div class="text-neutral-600">Número da Fatura</div>
+                <div class="font-medium">FAT-{{ payment.invoice?.id }}</div>
               </div>
-              
-              <div class="space-y-3">
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Total da Fatura:</span>
-                  <span class="font-medium">{{ formatCurrency(payment.invoice.total) }}</span>
-                </div>
-                
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Total Pago:</span>
-                  <span class="font-medium text-green-600">{{ formatCurrency(payment.invoice.paid_amount || 0) }}</span>
-                </div>
-                
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Saldo Devedor:</span>
-                  <span class="font-medium" :class="getBalanceClass(payment.invoice.total - (payment.invoice.paid_amount || 0))">
-                    {{ formatCurrency((payment.invoice.total || 0) - (payment.invoice.paid_amount || 0)) }}
-                  </span>
-                </div>
+
+              <div v-if="payment.invoice?.hash" class="flex justify-between">
+                <div class="text-neutral-600">Hash</div>
+                <div class="font-mono text-sm">{{ payment.invoice.hash }}</div>
               </div>
             </div>
-          </div>
 
-          <!-- Payer Information -->
-          <div v-if="payment.payer_company || payment.payer_user">
-            <h3 class="text-lg font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">
-              Dados do Pagador
-            </h3>
-            
-            <div class="space-y-3">
-              <div v-if="payment.payer_company">
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Empresa:</span>
-                  <span class="font-medium">{{ payment.payer_company.name }}</span>
-                </div>
-                <div v-if="payment.payer_company.email" class="flex justify-between">
-                  <span class="text-gray-600">Email:</span>
-                  <span class="font-medium">{{ payment.payer_company.email }}</span>
-                </div>
+            <div class="mt-4 text-sm text-neutral-600 font-semibold mb-2">Dados do Pagador</div>
+            <div class="space-y-2">
+              <div v-if="payment.payer_company" class="flex justify-between">
+                <div class="text-neutral-600">Empresa</div>
+                <div class="font-medium">{{ payment.payer_company.name }}</div>
               </div>
-              
-              <div v-if="payment.payer_user">
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Usuário:</span>
-                  <span class="font-medium">{{ payment.payer_user.name || payment.payer_user.email }}</span>
-                </div>
-                <div class="flex justify-between">
-                  <span class="text-gray-600">Email:</span>
-                  <span class="font-medium">{{ payment.payer_user.email }}</span>
-                </div>
+
+              <div v-if="payment.payer_user" class="flex justify-between">
+                <div class="text-neutral-600">Colaborador</div>
+                <div class="font-medium">{{ payment.payer_user.name || payment.payer_user.email }}</div>
               </div>
-            </div>
-          </div>
-
-          <!-- Notes -->
-          <div v-if="payment.note">
-            <h3 class="text-lg font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">
-              Observações
-            </h3>
-            <div class="bg-gray-50 p-3 rounded">
-              {{ payment.note }}
-            </div>
-          </div>
-
-          <!-- Summary Box -->
-          <div class="bg-gray-50 p-4 rounded-lg">
-            <div class="flex justify-between items-center">
-              <span class="text-lg font-semibold text-gray-800">Total Pago:</span>
-              <span class="text-2xl font-bold text-green-600">{{ formatCurrency(payment.value) }}</span>
             </div>
           </div>
         </div>
@@ -182,46 +97,7 @@
           <div class="text-center text-sm text-gray-500 space-y-2">
             <div>Este comprovante foi gerado automaticamente pelo sistema Squagi</div>
             <div>Comprovante gerado em {{ formatDateTime(new Date()) }}</div>
-            <div class="font-mono text-xs">ID: {{ payment.id }} | Hash: {{ generateReceiptHash() }}</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="flex justify-center gap-4 mt-8">
-        <button 
-          @click="printReceipt" 
-          class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium"
-        >
-          🖨️ Imprimir Comprovante
-        </button>
-        
-        <button 
-          @click="downloadPDF" 
-          class="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium"
-        >
-          📄 Baixar PDF
-        </button>
-        
-        <a 
-          href="/" 
-          class="px-6 py-3 bg-neutral-600 hover:bg-neutral-700 text-white rounded-lg font-medium"
-        >
-          🏠 Voltar ao Sistema
-        </a>
-      </div>
-
-      <!-- Security Notice -->
-      <div class="mt-8 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-        <div class="flex items-start">
-          <div class="flex-shrink-0">
-            <span class="text-amber-600">⚠️</span>
-          </div>
-          <div class="ml-3">
-            <h3 class="text-sm font-medium text-amber-800">Aviso de Segurança</h3>
-            <div class="mt-2 text-sm text-amber-700">
-              <p>Este comprovante é válido apenas para fins de comprovação do pagamento realizado. Guarde-o em local seguro e não compartilhe informações sensíveis.</p>
-            </div>
+            <div class="font-mono text-xs">Pagamento #{{ payment.id }} | Hash: {{ generateReceiptHash() }}</div>
           </div>
         </div>
       </div>
@@ -270,7 +146,19 @@ function formatDate(date: any) {
 
 function formatDateTime(date: any) {
   if (!date) return '-'
-  return new Date(date).toLocaleString('pt-BR')
+  const d = new Date(date)
+  const dateStr = d.toLocaleDateString('pt-BR')
+  const timeStr = d.toLocaleTimeString('pt-BR')
+  return `${dateStr} | ${timeStr}`
+}
+
+function formatDateTimeStacked(date: any) {
+  if (!date) return { date: '-', time: '-' }
+  const d = new Date(date)
+  return {
+    date: d.toLocaleDateString('pt-BR'),
+    time: d.toLocaleTimeString('pt-BR')
+  }
 }
 
 function getPaymentMethodLabel(method: string) {
@@ -287,6 +175,11 @@ function getPaymentMethodLabel(method: string) {
 function getBalanceClass(balance: number) {
   if (balance <= 0) return 'text-green-600'
   return 'text-red-600'
+}
+
+function getBalanceAmount(invoice: any) {
+  if (invoice.balance_amount !== undefined) return invoice.balance_amount
+  return (invoice.total || 0) - (invoice.paid_amount || 0)
 }
 </script>
 

@@ -61,10 +61,10 @@
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
         <div class="w-full sm:flex sm:items-center gap-3 sm:flex-1">
           <select v-model="filters.perPage" @change="search" class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }">
-            <option value="10">10</option>
-            <option value="25">25</option>
-            <option value="50">50</option>
-            <option value="100">100</option>
+            <option :value="10">10</option>
+            <option :value="25">25</option>
+            <option :value="50">50</option>
+            <option :value="100">100</option>
           </select>
 
           <div class="relative w-full sm:flex-1">
@@ -156,7 +156,13 @@
             <div class="py-1">
               <button v-if="currentInvoice" @click="goToView(currentInvoice.hash); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Ver</button>
               <button v-if="currentInvoice" @click="goToEdit(currentInvoice.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Editar</button>
-              <button v-if="currentInvoice && canPay(currentInvoice)" @click="goToEdit(currentInvoice.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-green-300 hover:bg-green-700/30">Pagamento</button>
+              <button 
+                v-if="currentInvoice && canPay(currentInvoice)" 
+                @click="goToCreatePayment(currentInvoice.id); closeMenu()" 
+                class="block w-full text-left px-4 py-2 text-sm text-green-300 hover:bg-green-700/30"
+              >
+                Pagamento
+              </button>
               <button v-if="currentInvoice && canDelete(currentInvoice)" @click="confirmDelete(currentInvoice.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-red-300 hover:bg-red-700/30">Deletar</button>
             </div>
           </div>
@@ -167,10 +173,12 @@
 </template>
 
 <script setup lang="ts">
-import AppLayout from '@/layouts/AppLayout.vue'
-import DateRangePicker from '@/components/DateRangePicker.vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, defineAsyncComponent } from 'vue'
+
+// Import components
+const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
+const DateRangePicker = defineAsyncComponent(() => import('@/components/DateRangePicker.vue'))
 
 const page = usePage();
 
@@ -199,24 +207,24 @@ const statistics = computed(() => {
   return stats;
 })
 
+// Função para garantir valores padrão corretos
+const getDefaultFilters = (serverFilters: any = {}) => {
+  return {
+    q: serverFilters.q || '',
+    status: serverFilters.status || '',
+    type: serverFilters.type || '',
+    dateStart: serverFilters.dateStart || '',
+    dateEnd: serverFilters.dateEnd || '',
+    perPage: parseInt(serverFilters.perPage) || 10
+  }
+}
+
 const initFilters = (page.props as any).filters || {}
-const filters = ref({
-  q: initFilters.q || '',
-  status: initFilters.status || '',
-  type: initFilters.type || '',
-  dateStart: initFilters.dateStart || '',
-  dateEnd: initFilters.dateEnd || '',
-  perPage: initFilters.perPage || 10
-});
+const filters = ref(getDefaultFilters(initFilters));
 
 watch(() => (page.props as any).filters, (newFilters) => {
   if (newFilters) {
-    Object.keys(filters.value).forEach((key) => {
-      if (key in newFilters) {
-        // @ts-ignore
-        filters.value[key] = newFilters[key] || '';
-      }
-    });
+    filters.value = getDefaultFilters(newFilters);
   }
 }, { immediate: true });
 
@@ -225,7 +233,8 @@ function buildQuery() {
   const data: Record<string, any> = {}
   const f = filters.value as Record<string, any>
   
-  if (f.perPage) data.perPage = f.perPage
+  // Sempre inclui perPage, garantindo valor padrão
+  data.perPage = f.perPage || 10
   if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
   if (f.status && String(f.status).trim() !== '') data.status = String(f.status).trim()
   if (f.type && String(f.type).trim() !== '') data.type = String(f.type).trim()
@@ -255,6 +264,9 @@ function goToView(hash: string) {
   if (hash) {
     window.open(`/invoices/${hash}`, '_blank')
   }
+}
+function goToCreatePayment(invoiceId: number) { 
+  router.visit(`/admin/payments/${invoiceId}/create`) 
 }
 
 // Actions menu state
@@ -296,7 +308,16 @@ function closeMenu() { openMenuId.value = null; currentInvoice.value = null }
 
 const onKeyDown = (ev: KeyboardEvent) => { if (ev.key === 'Escape') closeMenu() }
 const onWindowChange = () => { if (openMenuId.value !== null) closeMenu() }
-onMounted(() => { document.addEventListener('keydown', onKeyDown); window.addEventListener('scroll', onWindowChange, true); window.addEventListener('resize', onWindowChange) })
+onMounted(() => { 
+  document.addEventListener('keydown', onKeyDown); 
+  window.addEventListener('scroll', onWindowChange, true); 
+  window.addEventListener('resize', onWindowChange);
+  
+  // Garantir que o valor inicial esteja correto
+  if (!filters.value.perPage || filters.value.perPage < 1) {
+    filters.value.perPage = 10;
+  }
+})
 onBeforeUnmount(() => { document.removeEventListener('keydown', onKeyDown); window.removeEventListener('scroll', onWindowChange, true); window.removeEventListener('resize', onWindowChange) })
 
 function canPay(inv: any): boolean { return inv.status === 'Pendente' || inv.status === 'pendente' }

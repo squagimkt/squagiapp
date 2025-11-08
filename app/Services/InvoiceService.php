@@ -127,18 +127,41 @@ class InvoiceService
 
             $payment->save();
 
-            // Update invoice value paid and status
-            $paid = $invoice->payments()->sum('value');
-            $remaining = $invoice->total - $paid;
+            // Update invoice status after payment
+            $this->updateInvoiceStatus($invoice);
 
-            if ($remaining <= 0) {
+            return $payment;
+        });
+    }
+
+    /**
+     * Update invoice status based on payments
+     */
+    public function updateInvoiceStatus(Invoice $invoice): void
+    {
+        DB::transaction(function () use ($invoice) {
+            $invoice = Invoice::where('id', $invoice->id)->lockForUpdate()->first();
+
+            $totalPaid = $invoice->payments()->sum('value');
+            $remaining = $invoice->total - $totalPaid;
+
+            if ($totalPaid <= 0) {
+                // No payments, set to pending
+                $invoice->status = 'Pendente';
+                $invoice->date_payment = null;
+            } elseif ($remaining <= 0) {
+                // Fully paid
                 $invoice->status = 'Pago';
-                $invoice->date_payment = now();
+                if (!$invoice->date_payment) {
+                    $invoice->date_payment = $invoice->payments()->latest('date')->first()?->date ?? now();
+                }
+            } else {
+                // Partially paid - set to pending
+                $invoice->status = 'Pendente';
+                $invoice->date_payment = null;
             }
 
             $invoice->save();
-
-            return $payment;
         });
     }
 

@@ -91,4 +91,29 @@ class Invoice extends Model
     {
         return $query->whereNull('parent_invoice_id');
     }
+
+    /**
+     * Accessor para calcular o valor total pago
+     */
+    public function getPaidAmountAttribute()
+    {
+        return $this->payments()->sum('value') ?? 0;
+    }
+
+    /**
+     * Accessor para calcular o saldo devedor
+     */
+    public function getBalanceAmountAttribute()
+    {
+        return $this->total - $this->paid_amount;
+    }
+
+    /**
+     * Verifica se a fatura pode receber pagamentos
+     */
+    public function canReceivePayments(): bool
+    {
+        $status = strtolower($this->status);
+        return in_array($status, ['pendente']) && $this->balance_amount > 0;
+    }
 }
