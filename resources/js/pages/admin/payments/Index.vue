@@ -111,7 +111,6 @@
               <tr>
                 <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">ID</th>
                 <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Fatura</th>
-                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Pagador</th>
                 <th class="px-2 py-2 md:px-4 md:py-3 text-right text-xs md:text-sm font-semibold text-neutral-300">Valor</th>
                 <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Método</th>
                 <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Data</th>
@@ -123,28 +122,14 @@
                 <tr 
                   v-for="payment in payments.data" 
                   :key="payment.id"
-                  @click="goToEdit(payment)"
+                  @click="editPayment(payment)"
                   class="hover:bg-neutral-700 cursor-pointer"
                 >
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">
                     #{{ payment.id }}
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">
-                    <div>
-                      <div class="font-medium">Fatura #{{ payment.invoice?.id }}</div>
-                      <div class="text-xs text-neutral-400">{{ payment.invoice?.hash }}</div>
-                    </div>
-                  </td>
-                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">
-                    <div v-if="payment.payer_company">
-                      <div class="font-medium">{{ payment.payer_company.name }}</div>
-                      <div class="text-xs text-neutral-400">Empresa</div>
-                    </div>
-                    <div v-else-if="payment.payer_user">
-                      <div class="font-medium">{{ payment.payer_user.name || payment.payer_user.email }}</div>
-                      <div class="text-xs text-neutral-400">Usuário</div>
-                    </div>
-                    <div v-else class="text-neutral-500">-</div>
+                    <div class="font-medium">Fatura #{{ payment.invoice?.id }}</div>
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-right font-semibold text-neutral-100">
                     {{ formatCurrency(payment.value) }}
@@ -158,42 +143,23 @@
                     </span>
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">
-                    <div>
-                      <div>{{ formatDate(payment.date) }}</div>
-                      <div class="text-xs text-neutral-400">
-                        Reg: {{ formatDate(payment.daterecorded) }}
-                      </div>
-                    </div>
+                    {{ formatDate(payment.date) }}
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-center">
-                    <div class="flex items-center gap-2 justify-center">
-                      <button 
-                        @click.stop="viewReceipt(payment)"
-                        class="text-blue-400 hover:text-blue-300 text-xs"
-                        title="Ver Comprovante"
-                      >
-                        Ver
-                      </button>
-                      <button 
-                        @click.stop="editPayment(payment)"
-                        class="text-yellow-400 hover:text-yellow-300 text-xs"
-                        title="Editar"
-                      >
-                        Editar
-                      </button>
-                      <button 
-                        @click.stop="deletePayment(payment)"
-                        class="text-red-400 hover:text-red-300 text-xs"
-                        title="Excluir"
-                      >
-                        Excluir
-                      </button>
-                    </div>
+                    <button 
+                      @click.stop="toggleMenu(payment, $event)"
+                      class="p-1 text-neutral-400 hover:text-neutral-100 transition-colors"
+                      title="Ações"
+                    >
+                      <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"/>
+                      </svg>
+                    </button>
                   </td>
                 </tr>
               </template>
               <tr v-else>
-                <td colspan="7" class="px-4 py-8 text-center text-neutral-400">Nenhum pagamento encontrado</td>
+                <td colspan="6" class="px-4 py-8 text-center text-neutral-400">Nenhum pagamento encontrado</td>
               </tr>
             </tbody>
           </table>
@@ -254,12 +220,61 @@
         </div>
       </div>
     </section>
+
   </AppLayout>
+
+  <!-- Menu teleport (sem overlay) -->
+  <teleport to="body">
+    <div 
+      v-if="currentPayment"
+      ref="menuRef"
+      class="fixed bg-neutral-800 border border-neutral-700 rounded-lg shadow-2xl min-w-[11rem] z-[10000]"
+      :style="{ 
+        top: menuTop + 'px', 
+        left: menuLeft + 'px',
+        backgroundColor: '#262626',
+        borderColor: '#404040'
+      }"
+      @click.stop
+    >
+      <div class="py-1">
+        <button 
+          @click="viewReceipt(currentPayment)"
+          class="w-full px-4 py-2 text-left text-sm text-neutral-300 hover:bg-neutral-700 hover:text-white transition-colors flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          Ver Comprovante
+        </button>
+        <button 
+          @click="editPayment(currentPayment)"
+          class="w-full px-4 py-2 text-left text-sm text-neutral-300 hover:bg-neutral-700 hover:text-white transition-colors flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+          Editar
+        </button>
+        <hr class="my-1 border-neutral-600" />
+        <button 
+          @click="deletePayment(currentPayment)"
+          class="w-full px-4 py-2 text-left text-sm text-red-400 hover:bg-red-600 hover:text-white transition-colors flex items-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          Excluir
+        </button>
+      </div>
+    </div>
+  </teleport>
 </template>
 
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
-import { ref, computed, watch, onMounted, defineAsyncComponent } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, defineAsyncComponent, nextTick } from 'vue'
 
 // Import components
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
@@ -269,7 +284,7 @@ const DateRangePicker = defineAsyncComponent(() => import('@/components/DateRang
 const route = (name: string, params?: any) => {
   const routes: Record<string, string> = {
     'admin.payments.index': '/admin/payments',
-    'admin.payments.edit': `/admin/payments/${params}`,
+    'admin.payments.edit': `/admin/payments/${params}/edit`,
     'admin.payments.destroy': `/admin/payments/${params}`,
     'public.receipts.show': `/receipts/${params}`
   }
@@ -284,6 +299,14 @@ const { payments, filters: initialFilters, statistics } = defineProps<{
 
 const page = usePage()
 const showStatistics = ref(false)
+
+// Actions menu state
+const openMenuId = ref<number | null>(null)
+const currentPayment = ref<any | null>(null)
+const menuTop = ref(0)
+const menuLeft = ref(0)
+const menuRef = ref<HTMLElement | null>(null)
+const MENU_WIDTH = 176
 
 // Função para garantir valores padrão corretos
 const getDefaultFilters = (serverFilters: any = {}) => {
@@ -305,12 +328,25 @@ watch(() => (page.props as any).filters, (newFilters) => {
   }
 }, { immediate: true });
 
-// Garantir que o valor inicial esteja correto
 onMounted(() => {
+  document.addEventListener('keydown', onKeyDown); 
+  // Fecha ao clicar fora do menu (sem overlay visual)
+  document.addEventListener('click', onDocumentClick, true);
+  window.addEventListener('scroll', onWindowChange, true); 
+  window.addEventListener('resize', onWindowChange);
+  
+  // Garantir que o valor inicial esteja correto
   if (!filters.value.perPage || filters.value.perPage < 1) {
     filters.value.perPage = 10;
   }
-});
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', onKeyDown);
+  document.removeEventListener('click', onDocumentClick, true);
+  window.removeEventListener('scroll', onWindowChange, true);
+  window.removeEventListener('resize', onWindowChange);
+})
 
 let searchTimer: number | undefined
 
@@ -391,27 +427,64 @@ const paginationPages = computed(() => {
 
 
 
-function goToEdit(payment: any) {
-  router.visit(route('admin.payments.edit', payment.id))
+function positionMenu(rect: DOMRect) {
+  const dropdownOffset = 4;
+  let top = rect.bottom + window.scrollY + dropdownOffset;
+  let left = rect.right + window.scrollX - MENU_WIDTH;
+  const minLeft = window.scrollX + 4;
+  const maxLeft = window.scrollX + window.innerWidth - MENU_WIDTH - 4;
+  left = Math.min(Math.max(left, minLeft), maxLeft);
+  const el = menuRef.value;
+  const height = el?.offsetHeight || 200;
+  if (top + height > window.scrollY + window.innerHeight) {
+    top = rect.top + window.scrollY - height - dropdownOffset;
+    if (top < window.scrollY + 4) {
+      top = Math.min(rect.bottom + window.scrollY + dropdownOffset, window.scrollY + window.innerHeight - height - 4);
+    }
+  }
+  menuLeft.value = left;
+  menuTop.value = top;
+}
+
+function toggleMenu(payment: any, e: MouseEvent) {
+  if (openMenuId.value === payment.id) { closeMenu(); return }
+  currentPayment.value = payment
+  openMenuId.value = payment.id
+  const target = e.currentTarget as HTMLElement
+  const rect = target.getBoundingClientRect()
+  nextTick(() => positionMenu(rect))
+}
+
+function closeMenu() { 
+  openMenuId.value = null; 
+  currentPayment.value = null 
 }
 
 function editPayment(payment: any) {
+  closeMenu()
   router.visit(route('admin.payments.edit', payment.id))
 }
 
 function viewReceipt(payment: any) {
   const url = route('public.receipts.show', payment.id)
   window.open(url, '_blank')
+  closeMenu()
 }
 
 function deletePayment(payment: any) {
   if (confirm('Tem certeza que deseja excluir este pagamento?')) {
     router.delete(route('admin.payments.destroy', payment.id), {
+      preserveScroll: true,
       onSuccess: () => {
-        // Success message will be shown by backend
+        // Opcional: exibir toast se você tiver um sistema de flash integrado
+        // Ex: useToast(page.props.flash.success)
+      },
+      onError: () => {
+        // Poderíamos mostrar um erro se houver
       }
     })
   }
+  closeMenu()
 }
 
 function formatCurrency(value: any) {
@@ -447,5 +520,16 @@ function getPaymentMethodClass(method: string) {
     'dinheiro': 'bg-gray-900/50 text-gray-400'
   }
   return classes[method] || 'bg-neutral-700 text-neutral-300'
+}
+
+const onKeyDown = (ev: KeyboardEvent) => { if (ev.key === 'Escape') closeMenu() }
+const onWindowChange = () => { if (openMenuId.value !== null) closeMenu() }
+const onDocumentClick = (ev: MouseEvent) => {
+  const el = menuRef.value
+  if (!el) return
+  const target = ev.target as Node | null
+  if (openMenuId.value !== null && target && !el.contains(target)) {
+    closeMenu()
+  }
 }
 </script>

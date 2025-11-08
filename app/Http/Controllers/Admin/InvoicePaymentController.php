@@ -267,40 +267,56 @@ class InvoicePaymentController extends Controller
             $invoice = $payment->invoice;
             $payment->delete();
 
-            // Update invoice status after payment deletion
+            // Atualiza status da fatura após remoção
             if ($invoice) {
                 $service = new InvoiceService();
                 $service->updateInvoiceStatus($invoice);
             }
 
-            if (request()->isJson() || request()->expectsJson()) {
+            // Se for uma requisição Inertia, sempre redireciona (evita erro de 'plain JSON response')
+            if (request()->hasHeader('X-Inertia')) {
+                return redirect()->route('admin.payments.index')
+                    ->with('success', 'Pagamento excluído com sucesso!');
+            }
+
+            // API / JSON tradicional
+            if (request()->wantsJson()) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Pagamento excluído com sucesso!'
                 ]);
             }
 
-            return redirect()->route('admin.payments.index')->with('success', 'Pagamento excluído com sucesso!');
-            
+            return redirect()->route('admin.payments.index')
+                ->with('success', 'Pagamento excluído com sucesso!');
+
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            if (request()->isJson() || request()->expectsJson()) {
+            if (request()->hasHeader('X-Inertia')) {
+                return redirect()->route('admin.payments.index')
+                    ->with('error', 'Pagamento não encontrado.');
+            }
+            if (request()->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Pagamento não encontrado. Pode ter sido removido anteriormente.'
                 ], 404);
             }
-            
-            return redirect()->route('admin.payments.index')->with('error', 'Pagamento não encontrado.');
-            
+            return redirect()->route('admin.payments.index')
+                ->with('error', 'Pagamento não encontrado.');
+
         } catch (\Exception $e) {
-            if (request()->isJson() || request()->expectsJson()) {
+            if (request()->hasHeader('X-Inertia')) {
+                return redirect()->route('admin.payments.index')
+                    ->with('error', 'Erro ao excluir pagamento.');
+            }
+            if (request()->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Erro interno do servidor ao excluir pagamento.'
                 ], 500);
             }
-            
-            return redirect()->route('admin.payments.index')->with('error', 'Erro ao excluir pagamento.');
+            return redirect()->route('admin.payments.index')
+                ->with('error', 'Erro ao excluir pagamento.');
         }
     }
 
