@@ -129,7 +129,17 @@
                     #{{ payment.id }}
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">
-                    <div class="font-medium">Fatura #{{ payment.invoice?.id }}</div>
+                    <div v-if="payment.invoice?.id">
+                      <Link 
+                        :href="`/admin/invoices/${payment.invoice.id}/edit`"
+                        @click.stop
+                        class="font-medium text-white hover:underline focus:underline"
+                        title="Abrir fatura"
+                      >
+                        Fatura #{{ payment.invoice.id }}
+                      </Link>
+                    </div>
+                    <div v-else class="font-medium text-neutral-400">-</div>
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-right font-semibold text-neutral-100">
                     {{ formatCurrency(payment.value) }}
