@@ -198,6 +198,7 @@ class ExpenseController extends Controller
                     $fail('A multa não pode ser maior que o valor da despesa.');
                 }
             }],
+            'tax_amount' => 'nullable|numeric|min:0',
         ]);
 
         // Upload de arquivo
@@ -303,7 +304,27 @@ class ExpenseController extends Controller
                     $fail('A multa não pode ser maior que o valor da despesa.');
                 }
             }],
+            'tax_amount' => 'nullable|numeric|min:0',
         ]);
+
+        // Verificar se o novo valor total não fica menor que o valor já pago
+        $totalPaid = $expense->getTotalPaidAttribute();
+        if ($totalPaid > 0) {
+            $newValue = (float)$validated['value'];
+            $taxAmount = (float)($validated['tax_amount'] ?? 0);
+            $discountAmount = (float)($validated['discount_amount'] ?? 0);
+            $fineAmount = (float)($validated['fine_amount'] ?? 0);
+            
+            $newTotalValue = $newValue + $taxAmount - $discountAmount + $fineAmount;
+            
+            if ($newTotalValue < $totalPaid) {
+                $message = "Não é possível alterar o valor da despesa para R$ " . number_format($newTotalValue, 2, ',', '.') . 
+                         " pois já foi pago o valor de R$ " . number_format($totalPaid, 2, ',', '.') . 
+                         ". O novo valor total deve ser superior ao valor já pago.";
+                
+                return back()->withErrors(['value' => $message])->withInput();
+            }
+        }
 
         // Upload de arquivo
         if ($request->hasFile('file')) {

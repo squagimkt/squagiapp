@@ -44,6 +44,33 @@
         </div>
       </div>
 
+      <!-- Resumo dos totais calculados -->
+      <div class="bg-neutral-800 p-4 rounded-lg mb-6">
+        <h3 class="text-neutral-100 font-semibold mb-4">Resumo dos Valores</h3>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
+          <div class="text-center">
+            <div class="text-neutral-400">Subtotal</div>
+            <div class="text-neutral-100 font-semibold">R$ {{ calculatedTotals.subtotal.toFixed(2).replace('.', ',') }}</div>
+          </div>
+          <div class="text-center">
+            <div class="text-neutral-400">Impostos</div>
+            <div class="text-blue-400 font-semibold">R$ {{ calculatedTotals.totalTax.toFixed(2).replace('.', ',') }}</div>
+          </div>
+          <div class="text-center">
+            <div class="text-neutral-400">Desconto</div>
+            <div class="text-red-400 font-semibold">- R$ {{ calculatedTotals.totalDiscount.toFixed(2).replace('.', ',') }}</div>
+          </div>
+          <div class="text-center">
+            <div class="text-neutral-400">Multa/Juros</div>
+            <div class="text-orange-400 font-semibold">R$ {{ calculatedTotals.totalFine.toFixed(2).replace('.', ',') }}</div>
+          </div>
+          <div class="text-center">
+            <div class="text-neutral-400">Total Final</div>
+            <div class="text-green-400 text-lg font-bold">R$ {{ calculatedTotals.finalTotal.toFixed(2).replace('.', ',') }}</div>
+          </div>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Coluna principal -->
         <div class="lg:col-span-2 space-y-6">
@@ -110,6 +137,7 @@
                   type="text" 
                   inputmode="decimal" 
                   placeholder="0,00"
+                  @blur="validateValue"
                   class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
                 />
                 <p v-if="getFieldError('discount_amount')" class="text-red-400 text-sm mt-1">{{ getFieldError('discount_amount') }}</p>
@@ -122,12 +150,23 @@
                   type="text" 
                   inputmode="decimal" 
                   placeholder="0,00"
-                  @blur="validateFine"
+                  @blur="validateValue"
                   class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
-                  :class="{ 'border-red-500': fineError }"
                 />
-                <p v-if="fineError" class="text-red-400 text-sm mt-1">{{ fineError }}</p>
                 <p v-if="getFieldError('fine_amount')" class="text-red-400 text-sm mt-1">{{ getFieldError('fine_amount') }}</p>
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300 mb-1">Impostos/Taxas</label>
+                <input 
+                  v-model="expenseForm.tax_amount" 
+                  type="text" 
+                  inputmode="decimal" 
+                  placeholder="0,00"
+                  @blur="validateValue"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" 
+                />
+                <p v-if="getFieldError('tax_amount')" class="text-red-400 text-sm mt-1">{{ getFieldError('tax_amount') }}</p>
               </div>
 
               <div class="md:col-span-2">
@@ -254,10 +293,12 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import { computed, watch, ref } from 'vue'
+import { useToast } from 'vue-toastification'
 import type { Expense, ExpenseCategory, User, Company, ValidationErrors } from '@/types'
 
 const page = usePage()
 const props = page.props as any
+const toast = useToast()
 
 const expense = computed<Expense | undefined>(() => {
   const exp = props.expense?.data || props.expense
@@ -272,7 +313,6 @@ const flashSuccess = computed<string | undefined>(() => (page.props as any)?.fla
 
 // Estado de validação do valor
 const valueError = ref('')
-const fineError = ref('')
 
 const expenseForm = useForm({
   name: '',
@@ -298,6 +338,7 @@ const expenseForm = useForm({
   reminder_days: undefined as number | undefined,
   discount_amount: '',
   fine_amount: '',
+  tax_amount: '',
 })
 
 // Popula o form quando a expense carrega
@@ -328,6 +369,7 @@ watch(expense, (newExpense) => {
     expenseForm.reminder_days = data.reminder_days ?? undefined
     expenseForm.discount_amount = formatCurrencyBR(data.discount_amount)
     expenseForm.fine_amount = formatCurrencyBR(data.fine_amount)
+    expenseForm.tax_amount = formatCurrencyBR(data.tax_amount)
   }
 }, { immediate: true })
 
@@ -414,46 +456,30 @@ function validateValue() {
   // Pega o total já pago
   const totalPaid = expense.value?.total_paid || 0
   
-  // Se já foi pago algo, o novo valor não pode ser menor que o total pago
-  if (totalPaid > 0 && newValue < totalPaid) {
-    valueError.value = `O valor não pode ser menor que o já pago (${expense.value?.total_paid_formatted})`
+  // Calcula o valor total considerando impostos, desconto e multa
+  const taxStr = String(expenseForm.tax_amount || '0').replace(/\./g, '').replace(',', '.')
+  const discountStr = String(expenseForm.discount_amount || '0').replace(/\./g, '').replace(',', '.')
+  const fineStr = String(expenseForm.fine_amount || '0').replace(/\./g, '').replace(',', '.')
+  const taxValue = parseFloat(taxStr) || 0
+  const discountValue = parseFloat(discountStr) || 0
+  const fineValue = parseFloat(fineStr) || 0
+  
+  const totalValue = newValue + taxValue - discountValue + fineValue
+  
+  // Se já foi pago algo, o valor total não pode ser menor que o total pago
+  if (totalPaid > 0 && totalValue < totalPaid) {
+    valueError.value = `O valor total (R$ ${totalValue.toFixed(2).replace('.', ',')}) não pode ser menor que o já pago (${expense.value?.total_paid_formatted})`
   }
 }
 
-function validateFine() {
-  fineError.value = ''
-  
-  if (!expenseForm.fine_amount) return
-  
-  // Converte os valores digitados para número
-  const fineStr = String(expenseForm.fine_amount).replace(/\./g, '').replace(',', '.')
-  const fineValue = parseFloat(fineStr)
-  
-  const valueStr = String(expenseForm.value).replace(/\./g, '').replace(',', '.')
-  const expenseValue = parseFloat(valueStr)
-  
-  if (isNaN(fineValue)) {
-    fineError.value = 'Valor inválido'
-    return
-  }
-  
-  if (isNaN(expenseValue)) {
-    fineError.value = 'Defina o valor da despesa primeiro'
-    return
-  }
-  
-  // A multa não pode ser maior que o valor da despesa
-  if (fineValue > expenseValue) {
-    fineError.value = 'A multa não pode ser maior que o valor da despesa'
-  }
-}
+
 
 function submitExpense() {
   // Valida antes de enviar
   validateValue()
   
   if (valueError.value) {
-    alert(valueError.value)
+    toast.error(valueError.value)
     return
   }
   
@@ -484,6 +510,14 @@ function submitExpense() {
         base.fine_amount = onlyDigitsAndComma
       } else if (!base.fine_amount) {
         base.fine_amount = null
+      }
+
+      // Converte impostos 1.234,56 -> 1234.56
+      if (typeof base.tax_amount === 'string' && base.tax_amount) {
+        const onlyDigitsAndComma = base.tax_amount.replace(/\./g, '').replace(',', '.')
+        base.tax_amount = onlyDigitsAndComma
+      } else if (!base.tax_amount) {
+        base.tax_amount = null
       }
 
       // Normaliza campos opcionais para evitar "undefined"/string vazia quebrando validações no backend
@@ -564,6 +598,33 @@ function formatCurrencyBR(value: number | string | null | undefined): string {
   if (Number.isNaN(num)) return ''
   return num.toFixed(2).replace('.', ',')
 }
+
+// Computed para calcular totais dinamicamente
+const calculatedTotals = computed(() => {
+  const valueStr = String(expenseForm.value || '0').replace(/\./g, '').replace(',', '.')
+  const taxStr = String(expenseForm.tax_amount || '0').replace(/\./g, '').replace(',', '.')
+  const discountStr = String(expenseForm.discount_amount || '0').replace(/\./g, '').replace(',', '.')
+  const fineStr = String(expenseForm.fine_amount || '0').replace(/\./g, '').replace(',', '.')
+  
+  const baseValue = parseFloat(valueStr) || 0
+  const taxValue = parseFloat(taxStr) || 0
+  const discountValue = parseFloat(discountStr) || 0
+  const fineValue = parseFloat(fineStr) || 0
+  
+  const subtotal = baseValue
+  const totalTax = taxValue
+  const totalDiscount = discountValue
+  const totalFine = fineValue
+  const finalTotal = baseValue + taxValue - discountValue + fineValue
+  
+  return {
+    subtotal: Number(subtotal.toFixed(2)),
+    totalTax: Number(totalTax.toFixed(2)),
+    totalDiscount: Number(totalDiscount.toFixed(2)),
+    totalFine: Number(totalFine.toFixed(2)),
+    finalTotal: Number(Math.max(0, finalTotal).toFixed(2))
+  }
+})
 
 // Regras iguais ao create ao alternar tipo/recorrência
 watch(() => expenseForm.type, (val) => {

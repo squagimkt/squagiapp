@@ -35,6 +35,7 @@ class Expense extends Model
         'total_parcels',
         'discount_amount',
         'fine_amount',
+        'tax_amount',
     ];
 
     protected $casts = [
@@ -42,6 +43,7 @@ class Expense extends Model
         'value' => 'decimal:2',
         'discount_amount' => 'decimal:2',
         'fine_amount' => 'decimal:2',
+        'tax_amount' => 'decimal:2',
         'infinite_recurrence' => 'boolean',
         'billable' => 'boolean',
         'due_date_reminder' => 'boolean',
@@ -146,11 +148,24 @@ class Expense extends Model
     }
 
     /**
+     * Calcula o total final da despesa (valor + impostos - desconto + multa)
+     */
+    public function getTotalFinalAttribute(): float
+    {
+        $value = (float) $this->value;
+        $taxAmount = (float) ($this->tax_amount ?? 0);
+        $discountAmount = (float) ($this->discount_amount ?? 0);
+        $fineAmount = (float) ($this->fine_amount ?? 0);
+        
+        return $value + $taxAmount - $discountAmount + $fineAmount;
+    }
+
+    /**
      * Calcula o valor pendente
      */
     public function getPendingValueAttribute(): float
     {
-        return (float) ($this->value - $this->getTotalPaidAttribute());
+        return (float) ($this->getTotalFinalAttribute() - $this->getTotalPaidAttribute());
     }
 
     /**
@@ -158,7 +173,7 @@ class Expense extends Model
      */
     public function getIsFullyPaidAttribute(): bool
     {
-        return $this->getTotalPaidAttribute() >= $this->value;
+        return $this->getTotalPaidAttribute() >= $this->getTotalFinalAttribute();
     }
 
     /**

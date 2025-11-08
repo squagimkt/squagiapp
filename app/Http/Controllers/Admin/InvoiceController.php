@@ -307,9 +307,9 @@ class InvoiceController extends Controller
     public function update(Request $request, Invoice $invoice)
     {
         try {
-            // Verificar se a fatura está paga e validar valor mínimo
-            if (strtolower($invoice->status) === 'pago') {
-                $totalPaid = $invoice->paid_amount;
+            // Verificar se a fatura tem pagamentos e validar valor mínimo
+            $totalPaid = $invoice->paid_amount;
+            if ($totalPaid > 0) {
                 
                 // Se há items sendo enviados, calcular o novo total
                 if (!empty($request->input('items')) && is_array($request->input('items'))) {
@@ -319,18 +319,33 @@ class InvoiceController extends Controller
                     
                     // Aplicar descontos se houver
                     $discountAmount = 0;
+                    $couponDiscount = 0;
+                    
+                    // Desconto por porcentagem ou valor fixo
                     if ($request->input('discount_type') === 'percent' && $request->input('discount_value')) {
                         $discountAmount = $totals['subtotal'] * ((float)$request->input('discount_value') / 100);
                     } elseif ($request->input('discount_type') === 'fixed' && $request->input('discount_value')) {
                         $discountAmount = (float)$request->input('discount_value');
                     }
                     
-                    $finalTotal = $newTotal - $discountAmount;
+                    // Desconto por cupom
+                    if ($request->input('discount_type') === 'coupon' && $request->input('coupon_id')) {
+                        $coupon = Coupon::find($request->input('coupon_id'));
+                        if ($coupon) {
+                            if (strtolower($coupon->type) === 'percent') {
+                                $couponDiscount = $totals['subtotal'] * ((float)$coupon->value / 100);
+                            } else {
+                                $couponDiscount = (float)$coupon->value;
+                            }
+                        }
+                    }
+                    
+                    $finalTotal = $newTotal - $discountAmount - $couponDiscount;
                     
                     if ($finalTotal < $totalPaid) {
-                        $message = "Não é possível alterar o valor da fatura para " . number_format($finalTotal, 2, ',', '.') . 
+                        $message = "Não é possível alterar o valor total da fatura para R$ " . number_format($finalTotal, 2, ',', '.') . 
                                  " pois já foi pago o valor de R$ " . number_format($totalPaid, 2, ',', '.') . 
-                                 ". O novo valor deve ser superior ao valor já pago.";
+                                 ". O novo valor total deve ser superior ao valor já pago.";
                         
                         if ($request->isJson()) {
                             return response()->json([
@@ -488,6 +503,24 @@ class InvoiceController extends Controller
             $invoice->refresh();
             $invoice->total = max(0, round($invoice->subtotal + $invoice->total_tax - ($invoice->coupon_discount ?? 0) - $discountAmount, 2));
             $invoice->value = $invoice->total;
+            
+            // Validação final: verificar se o total final não é menor que o valor pago
+            $totalPaid = $invoice->paid_amount;
+            if ($totalPaid > 0 && $invoice->total < $totalPaid) {
+                $message = "Não é possível alterar o valor total da fatura para R$ " . number_format($invoice->total, 2, ',', '.') . 
+                         " pois já foi pago o valor de R$ " . number_format($totalPaid, 2, ',', '.') . 
+                         ". O novo valor total deve ser superior ao valor já pago.";
+                
+                if ($request->isJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $message
+                    ], 422);
+                }
+                
+                return redirect()->back()->withErrors(['valor' => $message])->withInput();
+            }
+            
             $invoice->save();
         }
 
