@@ -15,7 +15,7 @@
       </div>
 
       <div class="flex flex-col sm:flex-row gap-3 mb-4 items-stretch sm:items-center">
-        <input v-model="filters.q" @input="debouncedSearch" placeholder="Pesquisar nome, email, whatsapp" class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 flex-1" />
+  <input v-model="filters.q" @input="debouncedSearch" placeholder="Pesquisar" class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
         <select v-model="filters.stage_id" @change="search(true)" class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
           <option :value="''">Todas as etapas</option>
           <option v-for="s in stages" :key="s.id" :value="s.id">{{ s.name }}</option>
