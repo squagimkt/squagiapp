@@ -298,9 +298,9 @@ const isFinanceiroRoute = computed(() => {
          path.startsWith('/admin/reports')
 })
 
-// Abre automaticamente o menu Financeiro se estiver em uma de suas rotas
+// Menu Financeiro - apenas usa o estado, não o abre automaticamente
 const financeiroOpen = computed({
-  get: () => financeiroOpenState.value || isFinanceiroRoute.value,
+  get: () => financeiroOpenState.value,
   set: (value: boolean) => {
     if (value) {
       toggleMenu('financeiro')
@@ -323,7 +323,7 @@ const isConfigRoute = computed(() => {
 })
 
 const configOpen = computed({
-  get: () => configOpenState.value || isConfigRoute.value,
+  get: () => configOpenState.value,
   set: (value: boolean) => { 
     if (value) {
       toggleMenu('config')
