@@ -200,6 +200,15 @@
         </li>
         <li>
           <Link 
+            href="/admin/leads/sources"
+            class="nav-btn"
+            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/leads/sources'), 'nav-btn--compact': collapsed }"
+          >
+            <span class="nav-text-sm">Leads - Fontes</span>
+          </Link>
+        </li>
+        <li>
+          <Link 
             href="/admin/expenses/categories"
             class="nav-btn"
             :class="{ 'nav-btn--active': currentPath.startsWith('/admin/expenses/categories'), 'nav-btn--compact': collapsed }"

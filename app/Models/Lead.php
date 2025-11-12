@@ -10,12 +10,17 @@ class Lead extends Model
     use HasFactory;
 
     protected $fillable = [
-        'first_name','last_name','email','whatsapp','stage_id','notes'
+        'first_name','last_name','email','whatsapp','stage_id','source_id','notes'
     ];
 
     public function stage()
     {
         return $this->belongsTo(LeadStage::class, 'stage_id');
+    }
+
+    public function source()
+    {
+        return $this->belongsTo(LeadSource::class, 'source_id');
     }
 
     public function getFullNameAttribute(): string

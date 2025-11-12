@@ -15,11 +15,12 @@ class LeadController extends Controller
         $filters = $request->validate([
             'q' => 'nullable|string|max:255',
             'stage_id' => 'nullable|integer|exists:lead_stages,id',
+            'source_id' => 'nullable|integer|exists:lead_sources,id',
             'perPage' => 'nullable|integer|min:5|max:100',
         ]);
         $perPage = $filters['perPage'] ?? 10;
 
-        $query = Lead::with('stage');
+    $query = Lead::with(['stage','source']);
         if (!empty($filters['q'])) {
             $q = $filters['q'];
             $query->where(function($sub) use ($q){
@@ -32,16 +33,22 @@ class LeadController extends Controller
         if (!empty($filters['stage_id'])) {
             $query->where('stage_id', $filters['stage_id']);
         }
+        if (!empty($filters['source_id'])) {
+            $query->where('source_id', $filters['source_id']);
+        }
 
         $leads = $query->orderBy('created_at','desc')->paginate($perPage)->withQueryString();
         $stages = LeadStage::orderBy('position')->get();
+        $sources = \App\Models\LeadSource::orderBy('position')->get();
 
         return Inertia::render('admin/leads/Index', [
             'leads' => $leads,
             'stages' => $stages,
+            'sources' => $sources,
             'filters' => [
                 'q' => $filters['q'] ?? null,
                 'stage_id' => $filters['stage_id'] ?? null,
+                'source_id' => $filters['source_id'] ?? null,
                 'perPage' => $perPage,
             ],
         ]);

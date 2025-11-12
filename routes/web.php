@@ -117,6 +117,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // View company pages
     Route::get('/companies/{company}/view', [AdminCompanyController::class, 'view'])->name('companies.view');
     Route::get('/companies/{company}/team', [AdminCompanyController::class, 'team'])->name('companies.team');
+    Route::get('/companies/{company}/invoices', [AdminCompanyController::class, 'invoices'])->name('companies.invoices');
     Route::get('/companies/{company}/expenses', [AdminCompanyController::class, 'expenses'])->name('companies.expenses');
     // Toggle company status
     Route::post('/companies/{company}/toggle', [AdminCompanyController::class, 'toggle'])->name('companies.toggle');
@@ -191,6 +192,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::delete('/invoices/{invoice}', [\App\Http\Controllers\Admin\InvoiceController::class, 'destroy'])->name('invoices.destroy');
     Route::get('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoiceController::class, 'payments'])->name('invoices.payments');
     Route::post('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'store'])->name('invoices.payments.store');
+    // Asaas payment link creation for invoice
+    Route::post('/invoices/{invoice}/pay/link', [\App\Http\Controllers\Admin\InvoiceAsaasController::class, 'createLink'])->name('invoices.pay.link');
     
     // Payments management
     Route::get('/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'index'])->name('payments.index');
@@ -215,6 +218,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::patch('/leads/stages/{stage}', [\App\Http\Controllers\Admin\LeadStageController::class, 'update'])->name('leads.stages.update');
     Route::delete('/leads/stages/{stage}', [\App\Http\Controllers\Admin\LeadStageController::class, 'destroy'])->name('leads.stages.destroy');
     Route::post('/leads/stages/reorder', [\App\Http\Controllers\Admin\LeadStageController::class, 'reorder'])->name('leads.stages.reorder');
+    // Lead Sources (Fontes) management
+    Route::get('/leads/sources', [\App\Http\Controllers\Admin\LeadSourceController::class, 'index'])->name('leads.sources.index');
+    Route::post('/leads/sources', [\App\Http\Controllers\Admin\LeadSourceController::class, 'store'])->name('leads.sources.store');
+    Route::patch('/leads/sources/{source}', [\App\Http\Controllers\Admin\LeadSourceController::class, 'update'])->name('leads.sources.update');
+    Route::delete('/leads/sources/{source}', [\App\Http\Controllers\Admin\LeadSourceController::class, 'destroy'])->name('leads.sources.destroy');
+    Route::post('/leads/sources/reorder', [\App\Http\Controllers\Admin\LeadSourceController::class, 'reorder'])->name('leads.sources.reorder');
     
     // Admin Financial Settings (Taxa / Items / Group Invoice) - placeholders
     Route::get('/taxa', [\App\Http\Controllers\Admin\TaxaController::class, 'index'])->name('taxa.index');
@@ -260,3 +269,11 @@ Route::post('/invoices/{hash}/pay', [PublicInvoiceController::class, 'pay'])->na
 
 // Public payment receipt
 Route::get('/receipts/{hash}', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'receipt'])->name('public.receipts.show');
+
+// Asaas webhook (public, no auth). Secure with shared secret header.
+Route::post('/webhooks/asaas', [\App\Http\Controllers\Admin\InvoiceAsaasController::class, 'webhook'])->name('webhooks.asaas');
+
+// Backwards compatibility: redirect old /leads path to /admin/leads
+Route::middleware(['auth', 'admin'])->get('/leads', function () {
+    return redirect('/admin/leads');
+});

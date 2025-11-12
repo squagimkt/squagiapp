@@ -11,6 +11,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125Z" />
             </svg>
           </Link>
+          <button @click="openCreate()" class="px-3 py-2 rounded bg-white text-black hover:bg-neutral-100 border border-neutral-200">Novo</button>
         </div>
       </div>
 
@@ -30,8 +31,10 @@
             <option :value="''">Todas as etapas</option>
             <option v-for="s in stages" :key="s.id" :value="s.id">{{ s.name }}</option>
           </select>
-
-          <button @click="openCreate()" class="px-3 py-2 rounded bg-white text-black hover:bg-neutral-100 border border-neutral-200">Novo Lead</button>
+          <select v-model="filters.source_id" @change="search(true)" class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
+            <option :value="''">Todas as fontes</option>
+            <option v-for="src in (props.sources || [])" :key="src.id" :value="src.id">{{ src.name }}</option>
+          </select>
         </div>
       </div>
 
@@ -87,6 +90,10 @@
           <select v-model="form.stage_id" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 md:col-span-2">
             <option v-for="s in stages" :key="s.id" :value="s.id">{{ s.name }}</option>
           </select>
+
+          <select v-model="form.source_id" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 md:col-span-2">
+            <option v-for="src in (props.sources || [])" :key="src.id" :value="src.id">{{ src.name }}</option>
+          </select>
           <textarea v-model="form.notes" rows="3" placeholder="Notas" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 md:col-span-2"></textarea>
         </div>
         <div class="mt-4 flex justify-end gap-2">
@@ -104,16 +111,16 @@ import { defineAsyncComponent, ref, computed } from 'vue'
 
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 
-const props = defineProps<{ leads: any, stages: any[], filters: any }>()
-const filters = ref({ q: props.filters?.q || '', stage_id: props.filters?.stage_id || '', perPage: props.filters?.perPage || 10 })
+const props = defineProps<{ leads: any, stages: any[], sources?: any[], filters: any }>()
+const filters = ref({ q: props.filters?.q || '', stage_id: props.filters?.stage_id || '', source_id: props.filters?.source_id || '', perPage: props.filters?.perPage || 10 })
 
 let timer: number | undefined
 function debouncedSearch() { if (timer) clearTimeout(timer); timer = window.setTimeout(() => search(true), 200) }
 function search(immediate = false) {
-  const query = { q: filters.value.q || undefined, stage_id: filters.value.stage_id || undefined, perPage: filters.value.perPage || 10 }
+  const query = { q: filters.value.q || undefined, stage_id: filters.value.stage_id || undefined, source_id: filters.value.source_id || undefined, perPage: filters.value.perPage || 10 }
   router.get('/admin/leads', query, { preserveState: true, preserveScroll: true, replace: true })
 }
-function changePage(p: number){ router.get('/admin/leads', { q: filters.value.q || undefined, stage_id: filters.value.stage_id || undefined, perPage: filters.value.perPage || 10, page: p }, { preserveState: true, preserveScroll: true, replace: true }) }
+function changePage(p: number){ router.get('/admin/leads', { q: filters.value.q || undefined, stage_id: filters.value.stage_id || undefined, source_id: filters.value.source_id || undefined, perPage: filters.value.perPage || 10, page: p }, { preserveState: true, preserveScroll: true, replace: true }) }
 const pages = computed(() => {
   const total = props.leads.last_page || 1; const cur = props.leads.current_page || 1; const out: number[] = []; const max=5; let start=Math.max(1, cur-Math.floor(max/2)); let end=Math.min(total, start+max-1); if(end-start<max-1){ start=Math.max(1, end-max+1)}; for(let i=start;i<=end;i++){ out.push(i)}; return out
 })
@@ -121,10 +128,10 @@ const pages = computed(() => {
 const showModal = ref(false)
 const editing = ref(false)
 const currentId = ref<number | null>(null)
-const form = ref({ first_name: '', last_name: '', email: '', whatsapp: '', stage_id: (props.stages?.[0]?.id ?? null), notes: '' })
+const form = ref({ first_name: '', last_name: '', email: '', whatsapp: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: (props.sources?.[0]?.id ?? null), notes: '' })
 
-function openCreate(){ editing.value=false; currentId.value=null; form.value = { first_name: '', last_name: '', email: '', whatsapp: '', stage_id: (props.stages?.[0]?.id ?? null), notes: '' }; showModal.value=true }
-function editLead(l:any){ editing.value=true; currentId.value=l.id; form.value={ first_name: l.first_name||'', last_name: l.last_name||'', email: l.email||'', whatsapp: l.whatsapp||'', stage_id: l.stage_id, notes: l.notes||'' }; showModal.value=true }
+function openCreate(){ editing.value=false; currentId.value=null; form.value = { first_name: '', last_name: '', email: '', whatsapp: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: (props.sources?.[0]?.id ?? null), notes: '' }; showModal.value=true }
+function editLead(l:any){ editing.value=true; currentId.value=l.id; form.value={ first_name: l.first_name||'', last_name: l.last_name||'', email: l.email||'', whatsapp: l.whatsapp||'', stage_id: l.stage_id, source_id: l.source_id || null, notes: l.notes||'' }; showModal.value=true }
 function closeModal(){ showModal.value=false }
 async function save(){
   const payload = { ...form.value }
