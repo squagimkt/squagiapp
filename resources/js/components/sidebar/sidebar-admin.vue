@@ -39,7 +39,7 @@
         type="button" 
         class="nav-btn nav-submenu-toggle"
         :class="{ 'open': arteDigitalOpen, 'nav-btn--active': arteDigitalOpen || currentPath.startsWith('/arte-digital'), 'nav-btn--compact': collapsed }"
-        @click="arteDigitalOpen = !arteDigitalOpen"
+        @click="toggleMenu('arteDigital')"
       >
         <span class="flex-1 text-sm truncate">Arte Digital</span>
       </button>
@@ -71,7 +71,7 @@
         type="button" 
         class="nav-btn nav-submenu-toggle"
         :class="{ 'open': logotipoOpen, 'nav-btn--active': logotipoOpen || currentPath.startsWith('/logotipo'), 'nav-btn--compact': collapsed }"
-        @click="logotipoOpen = !logotipoOpen"
+        @click="toggleMenu('logotipo')"
       >
         <span class="flex-1 text-sm truncate">Logotipo</span>
       </button>
@@ -103,20 +103,11 @@
         type="button" 
         class="nav-btn nav-submenu-toggle"
         :class="{ 'open': financeiroOpen, 'nav-btn--active': financeiroOpen || isFinanceiroRoute, 'nav-btn--compact': collapsed }"
-        @click="financeiroOpen = !financeiroOpen"
+        @click="toggleMenu('financeiro')"
       >
         <span class="flex-1 text-sm truncate">Financeiro</span>
       </button>
   <ul v-show="financeiroOpen" class="mt-1 ml-4 space-y-2">
-        <li>
-          <Link 
-            href="/financeiro/planos"
-            class="nav-btn"
-            :class="{ 'nav-btn--active': currentPath === '/financeiro/planos', 'nav-btn--compact': collapsed }"
-          >
-            <span class="nav-text-sm">Planos</span>
-          </Link>
-        </li>
         <li>
           <Link 
             href="/financeiro/orcamentos"
@@ -169,9 +160,9 @@
     <!-- Leads - Não é submenu pois tem apenas um item -->
     <li>
       <Link 
-        href="/leads" 
+        href="/admin/leads" 
         class="nav-btn"
-        :class="{ 'nav-btn--active': currentPath === '/leads', 'nav-btn--compact': collapsed }"
+        :class="{ 'nav-btn--active': currentPath.startsWith('/admin/leads'), 'nav-btn--compact': collapsed }"
       >
         <span class="nav-text-sm">Leads</span>
       </Link>
@@ -193,7 +184,7 @@
         type="button" 
         class="nav-btn nav-submenu-toggle"
         :class="{ 'open': configOpen, 'nav-btn--active': configOpen || currentPath.startsWith('/admin/settings'), 'nav-btn--compact': collapsed }"
-        @click="configOpen = !configOpen"
+        @click="toggleMenu('config')"
       >
         <span class="flex-1 text-sm truncate">Configurações</span>
       </button>
@@ -265,6 +256,34 @@ const logotipoOpen = ref(false)
 const financeiroOpenState = ref(false)
 const configOpenState = ref(false)
 
+// Função para fechar todos os menus
+const closeAllMenus = () => {
+  arteDigitalOpen.value = false
+  logotipoOpen.value = false
+  financeiroOpenState.value = false
+  configOpenState.value = false
+}
+
+// Função para alternar menu (fecha os outros)
+const toggleMenu = (menuName: 'arteDigital' | 'logotipo' | 'financeiro' | 'config') => {
+  closeAllMenus()
+  
+  switch(menuName) {
+    case 'arteDigital':
+      arteDigitalOpen.value = true
+      break
+    case 'logotipo':
+      logotipoOpen.value = true
+      break
+    case 'financeiro':
+      financeiroOpenState.value = true
+      break
+    case 'config':
+      configOpenState.value = true
+      break
+  }
+}
+
 // Computed
 const currentPath = computed(() => window.location.pathname)
 
@@ -283,7 +302,11 @@ const isFinanceiroRoute = computed(() => {
 const financeiroOpen = computed({
   get: () => financeiroOpenState.value || isFinanceiroRoute.value,
   set: (value: boolean) => {
-    financeiroOpenState.value = value
+    if (value) {
+      toggleMenu('financeiro')
+    } else {
+      financeiroOpenState.value = false
+    }
   }
 })
 
@@ -301,7 +324,13 @@ const isConfigRoute = computed(() => {
 
 const configOpen = computed({
   get: () => configOpenState.value || isConfigRoute.value,
-  set: (value: boolean) => { configOpenState.value = value }
+  set: (value: boolean) => { 
+    if (value) {
+      toggleMenu('config')
+    } else {
+      configOpenState.value = false
+    }
+  }
 })
 
 // Precise detection for the Items page so it doesn't match items_categories
