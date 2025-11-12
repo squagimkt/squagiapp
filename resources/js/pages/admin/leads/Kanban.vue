@@ -11,16 +11,8 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
             </svg>
           </Link>
-          <button @click="openStageModal()" title="Gerenciar Etapas" class="p-2 rounded bg-blue-600 text-white hover:bg-blue-700 cursor-pointer transition">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.592c.55 0 1.02.398 1.11.94m-9.091 0a2.25 2.25 0 0 0 1.098 1.95m-4.38 3.7c.573-.572.811-1.323.811-2.03V6.75m0 0a2.25 2.25 0 0 1 4.5 0m0 0a2.25 2.25 0 0 1 4.5 0m0 0a2.25 2.25 0 0 1 4.5 0M3.375 7.5H21m-13.5 2.625H7.5m6 0h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008v-.008Z" />
-            </svg>
-          </button>
-          <button @click="openCreate()" title="Novo Lead" class="p-2 rounded bg-green-600 text-white hover:bg-green-700 cursor-pointer transition">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-          </button>
+          <button @click="openStageModal()" class="px-3 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">Gerir Etapas</button>
+          <button @click="openCreate()" class="px-3 py-2 rounded bg-green-600 text-white hover:bg-green-700">Novo Lead</button>
         </div>
       </div>
 

@@ -25,11 +25,7 @@
           <option :value="25">25</option>
           <option :value="50">50</option>
         </select>
-        <button @click="openCreate()" title="Novo Lead" class="p-2 rounded bg-green-600 text-white hover:bg-green-700 cursor-pointer transition">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-        </button>
+        <button @click="openCreate()" class="px-3 py-2 rounded bg-green-600 text-white hover:bg-green-700">Novo Lead</button>
       </div>
 
       <div class="bg-neutral-800 rounded-lg overflow-hidden">
