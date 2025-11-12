@@ -191,6 +191,15 @@
   <ul v-show="configOpen" class="mt-1 ml-4 space-y-2">
         <li>
           <Link 
+            href="/admin/leads/stages"
+            class="nav-btn"
+            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/leads/stages'), 'nav-btn--compact': collapsed }"
+          >
+            <span class="nav-text-sm">Leads - Etapas</span>
+          </Link>
+        </li>
+        <li>
+          <Link 
             href="/admin/expenses/categories"
             class="nav-btn"
             :class="{ 'nav-btn--active': currentPath.startsWith('/admin/expenses/categories'), 'nav-btn--compact': collapsed }"
