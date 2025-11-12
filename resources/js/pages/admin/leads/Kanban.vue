@@ -6,9 +6,21 @@
       <div class="flex items-center justify-between mb-4">
         <h1 class="text-2xl font-bold text-neutral-100">Leads - Kanban</h1>
         <div class="flex gap-2">
-          <Link href="/admin/leads" class="px-3 py-2 rounded bg-neutral-700 text-neutral-200 hover:bg-neutral-600">Modo Lista</Link>
-          <button @click="openStageModal()" class="px-3 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">Gerir Etapas</button>
-          <button @click="openCreate()" class="px-3 py-2 rounded bg-green-600 text-white hover:bg-green-700">Novo Lead</button>
+          <Link href="/admin/leads" title="Modo Lista" class="p-2 rounded bg-neutral-700 text-neutral-200 hover:bg-neutral-600 cursor-pointer transition">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+            </svg>
+          </Link>
+          <button @click="openStageModal()" title="Gerenciar Etapas" class="p-2 rounded bg-blue-600 text-white hover:bg-blue-700 cursor-pointer transition">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.592c.55 0 1.02.398 1.11.94m-9.091 0a2.25 2.25 0 0 0 1.098 1.95m-4.38 3.7c.573-.572.811-1.323.811-2.03V6.75m0 0a2.25 2.25 0 0 1 4.5 0m0 0a2.25 2.25 0 0 1 4.5 0m0 0a2.25 2.25 0 0 1 4.5 0M3.375 7.5H21m-13.5 2.625H7.5m6 0h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008v-.008Z" />
+            </svg>
+          </button>
+          <button @click="openCreate()" title="Novo Lead" class="p-2 rounded bg-green-600 text-white hover:bg-green-700 cursor-pointer transition">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+          </button>
         </div>
       </div>
 
@@ -90,7 +102,55 @@ const localStages = ref(props.stages.map(s => ({ ...s })))
 // Drag-n-drop
 let dragging: any = null
 function onDrag(lead:any){ dragging = lead }
-function onDrop(stage:any, ev:DragEvent){ if(!dragging) return; router.post(`/admin/leads/${dragging.id}/move`, { stage_id: stage.id }, { preserveScroll: true, onFinish: () => { dragging=null } }) }
+
+// tiny helper to read cookie (for CSRF)
+function getCookie(name: string){
+  const match = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/([.$?*|{}()\[\]\\\/\+^])/g, '\\$1') + '=([^;]*)'))
+  return match ? decodeURIComponent(match[1]) : null
+}
+
+async function onDrop(stage:any, ev:DragEvent){
+  if(!dragging) return
+  const lead = dragging
+  dragging = null
+
+  // optimistic UI update: move card locally
+  const fromStage = localStages.value.find((s:any) => (s.id === lead.stage_id))
+  const toStage = localStages.value.find((s:any) => (s.id === stage.id))
+  if (fromStage) {
+    fromStage.leads = (fromStage.leads || []).filter((l:any) => l.id !== lead.id)
+  }
+  if (toStage) {
+    toStage.leads = toStage.leads || []
+    toStage.leads.unshift({ ...lead, stage_id: stage.id })
+  }
+
+  // server sync via fetch to avoid Inertia JSON warning
+  try {
+    const token = getCookie('XSRF-TOKEN')
+    await fetch(`/admin/leads/${lead.id}/move`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'X-XSRF-TOKEN': token } : {}),
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: JSON.stringify({ stage_id: stage.id })
+    })
+    // no UI reload needed; if you want to ensure consistency, uncomment:
+    // router.reload({ only: ['stages'] })
+  } catch (e) {
+    // rollback on failure
+    if (toStage) {
+      toStage.leads = (toStage.leads || []).filter((l:any) => l.id !== lead.id)
+    }
+    if (fromStage) {
+      fromStage.leads = fromStage.leads || []
+      fromStage.leads.unshift(lead)
+    }
+    alert('Falha ao mover o lead. Tente novamente.')
+  }
+}
 
 // Manage stages
 const showStageModal = ref(false)
