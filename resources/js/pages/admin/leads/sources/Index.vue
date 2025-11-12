@@ -6,37 +6,39 @@
       <h1 class="text-2xl font-bold text-neutral-100 mb-4">Fontes de Leads</h1>
 
       <!-- Create form -->
-      <form @submit.prevent="addSource" class="space-y-3 bg-neutral-900 p-4 rounded border border-neutral-800">
-        <div>
-          <label class="block text-sm text-neutral-300">Nome</label>
-          <input ref="nameInput" v-model.trim="newName" name="name" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" required maxlength="120" />
-          <p v-if="newNameError" class="text-sm text-red-400 mt-1">{{ newNameError }}</p>
-        </div>
-        <div class="flex gap-2">
-          <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer">Adicionar</button>
-          <button type="button" @click="resetForm" class="px-4 py-2 bg-neutral-700 rounded text-white hover:bg-neutral-600 cursor-pointer">Limpar</button>
-        </div>
-      </form>
+      <div class="bg-neutral-900 rounded-lg border border-neutral-700 overflow-hidden">
+        <form @submit.prevent="addSource" class="space-y-3 p-4">
+          <div>
+            <label class="block text-sm text-neutral-300">Nome</label>
+            <input ref="nameInput" v-model.trim="newName" name="name" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100" required maxlength="120" />
+            <p v-if="newNameError" class="text-sm text-red-400 mt-1">{{ newNameError }}</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer">Adicionar</button>
+            <button type="button" @click="resetForm" class="px-4 py-2 bg-neutral-700 rounded text-white hover:bg-neutral-600 cursor-pointer">Limpar</button>
+          </div>
+        </form>
+      </div>
 
       <!-- List: Desktop/Tablet -->
-      <div class="mt-6 overflow-hidden rounded-md border border-neutral-700 hidden sm:block">
-        <table class="min-w-full divide-y divide-neutral-700">
+      <div class="mt-6 overflow-hidden rounded-lg border border-neutral-700 hidden sm:block bg-neutral-900">
+        <table class="w-full">
           <thead class="bg-neutral-800 text-neutral-200">
             <tr>
               <th class="px-4 py-3 text-left">Nome</th>
               <th class="px-4 py-3 text-left">Ações</th>
             </tr>
           </thead>
-          <tbody class="bg-neutral-900 text-neutral-100 divide-y divide-neutral-800">
+          <tbody class="divide-y divide-neutral-800">
             <tr v-for="s in sourcesLocal" :key="s.id" class="hover:bg-neutral-800">
-              <td class="px-4 py-3">{{ s.name }}</td>
+              <td class="px-4 py-3 text-neutral-100">{{ s.name }}</td>
               <td class="px-4 py-3 space-x-2">
                 <button @click="openEdit(s)" class="px-3 py-1 rounded bg-neutral-700 text-neutral-200 hover:bg-neutral-600 cursor-pointer">Editar</button>
                 <button @click="askDelete(s)" class="px-3 py-1 rounded bg-red-600 text-white hover:bg-red-700 cursor-pointer">Excluir</button>
               </td>
             </tr>
             <tr v-if="sourcesLocal.length===0">
-              <td colspan="2" class="px-4 py-4 text-neutral-400">Nenhuma fonte cadastrada.</td>
+              <td colspan="2" class="px-4 py-4 text-center text-neutral-400">Nenhuma fonte cadastrada.</td>
             </tr>
           </tbody>
         </table>
@@ -57,9 +59,9 @@
 
       <!-- Edit modal -->
       <div v-if="editing" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-        <div class="w-full max-w-md bg-neutral-900 p-4 rounded" v-click-outside="closeEdit">
+        <div class="w-full max-w-md bg-neutral-900 p-4 rounded border border-neutral-700" v-click-outside="closeEdit">
           <div class="flex items-center justify-between mb-3">
-            <div class="text-lg font-bold">Editar Fonte</div>
+            <div class="text-lg font-bold text-neutral-100">Editar Fonte</div>
             <button @click="closeEdit" aria-label="Fechar" class="text-neutral-400 hover:text-white p-1 rounded">✕</button>
           </div>
           <div class="space-y-3">
@@ -77,9 +79,9 @@
 
       <!-- Delete Confirmation Modal -->
       <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-        <div class="w-full max-w-md bg-neutral-900 p-4 rounded" v-click-outside="closeDeleteModal">
+        <div class="w-full max-w-md bg-neutral-900 p-4 rounded border border-neutral-700" v-click-outside="closeDeleteModal">
           <div class="flex items-center justify-between mb-3">
-            <div class="text-lg font-bold">Excluir fonte</div>
+            <div class="text-lg font-bold text-neutral-100">Excluir fonte</div>
             <button @click="closeDeleteModal" aria-label="Fechar" class="text-neutral-400 hover:text-white p-1 rounded">✕</button>
           </div>
           <div class="text-neutral-200">
