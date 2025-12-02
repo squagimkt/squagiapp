@@ -322,5 +322,64 @@ class EstimateController extends Controller
         $estimate->save();
         return redirect()->route('admin.estimates.show', $estimate->id)->with('success', 'Orçamento aceito');
     }
+
+    public function generateInvoice(Estimate $estimate)
+    {
+        // Se já existe fatura vinculada, redirecionar para ela
+        if ($estimate->invoice_id) {
+            return redirect()->route('admin.invoices.edit', $estimate->invoice_id);
+        }
+
+        try {
+            // Criar nova fatura com as mesmas informações do orçamento
+            $invoice = \App\Models\Invoice::create([
+                'type' => $estimate->type,
+                'company_id' => $estimate->company_id,
+                'user_company_id' => $estimate->user_company_id,
+                'hash' => bin2hex(random_bytes(12)),
+                'date' => $estimate->date,
+                'duedate' => $estimate->duedate,
+                'subtotal' => $estimate->subtotal,
+                'total_tax' => $estimate->total_tax,
+                'discount' => $estimate->discount,
+                'discount_type' => $estimate->discount_type,
+                'discount_value' => $estimate->discount_value,
+                'total' => $estimate->total,
+                'status' => 'pending',
+                'clientnote' => $estimate->client_note,
+                'adminnote' => $estimate->admin_note,
+                'coupon_id' => $estimate->coupon_id,
+                'collaborator_id' => $estimate->collaborator_id,
+                'is_recurring' => $estimate->is_recurring,
+                'recurrence_period' => $estimate->recurrence_period,
+                'infinite_recurrence' => $estimate->infinite_recurrence,
+                'total_cycles' => $estimate->total_cycles,
+            ]);
+
+            // Copiar items do orçamento para a fatura
+            if ($estimate->estimateItems()->count() > 0) {
+                foreach ($estimate->estimateItems as $item) {
+                    \App\Models\InvoiceItem::create([
+                        'invoice_id' => $invoice->id,
+                        'name' => $item->name,
+                        'description' => $item->description,
+                        'unit' => $item->unit,
+                        'value' => $item->value,
+                        'tax_id' => $item->tax_id ? [$item->tax_id] : null,
+                        'item_order' => $item->item_order,
+                    ]);
+                }
+            }
+
+            // Vincular a fatura ao orçamento
+            $estimate->invoice_id = $invoice->id;
+            $estimate->save();
+
+            return redirect()->route('admin.invoices.edit', $invoice->id)->with('success', 'Fatura gerada com sucesso');
+        } catch (\Throwable $e) {
+            \Log::error('EstimateController@generateInvoice error', ['message' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+            return redirect()->route('admin.estimates.show', $estimate->id)->with('error', 'Erro ao gerar fatura');
+        }
+    }
 }
 

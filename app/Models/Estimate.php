@@ -13,7 +13,7 @@ class Estimate extends Model
         'type', 'company_id', 'lead_id', 'user_company_id', 'hash', 'date', 'duedate', 'taxa_id',
         'subtotal', 'total_tax', 'discount', 'total', 'status', 'admin_note', 'client_note',
         'is_recurring', 'recurrence_period', 'infinite_recurrence', 'total_cycles', 
-        'discount_type', 'discount_value', 'coupon_id', 'collaborator_id', 'user_id'
+        'discount_type', 'discount_value', 'coupon_id', 'collaborator_id', 'user_id', 'invoice_id'
     ];
 
     protected $casts = [
@@ -51,5 +51,13 @@ class Estimate extends Model
     public function lead()
     {
         return $this->belongsTo(\App\Models\Lead::class);
+    }
+
+    /**
+     * Invoice relationship (fatura criada a partir deste orçamento)
+     */
+    public function invoice()
+    {
+        return $this->belongsTo(\App\Models\Invoice::class);
     }
 }

@@ -14,7 +14,7 @@
           <div v-if="createDropdownOpen" class="absolute right-0 top-full mt-2 w-56 bg-white rounded shadow z-50 overflow-hidden">
             <ul class="text-sm text-neutral-800">
               <li>
-                <button @click.prevent="submit(true)" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Criar e registra pagamento</button>
+                <button @click.prevent="submit(true)" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Criar e gera fatura</button>
               </li>
             </ul>
           </div>
@@ -650,7 +650,19 @@ async function submit(registerPayment: boolean = false) {
     if (res.ok) {
       toast.success('Orçamento criado')
       const data = await res.json().catch(() => null)
-      if (registerPayment && data && data.id) { router.visit(`/admin/payments/${data.id}/create`); return }
+      if (registerPayment && data && data.id) { 
+        // Gerar fatura a partir do orçamento
+        const invoiceRes = await fetch(`/admin/estimates/${data.id}/generate-invoice`, { 
+          method: 'POST', 
+          headers: { 'X-CSRF-TOKEN': token } 
+        })
+        if (invoiceRes.redirected) { window.location.href = invoiceRes.url; return }
+        if (invoiceRes.ok) { 
+          toast.success('Fatura gerada com sucesso')
+          // Redirecionar para a fatura será feito via resposta do servidor
+          return
+        }
+      }
       router.visit('/admin/estimates')
     } else {
       toast.error('Erro ao criar orçamento')
