@@ -1,0 +1,347 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Invoice;
+use App\Models\Asaas;
+use App\Services\AsaasClient;
+use App\Services\InvoiceService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
+
+class InvoiceAsaasController extends Controller
+{
+    /**
+     * Create or refresh a hosted Asaas payment link for a pending invoice.
+     */
+    public function createLink(Invoice $invoice, Request $request)
+    {
+        if (!$invoice->canReceivePayments()) {
+            return response()->json(['message' => 'Esta fatura não pode receber link de pagamento.'], 422);
+        }
+
+        $client = new AsaasClient();
+
+        // Determine or create Asaas customer id.
+        // For MVP: try to use invoice->company first, fallback to collaborator or static.
+        $customerId = $request->input('customer_id');
+        if (!$customerId) {
+            $email = $invoice->company?->email ?? $invoice->collaborator?->email ?? null;
+            $name = $invoice->company?->name ?? $invoice->collaborator?->name ?? ('Cliente Fatura #' . $invoice->id);
+            $document = $invoice->company?->document ?? null;
+            $phone = $invoice->company?->phone ?? null;
+
+            // Prefer persisted id on company
+            if ($invoice->company && $invoice->company->asaas_customer_id) {
+                $customerId = $invoice->company->asaas_customer_id;
+            } else {
+                if ($email) {
+                    $search = $client->findCustomerByEmail($email);
+                    if ($search['success'] && !empty($search['data']['data'][0]['id'])) {
+                        $customerId = $search['data']['data'][0]['id'];
+                    }
+                }
+                if (!$customerId) {
+                    $created = $client->createCustomer([
+                        'name' => $name,
+                        'email' => $email ?? ('cliente+' . $invoice->id . '@example.com'),
+                        'document' => $document,
+                        'phone' => $phone,
+                    ]);
+                    if ($created['success'] && !empty($created['data']['id'])) {
+                        $customerId = $created['data']['id'];
+                    }
+                }
+                // Persist it on company for next times
+                if ($invoice->company && $customerId) {
+                    $invoice->company->asaas_customer_id = $customerId;
+                    $invoice->company->save();
+                }
+            }
+        }
+
+        if (!$customerId) {
+            return response()->json(['message' => 'Não foi possível determinar o cliente Asaas.'], 422);
+        }
+
+        $value = (float) $invoice->total;
+        $description = 'Fatura #' . $invoice->id;
+        $dueDate = $invoice->duedate ? Carbon::parse($invoice->duedate)->format('Y-m-d') : null;
+
+        $api = $client->createPaymentLink($customerId, $value, $description, $dueDate);
+
+        if (!$api['success']) {
+            return response()->json([
+                'message' => 'Falha ao criar link de pagamento Asaas',
+                'error' => $api['error'],
+                'data' => $api['data']
+            ], 500);
+        }
+
+        $paymentData = $api['data'];
+        $paymentId = $paymentData['id'] ?? null;
+        $invoiceUrl = $paymentData['invoiceUrl'] ?? null;
+        $status = $paymentData['status'] ?? null;
+
+        // Persist fields in Asaas table
+        $asaas = Asaas::updateOrCreate(
+            ['invoice_id' => $invoice->id],
+            [
+                'company_id' => $invoice->company_id,
+                'asaas_payment_id' => $paymentId,
+                'asaas_customer_id' => $customerId,
+                'asaas_invoice_url' => $invoiceUrl,
+                'status' => $status,
+                'payload' => $paymentData,
+                'link_expires_at' => now()->addMinutes(15),
+            ]
+        );
+
+        return response()->json([
+            'success' => true,
+            'link' => $invoiceUrl,
+            'payment_id' => $paymentId,
+            'status' => $status,
+        ]);
+    }
+
+    /**
+     * Webhook endpoint to receive payment status updates from Asaas.
+     * Automatically updates invoice payment status when payment is received.
+     * 
+     * Asaas Payment Statuses:
+     * - PENDING: Link gerado mas não pago
+     * - CONFIRMED: Confirmado para pagamento
+     * - OVERDUE: Vencido (não pago no prazo)
+     * - RECEIVED: Pagamento recebido
+     * - RECEIVED_IN_CASH: Pagamento em dinheiro
+     * - RECEIVED_PIX: Pagamento via PIX
+     * - CREDITED: Crédito processado
+     * - REFUNDED: Reembolsado
+     * - CANCELLED: Cancelado
+     */
+    public function webhook(Request $request)
+    {
+        // 1. VALIDATE WEBHOOK SIGNATURE
+        if (!$this->validateWebhookSignature($request)) {
+            Log::warning('Asaas webhook rejected: Invalid signature', [
+                'headers' => $request->headers->all(),
+                'remote_ip' => $request->ip()
+            ]);
+            return response()->json(['message' => 'Unauthorized'], 401);
+        }
+
+        // 2. LOG THE WEBHOOK
+        $payload = $request->all();
+        Log::info('✓ Asaas webhook received (valid signature)', [
+            'event' => $payload['event'] ?? null,
+            'id' => $payload['id'] ?? null,
+            'payment_id' => $payload['payment']['id'] ?? null,
+            'payment_status' => $payload['payment']['status'] ?? null,
+        ]);
+
+        // 3. VALIDATE PAYLOAD
+        $payment = $payload['payment'] ?? null;
+        if (!$payment || empty($payment['id'])) {
+            Log::error('Asaas webhook invalid payload', ['payload' => $payload]);
+            return response()->json(['message' => 'Invalid payload'], 422);
+        }
+
+        try {
+            // 4. EXTRACT PAYMENT DATA
+            $paymentId = $payment['id'];
+            $newStatus = strtoupper($payment['status'] ?? '');
+            $value = isset($payment['value']) ? (float)$payment['value'] : null;
+            $description = $payment['description'] ?? null;
+
+            // 5. FIND ASAAS RECORD
+            $asaasRecord = Asaas::where('asaas_payment_id', $paymentId)->first();
+            if (!$asaasRecord) {
+                Log::warning('Asaas payment not found in database', [
+                    'payment_id' => $paymentId,
+                    'status' => $newStatus
+                ]);
+                return response()->json(['message' => 'Payment record not found'], 404);
+            }
+
+            // 6. FIND INVOICE
+            $invoice = $asaasRecord->invoice;
+            if (!$invoice) {
+                Log::error('Invoice not found for Asaas payment', [
+                    'asaas_id' => $asaasRecord->id,
+                    'payment_id' => $paymentId
+                ]);
+                return response()->json(['message' => 'Invoice not found'], 404);
+            }
+
+            // 7. CHECK FOR STATUS CHANGE
+            $oldStatus = $asaasRecord->status;
+            $statusChanged = $oldStatus !== $newStatus;
+
+            // 8. UPDATE ASAAS RECORD
+            $asaasRecord->status = $newStatus;
+            $asaasRecord->payload = $payment;
+            $asaasRecord->save();
+
+            Log::info('Asaas record updated', [
+                'invoice_id' => $invoice->id,
+                'payment_id' => $paymentId,
+                'old_status' => $oldStatus,
+                'new_status' => $newStatus,
+                'status_changed' => $statusChanged
+            ]);
+
+            // 9. HANDLE STATUS CHANGES
+            if ($statusChanged) {
+                $this->handleStatusChange($invoice, $asaasRecord, $oldStatus, $newStatus, $value, $paymentId);
+            }
+
+            // 10. LOG SUCCESS
+            Log::info('✓ Asaas webhook processed successfully', [
+                'invoice_id' => $invoice->id,
+                'payment_id' => $paymentId,
+                'new_status' => $newStatus
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Webhook processed',
+                'invoice_id' => $invoice->id,
+                'status' => $newStatus
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('Asaas webhook processing error', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+                'payload' => $payload
+            ]);
+            return response()->json(['message' => 'Processing error'], 500);
+        }
+    }
+
+    /**
+     * Validate the webhook signature from Asaas
+     */
+    private function validateWebhookSignature(Request $request): bool
+    {
+        $secret = config('services.asaas.webhook_secret');
+        
+        // If no secret configured, warn but still accept (development mode)
+        if (!$secret) {
+            Log::warning('Asaas webhook secret not configured - accepting all webhooks (DEVELOPMENT MODE)');
+            return true;
+        }
+
+        // Try different signature headers that Asaas might use
+        $signatures = [
+            $request->header('X-Asaas-Signature'),
+            $request->header('X-Hook-Signature'),
+            $request->header('X-Signature'),
+        ];
+
+        $raw = $request->getContent();
+        
+        foreach ($signatures as $signature) {
+            if ($signature) {
+                $computed = hash_hmac('sha256', $raw, $secret);
+                if (hash_equals($computed, $signature)) {
+                    Log::info('✓ Webhook signature validated');
+                    return true;
+                }
+            }
+        }
+
+        // Fallback: check shared secret header
+        $provided = $request->header('X-Asaas-Webhook-Secret');
+        if ($provided && hash_equals($secret, $provided)) {
+            Log::info('✓ Webhook secret header validated');
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Handle status changes in Asaas payment
+     */
+    private function handleStatusChange(Invoice $invoice, Asaas $asaasRecord, string $oldStatus, string $newStatus, ?float $value, string $paymentId): void
+    {
+        Log::info('Processing Asaas status change', [
+            'invoice_id' => $invoice->id,
+            'old_status' => $oldStatus,
+            'new_status' => $newStatus
+        ]);
+
+        // Payment received statuses that should trigger invoice payment recording
+        $paidStatuses = ['CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH', 'RECEIVED_PIX', 'CREDITED'];
+        
+        // Refund/cancel statuses
+        $refundedStatuses = ['REFUNDED', 'CANCELLED'];
+
+        // Payment received - record it
+        if (in_array($newStatus, $paidStatuses)) {
+            if ($invoice->canReceivePayments()) {
+                $amount = $value ?? $invoice->total;
+                
+                Log::info('Recording payment for invoice', [
+                    'invoice_id' => $invoice->id,
+                    'amount' => $amount,
+                    'payment_id' => $paymentId,
+                    'asaas_status' => $newStatus
+                ]);
+
+                try {
+                    $service = new InvoiceService();
+                    $service->recordPayment($invoice, [
+                        'value' => $amount,
+                        'paymentmethod' => 'asaas_link',
+                        'paymentmode' => 'asaas',
+                        'transactionid' => $paymentId,
+                        'note' => "Pagamento Asaas automático (status: {$newStatus})"
+                    ]);
+
+                    Log::info('✓ Payment recorded successfully', [
+                        'invoice_id' => $invoice->id,
+                        'amount' => $amount
+                    ]);
+                } catch (\Exception $e) {
+                    Log::error('Failed to record payment', [
+                        'invoice_id' => $invoice->id,
+                        'error' => $e->getMessage(),
+                        'asaas_status' => $newStatus
+                    ]);
+                }
+            } else {
+                Log::info('Invoice cannot receive more payments', [
+                    'invoice_id' => $invoice->id,
+                    'balance' => $invoice->balance_amount,
+                    'status' => $invoice->status
+                ]);
+            }
+        }
+
+        // Payment refunded - reverse payment if needed
+        if (in_array($newStatus, $refundedStatuses)) {
+            Log::info('Payment refunded or cancelled', [
+                'invoice_id' => $invoice->id,
+                'payment_id' => $paymentId,
+                'status' => $newStatus
+            ]);
+            // TODO: Implement payment reversal logic if needed
+        }
+
+        // Overdue payment
+        if ($newStatus === 'OVERDUE' && $oldStatus !== 'OVERDUE') {
+            Log::warning('Payment link expired or overdue', [
+                'invoice_id' => $invoice->id,
+                'payment_id' => $paymentId
+            ]);
+            // TODO: Send notification to customer about overdue payment
+        }
+    }
+}
+

@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    // Asaas (Hosted payment links)
+    'asaas' => [
+        // Secret API key from Asaas dashboard
+        'api_key' => env('ASAAS_API_KEY'),
+        // Base URL, defaults to production API
+        'base_url' => env('ASAAS_BASE_URL', 'https://api.asaas.com'),
+        // Optional webhook verification secret (shared secret approach)
+        'webhook_secret' => env('ASAAS_WEBHOOK_SECRET'),
+        // SSL verification: true (default) | false (disable, for local dev) | path to cacert bundle
+        // e.g. ASAAS_VERIFY=false  or ASAAS_VERIFY=/path/to/cacert.pem
+        'verify' => env('ASAAS_VERIFY', true),
+    ],
+
 ];

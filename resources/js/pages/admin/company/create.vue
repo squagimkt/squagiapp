@@ -71,6 +71,20 @@
           <div v-if="errors.phone" class="text-sm text-red-500 mt-1">{{ errors.phone }}</div>
         </div>
 
+        <!-- Documento (CPF/CNPJ) -->
+        <div>
+          <label class="block text-sm text-neutral-300">CPF / CNPJ</label>
+          <input
+            :value="documentDisplay"
+            type="text"
+            class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100"
+            placeholder="000.000.000-00 ou 00.000.000/0000-00"
+            @input="onDocumentInput"
+            @blur="onDocumentInput"
+          />
+          <div v-if="errors.document" class="text-sm text-red-500 mt-1">{{ errors.document }}</div>
+        </div>
+
         <!-- Estado -->
         <div ref="stateWrapper" class="relative">
           <label class="block text-sm text-neutral-300">Estado</label>
@@ -144,14 +158,16 @@ const form = reactive({
   niche: '',
   email: '',
   phone: '',
+  document: '',
   country: 'Brazil',
   state: '',
   city: '',
   status: true,
 })
 
-const errors = reactive({ name: '', email: '', phone: '' })
+const errors = reactive({ name: '', email: '', phone: '', document: '' })
 const phoneDisplay = ref('')
+const documentDisplay = ref('')
 
 // Autofocus refs
 const stateInput = ref<HTMLInputElement | null>(null)
@@ -201,10 +217,39 @@ function onPhoneInput(e: Event) {
   errors.phone = (digits.length < 10 || digits.length > 11) ? 'O telefone deve ter entre 10 e 11 dígitos' : ''
 }
 
+function formatDocument(value: string) {
+  // Remove non digits
+  let dd = (value || '').replace(/\D/g, '')
+  if (dd.length <= 11) {
+    // CPF: 000.000.000-00
+    dd = dd.slice(0, 11)
+    return dd.replace(/^(\d{0,3})(\d{0,3})(\d{0,3})(\d{0,2}).*/, (_:any, a:any, b:any, c:any, d:any) => {
+      return [a, b ? `.${b}` : '', c ? `.${c}` : '', d ? `-${d}` : ''].join('')
+    })
+  }
+  // CNPJ: 00.000.000/0000-00
+  dd = dd.slice(0, 14)
+  return dd.replace(/^(\d{0,2})(\d{0,3})(\d{0,3})(\d{0,4})(\d{0,2}).*/, (_:any, a:any, b:any, c:any, d:any, e:any) => {
+    return [a, b ? `.${b}` : '', c ? `.${c}` : '', d ? `/${d}` : '', e ? `-${e}` : ''].join('')
+  })
+}
+
+function onDocumentInput(e: Event) {
+  const target = e.target as HTMLInputElement
+  let digits = (target.value || '').replace(/\D/g, '')
+  if (digits.length > 14) digits = digits.slice(0, 14)
+  form.document = digits
+  documentDisplay.value = formatDocument(digits)
+  target.value = documentDisplay.value
+  // basic validation: allow empty, CPF(11) or CNPJ(14)
+  errors.document = (digits.length && digits.length !== 11 && digits.length !== 14) ? 'Documento deve ter 11 (CPF) ou 14 (CNPJ) dígitos' : ''
+}
+
 // Fetch states/cities
 onMounted(() => {
   form.country = 'Brazil'
   fetchStates('Brazil')
+  documentDisplay.value = formatDocument(form.document)
   document.addEventListener('click', handleClickOutside)
 })
 onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside))
@@ -262,7 +307,13 @@ function selectCity(c: string) { form.city = c; citySearch.value = ''; openCity.
 // Submit
 async function submit() {
   errors.name = errors.email = errors.phone = ''
+  errors.name = errors.email = errors.phone = errors.document = ''
   if (!form.name) { errors.name = 'Nome é obrigatório'; return }
+  if (!form.document) { errors.document = 'Documento é obrigatório'; return }
+  const docDigits = String(form.document || '').replace(/\D/g, '')
+  if (docDigits.length !== 11 && docDigits.length !== 14) { errors.document = 'Documento deve ter 11 (CPF) ou 14 (CNPJ) dígitos'; return }
+  // ensure we send only digits
+  form.document = docDigits
   if (form.email && !validateEmail(form.email)) { errors.email = 'Email inválido'; return }
   const phoneDigits = form.phone.replace(/\D/g, '')
   if (form.phone && (phoneDigits.length < 10 || phoneDigits.length > 11)) { errors.phone = 'Telefone inválido'; return }

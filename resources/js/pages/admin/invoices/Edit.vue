@@ -21,6 +21,9 @@
               <li v-if="invoice?.status?.toLowerCase() === 'pendente'">
                 <button @click.prevent="goToNewPayment()" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Registrar pagamento</button>
               </li>
+              <li v-if="canShowAsaasButton">
+                <button @click.prevent="generateAsaasLink()" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Gerar link Asaas</button>
+              </li>
               <li>
                 <button @click.prevent="goBack()" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Voltar</button>
               </li>
@@ -445,6 +448,15 @@ const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 
 const toast = useToast()
 const processing = ref(false)
+const asaasLoading = ref(false)
+// asaasLink will be set after props definition in onMounted to avoid ordering issues
+const asaasLink = ref<string | null>(null)
+const canShowAsaasButton = computed(() => {
+  if (!invoice || !invoice.id) return false
+  const status = String(invoice.status || '').toLowerCase()
+  if (status !== 'pendente') return false
+  return true
+})
 
 const { invoice } = defineProps<{
   invoice: any
@@ -1247,6 +1259,38 @@ function goBack() {
   window.location.href = '/admin/invoices'
 }
 
+async function generateAsaasLink() {
+  if (!invoice || !invoice.id) {
+    toast.error('Fatura não carregada')
+    return
+  }
+  if (asaasLoading.value) return
+  asaasLoading.value = true
+  try {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    // For now we let backend auto-create customer; optional customer_id can be passed later.
+    const res = await fetch(`/admin/invoices/${invoice.id}/pay/link`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept':'application/json' },
+      body: JSON.stringify({})
+    })
+    const data = await res.json().catch(() => ({}))
+    if (res.ok && data.link) {
+      asaasLink.value = data.link
+      toast.success('Link Asaas gerado! Abrindo em nova aba...')
+      window.open(data.link, '_blank')
+    } else {
+      toast.error(data.message || 'Falha ao gerar link Asaas')
+      console.error('Erro Asaas:', data)
+    }
+  } catch (e) {
+    console.error(e)
+    toast.error('Erro ao gerar link Asaas')
+  } finally {
+    asaasLoading.value = false
+  }
+}
+
 function formatPaymentDate(date: string | Date): string {
   if (!date) return '—'
   const d = typeof date === 'string' ? new Date(date) : date
@@ -1267,7 +1311,9 @@ function formatPaymentMethod(method: string): string {
     'mercado_pago': 'Mercado Pago',
     'mercadopago': 'Mercado Pago',
     'paypal': 'PayPal',
-    'stripe': 'Stripe'
+    'stripe': 'Stripe',
+    'asaas': 'Asaas',
+    'asaas_link': 'Asaas (Link)'
   }
   
   return methods[methodLower] || method || 'Método Personalizado'
@@ -1408,6 +1454,9 @@ onMounted(() => {
   console.log('Invoice payments:', invoice.payments)
   if (invoice.payments && invoice.payments.length > 0) {
     console.log('First payment object:', invoice.payments[0])
+  }
+  if (invoice && invoice.asaas && invoice.asaas.asaas_invoice_url) {
+    asaasLink.value = invoice.asaas.asaas_invoice_url
   }
 })
 

@@ -129,7 +129,7 @@ class InvoicePaymentController extends Controller
         
         // Se não há usuários da empresa, buscar todos os usuários como fallback
         if ($companyUsers->isEmpty()) {
-            $companyUsers = \App\Models\User::select('id', 'name', 'email')->get();
+            $companyUsers = \App\Models\User::select('id', 'first_name', 'last_name', 'email')->get();
         }
         
         // Refresh para garantir que os accessors são recalculados

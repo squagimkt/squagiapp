@@ -109,11 +109,35 @@
         </div>
       </div>
 
-      <!-- Client Note Section -->
-      <div v-if="invoice.clientnote" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
-        <div class="space-y-3">
-          <h3 class="text-white font-semibold text-lg">Nota</h3>
-          <p class="text-neutral-300 leading-relaxed">{{ invoice.clientnote }}</p>
+
+      <!-- Dados do Comprador (Empresa) -->
+      <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-6 mb-6">
+        <h3 class="text-white font-semibold text-lg mb-4">Dados do comprador</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <div class="text-neutral-400 text-xs">Nome</div>
+            <div class="text-white font-bold">{{ invoice.clientCompany?.name || '—' }}</div>
+          </div>
+          <div>
+            <div class="text-neutral-400 text-xs">Email</div>
+            <div class="text-white font-bold">{{ invoice.clientCompany?.email || '—' }}</div>
+          </div>
+          <div>
+            <div class="text-neutral-400 text-xs">Telefone</div>
+            <div class="text-white font-bold">{{ invoice.clientCompany?.phone || '—' }}</div>
+          </div>
+          <div>
+            <div class="text-neutral-400 text-xs">CPF / CNPJ</div>
+            <div class="text-white font-bold">{{ invoice.clientCompany?.document || '—' }}</div>
+          </div>
+          <div>
+            <div class="text-neutral-400 text-xs">Cidade</div>
+            <div class="text-white font-bold">{{ invoice.clientCompany?.city || '—' }}</div>
+          </div>
+          <div>
+            <div class="text-neutral-400 text-xs">Estado</div>
+            <div class="text-white font-bold">{{ invoice.clientCompany?.state || '—' }}</div>
+          </div>
         </div>
       </div>
 
@@ -362,8 +386,12 @@ async function pay() {
     })
     const json = await res.json().catch(() => null)
     if (res.ok && json && json.success) {
-      toast.success('Pagamento simulado iniciado')
-      window.location.reload()
+      if (json.link) {
+        toast.success('Abrindo link de pagamento...')
+        window.open(json.link, '_blank')
+      } else {
+        toast.success('Pagamento iniciado, mas link não retornado.')
+      }
     } else {
       toast.error(json?.message || 'Erro ao iniciar pagamento')
     }

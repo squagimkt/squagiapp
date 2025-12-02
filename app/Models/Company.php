@@ -20,6 +20,7 @@ class Company extends Model
         'state',
         'city',
         'status',
+        'asaas_customer_id',
     ];
 
     protected $casts = [
@@ -32,6 +33,14 @@ class Company extends Model
     public function expenses()
     {
         return $this->hasMany(Expense::class);
+    }
+
+    /**
+     * Get all invoices for this company
+     */
+    public function invoices()
+    {
+        return $this->hasMany(Invoice::class);
     }
 
     /**
@@ -48,5 +57,13 @@ class Company extends Model
     public function getUsersAttribute()
     {
         return $this->users()->get()->pluck('user');
+    }
+
+    /**
+     * Get all asaas payments for this company
+     */
+    public function asaasPayments()
+    {
+        return $this->hasMany(Asaas::class);
     }
 }

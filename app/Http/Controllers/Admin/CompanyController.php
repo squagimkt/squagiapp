@@ -79,7 +79,8 @@ class CompanyController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:150',
-            'document' => 'nullable|string|max:20',
+            // Document required: only digits, either 11 (CPF) or 14 (CNPJ)
+            'document' => ['required', 'string', 'max:20', 'regex:/^(\d{11}|\d{14})$/'],
             'email' => 'nullable|email|max:150|unique:companies,email',
             'phone' => 'nullable|string|max:20|unique:companies,phone',
             'website' => 'nullable|string|max:255',
@@ -234,11 +235,121 @@ class CompanyController extends Controller
         ]);
     }
 
+    /**
+     * View company invoices
+     */
+    public function invoices(Request $request, Company $company)
+    {
+        $q = trim($request->input('q', ''));
+        $status = $request->input('status', '');
+        $dateStart = $request->input('dateStart', '');
+        $dateEnd = $request->input('dateEnd', '');
+        $page = max(1, (int) $request->input('page', 1));
+        $perPage = max(1, (int) $request->input('perPage', 10));
+
+        $query = $company->invoices()->with(['payments', 'asaas']);
+
+        // Search by number or description
+        if ($q) {
+            $query->where(function ($qb) use ($q) {
+                $qb->where('hash', 'like', "%{$q}%")
+                    ->orWhere('clientnote', 'like', "%{$q}%")
+                    ->orWhere('adminnote', 'like', "%{$q}%");
+            });
+        }
+
+        // Filter by status
+        if ($status) {
+            if ($status === 'atrasado') {
+                $query->where('status', 'Pendente')
+                    ->where('duedate', '<', now());
+            } else {
+                $query->where('status', $status);
+            }
+        }
+
+        // Filter by date range
+        if ($dateStart && $dateEnd) {
+            $query->whereBetween('duedate', [$dateStart, $dateEnd]);
+        }
+
+        // Clone query AFTER filters for statistics
+        $statsQuery = clone $query;
+
+        $query->orderBy('duedate', 'desc');
+
+        $invoices = $query->paginate($perPage, ['*'], 'page', $page);
+
+        // Calculate statistics based on filters
+        $allInvoices = $statsQuery->get();
+        $statistics = [
+            'total' => $allInvoices->count(),
+            'pending' => $allInvoices->where('status', 'Pendente')->count(),
+            'paid' => $allInvoices->where('status', 'Pago')->count(),
+            'cancelled' => $allInvoices->where('status', 'Cancelado')->count(),
+            'overdue' => $allInvoices->where('status', 'Pendente')->where('duedate', '<', now())->count(),
+            'total_value' => $allInvoices->sum('total'),
+            'pending_value' => $allInvoices->where('status', 'Pendente')->sum('total'),
+            'paid_value' => $allInvoices->where('status', 'Pago')->sum('total'),
+        ];
+
+        // Format invoices data
+        $invoicesData = [
+            'data' => collect($invoices->items())->map(function ($invoice) {
+                $balance = $invoice->total - $invoice->payments->sum('value');
+                return [
+                    'id' => $invoice->id,
+                    'hash' => $invoice->hash,
+                    'type' => $invoice->type,
+                    'status' => $invoice->status,
+                    'date' => $invoice->created_at,
+                    'duedate' => $invoice->duedate,
+                    'duedate_formatted' => $invoice->duedate 
+                        ? \Carbon\Carbon::parse($invoice->duedate)->format('d/m/Y') 
+                        : null,
+                    'total' => $invoice->total,
+                    'total_formatted' => 'R$ ' . number_format($invoice->total, 2, ',', '.'),
+                    'balance' => $balance,
+                    'balance_formatted' => 'R$ ' . number_format($balance, 2, ',', '.'),
+                    'paid_value' => $invoice->payments->sum('value'),
+                    'paid_value_formatted' => 'R$ ' . number_format($invoice->payments->sum('value'), 2, ',', '.'),
+                    'is_overdue' => $invoice->status === 'Pendente' && $invoice->duedate < now(),
+                    'asaas_status' => $invoice->asaas?->status ?? null,
+                    'asaas_url' => $invoice->asaas?->asaas_invoice_url ?? null,
+                    'client_note' => $invoice->clientnote,
+                    'admin_note' => $invoice->adminnote,
+                ];
+            }),
+            'meta' => [
+                'current_page' => $invoices->currentPage(),
+                'last_page' => $invoices->lastPage(),
+                'per_page' => $invoices->perPage(),
+                'total' => $invoices->total(),
+                'from' => $invoices->firstItem() ?? 0,
+                'to' => $invoices->lastItem() ?? 0,
+            ],
+        ];
+
+        return Inertia::render('admin/company/invoices', [
+            'company' => $company,
+            'invoices' => $invoicesData,
+            'statistics' => $statistics,
+            'filters' => [
+                'q' => $q,
+                'status' => $status,
+                'dateStart' => $dateStart,
+                'dateEnd' => $dateEnd,
+                'perPage' => $perPage,
+            ],
+        ]);
+    }
+
     public function update(Request $request, Company $company)
     {
         $data = $request->validate([
             'name' => 'required|string|max:150',
-            'document' => 'nullable|string|max:20',
+            // Document required: only digits, either 11 (CPF) or 14 (CNPJ)
+            'document' => ['required', 'string', 'max:20', 'regex:/^(\d{11}|\d{14})$/'],
             'email' => "nullable|email|max:150|unique:companies,email,{$company->id}",
             'phone' => "nullable|string|max:20|unique:companies,phone,{$company->id}",
             'website' => 'nullable|string|max:255',

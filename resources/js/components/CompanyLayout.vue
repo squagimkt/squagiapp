@@ -35,6 +35,17 @@
               Equipe
             </Link>
             <Link
+              :href="`/admin/companies/${company.id}/invoices`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'invoices'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Faturas
+            </Link>
+            <Link
               :href="`/admin/companies/${company.id}/expenses`"
               :class="[
                 'px-2.5 py-2 rounded text-sm text-left transition-colors',
@@ -79,6 +90,17 @@
               ]"
             >
               Equipe
+            </Link>
+            <Link
+              :href="`/admin/companies/${company.id}/invoices`"
+              :class="[
+                'px-3 py-1.5 rounded text-sm transition-colors',
+                current === 'invoices'
+                  ? 'bg-neutral-800 text-white'
+                  : 'text-neutral-400 hover:text-white'
+              ]"
+            >
+              Faturas
             </Link>
             <Link
               :href="`/admin/companies/${company.id}/expenses`"

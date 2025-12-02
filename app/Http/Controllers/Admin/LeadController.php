@@ -41,6 +41,21 @@ class LeadController extends Controller
         $stages = LeadStage::orderBy('position')->get();
         $sources = \App\Models\LeadSource::orderBy('position')->get();
 
+        // If request expects JSON (AJAX autocomplete), return JSON payload
+        if ($request->expectsJson() || $request->wantsJson()) {
+            return response()->json([
+                'data' => $leads->items(),
+                'meta' => [
+                    'current_page' => $leads->currentPage(),
+                    'last_page' => $leads->lastPage(),
+                    'per_page' => $leads->perPage(),
+                    'total' => $leads->total(),
+                    'from' => $leads->firstItem() ?? 0,
+                    'to' => $leads->lastItem() ?? 0,
+                ],
+            ]);
+        }
+
         return Inertia::render('admin/leads/Index', [
             'leads' => $leads,
             'stages' => $stages,

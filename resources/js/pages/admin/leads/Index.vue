@@ -122,7 +122,7 @@ function search(immediate = false) {
 }
 function changePage(p: number){ router.get('/admin/leads', { q: filters.value.q || undefined, stage_id: filters.value.stage_id || undefined, source_id: filters.value.source_id || undefined, perPage: filters.value.perPage || 10, page: p }, { preserveState: true, preserveScroll: true, replace: true }) }
 const pages = computed(() => {
-  const total = props.leads.last_page || 1; const cur = props.leads.current_page || 1; const out: number[] = []; const max=5; let start=Math.max(1, cur-Math.floor(max/2)); let end=Math.min(total, start+max-1); if(end-start<max-1){ start=Math.max(1, end-max+1)}; for(let i=start;i<=end;i++){ out.push(i)}; return out
+  const total = props.leads.last_page || 1; const cur = props.leads.current_page || 1; const out: number[] = []; const max=5; let start=Math.max(1, cur-Math.floor(max/2)); const end=Math.min(total, start+max-1); if(end-start<max-1){ start=Math.max(1, end-max+1)}; for(let i=start;i<=end;i++){ out.push(i)}; return out
 })
 
 const showModal = ref(false)

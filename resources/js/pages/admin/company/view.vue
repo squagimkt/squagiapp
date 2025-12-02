@@ -87,6 +87,20 @@
 
           <div>
             <label class="block">
+              <span class="text-sm text-neutral-400">CPF / CNPJ</span>
+              <input
+                :value="documentDisplay"
+                type="text"
+                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
+                placeholder="000.000.000-00 ou 00.000.000/0000-00"
+                @input="onDocumentInput"
+                @blur="onDocumentInput"
+              />
+            </label>
+          </div>
+
+          <div>
+            <label class="block">
               <span class="text-sm text-neutral-400">Estado</span>
               <div class="relative" v-click-outside="() => openState = false">
                 <div @click.stop="() => { openState = !openState; openCity = false }" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 cursor-pointer flex items-center justify-between">
@@ -218,6 +232,7 @@ const form = reactive({
   niche: company.niche || '',
   email: company.email || '',
   phone: company.phone || '',
+  document: company.document || '',
   country: 'Brazil', // Fixed to Brazil
   state: company.state || '',
   city: company.city || '',
@@ -228,6 +243,8 @@ const states = ref<string[]>([])
 const cities = ref<string[]>([])
 const loadingStates = ref(false)
 const loadingCities = ref(false)
+
+const documentDisplay = ref('')
 
 // Select controls
 const openState = ref(false)
@@ -254,6 +271,7 @@ onMounted(async () => {
   if (form.state) {
     await fetchCities('Brazil', form.state)
   }
+  documentDisplay.value = formatDocument(form.document)
 })
 
 async function fetchStates(country: string) {
@@ -311,7 +329,44 @@ function selectState(s: string) {
   fetchCities(form.country, form.state)
 }
 
+function formatDocument(value: string) {
+  let dd = (value || '').replace(/\D/g, '')
+  if (dd.length <= 11) {
+    dd = dd.slice(0, 11)
+    return dd.replace(/^(\d{0,3})(\d{0,3})(\d{0,3})(\d{0,2}).*/, (_:any, a:any, b:any, c:any, d:any) => {
+      return [a, b ? `.${b}` : '', c ? `.${c}` : '', d ? `-${d}` : ''].join('')
+    })
+  }
+  dd = dd.slice(0, 14)
+  return dd.replace(/^(\d{0,2})(\d{0,3})(\d{0,3})(\d{0,4})(\d{0,2}).*/, (_:any, a:any, b:any, c:any, d:any, e:any) => {
+    return [a, b ? `.${b}` : '', c ? `.${c}` : '', d ? `/${d}` : '', e ? `-${e}` : ''].join('')
+  })
+}
+
+function onDocumentInput(e: Event) {
+  const target = e.target as HTMLInputElement
+  let digits = (target.value || '').replace(/\D/g, '')
+  if (digits.length > 14) digits = digits.slice(0, 14)
+  form.document = digits
+  documentDisplay.value = formatDocument(digits)
+  target.value = documentDisplay.value
+}
+
 function saveCompany() {
+  // Client-side validation: require document (11 or 14 digits)
+  const docDigits = String(form.document || '').replace(/\D/g, '')
+  if (!docDigits) {
+    toast.error('Documento é obrigatório')
+    return
+  }
+  if (docDigits.length !== 11 && docDigits.length !== 14) {
+    toast.error('Documento deve ter 11 (CPF) ou 14 (CNPJ) dígitos')
+    return
+  }
+
+  // Ensure we send only digits for document
+  form.document = docDigits
+
   router.patch(`/admin/companies/${company.id}`, form, {
     preserveScroll: true,
     preserveState: true,

@@ -110,9 +110,9 @@
   <ul v-show="financeiroOpen" class="mt-1 ml-4 space-y-2">
         <li>
           <Link 
-            href="/financeiro/orcamentos"
+            href="/admin/estimates"
             class="nav-btn"
-            :class="{ 'nav-btn--active': currentPath === '/financeiro/orcamentos', 'nav-btn--compact': collapsed }"
+            :class="{ 'nav-btn--active': currentPath.startsWith('/admin/estimates'), 'nav-btn--compact': collapsed }"
           >
             <span class="nav-text-sm">Orçamentos</span>
           </Link>
@@ -310,10 +310,11 @@ const isFinanceiroRoute = computed(() => {
   const path = currentPath.value
   // Treat /admin/expenses/categories as a settings page (moved to Configurações)
   return path.startsWith('/financeiro') || 
-         (path.startsWith('/admin/expenses') && !path.startsWith('/admin/expenses/categories')) || 
-         path.startsWith('/admin/invoices') ||
-         path.startsWith('/admin/payments') ||
-         path.startsWith('/admin/reports')
+    (path.startsWith('/admin/expenses') && !path.startsWith('/admin/expenses/categories')) || 
+    path.startsWith('/admin/invoices') ||
+    path.startsWith('/admin/estimates') ||
+    path.startsWith('/admin/payments') ||
+    path.startsWith('/admin/reports')
 })
 
 // Menu Financeiro - apenas usa o estado, não o abre automaticamente

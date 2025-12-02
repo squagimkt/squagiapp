@@ -14,14 +14,13 @@ return new class extends Migration {
             $table->unsignedBigInteger('user_company_id')->nullable();
             $table->string('hash')->nullable()->index();
             $table->date('date')->nullable();
-            // expiry instead of due_date
-            $table->date('expiry_date')->nullable();
+            $table->date('duedate')->nullable();
             $table->unsignedBigInteger('taxa_id')->nullable();
             $table->decimal('subtotal', 15, 2)->default(0);
             $table->decimal('total_tax', 15, 2)->default(0);
             $table->decimal('discount', 15, 2)->default(0);
             $table->decimal('total', 15, 2)->default(0);
-            $table->string('status')->default('draft');
+            $table->string('status')->default('pending');
             $table->text('admin_note')->nullable();
             $table->text('client_note')->nullable();
             $table->timestamps();

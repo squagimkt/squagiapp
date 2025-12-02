@@ -187,8 +187,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/estimates/create', [\App\Http\Controllers\Admin\EstimateController::class, 'create'])->name('estimates.create');
     Route::post('/estimates', [\App\Http\Controllers\Admin\EstimateController::class, 'store'])->name('estimates.store');
     Route::get('/estimates/{estimate}/view', [\App\Http\Controllers\Admin\EstimateController::class, 'show'])->name('estimates.show');
+    // Edit estimate page (admin)
+    Route::get('/estimates/{estimate}/edit', [\App\Http\Controllers\Admin\EstimateController::class, 'edit'])->name('estimates.edit');
     Route::patch('/estimates/{estimate}', [\App\Http\Controllers\Admin\EstimateController::class, 'update'])->name('estimates.update');
     Route::post('/estimates/{estimate}/accept', [\App\Http\Controllers\Admin\EstimateController::class, 'accept'])->name('estimates.accept');
+    // Allow deleting estimates from admin UI
+    Route::delete('/estimates/{estimate}', [\App\Http\Controllers\Admin\EstimateController::class, 'destroy'])->name('estimates.destroy');
     Route::delete('/invoices/{invoice}', [\App\Http\Controllers\Admin\InvoiceController::class, 'destroy'])->name('invoices.destroy');
     Route::get('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoiceController::class, 'payments'])->name('invoices.payments');
     Route::post('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'store'])->name('invoices.payments.store');
@@ -272,6 +276,15 @@ Route::get('/receipts/{hash}', [\App\Http\Controllers\Admin\InvoicePaymentContro
 
 // Asaas webhook (public, no auth). Secure with shared secret header.
 Route::post('/webhooks/asaas', [\App\Http\Controllers\Admin\InvoiceAsaasController::class, 'webhook'])->name('webhooks.asaas');
+
+// Public estimate view (reuses invoice public view for identical layout)
+use App\Http\Controllers\Public\EstimateController as PublicEstimateController;
+Route::get('/estimates/{hash}', [PublicEstimateController::class, 'show'])->name('public.estimates.show');
+
+// Backwards-compatibility: legacy frontend path for financeiro/orcamentos -> admin estimates
+Route::middleware(['auth', 'admin'])->get('/financeiro/orcamentos', function () {
+    return redirect('/admin/estimates');
+});
 
 // Backwards compatibility: redirect old /leads path to /admin/leads
 Route::middleware(['auth', 'admin'])->get('/leads', function () {

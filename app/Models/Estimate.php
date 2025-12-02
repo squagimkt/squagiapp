@@ -10,7 +10,46 @@ class Estimate extends Model
     use HasFactory;
 
     protected $fillable = [
-        'type', 'company_id', 'user_company_id', 'hash', 'date', 'expiry_date', 'taxa_id',
-        'subtotal', 'total_tax', 'discount', 'total', 'status', 'admin_note', 'client_note'
+        'type', 'company_id', 'lead_id', 'user_company_id', 'hash', 'date', 'duedate', 'taxa_id',
+        'subtotal', 'total_tax', 'discount', 'total', 'status', 'admin_note', 'client_note',
+        'is_recurring', 'recurrence_period', 'infinite_recurrence', 'total_cycles', 
+        'discount_type', 'discount_value', 'coupon_id', 'collaborator_id', 'user_id'
     ];
+
+    protected $casts = [
+        'date' => 'date',
+        'duedate' => 'date',
+    ];
+
+    /**
+     * Items associated with this estimate (re-using InvoiceItem via proposal_id)
+     */
+    public function items()
+    {
+        return $this->hasMany(\App\Models\InvoiceItem::class, 'proposal_id');
+    }
+
+    /**
+     * Estimate items relationship
+     */
+    public function estimateItems()
+    {
+        return $this->hasMany(\App\Models\EstimateItem::class);
+    }
+
+    /**
+     * Company relationship
+     */
+    public function company()
+    {
+        return $this->belongsTo(\App\Models\Company::class);
+    }
+
+    /**
+     * Lead relationship
+     */
+    public function lead()
+    {
+        return $this->belongsTo(\App\Models\Lead::class);
+    }
 }

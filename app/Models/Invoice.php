@@ -15,7 +15,7 @@ class Invoice extends Model
         'coupon_id', 'taxa_id', 'subtotal', 'total_tax', 'coupon_discount', 'total', 'value',
         'status', 'addedfrom', 'allowed_payment_modes', 'clientnote', 'adminnote', 'collaborator_id',
         'discount', 'discount_type', 'infinite_recurrence', 'recurrence_period', 'total_cycles',
-        'parent_invoice_id', 'is_recurring', 'cycle_number'
+        'parent_invoice_id', 'is_recurring', 'cycle_number',
     ];
 
     protected $casts = [
@@ -57,6 +57,14 @@ class Invoice extends Model
     public function collaborator()
     {
         return $this->belongsTo(User::class, 'collaborator_id');
+    }
+
+    /**
+     * Relacionamento com Asaas
+     */
+    public function asaas()
+    {
+        return $this->hasOne(Asaas::class);
     }
 
     /**
