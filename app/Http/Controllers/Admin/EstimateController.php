@@ -40,13 +40,13 @@ class EstimateController extends Controller
             });
         }
 
-        // Handle status filter - now 'expired' is a stored status, not computed
+        // Handle status filter - now status values are stored in Portuguese
         if ($filters['status']) {
-            if ($filters['status'] === 'pending') {
-                // Pending: status = 'pending' only (no longer checks duedate)
-                $query->where('status', 'pending');
+            if ($filters['status'] === 'pendente' || $filters['status'] === 'pending') {
+                // Pending (pendente): status = 'pendente' only
+                $query->where('status', 'pendente');
             } else {
-                // For other statuses (accepted, rejected, expired), filter by exact status
+                // For other statuses (aceito, recusado, expirado) filter by exact status
                 $query->where('status', $filters['status']);
             }
         }
@@ -93,16 +93,16 @@ class EstimateController extends Controller
 
         $today = date('Y-m-d');
 
-        // Statistics now use stored status values
+        // Statistics now use stored status values (Portuguese)
         $statistics = [
             'total' => $statisticsQuery->count(),
-            'pending' => (clone $statisticsQuery)->where('status', 'pending')->count(),
-            'accepted' => (clone $statisticsQuery)->where('status', 'accepted')->count(),
-            'rejected' => (clone $statisticsQuery)->where('status', 'rejected')->count(),
-            'expired' => (clone $statisticsQuery)->where('status', 'expired')->count(),
+            'pending' => (clone $statisticsQuery)->where('status', 'pendente')->count(),
+            'accepted' => (clone $statisticsQuery)->where('status', 'aceito')->count(),
+            'rejected' => (clone $statisticsQuery)->where('status', 'recusado')->count(),
+            'expired' => (clone $statisticsQuery)->where('status', 'expirado')->count(),
             'total_value' => $statisticsQuery->sum('total'),
-            'pending_value' => (clone $statisticsQuery)->where('status', 'pending')->sum('total'),
-            'accepted_value' => (clone $statisticsQuery)->where('status', 'accepted')->sum('total')
+            'pending_value' => (clone $statisticsQuery)->where('status', 'pendente')->sum('total'),
+            'accepted_value' => (clone $statisticsQuery)->where('status', 'aceito')->sum('total')
         ];
 
         return Inertia::render('admin/estimates/Index', [
@@ -128,7 +128,7 @@ class EstimateController extends Controller
                 'user_company_id' => 'nullable|exists:companies,id',
                 'date' => 'nullable|date',
                 'duedate' => 'nullable|date',
-                'status' => 'nullable|string|in:pending,accepted,rejected,expired',
+                'status' => 'nullable|string|in:pendente,aceito,recusado,expirado',
                 'is_recurring' => 'nullable|boolean',
                 'recurrence_period' => 'nullable|string',
                 'infinite_recurrence' => 'nullable|boolean',
@@ -175,9 +175,9 @@ class EstimateController extends Controller
             if (!isset($data['total']) || $data['total'] === null) {
                 $data['total'] = 0;
             }
-            // Set default status to 'pending' if not provided
+            // Set default status to 'pendente' if not provided
             if (!isset($data['status']) || $data['status'] === null) {
-                $data['status'] = 'pending';
+                $data['status'] = 'pendente';
             }
 
             $data['hash'] = bin2hex(random_bytes(12));
@@ -318,7 +318,7 @@ class EstimateController extends Controller
 
     public function accept(Request $request, Estimate $estimate)
     {
-        $estimate->status = 'accepted';
+        $estimate->status = 'aceito';
         $estimate->save();
         return redirect()->route('admin.estimates.show', $estimate->id)->with('success', 'Orçamento aceito');
     }
@@ -345,7 +345,7 @@ class EstimateController extends Controller
                 'discount_type' => $estimate->discount_type,
                 'discount_value' => $estimate->discount_value,
                 'total' => $estimate->total,
-                'status' => 'pending',
+                'status' => 'pendente',
                 'clientnote' => $estimate->client_note,
                 'adminnote' => $estimate->admin_note,
                 'coupon_id' => $estimate->coupon_id,

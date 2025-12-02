@@ -9,7 +9,7 @@ use App\Models\Estimate;
 $today = date('Y-m-d');
 
 // Find pending estimates with expired dates
-$expired = Estimate::where('status', 'pending')
+$expired = Estimate::where('status', 'pendente')
     ->whereNotNull('duedate')
     ->whereRaw('DATE(duedate) < ?', [$today])
     ->get();
@@ -25,8 +25,8 @@ UpdateExpiredEstimates::dispatch();
 echo "Job dispatched!\n";
 
 // Verify
-$expiredCount = Estimate::where('status', 'expired')->count();
-$pendingCount = Estimate::where('status', 'pending')->count();
+$expiredCount = Estimate::where('status', 'expirado')->count();
+$pendingCount = Estimate::where('status', 'pendente')->count();
 echo "\nAfter conversion:\n";
 echo "  Expired: $expiredCount\n";
 echo "  Pending: $pendingCount\n";

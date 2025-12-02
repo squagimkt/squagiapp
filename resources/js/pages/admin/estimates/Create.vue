@@ -622,7 +622,7 @@ async function submit(registerPayment: boolean = false) {
       type: form.type,
       date: invoice_date || undefined,
       duedate: due_date || undefined,
-      status: 'pending',
+      status: 'pendente',
       is_recurring: form.is_recurring ? 1 : 0,
       recurrence_period: form.recurrence_period,
       infinite_recurrence: form.infinite_recurrence ? 1 : 0,

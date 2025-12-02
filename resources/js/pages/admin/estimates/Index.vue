@@ -72,10 +72,10 @@
         <div class="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <select v-model="filters.status" class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto" style="background: #262626; color: #818081; border-color: #3a3a3a;" @change="search">
             <option value="">Todos os status</option>
-            <option value="pending">Pendente</option>
-            <option value="accepted">Aceito</option>
-            <option value="rejected">Recusado</option>
-            <option value="expired">Expirado</option>
+            <option value="pendente">Pendente</option>
+            <option value="aceito">Aceito</option>
+            <option value="recusado">Recusado</option>
+            <option value="expirado">Expirado</option>
           </select>
 
           <select v-model="filters.type" class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto" style="background: #262626; color: #818081; border-color: #3a3a3a;" @change="search">
@@ -243,36 +243,74 @@ function confirmDelete(id:number){ if (confirm('Tem certeza que deseja excluir e
 
 function getStatusClass(status: string): string {
   const classes: Record<string,string> = {
+    // Portuguese (preferred)
+    'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'aceito': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'recusado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'expirado': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
+    // capitalized Portuguese variants (in case some code sends them)
     'Pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'Aceito': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'Recusado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'Expirado': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
+    // English compatibility (legacy)
     'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'accepted': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'rejected': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400'
   }
-  return classes[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+
+  // Normalize undefined/null
+  if (!status) return 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+
+  return classes[status] || classes[status.toLowerCase()] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
 
 function getStatusLabel(status: string): string {
   const labels: Record<string,string> = {
+    // Portuguese (preferred)
+    'pendente': 'Pendente',
+    'aceito': 'Aceito',
+    'recusado': 'Recusado',
+    'expirado': 'Expirado',
+    // capitalized Portuguese
     'Pendente': 'Pendente',
     'Aceito': 'Aceito',
     'Recusado': 'Recusado',
     'Expirado': 'Expirado',
+    // English compatibility
     'pending': 'Pendente',
     'accepted': 'Aceito',
     'rejected': 'Recusado',
     'expired': 'Expirado'
   }
-  return labels[status] || status
+
+  if (!status) return '-'
+
+  return labels[status] || labels[status.toLowerCase()] || status
 }
 
 function getComputedStatus(est: any): string {
-  // Return the status as-is from the database
-  // Status is now stored: pending, accepted, rejected, or expired
-  return est.status || 'pending'
+  // Normalize status returned from the API/DB to prefer Portuguese keys
+  // Stored values should be one of: 'pendente','aceito','recusado','expirado'
+  const s = est?.status
+  if (!s) return 'pendente'
+  // If coming from older code or external sources, map English -> Portuguese
+  const map: Record<string,string> = {
+    'pending': 'pendente',
+    'accepted': 'aceito',
+    'rejected': 'recusado',
+    'expired': 'expirado',
+    'Pendente': 'pendente',
+    'Aceito': 'aceito',
+    'Recusado': 'recusado',
+    'Expirado': 'expirado'
+  }
+  if (map[s]) return map[s]
+  // If already a Portuguese lowercase value, return as-is
+  const lower = s.toLowerCase()
+  if (['pendente', 'aceito', 'recusado', 'expirado'].includes(lower)) return lower
+  return s
 }
 
 const paginationPages = computed(() => { const total = estimates.value.meta.last_page || 1; const current = estimates.value.meta.current_page || 1; const pages: number[] = []; const maxPages = 5; let start = Math.max(1, current - Math.floor(maxPages / 2)); const end = Math.min(total, start + maxPages - 1); if (end - start < maxPages - 1) start = Math.max(1, end - maxPages + 1); for (let i = start; i <= end; i++) pages.push(i); return pages })

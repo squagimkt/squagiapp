@@ -19,7 +19,7 @@ foreach ($all as $e) {
 echo "---\n";
 
 // Filtered pending (not expired)
-$pending = Estimate::where('status', 'pending')
+$pending = Estimate::where('status', 'pendente')
     ->where(function ($q) use ($today) {
         $q->whereNull('duedate')->orWhereRaw('DATE(duedate) >= ?', [$today]);
     })
@@ -32,7 +32,7 @@ foreach ($pending as $e) {
 echo "---\n";
 
 // Expired
-$expired = Estimate::where('status', 'pending')
+$expired = Estimate::where('status', 'pendente')
     ->whereNotNull('duedate')
     ->whereRaw('DATE(duedate) < ?', [$today])
     ->get();

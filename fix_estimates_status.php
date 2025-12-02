@@ -5,5 +5,5 @@ $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
 use App\Models\Estimate;
 
-Estimate::whereIn('id', [19, 20, 21, 22])->update(['status' => 'pending']);
-echo 'Orçamentos 19, 20, 21, 22 atualizados para status pending' . PHP_EOL;
+Estimate::whereIn('id', [19, 20, 21, 22])->update(['status' => 'pendente']);
+echo 'Orçamentos 19, 20, 21, 22 atualizados para status pendente' . PHP_EOL;

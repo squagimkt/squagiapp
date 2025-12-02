@@ -28,10 +28,10 @@ class UpdateExpiredEstimates implements ShouldQueue
     {
         $today = date('Y-m-d');
         
-        // Find all pending estimates with duedate < today and update to expired
-        Estimate::where('status', 'pending')
-                ->whereNotNull('duedate')
-                ->whereRaw('DATE(duedate) < ?', [$today])
-                ->update(['status' => 'expired']);
+        // Find all pendente estimates with duedate < today and update to expirado
+        Estimate::where('status', 'pendente')
+            ->whereNotNull('duedate')
+            ->whereRaw('DATE(duedate) < ?', [$today])
+            ->update(['status' => 'expirado']);
     }
 }
