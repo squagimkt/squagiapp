@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\InvoicePayment;
 use App\Models\Taxa;
+use App\Enums\StatusEnum;
 use Illuminate\Support\Facades\DB;
 
 class InvoiceService
@@ -147,17 +148,17 @@ class InvoiceService
 
             if ($totalPaid <= 0) {
                 // No payments, set to pending
-                $invoice->status = 'Pendente';
+                $invoice->status = StatusEnum::INVOICE_PENDING;
                 $invoice->date_payment = null;
             } elseif ($remaining <= 0) {
                 // Fully paid
-                $invoice->status = 'Pago';
+                $invoice->status = StatusEnum::INVOICE_PAID;
                 if (!$invoice->date_payment) {
                     $invoice->date_payment = $invoice->payments()->latest('date')->first()?->date ?? now();
                 }
             } else {
                 // Partially paid - set to pending
-                $invoice->status = 'Pendente';
+                $invoice->status = StatusEnum::INVOICE_PENDING;
                 $invoice->date_payment = null;
             }
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Company;
+use App\Enums\StatusEnum;
 
 class CompanyController extends Controller
 {
@@ -150,7 +151,7 @@ class CompanyController extends Controller
         // Filter by status
         if ($status) {
             if ($status === 'atrasado') {
-                $query->where('status', 'pendente')
+                $query->where('status', StatusEnum::EXPENSE_PENDING)
                     ->where('payment_limit_date', '<', now());
             } else {
                 $query->where('status', $status);
@@ -178,12 +179,12 @@ class CompanyController extends Controller
         $allExpenses = $statsQuery->get();
         $statistics = [
             'total' => $allExpenses->count(),
-            'pending' => $allExpenses->where('status', 'pendente')->count(),
-            'paid' => $allExpenses->where('status', 'pago')->count(),
-            'overdue' => $allExpenses->where('status', 'pendente')->where('payment_limit_date', '<', now())->count(),
+            'pending' => $allExpenses->where('status', StatusEnum::EXPENSE_PENDING)->count(),
+            'paid' => $allExpenses->where('status', StatusEnum::EXPENSE_PAID)->count(),
+            'overdue' => $allExpenses->where('status', StatusEnum::EXPENSE_PENDING)->where('payment_limit_date', '<', now())->count(),
             'total_value' => $allExpenses->sum('value'),
-            'pending_value' => $allExpenses->where('status', 'pendente')->sum('value'),
-            'paid_value' => $allExpenses->where('status', 'pago')->sum('value'),
+            'pending_value' => $allExpenses->where('status', StatusEnum::EXPENSE_PENDING)->sum('value'),
+            'paid_value' => $allExpenses->where('status', StatusEnum::EXPENSE_PAID)->sum('value'),
         ];
 
         // Format expenses data
@@ -200,7 +201,7 @@ class CompanyController extends Controller
                         : null,
                     'value' => $expense->value,
                     'value_formatted' => 'R$ ' . number_format($expense->value, 2, ',', '.'),
-                    'is_overdue' => $expense->status === 'pendente' && $expense->payment_limit_date < now(),
+                    'is_overdue' => $expense->status === StatusEnum::EXPENSE_PENDING && $expense->payment_limit_date < now(),
                     'category' => $expense->category ? [
                         'id' => $expense->category->id,
                         'name' => $expense->category->name,
@@ -261,7 +262,7 @@ class CompanyController extends Controller
         // Filter by status
         if ($status) {
             if ($status === 'atrasado') {
-                $query->where('status', 'Pendente')
+                $query->where('status', StatusEnum::INVOICE_PENDING)
                     ->where('duedate', '<', now());
             } else {
                 $query->where('status', $status);
@@ -284,13 +285,13 @@ class CompanyController extends Controller
         $allInvoices = $statsQuery->get();
         $statistics = [
             'total' => $allInvoices->count(),
-            'pending' => $allInvoices->where('status', 'Pendente')->count(),
-            'paid' => $allInvoices->where('status', 'Pago')->count(),
-            'cancelled' => $allInvoices->where('status', 'Cancelado')->count(),
-            'overdue' => $allInvoices->where('status', 'Pendente')->where('duedate', '<', now())->count(),
+            'pending' => $allInvoices->where('status', StatusEnum::INVOICE_PENDING)->count(),
+            'paid' => $allInvoices->where('status', StatusEnum::INVOICE_PAID)->count(),
+            'cancelled' => $allInvoices->where('status', StatusEnum::INVOICE_CANCELED)->count(),
+            'overdue' => $allInvoices->where('status', StatusEnum::INVOICE_PENDING)->where('duedate', '<', now())->count(),
             'total_value' => $allInvoices->sum('total'),
-            'pending_value' => $allInvoices->where('status', 'Pendente')->sum('total'),
-            'paid_value' => $allInvoices->where('status', 'Pago')->sum('total'),
+            'pending_value' => $allInvoices->where('status', StatusEnum::INVOICE_PENDING)->sum('total'),
+            'paid_value' => $allInvoices->where('status', StatusEnum::INVOICE_PAID)->sum('total'),
         ];
 
         // Format invoices data
@@ -313,7 +314,7 @@ class CompanyController extends Controller
                     'balance_formatted' => 'R$ ' . number_format($balance, 2, ',', '.'),
                     'paid_value' => $invoice->payments->sum('value'),
                     'paid_value_formatted' => 'R$ ' . number_format($invoice->payments->sum('value'), 2, ',', '.'),
-                    'is_overdue' => $invoice->status === 'Pendente' && $invoice->duedate < now(),
+                    'is_overdue' => $invoice->status === StatusEnum::INVOICE_PENDING && $invoice->duedate < now(),
                     'asaas_status' => $invoice->asaas?->status ?? null,
                     'asaas_url' => $invoice->asaas?->asaas_invoice_url ?? null,
                     'client_note' => $invoice->clientnote,

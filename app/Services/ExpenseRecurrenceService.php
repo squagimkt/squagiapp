@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Expense;
+use App\Enums\StatusEnum;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -77,7 +78,7 @@ class ExpenseRecurrenceService
                     'name' => $parent->name,
                     'type' => 'fixa',
                     'comment' => $parent->comment,
-                    'status' => 'pendente',
+                    'status' => StatusEnum::EXPENSE_PENDING,
                     'payment_limit_date' => $nextDate->toDateString(),
                     'category_id' => $parent->category_id,
                     'value' => $parent->value,

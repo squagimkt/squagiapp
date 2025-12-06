@@ -108,10 +108,10 @@
           >
             <option value="">Todos os status</option>
             <option value="atrasado">Atrasado</option>
-            <option value="pendente">Pendente</option>
-            <option value="pago">Pago</option>
-            <option value="cancelado">Cancelado</option>
-            <option value="reembolso">Reembolso</option>
+            <option value="pending">Pendente</option>
+            <option value="paid">Pago</option>
+            <option value="canceled">Cancelado</option>
+            <option value="refund">Reembolso</option>
           </select>
 
           <!-- Filtro Tipo -->
@@ -166,7 +166,7 @@
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm">
                     <span :class="expense.is_overdue ? overdueClass : getStatusClass(expense.status)">
-                      {{ expense.is_overdue ? 'Atrasado' : getStatusLabel(expense.status) }}
+                      {{ expense.is_overdue ? 'Atrasado' : (expense.status_label || getStatusLabel(expense.status)) }}
                     </span>
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">
@@ -179,7 +179,7 @@
                     {{ expense.value_formatted }}
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-center">
-                    <div v-if="expense.status !== 'cancelado'" class="relative inline-block text-left">
+                    <div v-if="expense.status !== 'canceled'" class="relative inline-block text-left">
                       <!-- Trigger: three dots -->
                       <button
                         @click.stop="toggleMenu(expense, $event)"
@@ -486,14 +486,14 @@ onBeforeUnmount(() => {
 })
 
 function canPay(expense: any): boolean {
-  return expense.status === 'pendente' || !!expense.is_overdue
+  return expense.status === 'pending' || !!expense.is_overdue
 }
 function showReceipt(expense: any): boolean {
-  return expense.status === 'pago' || expense.status === 'reembolso'
+  return expense.status === 'paid' || expense.status === 'refund'
 }
 function canDelete(expense: any): boolean {
   // Evita oferecer deletar quando sabemos que não é permitido
-  return expense.status !== 'pago' && !expense.is_parcel && !expense.parent_expense_id
+  return expense.status !== 'paid' && !expense.is_parcel && !expense.parent_expense_id
 }
 function goToAddPayment(id: number) {
   // Vai para a tela de visualização e abre o modal de pagamento
@@ -528,22 +528,31 @@ function confirmDelete(id: number) {
 
 function getStatusClass(status: string): string {
   const classes = {
+    'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'paid': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'refund': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
     'reembolso': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
   }
   return classes[status as keyof typeof classes] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
 
 function getStatusLabel(status: string): string {
-  const labels = {
+  const statusMap: Record<string, string> = {
+    'pending': 'Pendente',
+    'paid': 'Pago',
+    'canceled': 'Cancelado',
+    'refund': 'Reembolso',
+    // Fallback para valores em português também (compatibilidade)
     'pendente': 'Pendente',
     'pago': 'Pago',
     'cancelado': 'Cancelado',
     'reembolso': 'Reembolso',
   }
-  return labels[status as keyof typeof labels] || status
+  return statusMap[status] || status
 }
 
 const overdueClass = 'px-2 py-1 rounded bg-red-900/60 text-red-300 border border-red-600/40'

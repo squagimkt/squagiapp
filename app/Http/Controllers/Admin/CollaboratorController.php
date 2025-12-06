@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Expense;
+use App\Enums\StatusEnum;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -229,7 +230,7 @@ class CollaboratorController extends Controller
         // Filter by status
         if ($status) {
             if ($status === 'atrasado') {
-                $query->where('status', 'pendente')
+                $query->where('status', StatusEnum::EXPENSE_PENDING)
                     ->where('payment_limit_date', '<', now());
             } else {
                 $query->where('status', $status);
@@ -256,12 +257,12 @@ class CollaboratorController extends Controller
         $all = $statsQuery->get();
         $statistics = [
             'total' => $all->count(),
-            'pending' => $all->where('status', 'pendente')->count(),
-            'paid' => $all->where('status', 'pago')->count(),
-            'overdue' => $all->where('status', 'pendente')->where('payment_limit_date', '<', now())->count(),
+            'pending' => $all->where('status', StatusEnum::EXPENSE_PENDING)->count(),
+            'paid' => $all->where('status', StatusEnum::EXPENSE_PAID)->count(),
+            'overdue' => $all->where('status', StatusEnum::EXPENSE_PENDING)->where('payment_limit_date', '<', now())->count(),
             'total_value' => $all->sum('value'),
-            'pending_value' => $all->where('status', 'pendente')->sum('value'),
-            'paid_value' => $all->where('status', 'pago')->sum('value'),
+            'pending_value' => $all->where('status', StatusEnum::EXPENSE_PENDING)->sum('value'),
+            'paid_value' => $all->where('status', StatusEnum::EXPENSE_PAID)->sum('value'),
         ];
 
         $expensesData = [
@@ -277,7 +278,7 @@ class CollaboratorController extends Controller
                         : null,
                     'value' => $expense->value,
                     'value_formatted' => 'R$ ' . number_format($expense->value, 2, ',', '.'),
-                    'is_overdue' => $expense->status === 'pendente' && $expense->payment_limit_date < now(),
+                    'is_overdue' => $expense->status === StatusEnum::EXPENSE_PENDING && $expense->payment_limit_date < now(),
                     'category' => $expense->category ? [
                         'id' => $expense->category->id,
                         'name' => $expense->category->name,

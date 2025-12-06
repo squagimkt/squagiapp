@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use App\Enums\StatusEnum;
 
 class ExpenseResource extends JsonResource
 {
@@ -15,6 +16,7 @@ class ExpenseResource extends JsonResource
             'type' => $this->type,
             'comment' => $this->comment,
             'status' => $this->status,
+            'status_label' => StatusEnum::toPortuguese($this->status, 'expense'),
             'payment_limit_date' => $this->payment_limit_date?->format('Y-m-d'),
             'payment_limit_date_formatted' => $this->payment_limit_date?->format('d/m/Y'),
             'value' => $this->value,

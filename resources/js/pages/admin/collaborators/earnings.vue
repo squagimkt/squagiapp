@@ -99,7 +99,7 @@
               @change="search(true)"
             >
               <option value="">Todos os status</option>
-              <option value="pendente">Pendentes</option>
+              <option value="pending">Pendentes</option>
               <option value="requested">Solicitados</option>
               <option value="received">Recebidos</option>
               <option value="cancelled">Cancelados</option>
@@ -135,7 +135,7 @@
                     type="checkbox" 
                     :value="payment.id" 
                     v-model="selectedPayments"
-                      :disabled="payment.status !== 'pendente'"
+                    :disabled="payment.status !== 'pending'"
                     class="cursor-pointer disabled:opacity-50"
                   />
                 </td>
@@ -517,7 +517,7 @@ function formatDate(date: string) {
 
 function getStatusLabel(status: string) {
   const labels: any = {
-    pendente: 'Pendente',
+    pending: 'Pendente',
     requested: 'Solicitado',
     received: 'Recebido',
     cancelled: 'Cancelado'
@@ -527,7 +527,7 @@ function getStatusLabel(status: string) {
 
 function getStatusClass(status: string) {
   const classes: any = {
-    pendente: 'px-2 py-1 bg-yellow-900 text-yellow-200 rounded text-xs',
+    pending: 'px-2 py-1 bg-yellow-900 text-yellow-200 rounded text-xs',
     requested: 'px-2 py-1 bg-orange-900 text-orange-200 rounded text-xs',
     received: 'px-2 py-1 bg-green-900 text-green-200 rounded text-xs',
     cancelled: 'px-2 py-1 bg-red-900 text-red-200 rounded text-xs'
@@ -549,7 +549,7 @@ function closeModal() {
   editingPayment.value = null
   form.value = {
     value: '',
-    status: 'pendente'
+    status: 'pending'
   }
 }
 

@@ -72,10 +72,10 @@
         <div class="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <select v-model="filters.status" class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto" style="background: #262626; color: #818081; border-color: #3a3a3a;" @change="search">
             <option value="">Todos os status</option>
-            <option value="pendente">Pendente</option>
-            <option value="aceito">Aceito</option>
-            <option value="recusado">Recusado</option>
-            <option value="expirado">Expirado</option>
+            <option value="pending">Pendente</option>
+            <option value="accepted">Aceito</option>
+            <option value="rejected">Recusado</option>
+            <option value="expired">Expirado</option>
           </select>
 
           <select v-model="filters.type" class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto" style="background: #262626; color: #818081; border-color: #3a3a3a;" @change="search">
@@ -131,16 +131,56 @@
           </table>
         </div>
       </div>
-      <div v-if="estimates.meta && estimates.meta.last_page > 1" class="mt-4 flex justify-center">
+      <div v-if="metaSafe.last_page > 1" class="mt-4 flex justify-center">
         <div class="flex flex-col items-center gap-3">
+          <!-- Controles de navegação -->
           <div class="flex items-center gap-2">
-            <button @click="changePage(estimates.meta.current_page - 1)" :disabled="estimates.meta.current_page === 1" class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600" :class="estimates.meta.current_page === 1 ? 'text-neutral-500' : 'text-neutral-300 hover:bg-neutral-700'">«</button>
+            <!-- Botão Anterior -->
+            <button 
+              @click="changePage(metaSafe.current_page - 1)"
+              :disabled="metaSafe.current_page === 1"
+              class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
+                :class="metaSafe.current_page === 1 
+                ? 'text-neutral-500' 
+                : 'text-neutral-300 hover:bg-neutral-700'"
+              title="Anterior"
+            >
+              «
+            </button>
+
+            <!-- Números das páginas -->
             <div class="flex gap-2">
-              <button v-for="page in paginationPages" :key="page" @click="changePage(page)" class="w-8 h-8 flex items-center justify-center rounded text-sm font-medium" :class="page === estimates.meta.current_page ? 'bg-blue-600 text-white' : 'bg-transparent border border-neutral-600 text-neutral-300 hover:bg-neutral-700'">{{ page }}</button>
+              <button 
+                v-for="page in paginationPages" 
+                :key="page"
+                @click="changePage(page)"
+                class="w-8 h-8 flex items-center justify-center rounded text-sm font-medium"
+                :class="page === metaSafe.current_page 
+                  ? 'bg-blue-600 text-white' 
+                  : 'bg-transparent border border-neutral-600 text-neutral-300 hover:bg-neutral-700'"
+              >
+                {{ page }}
+              </button>
             </div>
-            <button @click="changePage(estimates.meta.current_page + 1)" :disabled="estimates.meta.current_page === estimates.meta.last_page" class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600" :class="estimates.meta.current_page === estimates.meta.last_page ? 'text-neutral-500' : 'text-neutral-300 hover:bg-neutral-700'">»</button>
+
+            <!-- Botão Próximo -->
+            <button 
+              @click="changePage(metaSafe.current_page + 1)"
+              :disabled="metaSafe.current_page === metaSafe.last_page"
+              class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
+              :class="metaSafe.current_page === metaSafe.last_page 
+                ? 'text-neutral-500' 
+                : 'text-neutral-300 hover:bg-neutral-700'"
+              title="Próximo"
+            >
+              »
+            </button>
           </div>
-          <div class="text-xs md:text-sm text-neutral-300 text-center">Mostrando {{ estimates.meta.from }}-{{ estimates.meta.to }} de {{ estimates.meta.total }} registros</div>
+
+          <!-- Texto centralizado abaixo -->
+          <div class="text-xs md:text-sm text-neutral-300 text-center">
+            Mostrando {{ metaSafe.from }}-{{ metaSafe.to }} de {{ metaSafe.total }} registros
+          </div>
         </div>
       </div>
 
@@ -161,7 +201,7 @@
 
 <script setup lang="ts">
 import { Head, router, usePage } from '@inertiajs/vue3'
-import { ref, computed, watch, onMounted, nextTick, defineAsyncComponent } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, defineAsyncComponent } from 'vue'
 
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 const DateRangePicker = defineAsyncComponent(() => import('@/components/DateRangePicker.vue'))
@@ -170,12 +210,48 @@ const page = usePage()
 
 const DEFAULT_META = { current_page: 1, last_page: 1, total: 0, per_page: 10, from: 0, to: 0 }
 
+// Defensive estimates computed: normalize several possible paginator shapes
 const estimates = computed(() => {
   const p = (page.props as any).estimates
-  return {
-    data: (p && Array.isArray(p.data) ? p.data : []),
-    meta: (p && p.meta) ? p.meta : { ...DEFAULT_META }
+  const meta = { ...DEFAULT_META }
+  let data: any[] = []
+
+  if (!p) return { data, meta }
+
+  // If already shaped like { data, meta }
+  if (Array.isArray(p.data)) {
+    data = p.data
+    const m = p.meta || {}
+    meta.current_page = m.current_page ?? m.currentPage ?? p.current_page ?? p.currentPage ?? meta.current_page
+    meta.last_page = m.last_page ?? m.lastPage ?? p.last_page ?? p.lastPage ?? meta.last_page
+    meta.per_page = m.per_page ?? m.perPage ?? p.per_page ?? p.perPage ?? meta.per_page
+    meta.total = m.total ?? p.total ?? meta.total
+    meta.from = m.from ?? p.from ?? meta.from
+    meta.to = m.to ?? p.to ?? meta.to
+    return { data, meta }
   }
+
+  // If `p` itself is an array
+  if (Array.isArray(p)) {
+    data = p
+    return { data, meta }
+  }
+
+  // Fallback: try to pull list from common keys
+  if (Array.isArray((p as any).results)) {
+    data = (p as any).results
+  } else if (Array.isArray((p as any).items)) {
+    data = (p as any).items
+  }
+
+  meta.current_page = p.current_page ?? p.currentPage ?? meta.current_page
+  meta.last_page = p.last_page ?? p.lastPage ?? meta.last_page
+  meta.per_page = p.per_page ?? p.perPage ?? meta.per_page
+  meta.total = p.total ?? meta.total
+  meta.from = p.from ?? meta.from
+  meta.to = p.to ?? meta.to
+
+  return { data, meta }
 })
 
 const getDefaultFilters = (serverFilters: any = {}) => ({ q: serverFilters.q || '', status: serverFilters.status || '', type: serverFilters.type || '', dateStart: serverFilters.dateStart || '', dateEnd: serverFilters.dateEnd || '', perPage: parseInt(serverFilters.perPage) || 10 })
@@ -202,7 +278,14 @@ function buildQuery() {
 }
 
 function search(...args:any[]){ const immediate = args[0] === true; if (searchTimer) window.clearTimeout(searchTimer); const run = () => router.get('/admin/estimates', { ...buildQuery(), page: 1 }, { preserveState: true, preserveScroll: true, replace: true }); if (immediate) return run(); searchTimer = window.setTimeout(run, 200) }
-function changePage(pageNum:number){ router.get('/admin/estimates', { ...buildQuery(), page: pageNum }, { preserveState: true, preserveScroll: true, replace: true }) }
+function changePage(pageNum:number){
+  const lastPage = metaSafe.value.last_page || 1;
+  const page = Math.max(1, Math.min(pageNum, lastPage));
+  router.get('/admin/estimates', { ...buildQuery(), page }, { preserveState: true, preserveScroll: true, replace: true });
+}
+
+// Log navigation attempts for easier debugging in browser
+function _dbg_changePage(pageNum:number){ try { console.debug('[estimates] changePage', pageNum) } catch(e) {} changePage(pageNum) }
 
 function goToCreate(){ router.visit('/admin/estimates/create') }
 function goToEdit(id:number){ router.visit(`/admin/estimates/${id}/edit`) }
@@ -237,27 +320,38 @@ function toggleMenu(est:any, e:MouseEvent){ if (openMenuId.value === est.id) { c
 function closeMenu(){ openMenuId.value = null; currentEstimate.value = null }
 
 const onKeyDown = (ev:KeyboardEvent) => { if (ev.key === 'Escape') closeMenu() }
-onMounted(() => { document.addEventListener('keydown', onKeyDown) })
+const onWindowChange = () => { if (openMenuId.value !== null) closeMenu() }
+onMounted(() => { 
+  document.addEventListener('keydown', onKeyDown)
+  window.addEventListener('scroll', onWindowChange, true)
+  window.addEventListener('resize', onWindowChange)
 
-function confirmDelete(id:number){ if (confirm('Tem certeza que deseja excluir este orçamento?')) { router.delete(`/admin/estimates/${id}`, { preserveScroll: true, onSuccess: () => { changePage(estimates.value.meta.current_page) } }) } }
+  // Garantir que o valor inicial esteja correto
+  if (!filters.value.perPage || filters.value.perPage < 1) {
+    filters.value.perPage = 10
+  }
+})
+onBeforeUnmount(() => { document.removeEventListener('keydown', onKeyDown); window.removeEventListener('scroll', onWindowChange, true); window.removeEventListener('resize', onWindowChange) })
+
+function confirmDelete(id:number){ if (confirm('Tem certeza que deseja excluir este orçamento?')) { router.delete(`/admin/estimates/${id}`, { preserveScroll: true, onSuccess: () => { changePage(metaSafe.current_page || 1) } }) } }
 
 function getStatusClass(status: string): string {
   const classes: Record<string,string> = {
-    // Portuguese (preferred)
+    // English (current DB values)
+    'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'accepted': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'rejected': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
+    // Portuguese variants (for backward compatibility)
     'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'aceito': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'recusado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'expirado': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
-    // capitalized Portuguese variants (in case some code sends them)
-    'Pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
-    'Aceito': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
-    'Recusado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
-    'Expirado': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
-    // English compatibility (legacy)
-    'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
-    'accepted': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
-    'rejected': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
-    'expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400'
+    // Capitalized variants
+    'Pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'Accepted': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'Rejected': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'Expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400'
   }
 
   // Normalize undefined/null
@@ -268,21 +362,25 @@ function getStatusClass(status: string): string {
 
 function getStatusLabel(status: string): string {
   const labels: Record<string,string> = {
-    // Portuguese (preferred)
+    // English (current DB values)
+    'pending': 'Pendente',
+    'accepted': 'Aceito',
+    'rejected': 'Recusado',
+    'expired': 'Expirado',
+    // Portuguese variants (backward compatibility)
     'pendente': 'Pendente',
     'aceito': 'Aceito',
     'recusado': 'Recusado',
     'expirado': 'Expirado',
-    // capitalized Portuguese
+    // Capitalized variants
+    'Pending': 'Pendente',
+    'Accepted': 'Aceito',
+    'Rejected': 'Recusado',
+    'Expired': 'Expirado',
     'Pendente': 'Pendente',
     'Aceito': 'Aceito',
     'Recusado': 'Recusado',
-    'Expirado': 'Expirado',
-    // English compatibility
-    'pending': 'Pendente',
-    'accepted': 'Aceito',
-    'rejected': 'Recusado',
-    'expired': 'Expirado'
+    'Expirado': 'Expirado'
   }
 
   if (!status) return '-'
@@ -291,29 +389,94 @@ function getStatusLabel(status: string): string {
 }
 
 function getComputedStatus(est: any): string {
-  // Normalize status returned from the API/DB to prefer Portuguese keys
-  // Stored values should be one of: 'pendente','aceito','recusado','expirado'
+  // Status no BD agora é em inglês: 'pending', 'accepted', 'rejected', 'expired'
+  // Normaliza para sempre retornar em inglês minúsculo
   const s = est?.status
-  if (!s) return 'pendente'
-  // If coming from older code or external sources, map English -> Portuguese
-  const map: Record<string,string> = {
-    'pending': 'pendente',
-    'accepted': 'aceito',
-    'rejected': 'recusado',
-    'expired': 'expirado',
-    'Pendente': 'pendente',
-    'Aceito': 'aceito',
-    'Recusado': 'recusado',
-    'Expirado': 'expirado'
+  if (!s) return 'pending'
+  
+  const lower = String(s).toLowerCase().trim()
+  
+  // Normaliza valores antigos em português para inglês
+  const map: Record<string, string> = {
+    'pending': 'pending',
+    'accepted': 'accepted',
+    'rejected': 'rejected',
+    'expired': 'expired',
+    // Compatibilidade com valores antigos em português
+    'pendente': 'pending',
+    'aceito': 'accepted',
+    'recusado': 'rejected',
+    'expirado': 'expired'
   }
-  if (map[s]) return map[s]
-  // If already a Portuguese lowercase value, return as-is
-  const lower = s.toLowerCase()
-  if (['pendente', 'aceito', 'recusado', 'expirado'].includes(lower)) return lower
-  return s
+  
+  return map[lower] || 'pending'
 }
 
-const paginationPages = computed(() => { const total = estimates.value.meta.last_page || 1; const current = estimates.value.meta.current_page || 1; const pages: number[] = []; const maxPages = 5; let start = Math.max(1, current - Math.floor(maxPages / 2)); const end = Math.min(total, start + maxPages - 1); if (end - start < maxPages - 1) start = Math.max(1, end - maxPages + 1); for (let i = start; i <= end; i++) pages.push(i); return pages })
+// Safe meta wrapper to avoid undefined fields when backend returns different shapes
+const metaSafe = computed(() => {
+  const m = estimates.value.meta || {} as any
+  return {
+    current_page: m.current_page ?? m.currentPage ?? DEFAULT_META.current_page,
+    last_page: m.last_page ?? m.lastPage ?? DEFAULT_META.last_page,
+    per_page: m.per_page ?? m.perPage ?? DEFAULT_META.per_page,
+    total: m.total ?? DEFAULT_META.total,
+    from: m.from ?? DEFAULT_META.from,
+    to: m.to ?? DEFAULT_META.to,
+  }
+})
+
+// Display meta: normalize edge cases (requested page > last_page, use backend from/to)
+const metaDisplay = computed(() => {
+  const m = metaSafe.value
+  const perPage = Number(m.per_page) || DEFAULT_META.per_page
+  const total = Number(m.total) || 0
+  const lastPage = Math.max(1, Number(m.last_page) || Math.ceil(total / perPage) || 1)
+  const current = Math.min(Math.max(1, Number(m.current_page) || 1), lastPage)
+
+  // Prefer backend values, only calculate if missing
+  let from = Number(m.from) || 0
+  let to = Number(m.to) || 0
+  
+  if (from === 0 && to === 0 && total > 0) {
+    from = ((current - 1) * perPage) + 1
+    to = Math.min(current * perPage, total)
+  }
+
+  return {
+    current_page: current,
+    last_page: lastPage,
+    per_page: perPage,
+    total: total,
+    from: from,
+    to: to,
+  }
+})
+
+const paginationPages = computed(() => {
+  const total = metaSafe.value.last_page || 1
+  const current = metaSafe.value.current_page || 1
+  const pages: number[] = []
+  const maxPages = 5
+  let start = Math.max(1, current - Math.floor(maxPages / 2))
+  const end = Math.min(total, start + maxPages - 1)
+  if (end - start < maxPages - 1) start = Math.max(1, end - maxPages + 1)
+  for (let i = start; i <= end; i++) pages.push(i)
+  return pages
+})
+
+// Debug logging in development to inspect props/meta when navigation occurs
+if (typeof import.meta !== 'undefined' && !import.meta.env?.PROD) {
+  watch(() => (page.props as any).estimates, (val) => {
+    try { console.debug('[estimates] page.props.estimates changed', val) } catch(e) {}
+  })
+  watch(metaSafe, (m) => {
+    try { console.debug('[estimates] metaSafe', m) } catch(e) {}
+  })
+
+  // Always-on debugging (in case prod flag is set during local testing)
+  watch(() => (page.props as any).estimates, (val) => { try { console.info('[estimates][always] page.props.estimates', val) } catch(e) {} }, { immediate: true })
+  watch(metaSafe, (m) => { try { console.info('[estimates][always] metaSafe', m) } catch(e) {} }, { immediate: true })
+}
 
 function formatCurrency(value:number){ try { return new Intl.NumberFormat('pt-BR',{ style:'currency', currency:'BRL' }).format(Number(value||0)) } catch(e){ return String(value) } }
 function formatDateShort(date:string|null|undefined){ if (!date) return '-'; try { const d = new Date(date); if (isNaN(d.getTime())) return '-'; const dd = String(d.getDate()).padStart(2,'0'); const mm = String(d.getMonth()+1).padStart(2,'0'); const yy = String(d.getFullYear()).slice(-2); return `${dd}/${mm}/${yy}` } catch(e){ return '-' } }

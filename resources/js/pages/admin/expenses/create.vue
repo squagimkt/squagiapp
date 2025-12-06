@@ -55,10 +55,10 @@
               <div>
                 <label class="block text-sm text-neutral-300 mb-1">Status</label>
                 <select v-model="form.status" required class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer">
-                  <option value="pendente">Pendente</option>
-                  <option value="pago">Pago</option>
-                  <option value="cancelado">Cancelado</option>
-                  <option value="reembolso">Reembolso</option>
+                  <option value="pending">Pendente</option>
+                  <option value="paid">Pago</option>
+                  <option value="canceled">Cancelado</option>
+                  <option value="refund">Reembolso</option>
                 </select>
                 <p v-if="errors.status" class="text-red-400 text-sm mt-1">{{ errors.status }}</p>
               </div>
@@ -307,7 +307,7 @@ const form = useForm({
   name: '',
   category_id: undefined as number | undefined,
   type: 'variável',
-  status: 'pendente',
+  status: 'pending',
   payment_limit_date: '',
   value: formatCurrencyBR(''),
   comment: '',

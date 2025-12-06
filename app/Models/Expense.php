@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Enums\StatusEnum;
 
 class Expense extends Model
 {
@@ -69,7 +70,7 @@ class Expense extends Model
             }
 
             // Só desvincula/deleta ganhos se a despesa NÃO estiver paga
-            if ($expense->status !== 'pago' && $expense->colabPayments()->exists()) {
+            if ($expense->status !== StatusEnum::EXPENSE_PAID && $expense->colabPayments()->exists()) {
                 $expense->colabPayments()->each(function ($colabPayment) {
                     // Ao deletar o ColabPayment, registros em expense_colab_payments serão
                     // removidos em cascata (FK onDelete('cascade')).
@@ -185,7 +186,7 @@ class Expense extends Model
             return false;
         }
         
-        return $this->status === 'pendente' && 
+        return $this->status === StatusEnum::EXPENSE_PENDING && 
                $this->payment_limit_date < now()->startOfDay();
     }
 
@@ -194,7 +195,7 @@ class Expense extends Model
      */
     public function scopePending($query)
     {
-        return $query->where('status', 'pendente');
+        return $query->where('status', StatusEnum::EXPENSE_PENDING);
     }
 
     /**
@@ -202,7 +203,7 @@ class Expense extends Model
      */
     public function scopePaid($query)
     {
-        return $query->where('status', 'pago');
+        return $query->where('status', StatusEnum::EXPENSE_PAID);
     }
 
     /**
@@ -210,7 +211,7 @@ class Expense extends Model
      */
     public function scopeOverdue($query)
     {
-        return $query->where('status', 'pendente')
+        return $query->where('status', StatusEnum::EXPENSE_PENDING)
                     ->whereNotNull('payment_limit_date')
                     ->where('payment_limit_date', '<', now()->startOfDay());
     }

@@ -81,5 +81,10 @@ class DatabaseSeeder extends Seeder
         $this->call(ExpenseCategoriesSeeder::class);
         // Seed default service categories (items_categories)
         $this->call(ServiceCategoriesSeeder::class);
+
+        // Seed test data for development/testing
+        if (app()->environment('local') || true) {
+            $this->call(TestDataSeeder::class);
+        }
     }
 }

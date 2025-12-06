@@ -6,7 +6,7 @@
       <div class="flex justify-between items-center mb-6">
         <div class="flex items-center gap-3">
           <h1 class="text-2xl font-bold text-neutral-100">Fatura #{{ invoice?.id || 'Nova' }}</h1>
-          <span v-if="invoice?.status" :class="invoiceStatusClass" class="text-sm font-semibold">
+          <span v-if="invoice?.status || invoice?.status_label" :class="invoiceStatusClass" class="text-sm font-semibold">
             {{ invoiceStatusLabel }}
           </span>
         </div>
@@ -18,7 +18,7 @@
 
           <div v-if="updateDropdownOpen" class="absolute right-0 top-full mt-2 w-56 bg-white rounded shadow z-50 overflow-hidden">
             <ul class="text-sm text-neutral-800">
-              <li v-if="invoice?.status?.toLowerCase() === 'pendente'">
+              <li v-if="isPending">
                 <button @click.prevent="goToNewPayment()" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Registrar pagamento</button>
               </li>
               <li v-if="canShowAsaasButton">
@@ -453,9 +453,8 @@ const asaasLoading = ref(false)
 const asaasLink = ref<string | null>(null)
 const canShowAsaasButton = computed(() => {
   if (!invoice || !invoice.id) return false
-  const status = String(invoice.status || '').toLowerCase()
-  if (status !== 'pendente') return false
-  return true
+  const s = String(invoice.status_label || invoice.status || '').toLowerCase()
+  return s === 'pending' || s === 'pendente'
 })
 
 const { invoice } = defineProps<{
@@ -658,31 +657,41 @@ const editorTaxButtonLabel = computed(() => {
 })
 
 const invoiceStatusClass = computed(() => {
-  const status = invoice?.status
+  const raw = invoice?.status_label || invoice?.status || ''
+  const s = String(raw).toLowerCase().trim()
   const classes: Record<string,string> = {
-    'Pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
-    'Pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
-    'Cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
-    // Keep old format for compatibility
+    'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'paid': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
-    'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400'
+    'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'refund': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'reembolso': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400'
   }
-  return classes[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+  return classes[s] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 })
 
 const invoiceStatusLabel = computed(() => {
-  const status = invoice?.status
-  const labels: Record<string,string> = { 
-    'Pendente': 'Pendente', 
-    'Pago': 'Pago', 
-    'Cancelado': 'Cancelado',
-    // Keep old format for compatibility
-    'pendente': 'Pendente', 
-    'pago': 'Pago', 
-    'cancelado': 'Cancelado' 
+  const raw = invoice?.status_label || invoice?.status || ''
+  const s = String(raw).toLowerCase().trim()
+  const labels: Record<string,string> = {
+    'pending': 'Pendente',
+    'pendente': 'Pendente',
+    'paid': 'Pago',
+    'pago': 'Pago',
+    'canceled': 'Cancelado',
+    'cancelado': 'Cancelado',
+    'refund': 'Reembolso',
+    'reembolso': 'Reembolso'
   }
-  return labels[status] || status
+  return labels[s] || raw || ''
+})
+
+const isPending = computed(() => {
+  const raw = invoice?.status_label || invoice?.status || ''
+  const s = String(raw).toLowerCase().trim()
+  return s === 'pending' || s === 'pendente'
 })
 
 // only show coupons that are active and valid (client-side heuristic)
@@ -1156,7 +1165,8 @@ async function submit(registerPayment: boolean = false) {
     }
     
     // Validar se fatura paga pode ter valor alterado
-    if (invoice?.status?.toLowerCase() === 'pago') {
+    const rawStatus = String(invoice?.status_label || invoice?.status || '').toLowerCase()
+    if (rawStatus === 'paid' || rawStatus === 'pago') {
       const totalPaid = invoice.paid_amount || 0
       const currentTotal = displayTotals.value.total
       

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Enums\StatusEnum;
 
 class ExpensePayment extends Model
 {
@@ -77,9 +78,9 @@ class ExpensePayment extends Model
         $totalPaid = $expense->payments()->sum('value');
         
         if ($totalPaid >= $expense->value) {
-            $expense->status = 'pago';
+            $expense->status = StatusEnum::EXPENSE_PAID;
         } elseif ($totalPaid > 0) {
-            $expense->status = 'pendente'; // Parcialmente pago, mas ainda pendente
+            $expense->status = StatusEnum::EXPENSE_PENDING; // Parcialmente pago, mas ainda pendente
         }
         
         $expense->saveQuietly(); // Evita loops infinitos

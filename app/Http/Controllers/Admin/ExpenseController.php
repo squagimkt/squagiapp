@@ -8,6 +8,7 @@ use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\User;
 use App\Models\Company;
+use App\Enums\StatusEnum;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -73,14 +74,14 @@ class ExpenseController extends Controller
         if ($status) {
             if ($status === 'atrasado') {
                 // Atrasado: apenas pendentes com data vencida
-                $query->where('status', 'pendente')
+                $query->where('status', StatusEnum::EXPENSE_PENDING)
                     ->whereNotNull('payment_limit_date')
                     ->where('payment_limit_date', '<', now()->startOfDay());
-            } elseif ($status === 'pendente') {
+            } elseif ($status === 'pending') {
                 // Pendente: todas as pendentes (incluindo atrasadas)
-                $query->where('status', 'pendente');
+                $query->where('status', StatusEnum::EXPENSE_PENDING);
             } else {
-                // Outros status: pago, cancelado, reembolso
+                // Outros status: paid, canceled, refund
                 $query->where('status', $status);
             }
         }
@@ -153,6 +154,7 @@ class ExpenseController extends Controller
             'categories' => $categories,
             'users' => $users,
             'companies' => $companies,
+            'statusOptions' => StatusEnum::getTranslations('expense'),
         ]);
     }
 
@@ -162,6 +164,10 @@ class ExpenseController extends Controller
     public function store(Request $request)
     {
         $this->authorize('create', Expense::class);
+        // Accept Portuguese labels from frontend by converting to English before validation
+        if ($request->filled('status')) {
+            $request->merge(['status' => StatusEnum::toEnglish($request->input('status'), 'expense')]);
+        }
         // Normaliza data BR se necessário
         if ($request->filled('payment_limit_date') && str_contains($request->input('payment_limit_date'), '/')) {
             try {
@@ -173,7 +179,7 @@ class ExpenseController extends Controller
             'name' => 'required|string|max:150',
             'type' => 'required|in:fixa,variável',
             'comment' => 'nullable|string',
-            'status' => 'required|in:pendente,pago,cancelado,reembolso',
+            'status' => 'required|in:pending,paid,canceled,refund',
             'payment_limit_date' => 'required|date',
             'category_id' => 'required|exists:expense_categories,id',
             'value' => 'required|numeric|min:0.01',
@@ -248,6 +254,7 @@ class ExpenseController extends Controller
             'categories' => $categories,
             'users' => $users,
             'companies' => $companies,
+            'statusOptions' => StatusEnum::getTranslations('expense'),
         ]);
     }
 
@@ -257,9 +264,13 @@ class ExpenseController extends Controller
     public function update(Request $request, Expense $expense)
     {
         $this->authorize('update', $expense);
+        // Convert incoming Portuguese status label to English before checks/validation
+        if ($request->filled('status')) {
+            $request->merge(['status' => StatusEnum::toEnglish($request->input('status'), 'expense')]);
+        }
         
         // Despesas pagas não podem ter o status alterado
-        if ($expense->status === 'pago' && $request->input('status') !== 'pago') {
+        if ($expense->status === StatusEnum::EXPENSE_PAID && $request->input('status') !== StatusEnum::EXPENSE_PAID) {
             return back()->withErrors(['error' => 'Despesas pagas não podem ter o status alterado.']);
         }
         
@@ -279,7 +290,7 @@ class ExpenseController extends Controller
             'name' => 'required|string|max:150',
             'type' => 'required|in:fixa,variável',
             'comment' => 'nullable|string',
-            'status' => 'required|in:pendente,pago,cancelado,reembolso',
+            'status' => 'required|in:pending,paid,canceled,refund',
             'payment_limit_date' => 'required|date',
             'category_id' => 'required|exists:expense_categories,id',
             'value' => 'required|numeric|min:0.01',
@@ -348,13 +359,13 @@ class ExpenseController extends Controller
         $this->authorize('delete', $expense);
 
         // Validações adicionais com mensagens claras
-        if ($expense->status === 'pago') {
+        if ($expense->status === StatusEnum::EXPENSE_PAID) {
             return back()->withErrors(['error' => 'Despesas pagas não podem ser deletadas. Você pode cancelá-la se necessário.']);
         }
 
         // Parcelas não podem ser deletadas, apenas canceladas
         if ($expense->is_parcel || $expense->parent_expense_id) {
-            return back()->withErrors(['error' => 'Parcelas não podem ser deletadas. Altere o status para "cancelado" se necessário.']);
+            return back()->withErrors(['error' => 'Parcelas não podem ser deletadas. Altere o status para "canceled" se necessário.']);
         }
 
         // Remove arquivo se existir
@@ -406,15 +417,15 @@ class ExpenseController extends Controller
 
         return [
             'total' => (clone $baseQuery)->count(),
-            'pending' => (clone $baseQuery)->where('status', 'pendente')->count(),
-            'paid' => (clone $baseQuery)->where('status', 'pago')->count(),
-            'overdue' => (clone $baseQuery)->where('status', 'pendente')
+            'pending' => (clone $baseQuery)->where('status', StatusEnum::EXPENSE_PENDING)->count(),
+            'paid' => (clone $baseQuery)->where('status', StatusEnum::EXPENSE_PAID)->count(),
+            'overdue' => (clone $baseQuery)->where('status', StatusEnum::EXPENSE_PENDING)
                 ->whereNotNull('payment_limit_date')
                 ->where('payment_limit_date', '<', now()->startOfDay())
                 ->count(),
             'total_value' => (clone $baseQuery)->sum('value'),
-            'pending_value' => (clone $baseQuery)->where('status', 'pendente')->sum('value'),
-            'paid_value' => (clone $baseQuery)->where('status', 'pago')->sum('value'),
+            'pending_value' => (clone $baseQuery)->where('status', StatusEnum::EXPENSE_PENDING)->sum('value'),
+            'paid_value' => (clone $baseQuery)->where('status', StatusEnum::EXPENSE_PAID)->sum('value'),
             'month_total' => 0, // Removido pois agora usamos o período filtrado
             'month_paid' => 0,  // Removido pois agora usamos o período filtrado
         ];

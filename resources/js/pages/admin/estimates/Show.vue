@@ -8,6 +8,17 @@
         <div class="flex gap-2">
           <a :href="`/estimates/${estimate.hash}`" target="_blank" class="px-3 py-2 bg-white rounded">Ver público</a>
           <button @click="goToEdit" class="px-3 py-2 bg-blue-600 text-white rounded">Editar</button>
+          <!-- Botão Aceitar ou Fatura -->
+          <template v-if="estimate.invoice_id || isAcceptedStatus(estimate.status)">
+            <button @click.prevent="goToInvoice" :disabled="processing" class="px-3 py-2 bg-green-600 text-white rounded">
+              {{ processing ? 'Processando...' : 'Fatura' }}
+            </button>
+          </template>
+          <template v-else>
+            <button @click.prevent="acceptEstimate" :disabled="processing" class="px-3 py-2 bg-green-600 text-white rounded">
+              {{ processing ? 'Processando...' : 'Aceitar' }}
+            </button>
+          </template>
         </div>
       </div>
 
@@ -15,7 +26,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <div class="text-sm text-neutral-400">Status</div>
-            <div class="text-neutral-100 font-semibold">{{ estimate.status }}</div>
+            <div class="text-neutral-100 font-semibold">{{ translateStatus(estimate.status) }}</div>
           </div>
           <div>
             <div class="text-sm text-neutral-400">Total</div>
@@ -40,7 +51,7 @@
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, ref } from 'vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
 
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
@@ -51,4 +62,140 @@ const estimate = props.estimate || {}
 
 function goToEdit(){ if (estimate && estimate.id) router.visit(`/admin/estimates/${estimate.id}/edit`) }
 function formatCurrency(v:any){ try { return new Intl.NumberFormat('pt-BR',{ style:'currency', currency:'BRL' }).format(Number(v||0)) } catch(e){ return String(v) } }
+
+// Traduzir status para português (aceita variantes em inglês/português e espaços)
+function translateStatus(status: any): string {
+  if (!status && status !== 0) return '-'
+  const s = String(status).trim().toLowerCase()
+  const translations: Record<string, string> = {
+    'pending': 'Pendente',
+    'pendente': 'Pendente',
+    'accepted': 'Aceito',
+    'aceito': 'Aceito',
+    'rejected': 'Recusado',
+    'recusado': 'Recusado',
+    'expired': 'Expirado',
+    'expirado': 'Expirado'
+  }
+  return translations[s] || String(status)
+}
+
+// Verifica se status é 'accepted' (aceito) em inglês ou português
+function isAcceptedStatus(status: any): boolean {
+  if (!status && status !== 0) return false
+  const s = String(status).trim().toLowerCase()
+  return s === 'accepted' || s === 'aceito'
+}
+
+// Aceitar orçamento: converter em fatura
+const processing = ref(false)
+
+async function acceptEstimate() {
+  if (!estimate.id) return
+  if (processing.value) return
+  processing.value = true
+  try {
+    
+    // Chama endpoint para converter orçamento em fatura
+    const response = await fetch(`/admin/estimates/${estimate.id}/accept`, { method: 'POST' })
+    const data = await response.json()
+    if (data && data.invoice_id) {
+      // Atualiza o objeto local para que o botão mude para "Fatura"
+      estimate.invoice_id = data.invoice_id
+      estimate.invoice_hash = data.invoice_hash || null
+      if (data.status) estimate.status = data.status
+    }
+  } catch (e) {
+    alert('Erro ao aceitar orçamento.')
+  } finally {
+    processing.value = false
+  }
+}
+
+// Ir para fatura. Se não existir, tenta gerar via endpoint admin e então redireciona.
+async function goToInvoice() {
+  if (processing.value) return
+  processing.value = true
+  
+  
+  try {
+    // Prioriza `invoice.hash` e `invoice_hash` primeiro
+    const invoiceHash = (estimate.invoice && estimate.invoice.hash) || estimate.invoice_hash || null
+    if (invoiceHash) {
+      
+      window.location.href = `/invoices/${invoiceHash}`
+      return
+    }
+
+    // Se tem invoice_id, tenta obter o hash pela API
+    const invoiceId = estimate.invoice_id || null
+    if (invoiceId) {
+      
+      try {
+        const res = await fetch(`/api/invoices/${invoiceId}/hash`)
+        const json = await res.json().catch(() => null)
+        
+        if (res.ok && json && json.invoice_hash) {
+          window.location.href = `/invoices/${json.invoice_hash}`
+          return
+        }
+        
+        // Se API falhar mas temos invoice_id, tenta redirecionar diretamente com invoice_id
+        if (invoiceId && !isNaN(invoiceId)) {
+          window.location.href = `/invoices/${invoiceId}`
+          return
+        }
+      } catch (e) {
+        // Fallback: tentar redirecionar com invoice_id mesmo que não seja um UUID
+        if (invoiceId) {
+          
+          window.location.href = `/invoices/${invoiceId}`
+          return
+        }
+      }
+
+      // Se não conseguir obter hash, avisar o usuário
+      
+      alert('Fatura não disponível publicamente. Atualize a página ou contate o suporte.')
+      processing.value = false
+      return
+    }
+
+    // Se status é accepted (aceito) mas não existe fatura, solicita geração de fatura pelo backend
+    if (isAcceptedStatus(estimate.status) && estimate.id) {
+      const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+      const res = await fetch(`/admin/estimates/${estimate.id}/generate-invoice`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' },
+        body: JSON.stringify({})
+      })
+      const json = await res.json().catch(() => null)
+      
+      if (res.ok && json && (json.invoice_id || json.invoice_hash)) {
+        estimate.invoice_id = json.invoice_id || estimate.invoice_id
+        estimate.invoice_hash = json.invoice_hash || estimate.invoice_hash
+        
+        // Se backend retornou hash público, redireciona
+        const newInvoiceHash = json.invoice_hash || estimate.invoice_hash || (estimate.invoice && estimate.invoice.hash) || null
+        if (newInvoiceHash) {
+          window.location.href = `/invoices/${newInvoiceHash}`
+          return
+        }
+
+        alert('Fatura criada, mas hash público não foi retornado.')
+        processing.value = false
+        return
+      }
+    }
+
+    // Se chegou aqui, não há fatura e não foi possível gerar
+    
+    alert('Fatura não disponível. Atualize a página ou contate o suporte.')
+  } catch (e) {
+    
+    alert('Erro ao acessar a fatura.')
+  } finally {
+    processing.value = false
+  }
+}
 </script>

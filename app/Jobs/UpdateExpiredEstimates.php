@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Estimate;
+use App\Enums\StatusEnum;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -28,10 +29,10 @@ class UpdateExpiredEstimates implements ShouldQueue
     {
         $today = date('Y-m-d');
         
-        // Find all pendente estimates with duedate < today and update to expirado
-        Estimate::where('status', 'pendente')
+        // Find all pending estimates with duedate < today and update to expired
+        Estimate::where('status', StatusEnum::ESTIMATE_PENDING)
             ->whereNotNull('duedate')
             ->whereRaw('DATE(duedate) < ?', [$today])
-            ->update(['status' => 'expirado']);
+            ->update(['status' => StatusEnum::ESTIMATE_EXPIRED]);
     }
 }

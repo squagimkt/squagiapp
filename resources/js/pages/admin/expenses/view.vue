@@ -28,7 +28,7 @@
       <div class="flex justify-between items-center mb-6 relative">
         <div>
           <span :class="expense?.is_overdue ? overdueClass : getStatusClass(expense?.status || '')">
-            {{ expense?.is_overdue ? 'Atrasado' : getStatusLabel(expense?.status || '') }}
+            {{ expense?.is_overdue ? 'Atrasado' : (expense?.status_label || getStatusLabel(expense?.status || '')) }}
           </span>
         </div>
         <div class="flex gap-2 items-center">
@@ -383,7 +383,7 @@
                   </div>
                   <!-- Menu de ações (3 pontinhos) -->
                   <button
-                    v-if="expense?.status !== 'pago'"
+                    v-if="expense?.status !== 'paid'"
                     @click.stop="toggleColabMenu(cp, $event)"
                     class="px-2 py-1 rounded hover:bg-neutral-600 focus:outline-none"
                     title="Ações"
@@ -733,7 +733,7 @@ const expenseForm = useForm({
   name: '',
   category_id: undefined as number | undefined,
   type: 'fixa' as 'fixa' | 'variável',
-  status: 'pendente' as 'pendente' | 'pago' | 'cancelado' | 'reembolso',
+  status: 'pending' as 'pending' | 'paid' | 'canceled' | 'refund',
   payment_limit_date: '',
   value: '',
   comment: '',
@@ -761,7 +761,7 @@ watch(expense, (newExpense) => {
     expenseForm.name = data.name || ''
     expenseForm.category_id = data.category?.id
     expenseForm.type = data.type || 'fixa'
-    expenseForm.status = data.status || 'pendente'
+    expenseForm.status = data.status || 'pending'
     expenseForm.payment_limit_date = data.payment_limit_date || ''
     expenseForm.value = String(data.value ?? '')
     expenseForm.comment = data.comment || ''
@@ -993,25 +993,33 @@ function isPDF(url: string | undefined): boolean {
 }
 
 function getStatusClass(status: string): string {
-  const classes = {
+  const statusMap: Record<string, string> = {
+    'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'paid': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'refund': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
     'reembolso': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
   }
-  return classes[status as keyof typeof classes] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+  return statusMap[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
 
 const overdueClass = 'px-2 py-1 rounded bg-red-900/60 text-red-300 border border-red-600/40'
 
 function getStatusLabel(status: string): string {
-  const labels = {
+  const statusMap: Record<string, string> = {
+    'pending': 'Pendente',
     'pendente': 'Pendente',
+    'paid': 'Pago',
     'pago': 'Pago',
+    'canceled': 'Cancelado',
     'cancelado': 'Cancelado',
+    'refund': 'Reembolso',
     'reembolso': 'Reembolso',
   }
-  return labels[status as keyof typeof labels] || status
+  return statusMap[status] || status
 }
 
 

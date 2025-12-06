@@ -75,9 +75,9 @@
         <div class="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <select v-model="filters.status" class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto" style="background: #262626; color: #818081; border-color: #3a3a3a;" @change="search">
             <option value="">Todos os status</option>
-            <option value="pendente">Pendente</option>
-            <option value="pago">Pago</option>
-            <option value="cancelado">Cancelado</option>
+            <option value="pending">Pendente</option>
+            <option value="paid">Pago</option>
+            <option value="canceled">Cancelado</option>
           </select>
 
           <select v-model="filters.type" class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto" style="background: #262626; color: #818081; border-color: #3a3a3a;" @change="search">
@@ -112,12 +112,12 @@
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">{{ inv.id }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDateShort(inv.date) }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDateShort(inv.duedate) }}</td>
-                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm"><span :class="getStatusClass(inv.status)">{{ getStatusLabel(inv.status) }}</span></td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm"><span :class="getStatusClass(inv.status_label || inv.status)">{{ inv.status_label || getStatusLabel(inv.status) }}</span></td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{ inv.type || '—' }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{ inv.company?.name || '-' }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-right font-semibold text-neutral-100">{{ formatCurrency(inv.total) }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-center">
-                    <div v-if="inv.status !== 'Cancelado' && inv.status !== 'cancelado'" class="relative inline-block text-left">
+                    <div v-if="!isCancelled(inv)" class="relative inline-block text-left">
                       <button @click.stop="toggleMenu(inv, $event)" class="px-2 py-1 rounded hover:bg-neutral-600 focus:outline-none" title="Ações">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 text-neutral-300 transform rotate-90">
                           <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM18 10a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -135,17 +135,57 @@
         </div>
       </div>
 
-      <!-- Paginação -->
+      <!-- Paginação (igual ao padrão de despesas) -->
       <div v-if="invoices.meta.last_page > 1" class="mt-4 flex justify-center">
         <div class="flex flex-col items-center gap-3">
+          <!-- Controles de navegação -->
           <div class="flex items-center gap-2">
-            <button @click="changePage(invoices.meta.current_page - 1)" :disabled="invoices.meta.current_page === 1" class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600" :class="invoices.meta.current_page === 1 ? 'text-neutral-500' : 'text-neutral-300 hover:bg-neutral-700'">«</button>
+              <!-- Botão Anterior -->
+              <button 
+                @click="changePage(metaSafe.current_page - 1)"
+                :disabled="metaSafe.current_page === 1"
+              class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
+                :class="metaSafe.current_page === 1 
+                  ? 'text-neutral-500' 
+                  : 'text-neutral-300 hover:bg-neutral-700'"
+              title="Anterior"
+            >
+              «
+            </button>
+
+            <!-- Números das páginas -->
             <div class="flex gap-2">
-              <button v-for="page in paginationPages" :key="page" @click="changePage(page)" class="w-8 h-8 flex items-center justify-center rounded text-sm font-medium" :class="page === invoices.meta.current_page ? 'bg-blue-600 text-white' : 'bg-transparent border border-neutral-600 text-neutral-300 hover:bg-neutral-700'">{{ page }}</button>
+                <button 
+                  v-for="page in paginationPages" 
+                  :key="page"
+                  @click="changePage(page)"
+                  class="w-8 h-8 flex items-center justify-center rounded text-sm font-medium"
+                  :class="page === metaSafe.current_page 
+                    ? 'bg-blue-600 text-white' 
+                    : 'bg-transparent border border-neutral-600 text-neutral-300 hover:bg-neutral-700'"
+                >
+                  {{ page }}
+                </button>
             </div>
-            <button @click="changePage(invoices.meta.current_page + 1)" :disabled="invoices.meta.current_page === invoices.meta.last_page" class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600" :class="invoices.meta.current_page === invoices.meta.last_page ? 'text-neutral-500' : 'text-neutral-300 hover:bg-neutral-700'">»</button>
+
+            <!-- Botão Próximo -->
+              <button 
+                @click="changePage(metaSafe.current_page + 1)"
+                :disabled="metaSafe.current_page === metaSafe.last_page"
+              class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
+                :class="metaSafe.current_page === metaSafe.last_page 
+                  ? 'text-neutral-500' 
+                  : 'text-neutral-300 hover:bg-neutral-700'"
+              title="Próximo"
+            >
+              »
+            </button>
           </div>
-          <div class="text-xs md:text-sm text-neutral-300 text-center">Mostrando {{ invoices.meta.from }}-{{ invoices.meta.to }} de {{ invoices.meta.total }} registros</div>
+
+          <!-- Texto centralizado abaixo -->
+            <div class="text-xs md:text-sm text-neutral-300 text-center">
+              Mostrando {{ metaSafe.from }}-{{ metaSafe.to }} de {{ metaSafe.total }} registros
+          </div>
         </div>
       </div>
 
@@ -184,11 +224,60 @@ const page = usePage();
 
 const DEFAULT_INVOICES_META = { current_page: 1, last_page: 1, total: 0, per_page: 10, from: 0, to: 0 }
 
+// Defensive invoices computed: normalize several possible paginator shapes
 const invoices = computed(() => {
   const p = (page.props as any).invoices
+  const meta = { ...DEFAULT_INVOICES_META }
+  let data: any[] = []
+
+  if (!p) return { data, meta }
+
+  // If already shaped like { data, meta }
+  if (Array.isArray(p.data)) {
+    data = p.data
+    const m = p.meta || {}
+    meta.current_page = m.current_page ?? m.currentPage ?? p.current_page ?? p.currentPage ?? meta.current_page
+    meta.last_page = m.last_page ?? m.lastPage ?? p.last_page ?? p.lastPage ?? meta.last_page
+    meta.per_page = m.per_page ?? m.perPage ?? p.per_page ?? p.perPage ?? meta.per_page
+    meta.total = m.total ?? p.total ?? meta.total
+    meta.from = m.from ?? p.from ?? meta.from
+    meta.to = m.to ?? p.to ?? meta.to
+    return { data, meta }
+  }
+
+  // If `p` itself is an array
+  if (Array.isArray(p)) {
+    data = p
+    return { data, meta }
+  }
+
+  // Fallback: try to pull list from common keys
+  if (Array.isArray((p as any).results)) {
+    data = (p as any).results
+  } else if (Array.isArray((p as any).items)) {
+    data = (p as any).items
+  }
+
+  meta.current_page = p.current_page ?? p.currentPage ?? meta.current_page
+  meta.last_page = p.last_page ?? p.lastPage ?? meta.last_page
+  meta.per_page = p.per_page ?? p.perPage ?? meta.per_page
+  meta.total = p.total ?? meta.total
+  meta.from = p.from ?? meta.from
+  meta.to = p.to ?? meta.to
+
+  return { data, meta }
+})
+
+// Safe meta wrapper to avoid undefined fields when backend returns different shapes
+const metaSafe = computed(() => {
+  const m = invoices.value.meta || {} as any
   return {
-    data: (p && Array.isArray(p.data) ? p.data : []),
-    meta: (p && p.meta) ? p.meta : { ...DEFAULT_INVOICES_META }
+    current_page: m.current_page ?? m.currentPage ?? DEFAULT_INVOICES_META.current_page,
+    last_page: m.last_page ?? m.lastPage ?? DEFAULT_INVOICES_META.last_page,
+    per_page: m.per_page ?? m.perPage ?? DEFAULT_INVOICES_META.per_page,
+    total: m.total ?? DEFAULT_INVOICES_META.total,
+    from: m.from ?? DEFAULT_INVOICES_META.from,
+    to: m.to ?? DEFAULT_INVOICES_META.to,
   }
 })
 
@@ -320,8 +409,25 @@ onMounted(() => {
 })
 onBeforeUnmount(() => { document.removeEventListener('keydown', onKeyDown); window.removeEventListener('scroll', onWindowChange, true); window.removeEventListener('resize', onWindowChange) })
 
-function canPay(inv: any): boolean { return inv.status === 'Pendente' || inv.status === 'pendente' }
-function canDelete(inv: any): boolean { return inv.status !== 'Pago' && inv.status !== 'pago' }
+function normalizeStatus(input: any): string {
+  if (!input && input !== '') return ''
+  return String(input).toLowerCase()
+}
+
+function canPay(inv: any): boolean {
+  const s = normalizeStatus(inv.status || inv.status_label)
+  return s === 'pending' || s === 'pendente'
+}
+
+function canDelete(inv: any): boolean {
+  const s = normalizeStatus(inv.status || inv.status_label)
+  return !(s === 'paid' || s === 'pago')
+}
+
+function isCancelled(inv: any): boolean {
+  const s = normalizeStatus(inv.status || inv.status_label)
+  return s === 'canceled' || s === 'cancelado'
+}
 
 function confirmDelete(id: number) {
   if (confirm('Tem certeza que deseja excluir esta fatura?')) {
@@ -330,29 +436,33 @@ function confirmDelete(id: number) {
 }
 
 function getStatusClass(status: string): string {
+  const s = normalizeStatus(status)
   const classes: Record<string,string> = {
-    'Pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
-    'Pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
-    'Cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
-    // Keep old format for compatibility
+    'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'paid': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
-    'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400'
+    'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'refund': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'reembolso': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400'
   }
-  return classes[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+  return classes[s] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
 
 function getStatusLabel(status: string): string {
-  const labels: Record<string,string> = { 
-    'Pendente': 'Pendente', 
-    'Pago': 'Pago', 
-    'Cancelado': 'Cancelado',
-    // Keep old format for compatibility
-    'pendente': 'Pendente', 
-    'pago': 'Pago', 
-    'cancelado': 'Cancelado' 
+  const s = normalizeStatus(status)
+  const labels: Record<string,string> = {
+    'pending': 'Pendente',
+    'pendente': 'Pendente',
+    'paid': 'Pago',
+    'pago': 'Pago',
+    'canceled': 'Cancelado',
+    'cancelado': 'Cancelado',
+    'refund': 'Reembolso',
+    'reembolso': 'Reembolso'
   }
-  return labels[status] || status
+  return labels[s] || status
 }
 
 const paginationPages = computed(() => {

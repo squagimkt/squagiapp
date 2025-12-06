@@ -39,6 +39,22 @@ Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('aut
 // logout
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+// Debug route for estimates
+Route::get('/debug/estimate/{id}', function ($id) {
+    $estimate = \App\Models\Estimate::with(['estimateItems', 'company', 'lead'])->find($id);
+    
+    if (!$estimate) {
+        return response()->json(['error' => 'Estimate not found'], 404);
+    }
+    
+    return response()->json([
+        'estimate_id' => $estimate->id,
+        'estimate_items_count' => $estimate->estimateItems->count(),
+        'estimate_items' => $estimate->estimateItems->toArray(),
+        'estimate_data' => $estimate->toArray(),
+    ]);
+})->middleware('auth');
+
 // Settings (profile pages)
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\PixSettingsController;
@@ -281,6 +297,11 @@ Route::post('/webhooks/asaas', [\App\Http\Controllers\Admin\InvoiceAsaasControll
 // Public estimate view (reuses invoice public view for identical layout)
 use App\Http\Controllers\Public\EstimateController as PublicEstimateController;
 Route::get('/estimates/{hash}', [PublicEstimateController::class, 'show'])->name('public.estimates.show');
+// Endpoint público para aceitar orçamento via hash (converte em fatura e retorna link de pagamento)
+Route::post('/estimates/{hash}/accept', [PublicEstimateController::class, 'accept'])->name('public.estimates.accept');
+
+// API endpoint: get invoice hash from invoice_id (public, no auth needed)
+Route::get('/api/invoices/{invoiceId}/hash', [PublicEstimateController::class, 'getInvoiceHash'])->name('api.invoices.hash');
 
 // Backwards-compatibility: legacy frontend path for financeiro/orcamentos -> admin estimates
 Route::middleware(['auth', 'admin'])->get('/financeiro/orcamentos', function () {

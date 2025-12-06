@@ -60,4 +60,20 @@ class Estimate extends Model
     {
         return $this->belongsTo(\App\Models\Invoice::class);
     }
+
+    /**
+     * Append estimateItems to the array representation
+     */
+    public function toArray()
+    {
+        $array = parent::toArray();
+        
+        // Ensure estimateItems are included
+        if ($this->relationLoaded('estimateItems')) {
+            $array['estimateItems'] = $this->estimateItems->toArray();
+            $array['estimate_items'] = $this->estimateItems->toArray();
+        }
+        
+        return $array;
+    }
 }

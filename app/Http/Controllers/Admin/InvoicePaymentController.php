@@ -9,6 +9,7 @@ use App\Models\InvoicePayment;
 use App\Models\Company;
 use App\Models\User;
 use App\Services\InvoiceService;
+use App\Enums\StatusEnum;
 use Inertia\Inertia;
 
 class InvoicePaymentController extends Controller
@@ -108,7 +109,7 @@ class InvoicePaymentController extends Controller
             $message = 'Esta fatura não pode receber pagamentos.';
             if ($invoice->balance_amount <= 0) {
                 $message = 'Esta fatura já está totalmente paga.';
-            } elseif (strtolower($invoice->status) !== 'pendente') {
+            } elseif (strtolower($invoice->status) !== StatusEnum::INVOICE_PENDING) {
                 $message = 'Esta fatura não pode receber pagamentos pois não está pendente.';
             }
             

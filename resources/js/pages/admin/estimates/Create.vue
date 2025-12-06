@@ -1,12 +1,12 @@
 <template>
   <AppLayout>
-    <Head title="Criar Orçamento" />
+    <Head :title="isEdit ? 'Editar Orçamento' : 'Criar Orçamento'" />
 
     <section class="p-4 md:p-6">
       <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold text-neutral-100">Novo Orçamento</h1>
+          <h1 class="text-2xl font-bold text-neutral-100">{{ isEdit ? 'Editar Orçamento' : 'Novo Orçamento' }}</h1>
         <div ref="createRoot" class="relative inline-flex">
-          <button @click="submit()" :disabled="processing" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-l-md">Criar</button>
+          <button @click="submit()" :disabled="processing" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-l-md">{{ isEdit ? 'Atualizar' : 'Criar' }}</button>
           <button @click.prevent="createDropdownOpen = !createDropdownOpen" :aria-expanded="createDropdownOpen" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-r-md border-l border-blue-700">
             <span class="inline-block transform" :class="{'rotate-180': createDropdownOpen}">▾</span>
           </button>
@@ -14,7 +14,7 @@
           <div v-if="createDropdownOpen" class="absolute right-0 top-full mt-2 w-56 bg-white rounded shadow z-50 overflow-hidden">
             <ul class="text-sm text-neutral-800">
               <li>
-                <button @click.prevent="submit(true)" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Criar e gera fatura</button>
+                <button @click.prevent="submit(true)" class="w-full text-left px-4 py-2 hover:bg-neutral-100">{{ isEdit ? 'Atualizar e gera fatura' : 'Criar e gera fatura' }}</button>
               </li>
             </ul>
           </div>
@@ -228,7 +228,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
-import { ref, reactive, computed, watch, onMounted, nextTick, onUnmounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted, nextTick, onUnmounted, defineProps } from 'vue'
 import ItemRow from '@/components/invoice/ItemRow.vue'
 import MultiTaxSelect from '@/components/ui/MultiTaxSelect.vue'
 import { useToast } from 'vue-toastification'
@@ -237,6 +237,11 @@ const toast = useToast()
 const processing = ref(false)
 
 const page = usePage()
+
+// Accept optional initial estimate when reused for editing
+const props = defineProps<{ initialEstimate?: any }>()
+const initialEstimate = props.initialEstimate || null
+const isEdit = computed(() => !!initialEstimate)
 
 // Form fields (reuse invoice-style fields for full parity)
 const form = reactive({
@@ -256,6 +261,26 @@ const form = reactive({
   admin_note: '' as string | null,
   client_note: '' as string | null,
 })
+
+// If editing, populate form from initialEstimate
+if (initialEstimate) {
+  form.company_id = initialEstimate.company_id ?? null
+  form.lead_id = initialEstimate.lead_id ?? null
+  form.type = initialEstimate.type || form.type
+  form.invoice_date = initialEstimate.date || form.invoice_date
+  form.due_date = initialEstimate.duedate || form.due_date
+  form.is_recurring = !!initialEstimate.is_recurring
+  form.recurrence_period = initialEstimate.recurrence_period || form.recurrence_period
+  form.infinite_recurrence = !!initialEstimate.infinite_recurrence
+  form.total_cycles = initialEstimate.total_cycles ?? form.total_cycles
+  form.discount_type = initialEstimate.discount_type || form.discount_type
+  form.discount_value = initialEstimate.discount_value ?? form.discount_value
+  form.coupon_id = initialEstimate.coupon_id ?? form.coupon_id
+  form.agent_id = initialEstimate.agent_id ?? form.agent_id
+  form.admin_note = initialEstimate.admin_note ?? form.admin_note
+  form.client_note = initialEstimate.client_note ?? form.client_note
+  // items will be handled below
+}
 
 function formatYMD(d: Date) {
   const y = d.getFullYear()
@@ -298,7 +323,7 @@ watch(() => form.type, (newType) => {
   }
 })
 
-const items = ref<any[]>([])
+const items = ref<any[]>(initialEstimate && Array.isArray(initialEstimate.items) ? initialEstimate.items.map((it:any)=>({ ...it })) : [])
 
 const dragIndex = ref<number | null>(null)
 const dragOverIndex = ref<number | null>(null)
@@ -616,13 +641,23 @@ async function submit(registerPayment: boolean = false) {
 
     // Build payload mapped to EstimateController expected fields
     // Keep dates as-is from input (they are already in YYYY-MM-DD format)
+    function brToNumber(v: any): number {
+      if (v == null) return 0
+      let s = String(v)
+      if (s.indexOf('.') !== -1 && s.indexOf(',') !== -1) s = s.replace(/\./g, '').replace(',', '.')
+      else if (s.indexOf(',') !== -1) s = s.replace(',', '.')
+      const n = Number(s)
+      return isNaN(n) ? 0 : n
+    }
+
     const payload: any = {
       company_id: form.company_id,
       lead_id: form.lead_id || null,
       type: form.type,
       date: invoice_date || undefined,
       duedate: due_date || undefined,
-      status: 'pendente',
+      // Backend expects English canonical status values; store/send 'pending'
+      status: 'pending',
       is_recurring: form.is_recurring ? 1 : 0,
       recurrence_period: form.recurrence_period,
       infinite_recurrence: form.infinite_recurrence ? 1 : 0,
@@ -640,32 +675,61 @@ async function submit(registerPayment: boolean = false) {
       discount: displayTotals.value.discountAmount,
       total: displayTotals.value.total,
       register_payment: registerPayment ? 1 : 0,
-      items: items.value.map(it => ({ ...it })),
+      items: items.value.map((it: any) => ({
+        item_id: it.item_id ?? null,
+        name: it.name || '',
+        description: it.description || '',
+        unit: Number(it.unit) || 1,
+        // convert BR format '1.234,56' or '1234,56' to numeric value
+        value: brToNumber(it.value),
+        tax: it.tax ?? null,
+        tax2: it.tax2 ?? null,
+        tax_id: Array.isArray(it.tax_id) ? it.tax_id : (it.tax_id ? [it.tax_id] : [])
+      })),
     }
 
-    const res = await fetch('/admin/estimates', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify(payload) })
+    console.log('=== ESTIMATE PAYLOAD ===', payload)
+    console.log('Items being sent:', payload.items)
 
-    if (res.redirected) { window.location.href = res.url; return }
-
-    if (res.ok) {
-      toast.success('Orçamento criado')
-      const data = await res.json().catch(() => null)
-      if (registerPayment && data && data.id) { 
-        // Gerar fatura a partir do orçamento
-        const invoiceRes = await fetch(`/admin/estimates/${data.id}/generate-invoice`, { 
-          method: 'POST', 
-          headers: { 'X-CSRF-TOKEN': token } 
-        })
-        if (invoiceRes.redirected) { window.location.href = invoiceRes.url; return }
-        if (invoiceRes.ok) { 
-          toast.success('Fatura gerada com sucesso')
-          // Redirecionar para a fatura será feito via resposta do servidor
-          return
+    if (isEdit.value && initialEstimate && initialEstimate.id) {
+      // Update existing estimate
+      // Preserve existing status if present
+      payload.status = initialEstimate.status ?? payload.status
+      const res = await fetch(`/admin/estimates/${initialEstimate.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify(payload) })
+      if (res.redirected) { window.location.href = res.url; return }
+      if (res.ok) {
+        toast.success('Orçamento atualizado')
+        const data = await res.json().catch(() => null)
+        if (registerPayment && data && data.id) {
+          const invoiceRes = await fetch(`/admin/estimates/${data.id}/generate-invoice`, { method: 'POST', headers: { 'X-CSRF-TOKEN': token } })
+          if (invoiceRes.redirected) { window.location.href = invoiceRes.url; return }
+          if (invoiceRes.ok) {
+            toast.success('Fatura gerada com sucesso')
+            return
+          }
         }
+        router.visit('/admin/estimates')
+      } else {
+        toast.error('Erro ao atualizar orçamento')
       }
-      router.visit('/admin/estimates')
     } else {
-      toast.error('Erro ao criar orçamento')
+      const res = await fetch('/admin/estimates', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify(payload) })
+      if (res.redirected) { window.location.href = res.url; return }
+      if (res.ok) {
+        toast.success('Orçamento criado')
+        const data = await res.json().catch(() => null)
+        if (registerPayment && data && data.id) {
+          const invoiceRes = await fetch(`/admin/estimates/${data.id}/generate-invoice`, { method: 'POST', headers: { 'X-CSRF-TOKEN': token } })
+          if (invoiceRes.redirected) { window.location.href = invoiceRes.url; return }
+          if (invoiceRes.ok) {
+            toast.success('Fatura gerada com sucesso')
+            return
+          }
+        }
+        router.visit('/admin/estimates')
+      } else {
+        toast.error('Erro ao criar orçamento')
+      }
     }
   } catch (e) {
     toast.error('Erro ao criar orçamento')

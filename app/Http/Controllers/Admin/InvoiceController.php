@@ -8,6 +8,7 @@ use Inertia\Inertia;
 use App\Models\Invoice;
 use App\Models\Coupon;
 use App\Services\InvoiceService;
+use App\Enums\StatusEnum;
 
 class InvoiceController extends Controller
 {
@@ -52,26 +53,26 @@ class InvoiceController extends Controller
                     $status = trim($status);
                     
                     if ($status === 'pending') {
-                        $subQuery->orWhere('status', 'Pendente');
+                        $subQuery->orWhere('status', StatusEnum::INVOICE_PENDING);
                     } elseif ($status === 'partial') {
                         // Faturas com pagamentos parciais (paid_amount > 0 but < total)
                         $subQuery->orWhere(function($q) {
-                            $q->where('status', 'Pendente')
+                            $q->where('status', StatusEnum::INVOICE_PENDING)
                               ->whereRaw('paid_amount > 0')
                               ->whereRaw('paid_amount < total');
                         });
                     } elseif ($status === 'paid') {
-                        $subQuery->orWhere('status', 'Pago');
+                        $subQuery->orWhere('status', StatusEnum::INVOICE_PAID);
                     } elseif ($status === 'cancelled') {
-                        $subQuery->orWhere('status', 'Cancelado');
+                        $subQuery->orWhere('status', StatusEnum::INVOICE_CANCELED);
                     } else {
                         // Map legacy status names
                         $statusMap = [
-                            'pendente' => 'Pendente',
-                            'pago' => 'Pago', 
-                            'cancelado' => 'Cancelado'
+                            'pendente' => StatusEnum::INVOICE_PENDING,
+                            'pago' => StatusEnum::INVOICE_PAID, 
+                            'cancelado' => StatusEnum::INVOICE_CANCELED
                         ];
-                        $dbStatus = $statusMap[$status] ?? ucfirst($status);
+                        $dbStatus = $statusMap[$status] ?? $status;
                         $subQuery->orWhere('status', $dbStatus);
                     }
                 }
@@ -123,12 +124,12 @@ class InvoiceController extends Controller
 
         $statistics = [
             'total' => $statisticsQuery->count(),
-            'pending' => (clone $statisticsQuery)->where('status', 'Pendente')->count(),
-            'paid' => (clone $statisticsQuery)->where('status', 'Pago')->count(),
-            'cancelled' => (clone $statisticsQuery)->where('status', 'Cancelado')->count(),
+            'pending' => (clone $statisticsQuery)->where('status', StatusEnum::INVOICE_PENDING)->count(),
+            'paid' => (clone $statisticsQuery)->where('status', StatusEnum::INVOICE_PAID)->count(),
+            'cancelled' => (clone $statisticsQuery)->where('status', StatusEnum::INVOICE_CANCELED)->count(),
             'total_value' => $statisticsQuery->sum('total'),
-            'pending_value' => (clone $statisticsQuery)->where('status', 'Pendente')->sum('total'),
-            'paid_value' => (clone $statisticsQuery)->where('status', 'Pago')->sum('total')
+            'pending_value' => (clone $statisticsQuery)->where('status', StatusEnum::INVOICE_PENDING)->sum('total'),
+            'paid_value' => (clone $statisticsQuery)->where('status', StatusEnum::INVOICE_PAID)->sum('total')
         ];
 
         return Inertia::render('admin/invoices/Index', [
@@ -560,8 +561,19 @@ class InvoiceController extends Controller
 
     public function destroy(Invoice $invoice)
     {
+        // Prevent deletion if invoice has payments
+        if ($invoice->payments && $invoice->payments->count() > 0) {
+            return redirect()->route('admin.invoices.show', $invoice)->with('error', 'Não é possível remover uma fatura que possui pagamentos registrados.');
+        }
+
+        // Delete all invoice items first
+        $invoice->items()->delete();
+        
+        // Remove invoice_id from related estimates
+        Estimate::where('invoice_id', $invoice->id)->update(['invoice_id' => null]);
+        
         $invoice->delete();
-        return redirect()->route('admin.invoices.index');
+        return redirect()->route('admin.invoices.index')->with('success', 'Fatura removida com sucesso.');
     }
 
     /**

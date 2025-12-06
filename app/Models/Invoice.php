@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\User;
+use App\Enums\StatusEnum;
 
 class Invoice extends Model
 {
@@ -122,6 +123,6 @@ class Invoice extends Model
     public function canReceivePayments(): bool
     {
         $status = strtolower($this->status);
-        return in_array($status, ['pendente']) && $this->balance_amount > 0;
+        return in_array($status, [StatusEnum::INVOICE_PENDING]) && $this->balance_amount > 0;
     }
 }

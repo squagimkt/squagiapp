@@ -9,7 +9,7 @@
       <div class="flex justify-between items-center mb-6">
         <div>
           <span :class="expense?.is_overdue ? overdueClass : getStatusClass(expense?.status || '')">
-            {{ expense?.is_overdue ? 'Atrasado' : getStatusLabel(expense?.status || '') }}
+            {{ expense?.is_overdue ? 'Atrasado' : (expense?.status_label || getStatusLabel(expense?.status || '')) }}
           </span>
         </div>
         <div class="flex gap-2">
@@ -101,10 +101,7 @@
               <div>
                 <label class="block text-sm text-neutral-300 mb-1">Status</label>
                 <select v-model="expenseForm.status" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer">
-                  <option value="pendente">Pendente</option>
-                  <option value="pago">Pago</option>
-                  <option value="cancelado">Cancelado</option>
-                  <option value="reembolso">Reembolso</option>
+                  <option v-for="opt in statusOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
                 </select>
               </div>
 
@@ -318,7 +315,7 @@ const expenseForm = useForm({
   name: '',
   category_id: undefined as number | undefined,
   type: 'fixa' as 'fixa' | 'variável',
-  status: 'pendente' as 'pendente' | 'pago' | 'cancelado' | 'reembolso',
+  status: 'pending' as 'pending' | 'paid' | 'canceled' | 'refund',
   payment_limit_date: '',
   value: '',
   comment: '',
@@ -349,7 +346,7 @@ watch(expense, (newExpense) => {
     expenseForm.name = data.name || ''
     expenseForm.category_id = data.category?.id
     expenseForm.type = data.type || 'fixa'
-    expenseForm.status = data.status || 'pendente'
+    expenseForm.status = data.status || 'pending'
     expenseForm.payment_limit_date = data.payment_limit_date || ''
     // Formata o valor para BR (vírgula decimal)
     expenseForm.value = formatCurrencyBR(data.value)
@@ -482,6 +479,18 @@ function submitExpense() {
     toast.error(valueError.value)
     return
   }
+
+  // Client-side enforcement of allowed transitions to avoid invalid changes
+  const originalStatus = (expense.value?.status || '').toString()
+  const desiredStatus = String(expenseForm.status)
+  if ((originalStatus === 'pending' || originalStatus === 'pendente') && !['pending', 'canceled'].includes(desiredStatus)) {
+    toast.error('Alteração inválida: status Pendente só pode ser alterado para Cancelado.')
+    return
+  }
+  if ((originalStatus === 'paid' || originalStatus === 'pago') && !['paid', 'refund'].includes(desiredStatus)) {
+    toast.error('Alteração inválida: status Pago só pode ser alterado para Reembolso.')
+    return
+  }
   
   expenseForm
     .transform((data) => {
@@ -570,26 +579,58 @@ function goToView() {
 }
 
 function getStatusClass(status: string): string {
-  const classes = {
+  const statusMap: Record<string, string> = {
+    'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'paid': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'refund': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
     'reembolso': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
   }
-  return classes[status as keyof typeof classes] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+  return statusMap[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
 
 const overdueClass = 'px-2 py-1 rounded bg-red-900/60 text-red-300 border border-red-600/40'
 
 function getStatusLabel(status: string): string {
-  const labels = {
+  const statusMap: Record<string, string> = {
+    'pending': 'Pendente',
     'pendente': 'Pendente',
+    'paid': 'Pago',
     'pago': 'Pago',
+    'canceled': 'Cancelado',
     'cancelado': 'Cancelado',
+    'refund': 'Reembolso',
     'reembolso': 'Reembolso',
   }
-  return labels[status as keyof typeof labels] || status
+  return statusMap[status] || status
 }
+
+// Status options control: only allow certain transitions client-side
+const statusOptions = computed(() => {
+  const current = (expense.value?.status || '').toString()
+  const base = [
+    { value: 'pending', label: 'Pendente' },
+    { value: 'paid', label: 'Pago' },
+    { value: 'canceled', label: 'Cancelado' },
+    { value: 'refund', label: 'Reembolso' },
+  ]
+
+  // If current is pending, user may only switch to canceled (or keep pending)
+  if (current === 'pending' || current === 'pendente') {
+    return base.filter(o => o.value === 'pending' || o.value === 'canceled')
+  }
+
+  // If current is paid, user may only switch to refund (or keep paid)
+  if (current === 'paid' || current === 'pago') {
+    return base.filter(o => o.value === 'paid' || o.value === 'refund')
+  }
+
+  // Otherwise, allow all options
+  return base
+})
 
 // Helpers
 function formatCurrencyBR(value: number | string | null | undefined): string {
