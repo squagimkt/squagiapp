@@ -1,106 +1,84 @@
 <template>
   <div class="relative" ref="pickerRef">
-    <!-- Inputs de Data -->
+    
     <div class="flex items-center gap-2 w-full">
+      
       <div class="relative w-full sm:w-auto flex-1">
-        <input 
-          v-model="localDateStart"
-          type="date"
-          placeholder="Data inicial"
-          readonly
-          class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 [color-scheme:dark] w-full sm:w-auto flex-1"
-          @click="showCalendar = true"
-        />
-        <!-- custom white icon to replace native picker -->
-        <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-100 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" xmlns="http://www.w3.org/2000/svg">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3M16 7V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z" />
+        <input v-model="localDateStart" type="text" placeholder="Data inicial"
+          class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 [color-scheme:dark] w-full"
+          @click="showCalendar = true" 
+          @blur="$emit('update:modelDateStart', localDateStart)" />
+        <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-100 pointer-events-none"
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M8 7V3M16 7V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z" />
         </svg>
       </div>
 
       <div class="relative w-full sm:w-auto flex-1">
-        <input 
-          v-model="localDateEnd"
-          type="date"
-          placeholder="Data Final"
-          readonly
-          class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 [color-scheme:dark] w-full sm:w-auto flex-1"
-          @click="showCalendar = true"
-        />
-        <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-100 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" xmlns="http://www.w3.org/2000/svg">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3M16 7V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z" />
+        <input v-model="localDateEnd" type="text" placeholder="Data Final"
+          class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 [color-scheme:dark] w-full"
+          @click="showCalendar = true" 
+          @blur="$emit('update:modelDateEnd', localDateEnd)" />
+        <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-100 pointer-events-none"
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M8 7V3M16 7V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z" />
         </svg>
       </div>
+
     </div>
-
-    <!-- Calendário Customizado -->
-    <div 
-      v-if="showCalendar"
-      class="absolute top-full mt-2 bg-neutral-800 border border-neutral-700 rounded-lg shadow-xl z-50 p-4 min-w-[280px] sm:min-w-[320px] max-w-[calc(100vw-2rem)] left-0 right-0 sm:left-auto sm:right-0"
-    >
-      <!-- Header do Calendário -->
+    <div v-if="showCalendar"
+      class="absolute top-full mt-2 bg-neutral-800 border border-neutral-700 rounded-lg shadow-xl z-50 p-4 min-w-[280px] sm:min-w-[320px] max-w-[calc(100vw-2rem)] left-0 right-0 sm:left-auto sm:right-0">
+      
       <div class="flex items-center justify-between mb-4">
-        <button @click="previousMonth" class="p-1 hover:bg-neutral-700 rounded">
-          <svg class="w-5 h-5 text-neutral-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
-        <div class="text-neutral-100 font-semibold">
-          {{ currentMonthName }} de {{ currentYear }}
-        </div>
-        <button @click="nextMonth" class="p-1 hover:bg-neutral-700 rounded">
-          <svg class="w-5 h-5 text-neutral-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-          </svg>
-        </button>
+          <button @click="previousMonth" class="p-1 hover:bg-neutral-700 rounded">
+            <svg class="w-5 h-5 text-neutral-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div class="text-neutral-100 font-semibold">
+            {{ currentMonthName }} de {{ currentYear }}
+          </div>
+          <button @click="nextMonth" class="p-1 hover:bg-neutral-700 rounded">
+            <svg class="w-5 h-5 text-neutral-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
       </div>
 
-      <!-- Dias da Semana -->
       <div class="grid grid-cols-7 gap-1 mb-2">
-        <div v-for="day in ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']" :key="day" 
-             class="text-center text-xs text-neutral-400 font-semibold py-1">
+        <div v-for="day in ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']" :key="day"
+          class="text-center text-xs text-neutral-400 font-semibold py-1">
           {{ day }}
         </div>
       </div>
 
-      <!-- Dias do Mês -->
       <div class="grid grid-cols-7 gap-1 mb-4">
-        <button
-          v-for="(day, index) in calendarDays"
-          :key="index"
-          @click="selectDate(day)"
-          :disabled="!day.isCurrentMonth"
+        <button v-for="(day, index) in calendarDays" :key="index" @click="selectDate(day)" :disabled="!day.isCurrentMonth"
           class="aspect-square flex items-center justify-center text-sm rounded transition-colors"
-          :class="getDayClass(day)"
-        >
+          :class="getDayClass(day)">
           {{ day.day }}
         </button>
       </div>
 
-      <!-- Botões de Ação -->
       <div class="flex items-center justify-between gap-2 pt-3 border-t border-neutral-700">
-        <button 
-          @click="clearDates"
-          class="px-4 py-2 text-sm text-neutral-300 hover:text-neutral-100 transition-colors"
-        >
+        <button @click="clearDates" class="px-4 py-2 text-sm text-neutral-300 hover:text-neutral-100 transition-colors">
           Limpar
         </button>
         <div class="flex gap-2">
-          <button 
-            @click="today"
-            class="px-4 py-2 text-sm text-neutral-300 hover:text-neutral-100 transition-colors"
-          >
+          <button @click="today" class="px-4 py-2 text-sm text-neutral-300 hover:text-neutral-100 transition-colors">
             Hoje
           </button>
-          <button 
-            @click="applyFilter"
-            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded transition-colors font-semibold"
-          >
+          <button @click="applyFilter"
+            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded transition-colors font-semibold">
             Filtrar
           </button>
         </div>
       </div>
+
     </div>
-  </div>
+    </div>
 </template>
 
 <script setup lang="ts">
@@ -134,13 +112,13 @@ const currentDate = ref(new Date())
 // Função para calcular as datas padrão (1 mês atrás até 1 mês à frente)
 function getDefaultDates(): { start: string; end: string } {
   const today = new Date()
-  
+
   // Data inicial: primeiro dia do mês anterior
   const startDate = new Date(today.getFullYear(), today.getMonth() - 1, 1)
-  
+
   // Data final: último dia do próximo mês
   const endDate = new Date(today.getFullYear(), today.getMonth() + 2, 0) // dia 0 = último dia do mês anterior
-  
+
   return {
     start: formatDate(startDate),
     end: formatDate(endDate)
@@ -148,24 +126,26 @@ function getDefaultDates(): { start: string; end: string } {
 }
 
 // Inicializa com as datas padrão se não foram fornecidas
-const defaultDates = getDefaultDates()
-const localDateStart = ref(props.modelDateStart || defaultDates.start)
-const localDateEnd = ref(props.modelDateEnd || defaultDates.end)
+// const defaultDates = getDefaultDates()
+// const localDateStart = ref(props.modelDateStart || defaultDates.start) // <--- O ERRO ESTÁ AQUI
+// const localDateEnd = ref(props.modelDateEnd || defaultDates.end)     // <--- O ERRO ESTÁ AQUI
 
+const localDateStart = ref(props.modelDateStart || '') // Inicializa com vazio se a prop estiver vazia
+const localDateEnd = ref(props.modelDateEnd || '')     // Inicializa com vazio se a prop estiver vazia
 // Emite as datas padrão no mount se não foram fornecidas
 onMounted(() => {
-  if (!props.modelDateStart || !props.modelDateEnd) {
-    emit('update:modelDateStart', localDateStart.value)
-    emit('update:modelDateEnd', localDateEnd.value)
-  }
+  // if (!props.modelDateStart || !props.modelDateEnd) {
+  //   emit('update:modelDateStart', localDateStart.value)
+  //   emit('update:modelDateEnd', localDateEnd.value)
+  // }
   document.addEventListener('click', handleClickOutside)
 })
 
 const currentYear = computed(() => currentDate.value.getFullYear())
 const currentMonth = computed(() => currentDate.value.getMonth())
 const currentMonthName = computed(() => {
-  const months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 
-                  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+  const months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
   return months[currentMonth.value]
 })
 
@@ -176,7 +156,7 @@ const calendarDays = computed<CalendarDay[]>(() => {
   const lastDay = new Date(year, month + 1, 0)
   const daysInMonth = lastDay.getDate()
   const startingDayOfWeek = firstDay.getDay()
-  
+
   const days: CalendarDay[] = []
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -203,7 +183,7 @@ const calendarDays = computed<CalendarDay[]>(() => {
     const isToday = date.getTime() === today.getTime()
     const isSelected = dateStr === localDateStart.value || dateStr === localDateEnd.value
     const isInRange = isDateInRange(date)
-    
+
     days.push({
       date,
       day,
@@ -250,19 +230,19 @@ function isDateInRange(date: Date): boolean {
 
 function selectDate(day: CalendarDay) {
   if (!day.isCurrentMonth) return
-  
+
   const dateStr = formatDate(day.date)
-  
+
   // Se não há data inicial ou já existem ambas, começa nova seleção
   if (!localDateStart.value || (localDateStart.value && localDateEnd.value)) {
     localDateStart.value = dateStr
     localDateEnd.value = ''
-  } 
+  }
   // Se há apenas data inicial, define a final
   else if (localDateStart.value && !localDateEnd.value) {
     const start = new Date(localDateStart.value)
     const selected = new Date(dateStr)
-    
+
     if (selected < start) {
       localDateEnd.value = localDateStart.value
       localDateStart.value = dateStr
@@ -276,19 +256,19 @@ function getDayClass(day: CalendarDay): string {
   if (!day.isCurrentMonth) {
     return 'text-neutral-600 cursor-not-allowed'
   }
-  
+
   if (day.isSelected) {
     return 'bg-blue-600 text-white font-semibold'
   }
-  
+
   if (day.isInRange) {
     return 'bg-blue-600/30 text-neutral-100'
   }
-  
+
   if (day.isToday) {
     return 'bg-neutral-700 text-neutral-100 font-semibold hover:bg-neutral-600'
   }
-  
+
   return 'text-neutral-300 hover:bg-neutral-700'
 }
 

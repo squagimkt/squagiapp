@@ -58,7 +58,15 @@ class AsaasClient
         }
 
         // Ensure /api prefix for v3 endpoints (sandbox requirement)
-        $uri = preg_replace('#^v3/#', 'api/v3/', $uri);
+        // $uri = preg_replace('#^v3/#', 'api/v3/', $uri);
+        // CORREÇÃO: Garante que o prefixo /api/v3 esteja no URI
+        // Verifica se a URL base já termina em /v3 ou /api/v3
+        $needsPrefix = !preg_match('#/v3$|/api/v3$#i', $this->baseUrl);
+
+        // Se a URL base for só o domínio (https://sandbox.asaas.com), adicionamos o /api/v3/
+        if ($needsPrefix) {
+            $uri = 'api/v3/' . ltrim($uri, '/');
+        }
         $url = $this->baseUrl . '/' . ltrim($uri, '/');
 
         try {
@@ -130,6 +138,17 @@ class AsaasClient
      * Create a hosted payment link (payment request) for an invoice amount.
      * Minimal fields; extend later with customer data if needed.
      */
+    // public function createPaymentLink(string $customerId, float $value, string $description, ?string $dueDate = null): array
+    // {
+    //     $payload = [
+    //         'customer' => $customerId, // must exist in Asaas (for now passed directly)
+    //         'billingType' => 'UNDEFINED', // Hosted payment page (client chooses method)
+    //         'value' => $value,
+    //         'description' => $description,
+    //         'dueDate' => $dueDate, // format YYYY-MM-DD
+    //     ];
+    //     return $this->request('post', 'v3/payments', $payload);
+    // }
     public function createPaymentLink(string $customerId, float $value, string $description, ?string $dueDate = null): array
     {
         $payload = [
@@ -139,23 +158,38 @@ class AsaasClient
             'description' => $description,
             'dueDate' => $dueDate, // format YYYY-MM-DD
         ];
-        return $this->request('post', 'v3/payments', $payload);
+
+        // ANTES: return $this->request('post', 'v3/payments', $payload);
+        // DEPOIS:
+        return $this->request('post', 'payments', $payload); // ⬅️ Removido 'v3/'
     }
 
     /**
      * Fetch payment details by Asaas payment id.
      */
+    // public function fetchPayment(string $paymentId): array
+    // {
+    //     return $this->request('get', 'v3/payments/' . $paymentId);
+    // }
     public function fetchPayment(string $paymentId): array
     {
-        return $this->request('get', 'v3/payments/' . $paymentId);
+        // ANTES: return $this->request('get', 'v3/payments/' . $paymentId);
+        // DEPOIS:
+        return $this->request('get', 'payments/' . $paymentId); // ⬅️ Removido 'v3/'
     }
 
     /**
      * Cancel an existing payment in Asaas.
      */
+    // public function cancelPayment(string $paymentId): array
+    // {
+    //     return $this->request('post', 'v3/payments/' . $paymentId . '/cancel');
+    // }
     public function cancelPayment(string $paymentId): array
     {
-        return $this->request('post', 'v3/payments/' . $paymentId . '/cancel');
+        // ANTES: return $this->request('post', 'v3/payments/' . $paymentId . '/cancel');
+        // DEPOIS:
+        return $this->request('post', 'payments/' . $paymentId . '/cancel'); // ⬅️ Removido 'v3/'
     }
 
     /**
@@ -249,9 +283,12 @@ class AsaasClient
         }
 
         // remove nulls and empty strings
-        $payload = array_filter($payload, function ($v) { return $v !== null && $v !== ''; });
+        $payload = array_filter($payload, function ($v) {
+            return $v !== null && $v !== '';
+        });
 
-        return $this->request('post', 'v3/customers', $payload);
+        // return $this->request('post', 'v3/customers', $payload);
+        return $this->request('post', 'customers', $payload);
     }
 
     /**

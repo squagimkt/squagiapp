@@ -12,11 +12,34 @@ class Invoice extends Model
     use HasFactory;
 
     protected $fillable = [
-        'type', 'company_id', 'user_company_id', 'hash', 'date', 'duedate', 'date_payment',
-        'coupon_id', 'taxa_id', 'subtotal', 'total_tax', 'coupon_discount', 'total', 'value',
-        'status', 'addedfrom', 'allowed_payment_modes', 'clientnote', 'adminnote', 'collaborator_id',
-        'discount', 'discount_type', 'infinite_recurrence', 'recurrence_period', 'total_cycles',
-        'parent_invoice_id', 'is_recurring', 'cycle_number',
+        'type',
+        'company_id',
+        'user_company_id',
+        'hash',
+        'date',
+        'duedate',
+        'date_payment',
+        'coupon_id',
+        'taxa_id',
+        'subtotal',
+        'total_tax',
+        'coupon_discount',
+        'total',
+        'value',
+        'status',
+        'addedfrom',
+        'allowed_payment_modes',
+        'clientnote',
+        'adminnote',
+        'collaborator_id',
+        'discount',
+        'discount_type',
+        'infinite_recurrence',
+        'recurrence_period',
+        'total_cycles',
+        'parent_invoice_id',
+        'is_recurring',
+        'cycle_number',
     ];
 
     protected $casts = [
@@ -29,6 +52,11 @@ class Invoice extends Model
         'total_cycles' => 'integer',
         'cycle_number' => 'integer',
     ];
+
+    /**
+     * Get the route key for the model.
+     * Define que o parâmetro {invoice} na rota deve usar a coluna 'hash' ou 'uuid'
+     */
 
     public function items()
     {
@@ -90,7 +118,7 @@ class Invoice extends Model
     public function scopeRecurring($query)
     {
         return $query->where('infinite_recurrence', true)
-                    ->orWhereNotNull('recurrence_period');
+            ->orWhereNotNull('recurrence_period');
     }
 
     /**

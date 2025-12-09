@@ -5,6 +5,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\AsaasController;
 
 Route::get('/', function () {
     return Inertia::render('auth/Login');
@@ -31,6 +32,8 @@ Route::middleware('guest')->group(function () {
 
     // Rota que processa a redefinição de senha
     Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
+    Route::get('/asaas/test/webhook-local', [AsaasController::class, 'testWebhookLocal']);
+    Route::get('/asaas/test/customer', [AsaasController::class, 'testCustomerCreation']);
 });
 
 // Dashboard (protected)
@@ -42,11 +45,11 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 // Debug route for estimates
 Route::get('/debug/estimate/{id}', function ($id) {
     $estimate = \App\Models\Estimate::with(['estimateItems', 'company', 'lead'])->find($id);
-    
+
     if (!$estimate) {
         return response()->json(['error' => 'Estimate not found'], 404);
     }
-    
+
     return response()->json([
         'estimate_id' => $estimate->id,
         'estimate_items_count' => $estimate->estimateItems->count(),
@@ -82,8 +85,17 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\CompanyController as AdminCompanyController;
 use App\Http\Controllers\Admin\CompanyUserController as AdminCompanyUserController;
 use App\Http\Controllers\Admin\ExpenseCategoryController;
+use App\Http\Controllers\Admin\InvoiceAsaasController;
 
+
+// Route::get('/health-check', function () {
+//     // Retorna texto simples para confirmar que o Laravel está ativo
+//     return 'HEALTH CHECK OK';
+// });
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
+    // Asaas link creation for invoice (admin)
+    Route::post('/invoices/{invoice}/asaas/link', [InvoiceAsaasController::class, 'createLink'])
+        ->name('admin.invoices.asaas.create_link');
     // Users listing page (expects Inertia view handled in controller)
     Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
     // Create user page (frontend route used by the "Novo" button)
@@ -103,8 +115,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
     // Collaborators (admin and colab roles only)
     Route::get('/collaborators', [\App\Http\Controllers\Admin\CollaboratorController::class, 'index'])->name('collaborators.index');
-        Route::get('/collaborators/create', [\App\Http\Controllers\Admin\CollaboratorController::class, 'create'])->name('collaborators.create');
-        Route::post('/collaborators', [\App\Http\Controllers\Admin\CollaboratorController::class, 'store'])->name('collaborators.store');
+    Route::get('/collaborators/create', [\App\Http\Controllers\Admin\CollaboratorController::class, 'create'])->name('collaborators.create');
+    Route::post('/collaborators', [\App\Http\Controllers\Admin\CollaboratorController::class, 'store'])->name('collaborators.store');
     // JSON endpoint for collaborators list (returns admin and colab users as JSON)
     Route::get('/collaborators/json', [\App\Http\Controllers\Admin\CollaboratorController::class, 'listJson'])->name('collaborators.json');
     Route::get('/collaborators/{user}/view', [\App\Http\Controllers\Admin\CollaboratorController::class, 'show'])->name('collaborators.show');
@@ -112,7 +124,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('/collaborators/{user}/toggle', [\App\Http\Controllers\Admin\CollaboratorController::class, 'toggle'])->name('collaborators.toggle');
     // Collaborator Expenses (mirror of company expenses)
     Route::get('/collaborators/{user}/expenses', [\App\Http\Controllers\Admin\CollaboratorController::class, 'expenses'])->name('collaborators.expenses');
-    
+
     // Collaborator Earnings (Ganhos)
     Route::get('/collaborators/{user}/earnings', [\App\Http\Controllers\Admin\ColabPaymentController::class, 'index'])->name('collaborators.earnings');
     Route::post('/collaborators/{user}/earnings', [\App\Http\Controllers\Admin\ColabPaymentController::class, 'store'])->name('collaborators.earnings.store');
@@ -147,7 +159,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/companies/{company}/users/{user}/edit', [AdminCompanyUserController::class, 'edit'])->name('companies.users.edit');
     Route::patch('/companies/{company}/users/{user}', [AdminCompanyUserController::class, 'update'])->name('companies.users.update');
     Route::delete('/companies/{company}/users/{user}', [AdminCompanyUserController::class, 'destroy'])->name('companies.users.destroy');
-    
+
     // Quick Link Routes
     Route::get('/company-users/search-users', [AdminCompanyUserController::class, 'search'])->name('company-users.search');
     Route::get('/company-users/search-companies', [AdminCompanyUserController::class, 'searchCompanies'])->name('company-users.search-companies');
@@ -178,7 +190,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Unlink collaborator payment from expense
     Route::delete('/expenses/{expense}/colab-payments/{colabPayment}', [\App\Http\Controllers\Admin\ExpenseColabLinkController::class, 'detach'])
         ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.colab-payments.detach');
-    
+
     // Expense Payments management
     Route::post('/expenses/{expense}/payments', [\App\Http\Controllers\Admin\ExpensePaymentController::class, 'store'])
         ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.payments.store');
@@ -214,8 +226,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoiceController::class, 'payments'])->name('invoices.payments');
     Route::post('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'store'])->name('invoices.payments.store');
     // Asaas payment link creation for invoice
-    Route::post('/invoices/{invoice}/pay/link', [\App\Http\Controllers\Admin\InvoiceAsaasController::class, 'createLink'])->name('invoices.pay.link');
-    
+    // Route::post('/invoices/{invoice}/pay/link', [\App\Http\Controllers\Admin\InvoiceAsaasController::class, 'createLink'])->name('invoices.pay.link');
+    // Route::post('/invoices/{invoice}/pay/link', [\App\Http\Controllers\Admin\InvoiceAsaasController::class, 'createLink'])
+    //     ->name('invoices.pay.link')
+    //     ->where('invoice', '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[a-f0-9]{32}'); // UUID v4 ou Hash
+
     // Payments management
     Route::get('/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'index'])->name('payments.index');
     Route::get('/payments/create', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'create'])->name('payments.create');
@@ -245,7 +260,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::patch('/leads/sources/{source}', [\App\Http\Controllers\Admin\LeadSourceController::class, 'update'])->name('leads.sources.update');
     Route::delete('/leads/sources/{source}', [\App\Http\Controllers\Admin\LeadSourceController::class, 'destroy'])->name('leads.sources.destroy');
     Route::post('/leads/sources/reorder', [\App\Http\Controllers\Admin\LeadSourceController::class, 'reorder'])->name('leads.sources.reorder');
-    
+
     // Admin Financial Settings (Taxa / Items / Group Invoice) - placeholders
     Route::get('/taxa', [\App\Http\Controllers\Admin\TaxaController::class, 'index'])->name('taxa.index');
     Route::get('/items', [\App\Http\Controllers\Admin\ItemController::class, 'index'])->name('items.index');
@@ -275,27 +290,39 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 // Serve storage files (for development with php artisan serve on Windows)
 Route::get('/storage/{path}', function ($path) {
     $file = storage_path('app/public/' . $path);
-    
+
     if (!file_exists($file)) {
         abort(404);
     }
-    
+
     return response()->file($file);
 })->where('path', '.*');
 
 // Public invoice view / pay
 use App\Http\Controllers\Public\InvoiceController as PublicInvoiceController;
-Route::get('/invoices/{hash}', [PublicInvoiceController::class, 'show'])->name('public.invoices.show');
-Route::post('/invoices/{hash}/pay', [PublicInvoiceController::class, 'pay'])->name('public.invoices.pay');
+// ELA DEVE CHAMAR SEU MÉTODO ASAAS.
+Route::post('/invoices/{invoice:hash}/pay/link', [\App\Http\Controllers\Admin\InvoiceAsaasController::class, 'createLink'])
+    ->name('public.invoices.pay');
+// Route::get('/invoices/{hash}', [PublicInvoiceController::class, 'show'])->name('public.invoices.show');
+Route::get('/invoices/{invoice:hash}', [PublicInvoiceController::class, 'show'])->name('public.invoices.show');
+// Route::post('/invoices/{hash}/pay', [PublicInvoiceController::class, 'pay'])->name('public.invoices.pay');
+Route::get('/asaas/test/payment', [AsaasController::class, 'testPaymentCreation']);
+//Route::post('/asaas/webhook/invoice', [InvoiceAsaasController::class, 'webhook']);
+
+// A URL final será: /api/webhooks/asaas
+// Route::post('/webhooks/asaas', [InvoiceAsaasController::class, 'webhook'])->name('api.webhooks.asaas');
 
 // Public payment receipt
 Route::get('/receipts/{hash}', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'receipt'])->name('public.receipts.show');
 
 // Asaas webhook (public, no auth). Secure with shared secret header.
-Route::post('/webhooks/asaas', [\App\Http\Controllers\Admin\InvoiceAsaasController::class, 'webhook'])->name('webhooks.asaas');
+Route::post('/webhooks/asaas', [InvoiceAsaasController::class, 'webhook'])
+    ->name('webhooks.asaas')
+    ->withoutMiddleware(['web', 'auth']);
 
 // Public estimate view (reuses invoice public view for identical layout)
 use App\Http\Controllers\Public\EstimateController as PublicEstimateController;
+
 Route::get('/estimates/{hash}', [PublicEstimateController::class, 'show'])->name('public.estimates.show');
 // Endpoint público para aceitar orçamento via hash (converte em fatura e retorna link de pagamento)
 Route::post('/estimates/{hash}/accept', [PublicEstimateController::class, 'accept'])->name('public.estimates.accept');

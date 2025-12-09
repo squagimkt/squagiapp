@@ -101,10 +101,10 @@ function onRowClick(payload: any) {
 }
 
 // Pagination handlers
-function changePage(pageNumber: number) {
-  currentPage.value = pageNumber
-  loadUsers()
-}
+// function changePage(pageNumber: number) {
+//   currentPage.value = pageNumber
+//   loadUsers()
+// }
 
 // Fetch users via GET with query params
 function loadUsers() {
@@ -116,7 +116,7 @@ function loadUsers() {
       page: currentPage.value
     },
     {
-      preserveState: true,
+      preserveState: false,
       preserveScroll: true,
       replace: true
     }
@@ -125,10 +125,10 @@ function loadUsers() {
 
 // Handlers from AdminDataTable
 function onSearch(payload: any) {
-  // payload = { q }
-  query.value = payload?.q ?? ''
-  currentPage.value = 1
-  loadUsers()
+    // payload = { q }
+    query.value = payload?.q ?? '';
+    currentPage.value = 1; // Resetar para a primeira página
+    loadUsers();
 }
 
 function onPerPageChange(n: number) {
@@ -137,9 +137,19 @@ function onPerPageChange(n: number) {
   loadUsers()
 }
 
+
 // Update page when AdminDataTable emits pagechange
-function onPageChange(newPage: number) {
-  changePage(newPage)
+// function onPageChange(newPage: number) {
+//   changePage(newPage)
+// }
+function onPageChange(payload: any) { 
+  // 1. Atualiza as variáveis com os valores do payload (q, perPage, page)
+  currentPage.value = payload.page;
+  query.value = payload.q; 
+  perPage.value = payload.perPage;
+  
+  // 2. Chama a busca Inertia
+  loadUsers(); 
 }
 </script>
 

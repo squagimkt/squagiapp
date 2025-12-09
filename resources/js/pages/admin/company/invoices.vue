@@ -393,7 +393,7 @@ function search(...args: any[]) {
   if (searchTimer) window.clearTimeout(searchTimer)
   const run = () => {
     router.get(`/admin/companies/${company.value.id}/invoices`, { ...buildQuery(), page: 1 }, {
-      preserveState: true,
+      preserveState: false,
       preserveScroll: true,
       replace: true,
       only: ['invoices', 'statistics', 'filters']
@@ -405,7 +405,7 @@ function search(...args: any[]) {
 
 function changePage(pageNum: number) {
   router.get(`/admin/companies/${company.value.id}/invoices`, { ...buildQuery(), page: pageNum }, {
-    preserveState: true,
+    preserveState: false,
     preserveScroll: true,
     replace: true,
     only: ['invoices', 'statistics', 'filters']
@@ -450,7 +450,7 @@ function confirmDelete(id: number) {
 function clearFilters() {
   filters.value = { q: '', status: '', type: '', dateStart: '', dateEnd: '', perPage: 10 }
   router.get(`/admin/companies/${company.value.id}/invoices`, {}, {
-    preserveState: true,
+    preserveState: false,
     preserveScroll: true,
     replace: true,
     only: ['invoices', 'statistics', 'filters']

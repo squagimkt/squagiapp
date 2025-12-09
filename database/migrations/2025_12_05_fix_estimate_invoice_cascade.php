@@ -14,14 +14,18 @@ return new class extends Migration
     {
         Schema::table('estimates', function (Blueprint $table) {
             // Drop the old foreign key constraint on invoice_id (keeps the column)
-            $table->dropForeign(['invoice_id']);
+            // $table->dropForeign(['invoice_id']);
         });
 
         Schema::table('estimates', function (Blueprint $table) {
-            // Re-add with SET NULL instead of cascade delete
-            $table->foreignId('invoice_id')
-                ->nullable()
-                ->constrained('invoices')
+            // // Re-add with SET NULL instead of cascade delete
+            // $table->foreignId('invoice_id')
+            //     ->nullable()
+            //     ->constrained('invoices')
+            //     ->onDelete('set null');
+            $table->foreign('invoice_id')
+                ->references('id')
+                ->on('invoices')
                 ->onDelete('set null');
         });
     }

@@ -337,14 +337,14 @@ function search(...args: any[]) {
   const immediate = args[0] === true
   if (searchTimer) window.clearTimeout(searchTimer)
   const run = () => {
-    router.get('/admin/invoices', { ...buildQuery(), page: 1 }, { preserveState: true, preserveScroll: true, replace: true })
+    router.get('/admin/invoices', { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
   }
   if (immediate) return run()
   searchTimer = window.setTimeout(run, 200)
 }
 
 function changePage(pageNum: number) {
-  router.get('/admin/invoices', { ...buildQuery(), page: pageNum }, { preserveState: true, preserveScroll: true, replace: true })
+  router.get('/admin/invoices', { ...buildQuery(), page: pageNum }, { preserveState: false, preserveScroll: true, replace: true })
 }
 
 function goToCreate() { router.visit('/admin/invoices/create') }

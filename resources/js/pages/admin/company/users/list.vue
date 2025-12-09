@@ -139,7 +139,7 @@ function confirmRemove(item: any) {
 function changePage(page: number) {
   router.get(`/admin/companies/${props.company.id}/users`, 
     { page }, 
-    { preserveState: true, preserveScroll: true }
+    { preserveState: false, preserveScroll: true }
   )
 }
 

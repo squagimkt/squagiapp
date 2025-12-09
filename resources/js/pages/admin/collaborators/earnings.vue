@@ -689,7 +689,7 @@ function buildQuery() {
 
 function goToPage(pageNumber: number) {
   router.get(`/admin/collaborators/${user.id}/earnings`, { ...buildQuery(), page: pageNumber }, {
-    preserveState: true,
+    preserveState: false,
     preserveScroll: true,
     replace: true,
   })
@@ -700,7 +700,7 @@ function search(immediate = false) {
   if (searchTimer) window.clearTimeout(searchTimer)
   const run = () => {
     router.get(`/admin/collaborators/${user.id}/earnings`, { ...buildQuery(), page: 1 }, {
-      preserveState: true,
+      preserveState: false,
       preserveScroll: true,
       replace: true,
     })

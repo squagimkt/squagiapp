@@ -13,10 +13,11 @@ class UserController extends Controller
     public function index(Request $request)
     {
         $q = trim($request->input('q', ''));
-        $page = max(1, (int) $request->input('page', 1));
+        // $page = max(1, (int) $request->input('page', 1));
         $perPage = max(1, (int) $request->input('perPage', 10));
 
-        $query = User::where('role', 'user');
+        // $query = User::where('role', 'user');
+        $query = User::whereIn('role', ['user', 'admin', 'colab']);
 
         if ($q) {
             $query->where(function ($q2) use ($q) {
@@ -31,15 +32,22 @@ class UserController extends Controller
             });
         }
 
-        $query->with(['companies' => function($q) {
+        $query->with(['companies' => function ($q) {
             $q->select('companies.id', 'companies.name')
-              ->where('company_users.status', true)
-              ->orderBy('companies.name');
+                ->where('company_users.status', true)
+                ->orderBy('companies.name');
         }]);
 
         $query->orderBy('created_at', 'desc');
 
-        $users = $query->paginate($perPage, ['*'], 'page', $page);
+        // dd(
+        //     $query->toSql(),
+        //     $query->getBindings()
+        // );
+        // $users = $query->paginate($perPage, ['*'], 'page', $page);
+        $users = $query->paginate($perPage) // Use apenas o $perPage
+            ->withQueryString();
+        $users->withQueryString();
 
         // Retorna dados em formato { data, meta: { ... } } para o frontend
         $usersData = [
@@ -191,7 +199,7 @@ class UserController extends Controller
         $user->last_name = $data['last_name'] ?? null;
         $user->email = $data['email'];
         $user->phone = $data['phone'] ?? null;
-    // company_name is not used for now
+        // company_name is not used for now
 
         if (!empty($data['password'])) {
             $user->password = Hash::make($data['password']);

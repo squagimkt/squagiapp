@@ -78,7 +78,7 @@ function loadUsers() {
       page: currentPage.value
     },
     {
-      preserveState: true,
+      preserveState: false,
       preserveScroll: true,
       replace: true
     }

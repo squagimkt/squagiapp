@@ -1,26 +1,25 @@
 <template>
   <div class="min-h-screen bg-neutral-950">
+
     <Head :title="`Fatura - ${invoice.id}`" />
-    
+
     <!-- Header -->
-    <header class="bg-neutral-900 border-b border-neutral-800 p-6 fixed top-0 left-0 right-0 z-50 transition-all duration-300" :class="{ 'py-3': !showLogo, 'py-6': showLogo }">
+    <header
+      class="bg-neutral-900 border-b border-neutral-800 p-6 fixed top-0 left-0 right-0 z-50 transition-all duration-300"
+      :class="{ 'py-3': !showLogo, 'py-6': showLogo }">
       <div class="max-w-4xl mx-auto space-y-3">
         <!-- Logo row -->
         <div v-show="showLogo" class="flex justify-start transition-all duration-300">
           <img src="/logo.webp" alt="SQUAGI" class="h-8 w-auto">
         </div>
-        
+
         <!-- Status and Button row -->
         <div class="flex items-center justify-between">
           <span :class="getStatusClass(invoice.status)" class="px-2 py-1 rounded text-xs font-medium">
             {{ getStatusLabel(invoice.status) }}
           </span>
-          <button 
-            v-if="!isPaid"
-            @click.prevent="pay" 
-            :disabled="processing"
-            class="px-4 py-2 text-white rounded transition-colors bg-green-600 hover:bg-green-700"
-          >
+          <button v-if="!isPaid" @click.prevent="pay" :disabled="processing"
+            class="px-4 py-2 text-white rounded transition-colors bg-green-600 hover:bg-green-700">
             {{ processing ? 'Processando...' : 'Pagar agora' }}
           </button>
         </div>
@@ -35,7 +34,7 @@
           <div>
             <h2 class="text-2xl font-bold text-white mb-2">FAT-{{ invoice.id || 'DRAFT' }}</h2>
             <div class="text-blue-400 font-semibold text-lg">SQUAGI LTDA</div>
-            
+
             <!-- Company Address -->
             <div class="mt-3 text-neutral-400 text-sm space-y-1">
               <div>Belo Horizonte, MG</div>
@@ -43,11 +42,11 @@
               <div>CNPJ: 30.375.461/0001-00</div>
             </div>
           </div>
-          
+
           <div class="text-left lg:text-right">
             <div class="text-neutral-400 text-sm mb-2">Faturar para</div>
             <div class="text-white font-semibold">{{ invoice.company?.name || 'SQUAGI' }}</div>
-            
+
             <div class="mt-4 space-y-1 text-sm">
               <div class="text-neutral-400">Data da Fatura: <span class="text-white">05/11/2025</span></div>
               <div class="text-neutral-400">Data de Vencimento: <span class="text-white">06/11/2025</span></div>
@@ -79,7 +78,7 @@
             </tr>
           </tbody>
         </table>
-        
+
         <!-- Totals -->
         <div class="bg-neutral-800 px-4 py-3">
           <div class="flex justify-end">
@@ -100,7 +99,8 @@
                 <span>Total</span>
                 <span>{{ formatCurrency(invoice.total) }}</span>
               </div>
-              <div v-if="invoice.pending_amount && invoice.pending_amount < invoice.total" class="flex justify-between text-red-400 font-semibold">
+              <div v-if="invoice.pending_amount && invoice.pending_amount < invoice.total"
+                class="flex justify-between text-red-400 font-semibold">
                 <span>Valor Devido</span>
                 <span>{{ formatCurrency(invoice.pending_amount) }}</span>
               </div>
@@ -147,19 +147,17 @@
           <div class="text-2xl font-bold text-white">
             {{ isPartiallyPaid ? 'Restante:' : 'Total:' }} {{ formatCurrency(pendingAmount) }}
           </div>
-          <button 
-            @click.prevent="pay" 
-            :disabled="processing || isPaid" 
+          <button @click.prevent="pay" :disabled="processing || isPaid"
             class="px-6 py-3 text-white font-semibold rounded transition-colors"
-            :class="isPaid ? 'bg-gray-600 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 disabled:bg-green-800'"
-          >
+            :class="isPaid ? 'bg-gray-600 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 disabled:bg-green-800'">
             {{ isPaid ? 'Fatura Paga' : (processing ? 'Processando...' : 'Pagar agora') }}
           </button>
         </div>
       </div>
 
       <!-- Payments History Section -->
-      <div v-if="invoice.payments && invoice.payments.length > 0" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+      <div v-if="invoice.payments && invoice.payments.length > 0"
+        class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
         <h3 class="text-white font-semibold text-lg mb-4">Pagamentos Registrados</h3>
         <div class="overflow-x-auto">
           <table class="w-full">
@@ -176,29 +174,31 @@
                 <td class="px-4 py-3 text-white">{{ payment.id }}</td>
                 <td class="px-4 py-3">
                   <div class="flex items-center space-x-2">
-                    <button 
-                      @click="viewReceipt(payment)" 
+                    <button @click="viewReceipt(payment)"
                       class="w-6 h-6 bg-blue-600 hover:bg-blue-700 rounded flex items-center justify-center transition-colors cursor-pointer"
-                      title="Ver comprovante"
-                    >
+                      title="Ver comprovante">
                       <svg class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"/>
+                        <path fill-rule="evenodd"
+                          d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
+                          clip-rule="evenodd" />
                       </svg>
                     </button>
                     <span class="text-white">{{ getPaymentMethod(payment.payment_method) }}</span>
                   </div>
                 </td>
                 <td class="px-4 py-3 text-neutral-300">{{ formatDate(payment.created_at || payment.date) }}</td>
-                <td class="px-4 py-3 text-right text-green-400 font-semibold">{{ formatCurrency(Number(payment.value) || 0) }}</td>
+                <td class="px-4 py-3 text-right text-green-400 font-semibold">{{ formatCurrency(Number(payment.value) ||
+                  0) }}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        
+
         <!-- Payment Summary -->
         <div class="mt-4 pt-4 border-t border-neutral-800">
           <div class="flex justify-between items-center text-sm">
-            <span class="text-neutral-400">{{ invoice.payments.length }} Pagamento{{ invoice.payments.length !== 1 ? 's' : '' }}:</span>
+            <span class="text-neutral-400">{{ invoice.payments.length }} Pagamento{{ invoice.payments.length !== 1 ? 's'
+              : '' }}:</span>
             <span class="text-green-400 font-semibold">{{ formatCurrency(totalPaid) }}</span>
           </div>
           <div class="flex justify-between items-center text-sm mt-2">
@@ -248,7 +248,7 @@ const isPartiallyPaid = computed(() => {
 
 const totalPaid = computed(() => {
   if (!invoice.payments || !Array.isArray(invoice.payments)) return 0
-  
+
   return invoice.payments.reduce((sum: number, payment: any) => {
     // Garantir que o valor seja um número válido
     const paymentValue = Number(payment.value) || 0
@@ -280,7 +280,7 @@ onUnmounted(() => {
 function formatCurrency(value: number | string | null | undefined): string {
   // Converter para número de forma segura
   let num: number
-  
+
   if (value === null || value === undefined) {
     num = 0
   } else if (typeof value === 'string') {
@@ -290,13 +290,13 @@ function formatCurrency(value: number | string | null | undefined): string {
   } else {
     num = Number(value)
   }
-  
+
   // Verificar se é um número válido
   if (isNaN(num)) {
     console.warn('Valor inválido para formatação:', value)
     num = 0
   }
-  
+
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL'
@@ -340,7 +340,7 @@ function getStatusClass(status: string): string {
   if (isPartiallyPaid.value && !isPaid.value) {
     return 'bg-yellow-600/20 text-yellow-400 border border-yellow-600/30'
   }
-  
+
   const statusLower = status?.toLowerCase() || 'pendente'
   const statusMap: Record<string, string> = {
     'pendente': 'bg-yellow-600/20 text-yellow-400 border border-yellow-600/30',
@@ -355,7 +355,7 @@ function getStatusLabel(status: string): string {
   if (isPartiallyPaid.value && !isPaid.value) {
     return 'Parcialmente Pago'
   }
-  
+
   const statusLower = status?.toLowerCase() || 'pendente'
   const statusMap: Record<string, string> = {
     'pendente': 'Pendente',
@@ -375,11 +375,12 @@ async function pay() {
   processing.value = true
   try {
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-    const body = { 
+    const body = {
       value: pendingAmount.value,
       company_id: invoice.company?.id || null
     }
-    const res = await fetch(`/invoices/${invoice.hash}/pay`, {
+    // const res = await fetch(`/invoices/${invoice.hash}/pay`, {
+    const res = await fetch(`/invoices/${invoice.hash}/pay/link`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' },
       body: JSON.stringify(body),
@@ -411,16 +412,19 @@ async function pay() {
 }
 
 ::-webkit-scrollbar-track {
-  background: #171717; /* neutral-900 */
+  background: #171717;
+  /* neutral-900 */
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #404040; /* neutral-700 */
+  background: #404040;
+  /* neutral-700 */
   border-radius: 6px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #525252; /* neutral-600 */
+  background: #525252;
+  /* neutral-600 */
 }
 
 /* Firefox */
@@ -429,4 +433,3 @@ html {
   scrollbar-color: #404040 #171717;
 }
 </style>
-

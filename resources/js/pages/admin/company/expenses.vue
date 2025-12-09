@@ -356,7 +356,7 @@ function search(...args: any[]) {
   if (searchTimer) window.clearTimeout(searchTimer)
   const run = () => {
     router.get(`/admin/companies/${company.value.id}/expenses`, { ...buildQuery(), page: 1 }, {
-      preserveState: true,
+      preserveState: false,
       preserveScroll: true,
       replace: true,
       only: ['expenses', 'statistics', 'filters']
@@ -368,7 +368,7 @@ function search(...args: any[]) {
 
 function changePage(page: number) {
   router.get(`/admin/companies/${company.value.id}/expenses`, { ...buildQuery(), page }, {
-    preserveState: true,
+    preserveState: false,
     preserveScroll: true,
     replace: true,
     only: ['expenses', 'statistics', 'filters']

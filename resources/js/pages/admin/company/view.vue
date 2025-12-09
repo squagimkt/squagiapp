@@ -369,7 +369,7 @@ function saveCompany() {
 
   router.patch(`/admin/companies/${company.id}`, form, {
     preserveScroll: true,
-    preserveState: true,
+    preserveState: false,
     onSuccess: () => {
       // Atualiza os dados locais
       Object.assign(company, form)

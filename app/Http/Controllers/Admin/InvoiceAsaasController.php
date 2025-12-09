@@ -12,8 +12,18 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
+
 class InvoiceAsaasController extends Controller
 {
+    /**
+     * @var AsaasClient
+     */
+    protected $asaasClient;
+
+    public function __construct(AsaasClient $asaasClient)
+    {
+        $this->asaasClient = $asaasClient;
+    }
     /**
      * Create or refresh a hosted Asaas payment link for a pending invoice.
      */
@@ -23,7 +33,7 @@ class InvoiceAsaasController extends Controller
             return response()->json(['message' => 'Esta fatura não pode receber link de pagamento.'], 422);
         }
 
-        $client = new AsaasClient();
+        // REMOVIDO: $client = new AsaasClient();
 
         // Determine or create Asaas customer id.
         // For MVP: try to use invoice->company first, fallback to collaborator or static.
@@ -39,13 +49,15 @@ class InvoiceAsaasController extends Controller
                 $customerId = $invoice->company->asaas_customer_id;
             } else {
                 if ($email) {
-                    $search = $client->findCustomerByEmail($email);
+                    // SUBSTITUÍDO: $client->findCustomerByEmail($email)
+                    $search = $this->asaasClient->findCustomerByEmail($email);
                     if ($search['success'] && !empty($search['data']['data'][0]['id'])) {
                         $customerId = $search['data']['data'][0]['id'];
                     }
                 }
                 if (!$customerId) {
-                    $created = $client->createCustomer([
+                    // SUBSTITUÍDO: $client->createCustomer([...])
+                    $created = $this->asaasClient->createCustomer([
                         'name' => $name,
                         'email' => $email ?? ('cliente+' . $invoice->id . '@example.com'),
                         'document' => $document,
@@ -71,7 +83,8 @@ class InvoiceAsaasController extends Controller
         $description = 'Fatura #' . $invoice->id;
         $dueDate = $invoice->duedate ? Carbon::parse($invoice->duedate)->format('Y-m-d') : null;
 
-        $api = $client->createPaymentLink($customerId, $value, $description, $dueDate);
+        // SUBSTITUÍDO: $client->createPaymentLink(...)
+        $api = $this->asaasClient->createPaymentLink($customerId, $value, $description, $dueDate);
 
         if (!$api['success']) {
             return response()->json([
@@ -125,6 +138,9 @@ class InvoiceAsaasController extends Controller
      */
     public function webhook(Request $request)
     {
+        // CÓDIGO TEMPORÁRIO PARA FORÇAR O SUCESSO DO TESTE
+        // return response()->json(['success' => true, 'message' => 'TESTE DE CONEXÃO OK'], 200);
+        // FIM DO CÓDIGO TEMPORÁRIO
         // 1. VALIDATE WEBHOOK SIGNATURE
         if (!$this->validateWebhookSignature($request)) {
             Log::warning('Asaas webhook rejected: Invalid signature', [
@@ -157,14 +173,26 @@ class InvoiceAsaasController extends Controller
             $value = isset($payment['value']) ? (float)$payment['value'] : null;
             $description = $payment['description'] ?? null;
 
+            // // 5. FIND ASAAS RECORD
+            // $asaasRecord = Asaas::where('asaas_payment_id', $paymentId)->first();
+            // if (!$asaasRecord) {
+            //     Log::warning('Asaas payment not found in database', [
+            //         'payment_id' => $paymentId,
+            //         'status' => $newStatus
+            //     ]);
+            //     return response()->json(['message' => 'Payment record not found'], 404);
+            // }
             // 5. FIND ASAAS RECORD
             $asaasRecord = Asaas::where('asaas_payment_id', $paymentId)->first();
+
             if (!$asaasRecord) {
-                Log::warning('Asaas payment not found in database', [
+                Log::warning('Asaas payment not found - Returning 200 to clear queue', [
                     'payment_id' => $paymentId,
                     'status' => $newStatus
                 ]);
-                return response()->json(['message' => 'Payment record not found'], 404);
+
+                // MUDANÇA AQUI: Retorne 200 em vez de 404 para limpar o "lixo" antigo da fila
+                return response()->json(['message' => 'Payment record not found, ignored.'], 200);
             }
 
             // 6. FIND INVOICE
@@ -212,7 +240,6 @@ class InvoiceAsaasController extends Controller
                 'invoice_id' => $invoice->id,
                 'status' => $newStatus
             ]);
-
         } catch (\Exception $e) {
             Log::error('Asaas webhook processing error', [
                 'error' => $e->getMessage(),
@@ -226,42 +253,66 @@ class InvoiceAsaasController extends Controller
     /**
      * Validate the webhook signature from Asaas
      */
+    // private function validateWebhookSignature(Request $request): bool
+    // {
+    //     $secret = config('services.asaas.webhook_secret');
+
+    //     // If no secret configured, warn but still accept (development mode)
+    //     if (!$secret) {
+    //         Log::warning('Asaas webhook secret not configured - accepting all webhooks (DEVELOPMENT MODE)');
+    //         return true;
+    //     }
+
+    //     // Try different signature headers that Asaas might use
+    //     $signatures = [
+    //         $request->header('X-Asaas-Signature'),
+    //         $request->header('X-Hook-Signature'),
+    //         $request->header('X-Signature'),
+    //     ];
+
+    //     $raw = $request->getContent();
+
+    //     foreach ($signatures as $signature) {
+    //         if ($signature) {
+    //             $computed = hash_hmac('sha256', $raw, $secret);
+    //             if (hash_equals($computed, $signature)) {
+    //                 Log::info('✓ Webhook signature validated');
+    //                 return true;
+    //             }
+    //         }
+    //     }
+
+    //     // Fallback: check shared secret header
+    //     $provided = $request->header('X-Asaas-Webhook-Secret');
+    //     if ($provided && hash_equals($secret, $provided)) {
+    //         Log::info('✓ Webhook secret header validated');
+    //         return true;
+    //     }
+
+    //     return false;
+    // }
     private function validateWebhookSignature(Request $request): bool
     {
+        // Se estiver em ambiente local, aceite (REMOVE ESTE BLOCO APÓS O TESTE)
+        // if (app()->environment('local') || app()->environment('staging')) {
+        //     return true;
+        // }
+
         $secret = config('services.asaas.webhook_secret');
-        
-        // If no secret configured, warn but still accept (development mode)
+        $providedToken = $request->header('Asaas-Access-Token');
+
+        // Se o segredo não estiver configurado, falha (O seu código original falha aqui)
         if (!$secret) {
-            Log::warning('Asaas webhook secret not configured - accepting all webhooks (DEVELOPMENT MODE)');
+            return false;
+        }
+
+        // Apenas compara o token enviado no cabeçalho com o token configurado
+        if ($providedToken === $secret) {
+            Log::info('✓ Webhook access token validated');
             return true;
         }
 
-        // Try different signature headers that Asaas might use
-        $signatures = [
-            $request->header('X-Asaas-Signature'),
-            $request->header('X-Hook-Signature'),
-            $request->header('X-Signature'),
-        ];
-
-        $raw = $request->getContent();
-        
-        foreach ($signatures as $signature) {
-            if ($signature) {
-                $computed = hash_hmac('sha256', $raw, $secret);
-                if (hash_equals($computed, $signature)) {
-                    Log::info('✓ Webhook signature validated');
-                    return true;
-                }
-            }
-        }
-
-        // Fallback: check shared secret header
-        $provided = $request->header('X-Asaas-Webhook-Secret');
-        if ($provided && hash_equals($secret, $provided)) {
-            Log::info('✓ Webhook secret header validated');
-            return true;
-        }
-
+        Log::warning('Asaas webhook rejected: Invalid Asaas-Access-Token');
         return false;
     }
 
@@ -278,7 +329,7 @@ class InvoiceAsaasController extends Controller
 
         // Payment received statuses that should trigger invoice payment recording
         $paidStatuses = ['CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH', 'RECEIVED_PIX', 'CREDITED'];
-        
+
         // Refund/cancel statuses
         $refundedStatuses = ['REFUNDED', 'CANCELLED'];
 
@@ -286,7 +337,7 @@ class InvoiceAsaasController extends Controller
         if (in_array($newStatus, $paidStatuses)) {
             if ($invoice->canReceivePayments()) {
                 $amount = $value ?? $invoice->total;
-                
+
                 Log::info('Recording payment for invoice', [
                     'invoice_id' => $invoice->id,
                     'amount' => $amount,
@@ -295,7 +346,9 @@ class InvoiceAsaasController extends Controller
                 ]);
 
                 try {
-                    $service = new InvoiceService();
+                    // CORREÇÃO: Usar o container do Laravel para resolver o serviço
+                    $service = app(\App\Services\InvoiceService::class);
+
                     $service->recordPayment($invoice, [
                         'value' => $amount,
                         'paymentmethod' => 'asaas_link',
@@ -344,4 +397,3 @@ class InvoiceAsaasController extends Controller
         }
     }
 }
-

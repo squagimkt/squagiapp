@@ -324,7 +324,7 @@ function search(...args: any[]) {
   if (searchTimer) window.clearTimeout(searchTimer)
   const run = () => {
     router.get(`/admin/collaborators/${user.value.id}/expenses`, { ...buildQuery(), page: 1 }, {
-      preserveState: true,
+      preserveState: false,
       preserveScroll: true,
       replace: true,
       only: ['expenses', 'statistics', 'filters']
@@ -336,7 +336,7 @@ function search(...args: any[]) {
 
 function changePage(pageNumber: number) {
   router.get(`/admin/collaborators/${user.value.id}/expenses`, { ...buildQuery(), page: pageNumber }, {
-    preserveState: true,
+    preserveState: false,
     preserveScroll: true,
     replace: true,
     only: ['expenses', 'statistics', 'filters']
@@ -429,7 +429,7 @@ function confirmDelete(id: number) {
       toast.success('Despesa excluída com sucesso!')
       // Recarrega apenas os dados necessários mantendo a rota atual
       router.get(`/admin/collaborators/${user.value.id}/expenses`, { ...buildQuery(), page: expenses.value.meta.current_page }, {
-        preserveState: true,
+        preserveState: false,
         preserveScroll: true,
         replace: true,
         only: ['expenses', 'statistics', 'filters']

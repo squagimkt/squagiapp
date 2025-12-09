@@ -35,12 +35,12 @@ class ExpenseController extends Controller
                 $type = 'variável';
             }
         }
-        
+
         // Define data padrão baseada em São Paulo (3 meses: anterior, atual e próximo)
         $today = now('America/Sao_Paulo');
         $defaultStart = $today->copy()->subMonth()->startOfMonth()->format('Y-m-d'); // Primeiro dia do mês anterior
         $defaultEnd = $today->copy()->addMonth()->endOfMonth()->format('Y-m-d');     // Último dia do próximo mês
-        
+
         $dateStart = $request->input('dateStart', $defaultStart);
         $dateEnd = $request->input('dateEnd', $defaultEnd);
 
@@ -48,12 +48,14 @@ class ExpenseController extends Controller
         if ($dateStart && str_contains($dateStart, '/')) {
             try {
                 $dateStart = \Carbon\Carbon::createFromFormat('d/m/Y', $dateStart)->format('Y-m-d');
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
         if ($dateEnd && str_contains($dateEnd, '/')) {
             try {
                 $dateEnd = \Carbon\Carbon::createFromFormat('d/m/Y', $dateEnd)->format('Y-m-d');
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         // Detecta se o usuário forneceu datas explicitamente via querystring
@@ -104,7 +106,7 @@ class ExpenseController extends Controller
                         $subQ->whereDate('payment_limit_date', '<=', $dateEnd);
                     }
                 });
-                
+
                 // Se não houver filtro explícito de data, inclui também despesas sem data
                 if (!$explicitDates) {
                     $q->orWhereNull('payment_limit_date');
@@ -114,8 +116,12 @@ class ExpenseController extends Controller
 
         $expenses = $query->orderBy('payment_limit_date', 'desc')
             ->orderBy('created_at', 'desc')
-            ->paginate($perPage);
+            ->paginate($perPage)
+            ->withQueryString();
 
+        // if ($expenses->currentPage() == 4) { 
+        //     dd($expenses->count(), $expenses->items());
+        // }
         return Inertia::render('admin/expenses/index', [
             'expenses' => [
                 'data' => ExpenseResource::collection($expenses->items())->resolve(),
@@ -173,7 +179,8 @@ class ExpenseController extends Controller
             try {
                 $date = \Carbon\Carbon::createFromFormat('d/m/Y', $request->input('payment_limit_date'));
                 $request->merge(['payment_limit_date' => $date->format('Y-m-d')]);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
         $validated = $request->validate([
             'name' => 'required|string|max:150',
@@ -231,7 +238,7 @@ class ExpenseController extends Controller
     public function edit(Expense $expense)
     {
         $this->authorize('view', $expense);
-    $expense->load(['category', 'user', 'company', 'payments', 'parentExpense', 'children', 'colabPayments']);
+        $expense->load(['category', 'user', 'company', 'payments', 'parentExpense', 'children', 'colabPayments']);
 
         // Carregar irmãos (despesas que compartilham o mesmo pai)
         if ($expense->parent_expense_id) {
@@ -245,8 +252,8 @@ class ExpenseController extends Controller
         $companies = Company::where('status', true)->orderBy('name')->get();
 
         // Determina qual view renderizar baseado na rota
-        $view = request()->route()->getName() === 'admin.expenses.edit' 
-            ? 'admin/expenses/edit' 
+        $view = request()->route()->getName() === 'admin.expenses.edit'
+            ? 'admin/expenses/edit'
             : 'admin/expenses/view';
 
         return Inertia::render($view, [
@@ -268,23 +275,24 @@ class ExpenseController extends Controller
         if ($request->filled('status')) {
             $request->merge(['status' => StatusEnum::toEnglish($request->input('status'), 'expense')]);
         }
-        
+
         // Despesas pagas não podem ter o status alterado
         if ($expense->status === StatusEnum::EXPENSE_PAID && $request->input('status') !== StatusEnum::EXPENSE_PAID) {
             return back()->withErrors(['error' => 'Despesas pagas não podem ter o status alterado.']);
         }
-        
+
         // Parcelas com pagamentos (mesmo parciais) não podem ter o status alterado
         if (($expense->is_parcel || $expense->parent_expense_id) && $expense->getTotalPaidAttribute() > 0 && $request->input('status') !== $expense->status) {
             return back()->withErrors(['error' => 'Parcelas com pagamentos não podem ter o status alterado.']);
         }
-        
+
         // Normaliza data BR se necessário
         if ($request->filled('payment_limit_date') && str_contains($request->input('payment_limit_date'), '/')) {
             try {
                 $date = \Carbon\Carbon::createFromFormat('d/m/Y', $request->input('payment_limit_date'));
                 $request->merge(['payment_limit_date' => $date->format('Y-m-d')]);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
         $validated = $request->validate([
             'name' => 'required|string|max:150',
@@ -325,14 +333,14 @@ class ExpenseController extends Controller
             $taxAmount = (float)($validated['tax_amount'] ?? 0);
             $discountAmount = (float)($validated['discount_amount'] ?? 0);
             $fineAmount = (float)($validated['fine_amount'] ?? 0);
-            
+
             $newTotalValue = $newValue + $taxAmount - $discountAmount + $fineAmount;
-            
+
             if ($newTotalValue < $totalPaid) {
-                $message = "Não é possível alterar o valor da despesa para R$ " . number_format($newTotalValue, 2, ',', '.') . 
-                         " pois já foi pago o valor de R$ " . number_format($totalPaid, 2, ',', '.') . 
-                         ". O novo valor total deve ser superior ao valor já pago.";
-                
+                $message = "Não é possível alterar o valor da despesa para R$ " . number_format($newTotalValue, 2, ',', '.') .
+                    " pois já foi pago o valor de R$ " . number_format($totalPaid, 2, ',', '.') .
+                    ". O novo valor total deve ser superior ao valor já pago.";
+
                 return back()->withErrors(['value' => $message])->withInput();
             }
         }
@@ -381,11 +389,11 @@ class ExpenseController extends Controller
             $payment->delete();
         }
 
-    $expense->delete();
+        $expense->delete();
 
-    // Mantém o usuário na página de origem (empresa, colaborador ou listagem geral)
-    // e apenas recarrega os dados com a mensagem de sucesso
-    return back()->with('success', 'Despesa excluída com sucesso!');
+        // Mantém o usuário na página de origem (empresa, colaborador ou listagem geral)
+        // e apenas recarrega os dados com a mensagem de sucesso
+        return back()->with('success', 'Despesa excluída com sucesso!');
     }
 
     /**
@@ -405,7 +413,7 @@ class ExpenseController extends Controller
                     $subQ->whereDate('payment_limit_date', '<=', $dateEnd);
                 }
             });
-            
+
             // Se não houver filtro explícito de data, inclui também despesas sem data
             if (!$explicitDates) {
                 $q->orWhereNull('payment_limit_date');

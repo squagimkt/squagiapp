@@ -40,7 +40,7 @@ export function usePagination<T>(
             window.location.pathname,
             { ...filters },
             {
-                preserveState: true,
+                preserveState: false,
                 preserveScroll: true,
             }
         );

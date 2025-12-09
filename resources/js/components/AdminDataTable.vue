@@ -328,7 +328,13 @@ function onSearch() {
 
 function gotoPage(page: number) {
   if (!page || page < 1) return
-  emit('pagechange', page)
+  
+  // CORREÇÃO: Enviar a nova página, query e perPage
+  emit('pagechange', { 
+    page: page,
+    q: localQuery.value,      // Adiciona o termo de pesquisa atual
+    perPage: localPerPage.value // Adiciona o perPage atual
+  })
 }
 
 function changePerPage() {

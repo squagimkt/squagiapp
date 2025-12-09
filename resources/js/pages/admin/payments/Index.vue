@@ -387,7 +387,7 @@ function search(...args: any[]) {
   
   const run = () => {
     router.get(route('admin.payments.index'), { ...buildQuery(), page: 1 }, {
-      preserveState: true,
+      preserveState: false,
       preserveScroll: true,
       replace: true,
     })
@@ -399,7 +399,7 @@ function search(...args: any[]) {
 
 function changePage(pageNum: number) {
   router.get(route('admin.payments.index'), { ...buildQuery(), page: pageNum }, {
-    preserveState: true,
+    preserveState: false,
     preserveScroll: true,
     replace: true,
   })

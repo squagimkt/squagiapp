@@ -30,6 +30,7 @@ class EstimateController extends Controller
             'perPage' => $request->input('perPage', 10),
         ];
 
+        // --- 1. CONSULTA PRINCIPAL (PAGINAÇÃO) ---
         $query = Estimate::with(['items', 'company', 'lead']);
 
         if ($filters['q']) {
@@ -41,13 +42,10 @@ class EstimateController extends Controller
             });
         }
 
-        // Handle status filter - now status values are stored in English
         if ($filters['status']) {
             if ($filters['status'] === 'pendente' || $filters['status'] === 'pending') {
-                // Pending: status = 'pending' only
                 $query->where('status', StatusEnum::ESTIMATE_PENDING);
             } else {
-                // For other statuses (accepted, rejected, expired) filter by exact status
                 $query->where('status', $filters['status']);
             }
         }
@@ -56,38 +54,33 @@ class EstimateController extends Controller
             $query->where('type', $filters['type']);
         }
 
-        if ($filters['dateStart']) {
-            $query->whereDate('date', '>=', $filters['dateStart']);
+        // APLICAÇÃO DO FILTRO DE DATA (APENAS CRIADO_EM)
+        if ($filters['dateStart'] && trim($filters['dateStart']) !== '') {
+            $query->whereDate('created_at', '>=', $filters['dateStart']); // CORRETO
         }
 
-        if ($filters['dateEnd']) {
-            $query->whereDate('date', '<=', $filters['dateEnd']);
+        if ($filters['dateEnd'] && trim($filters['dateEnd']) !== '') {
+            $query->whereDate('created_at', '<=', $filters['dateEnd']); // CORRETO
         }
 
         $estimates = $query->orderBy('created_at', 'desc')
-                           ->paginate($filters['perPage'])
-                           ->withQueryString();
+            ->paginate($filters['perPage'])
+            ->withQueryString();
 
-        // Log page/perPage for debugging pagination issues
-        try {
-            \Log::info('EstimateController@index - pagination', ['page' => request()->query('page'), 'perPage' => $filters['perPage'], 'current' => $estimates->currentPage(), 'last' => $estimates->lastPage(), 'total' => $estimates->total()]);
-        } catch (\Throwable $e) {}
-
-        // If the client requested a page beyond the last page, redirect to the last page
-        // This prevents returning an empty dataset when filters reduce the total number
-        // of items and the UI still requests a stale page number.
+        // --- 2. PREVENÇÃO DE PÁGINA INVÁLIDA (MANTIDO) ---
         $requestedPage = (int) $request->query('page', 1);
         $lastPage = max(1, $estimates->lastPage());
-        
+
         if ($requestedPage > $lastPage && $lastPage > 0) {
             $qs = $request->query();
             $qs['page'] = $lastPage;
             return redirect()->route('admin.estimates.index', $qs);
         }
 
-        // Calculate statistics (apply same filters except pagination)
+        // --- 3. CÁLCULO DE ESTATÍSTICAS ---
         $statisticsQuery = Estimate::query();
 
+        // REAPLICAÇÃO DOS FILTROS (q, type, status) NA CONSULTA DE ESTATÍSTICAS
         if ($filters['q']) {
             $q = $filters['q'];
             $statisticsQuery->where(function ($sub) use ($q) {
@@ -97,21 +90,28 @@ class EstimateController extends Controller
             });
         }
 
+        if ($filters['status']) {
+            if ($filters['status'] === 'pendente' || $filters['status'] === 'pending') {
+                $statisticsQuery->where('status', StatusEnum::ESTIMATE_PENDING);
+            } else {
+                $statisticsQuery->where('status', $filters['status']);
+            }
+        }
+
         if ($filters['type']) {
             $statisticsQuery->where('type', $filters['type']);
         }
 
-        if ($filters['dateStart']) {
-            $statisticsQuery->whereDate('date', '>=', $filters['dateStart']);
+        // FILTRO DE DATA NA ESTATÍSTICA (APENAS CRIADO_EM)
+        if ($filters['dateStart'] && trim($filters['dateStart']) !== '') {
+            $statisticsQuery->whereDate('created_at', '>=', $filters['dateStart']); // CORRETO
+        }
+        if ($filters['dateEnd'] && trim($filters['dateEnd']) !== '') {
+            $statisticsQuery->whereDate('created_at', '<=', $filters['dateEnd']); // CORRETO
         }
 
-        if ($filters['dateEnd']) {
-            $statisticsQuery->whereDate('date', '<=', $filters['dateEnd']);
-        }
+        // ... (Cálculo das estatísticas)
 
-        $today = date('Y-m-d');
-
-        // Statistics now use stored status values (English)
         $statistics = [
             'total' => $statisticsQuery->count(),
             'pending' => (clone $statisticsQuery)->where('status', StatusEnum::ESTIMATE_PENDING)->count(),
@@ -123,8 +123,7 @@ class EstimateController extends Controller
             'accepted_value' => (clone $statisticsQuery)->where('status', StatusEnum::ESTIMATE_ACCEPTED)->sum('total')
         ];
 
-        // Normalize estimates to a consistent { data, meta } shape so the client
-        // always receives predictable keys regardless of Inertia/paginator internals.
+        // --- 4. PREPARAÇÃO DA RESPOSTA INERTIA ---
         $estimatesPayload = [];
         if (is_object($estimates) && method_exists($estimates, 'items')) {
             $estimatesPayload['data'] = $estimates->items();
@@ -136,20 +135,6 @@ class EstimateController extends Controller
                 'from' => $estimates->firstItem(),
                 'to' => $estimates->lastItem(),
             ];
-        } elseif (is_array($estimates)) {
-            // Already converted to array earlier in some flows
-            $estimatesPayload = $estimates;
-            // Ensure meta exists
-            if (!isset($estimatesPayload['meta']) && isset($estimatesPayload['last_page'])) {
-                $estimatesPayload['meta'] = [
-                    'current_page' => $estimatesPayload['current_page'] ?? 1,
-                    'last_page' => $estimatesPayload['last_page'] ?? 1,
-                    'per_page' => $estimatesPayload['per_page'] ?? $filters['perPage'],
-                    'total' => $estimatesPayload['total'] ?? 0,
-                    'from' => $estimatesPayload['from'] ?? 0,
-                    'to' => $estimatesPayload['to'] ?? 0,
-                ];
-            }
         } else {
             $estimatesPayload = ['data' => [], 'meta' => [
                 'current_page' => 1,
@@ -347,7 +332,7 @@ class EstimateController extends Controller
     public function edit(Estimate $estimate)
     {
         $estimate->load(['estimateItems', 'company', 'lead']);
-        
+
         // Log what we're sending to Vue
         \Log::info('EstimateController@edit - Sending to Vue', [
             'estimate_id' => $estimate->id,
@@ -355,7 +340,7 @@ class EstimateController extends Controller
             'estimateItems_data' => $estimate->estimateItems->toArray(),
             'estimate_as_array' => $estimate->toArray(),
         ]);
-        
+
         return Inertia::render('admin/estimates/Edit', ['estimate' => $estimate]);
     }
 
@@ -536,7 +521,7 @@ class EstimateController extends Controller
         // Delete all estimate items first
         $estimate->estimateItems()->delete();
         $estimate->items()->delete();
-        
+
         $estimate->delete();
         return redirect()->route('admin.estimates.index')->with('success', 'Orçamento removido com sucesso.');
     }
@@ -629,4 +614,3 @@ class EstimateController extends Controller
         }
     }
 }
-
