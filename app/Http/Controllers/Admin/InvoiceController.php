@@ -48,18 +48,23 @@ class InvoiceController extends Controller
 
         if ($filters['status']) {
             $statusList = explode(',', $filters['status']);
-            $query->where(function($subQuery) use ($statusList) {
+            $query->where(function ($subQuery) use ($statusList) {
                 foreach ($statusList as $status) {
                     $status = trim($status);
-                    
+
                     if ($status === 'pending') {
                         $subQuery->orWhere('status', StatusEnum::INVOICE_PENDING);
                     } elseif ($status === 'partial') {
                         // Faturas com pagamentos parciais (paid_amount > 0 but < total)
-                        $subQuery->orWhere(function($q) {
-                            $q->where('status', StatusEnum::INVOICE_PENDING)
-                              ->whereRaw('paid_amount > 0')
-                              ->whereRaw('paid_amount < total');
+                        $subQuery->orWhere(function ($q) {
+                            // ➡️ CORREÇÃO: Usar o INVOICE_PARTIAL para faturas que foram forçadas como PARCIAL.
+                            // E manter a lógica de cálculo (paid_amount > 0 and < total) para INVOICE_PENDING.
+                            $q->where('status', StatusEnum::INVOICE_PARTIAL) // Adiciona o status parcial se existir na DB
+                                ->orWhere(function ($qPendingPartial) { // Lógica antiga para pendentes com pagamento
+                                    $qPendingPartial->where('status', StatusEnum::INVOICE_PENDING)
+                                        ->whereRaw('paid_amount > 0')
+                                        ->whereRaw('paid_amount < total');
+                                });
                         });
                     } elseif ($status === 'paid') {
                         $subQuery->orWhere('status', StatusEnum::INVOICE_PAID);
@@ -69,7 +74,8 @@ class InvoiceController extends Controller
                         // Map legacy status names
                         $statusMap = [
                             'pendente' => StatusEnum::INVOICE_PENDING,
-                            'pago' => StatusEnum::INVOICE_PAID, 
+                            'parcial' => StatusEnum::INVOICE_PARTIAL, // ➡️ ADICIONADO (Legacy PT-BR)
+                            'pago' => StatusEnum::INVOICE_PAID,
                             'cancelado' => StatusEnum::INVOICE_CANCELED
                         ];
                         $dbStatus = $statusMap[$status] ?? $status;
@@ -92,12 +98,12 @@ class InvoiceController extends Controller
         }
 
         $invoices = $query->orderBy('created_at', 'desc')
-                          ->paginate($filters['perPage'])
-                          ->withQueryString();
+            ->paginate($filters['perPage'])
+            ->withQueryString();
 
         // Calculate statistics
         $statisticsQuery = Invoice::query();
-        
+
         // Apply same filters to statistics (except pagination)
         if ($filters['q']) {
             $q = $filters['q'];
@@ -127,9 +133,13 @@ class InvoiceController extends Controller
             'pending' => (clone $statisticsQuery)->where('status', StatusEnum::INVOICE_PENDING)->count(),
             'paid' => (clone $statisticsQuery)->where('status', StatusEnum::INVOICE_PAID)->count(),
             'cancelled' => (clone $statisticsQuery)->where('status', StatusEnum::INVOICE_CANCELED)->count(),
+            // ➡️ ADICIONADO: Contagem para status parcial
+            'partial' => (clone $statisticsQuery)->where('status', StatusEnum::INVOICE_PARTIAL)->count(),
             'total_value' => $statisticsQuery->sum('total'),
             'pending_value' => (clone $statisticsQuery)->where('status', StatusEnum::INVOICE_PENDING)->sum('total'),
-            'paid_value' => (clone $statisticsQuery)->where('status', StatusEnum::INVOICE_PAID)->sum('total')
+            'paid_value' => (clone $statisticsQuery)->where('status', StatusEnum::INVOICE_PAID)->sum('total'),
+            // ➡️ ADICIONADO: Valor para status parcial
+            'partial_value' => (clone $statisticsQuery)->where('status', StatusEnum::INVOICE_PARTIAL)->sum('total'),
         ];
 
         return Inertia::render('admin/invoices/Index', [
@@ -149,122 +159,122 @@ class InvoiceController extends Controller
         try {
             // Log payload for debugging
             \Log::info('InvoiceController@store - Payload received', ['payload' => $request->all()]);
-            
+
             // Accept same payload as update, including items
             $data = $request->validate([
-            'company_id' => 'required|exists:companies,id',
-            'user_company_id' => 'nullable|exists:companies,id',
-            'type' => 'required|string',
-            'invoice_date' => 'nullable|date',
-            'due_date' => 'required|date',
-            'agent_id' => 'nullable|exists:users,id',
-            'coupon_id' => 'nullable', // Temporariamente removido exists:coupons,id
-            'discount_type' => 'nullable|string|in:none,percent,fixed,coupon',
-            'discount_value' => 'nullable|numeric',
-            'client_note' => 'nullable|string',
-            'admin_note' => 'nullable|string',
-            'infinite_recurrence' => 'nullable|boolean',
-            'recurrence_period' => 'nullable|string|in:none,semanal,quinzenal,mensal,bimestral,trimestral,semestral,anual',
-            'total_cycles' => 'nullable|integer|min:1',
-            'items' => 'nullable|array',
-            'items.*.name' => 'required_with:items|string',
-            'items.*.unit' => 'nullable|numeric',
-            'items.*.value' => 'nullable', // may be string from frontend, will normalize below
-            'items.*.tax_id' => 'nullable|array', // Aceita array de IDs
-            // 'items.*.tax_id.*' => 'exists:taxa,id', // Temporariamente removido para debug
-            'items.*.taxes' => 'nullable|array', // Suporte alternativo para taxes array
-            // 'items.*.taxes.*' => 'exists:taxa,id', // Temporariamente removido para debug
-        ]);
+                'company_id' => 'required|exists:companies,id',
+                'user_company_id' => 'nullable|exists:companies,id',
+                'type' => 'required|string',
+                'invoice_date' => 'nullable|date',
+                'due_date' => 'required|date',
+                'agent_id' => 'nullable|exists:users,id',
+                'coupon_id' => 'nullable', // Temporariamente removido exists:coupons,id
+                'discount_type' => 'nullable|string|in:none,percent,fixed,coupon',
+                'discount_value' => 'nullable|numeric',
+                'client_note' => 'nullable|string',
+                'admin_note' => 'nullable|string',
+                'infinite_recurrence' => 'nullable|boolean',
+                'recurrence_period' => 'nullable|string|in:none,semanal,quinzenal,mensal,bimestral,trimestral,semestral,anual',
+                'total_cycles' => 'nullable|integer|min:1',
+                'items' => 'nullable|array',
+                'items.*.name' => 'required_with:items|string',
+                'items.*.unit' => 'nullable|numeric',
+                'items.*.value' => 'nullable', // may be string from frontend, will normalize below
+                'items.*.tax_id' => 'nullable|array', // Aceita array de IDs
+                // 'items.*.tax_id.*' => 'exists:taxa,id', // Temporariamente removido para debug
+                'items.*.taxes' => 'nullable|array', // Suporte alternativo para taxes array
+                // 'items.*.taxes.*' => 'exists:taxa,id', // Temporariamente removido para debug
+            ]);
 
-        \Log::info('InvoiceController@store - Validation passed', ['data' => $data]);
+            \Log::info('InvoiceController@store - Validation passed', ['data' => $data]);
 
-        // Map frontend names to DB column names
-        $createPayload = [
-            'company_id' => $data['company_id'],
-            'user_company_id' => $data['user_company_id'] ?? null,
-            'type' => $data['type'],
-            'date' => $data['invoice_date'] ?? null,
-            'duedate' => $data['due_date'] ?? null,
-            'coupon_id' => $data['coupon_id'] ?? null,
-            'discount_type' => $data['discount_type'] ?? 'none',
-            'discount' => isset($data['discount_value']) ? (float)$data['discount_value'] : 0,
-            'clientnote' => $data['client_note'] ?? null,
-            'adminnote' => $data['admin_note'] ?? null,
-            'hash' => bin2hex(random_bytes(16)),
-            'subtotal' => 0,
-            'total' => 0,
-            'addedfrom' => auth()->id() ?? null,
-            'collaborator_id' => $data['agent_id'] ?? null,
-            'infinite_recurrence' => $data['infinite_recurrence'] ?? false,
-            'recurrence_period' => (!empty($data['recurrence_period']) && $data['recurrence_period'] !== 'none') ? $data['recurrence_period'] : null,
-            'total_cycles' => (!$data['infinite_recurrence'] && !empty($data['total_cycles'])) ? $data['total_cycles'] : null,
-            'is_recurring' => (!empty($data['recurrence_period']) && $data['recurrence_period'] !== 'none'),
-            'cycle_number' => (!empty($data['recurrence_period']) && $data['recurrence_period'] !== 'none') ? 1 : null,
-        ];
+            // Map frontend names to DB column names
+            $createPayload = [
+                'company_id' => $data['company_id'],
+                'user_company_id' => $data['user_company_id'] ?? null,
+                'type' => $data['type'],
+                'date' => $data['invoice_date'] ?? null,
+                'duedate' => $data['due_date'] ?? null,
+                'coupon_id' => $data['coupon_id'] ?? null,
+                'discount_type' => $data['discount_type'] ?? 'none',
+                'discount' => isset($data['discount_value']) ? (float)$data['discount_value'] : 0,
+                'clientnote' => $data['client_note'] ?? null,
+                'adminnote' => $data['admin_note'] ?? null,
+                'hash' => bin2hex(random_bytes(16)),
+                'subtotal' => 0,
+                'total' => 0,
+                'addedfrom' => auth()->id() ?? null,
+                'collaborator_id' => $data['agent_id'] ?? null,
+                'infinite_recurrence' => $data['infinite_recurrence'] ?? false,
+                'recurrence_period' => (!empty($data['recurrence_period']) && $data['recurrence_period'] !== 'none') ? $data['recurrence_period'] : null,
+                'total_cycles' => (!$data['infinite_recurrence'] && !empty($data['total_cycles'])) ? $data['total_cycles'] : null,
+                'is_recurring' => (!empty($data['recurrence_period']) && $data['recurrence_period'] !== 'none'),
+                'cycle_number' => (!empty($data['recurrence_period']) && $data['recurrence_period'] !== 'none') ? 1 : null,
+            ];
 
-        \Log::info('InvoiceController@store - Create payload prepared', ['payload' => $createPayload]);
+            \Log::info('InvoiceController@store - Create payload prepared', ['payload' => $createPayload]);
 
-        $invoice = Invoice::create($createPayload);
+            $invoice = Invoice::create($createPayload);
 
-        // If items provided, persist and calculate totals
-        if (!empty($data['items'])) {
-            // Normalize items: convert Brazilian format correctly
-            $items = array_map(function ($it) {
-                if (isset($it['value']) && is_string($it['value'])) {
-                    $value = $it['value'];
-                    
-                    // Check if it has thousand separators (dots) and decimal separator (comma)
-                    if (strpos($value, '.') !== false && strpos($value, ',') !== false) {
-                        // Format like "1.234,56" - remove dots, replace comma with dot
-                        $value = str_replace('.', '', $value);
-                        $value = str_replace(',', '.', $value);
-                    } else if (strpos($value, ',') !== false) {
-                        // Format like "45,00" - just replace comma with dot
-                        $value = str_replace(',', '.', $value);
+            // If items provided, persist and calculate totals
+            if (!empty($data['items'])) {
+                // Normalize items: convert Brazilian format correctly
+                $items = array_map(function ($it) {
+                    if (isset($it['value']) && is_string($it['value'])) {
+                        $value = $it['value'];
+
+                        // Check if it has thousand separators (dots) and decimal separator (comma)
+                        if (strpos($value, '.') !== false && strpos($value, ',') !== false) {
+                            // Format like "1.234,56" - remove dots, replace comma with dot
+                            $value = str_replace('.', '', $value);
+                            $value = str_replace(',', '.', $value);
+                        } else if (strpos($value, ',') !== false) {
+                            // Format like "45,00" - just replace comma with dot
+                            $value = str_replace(',', '.', $value);
+                        }
+
+                        $it['value'] = floatval($value);
                     }
-                    
-                    $it['value'] = floatval($value);
+                    return $it;
+                }, $data['items']);
+
+                $service = new InvoiceService();
+                $invoice = $service->persistItemsAndTotals($invoice, $items);
+            }
+
+            // After totals are computed, store discount information
+            // Compute coupon discount if coupon selected
+            $discountAmount = 0.0;
+            if (!empty($data['discount_type']) && $data['discount_type'] === 'coupon' && !empty($data['coupon_id'])) {
+                $coupon = Coupon::find($data['coupon_id']);
+                if ($coupon) {
+                    // ensure we have the latest invoice values
+                    $invoice->refresh();
+                    if (strtolower($coupon->type) === 'percent') {
+                        $discountAmount = round(($invoice->subtotal * ((float)$coupon->value / 100.0)), 2);
+                    } else {
+                        $discountAmount = round((float)$coupon->value, 2);
+                    }
+                    $invoice->coupon_discount = $discountAmount;
                 }
-                return $it;
-            }, $data['items']);
+            } else if (!empty($data['discount_type']) && in_array($data['discount_type'], ['percent', 'fixed'])) {
+                // store discount raw value and type on invoice - already set in createPayload
+                $val = isset($data['discount_value']) ? (float)$data['discount_value'] : 0.0;
 
-            $service = new InvoiceService();
-            $invoice = $service->persistItemsAndTotals($invoice, $items);
-        }
-
-        // After totals are computed, store discount information
-        // Compute coupon discount if coupon selected
-        $discountAmount = 0.0;
-        if (!empty($data['discount_type']) && $data['discount_type'] === 'coupon' && !empty($data['coupon_id'])) {
-            $coupon = Coupon::find($data['coupon_id']);
-            if ($coupon) {
-                // ensure we have the latest invoice values
-                $invoice->refresh();
-                if (strtolower($coupon->type) === 'percent') {
-                    $discountAmount = round(($invoice->subtotal * ((float)$coupon->value / 100.0)), 2);
+                // compute monetary discount amount to subtract from total
+                if ($data['discount_type'] === 'percent') {
+                    $discountAmount = round(($invoice->subtotal * ($val / 100.0)), 2);
                 } else {
-                    $discountAmount = round((float)$coupon->value, 2);
+                    $discountAmount = round($val, 2);
                 }
-                $invoice->coupon_discount = $discountAmount;
             }
-        } else if (!empty($data['discount_type']) && in_array($data['discount_type'], ['percent','fixed'])) {
-            // store discount raw value and type on invoice - already set in createPayload
-            $val = isset($data['discount_value']) ? (float)$data['discount_value'] : 0.0;
-            
-            // compute monetary discount amount to subtract from total
-            if ($data['discount_type'] === 'percent') {
-                $discountAmount = round(($invoice->subtotal * ($val / 100.0)), 2);
-            } else {
-                $discountAmount = round($val, 2);
-            }
-        }
 
-        // Recalculate total considering taxes, coupon_discount and discountAmount
-        if ($invoice) {
-            $invoice->total = max(0, round($invoice->subtotal + $invoice->total_tax - ($invoice->coupon_discount ?? 0) - $discountAmount, 2));
-            $invoice->value = $invoice->total;
-            $invoice->save();
-        }
+            // Recalculate total considering taxes, coupon_discount and discountAmount
+            if ($invoice) {
+                $invoice->total = max(0, round($invoice->subtotal + $invoice->total_tax - ($invoice->coupon_discount ?? 0) - $discountAmount, 2));
+                $invoice->value = $invoice->total;
+                $invoice->save();
+            }
 
             // If the request is JSON (frontend fetch sends Content-Type: application/json),
             // return JSON so the client can show a toast and navigate explicitly.
@@ -301,7 +311,7 @@ class InvoiceController extends Controller
 
     public function edit(Invoice $invoice)
     {
-        $invoice->load(['items','payments','company','coupon']);
+        $invoice->load(['items', 'payments', 'company', 'coupon']);
         return Inertia::render('admin/invoices/Edit', ['invoice' => $invoice]);
     }
 
@@ -311,24 +321,24 @@ class InvoiceController extends Controller
             // Verificar se a fatura tem pagamentos e validar valor mínimo
             $totalPaid = $invoice->paid_amount;
             if ($totalPaid > 0) {
-                
+
                 // Se há items sendo enviados, calcular o novo total
                 if (!empty($request->input('items')) && is_array($request->input('items'))) {
                     $service = new InvoiceService();
                     $totals = $service->calculateTotals($request->input('items'));
                     $newTotal = $totals['total'];
-                    
+
                     // Aplicar descontos se houver
                     $discountAmount = 0;
                     $couponDiscount = 0;
-                    
+
                     // Desconto por porcentagem ou valor fixo
                     if ($request->input('discount_type') === 'percent' && $request->input('discount_value')) {
                         $discountAmount = $totals['subtotal'] * ((float)$request->input('discount_value') / 100);
                     } elseif ($request->input('discount_type') === 'fixed' && $request->input('discount_value')) {
                         $discountAmount = (float)$request->input('discount_value');
                     }
-                    
+
                     // Desconto por cupom
                     if ($request->input('discount_type') === 'coupon' && $request->input('coupon_id')) {
                         $coupon = Coupon::find($request->input('coupon_id'));
@@ -340,21 +350,21 @@ class InvoiceController extends Controller
                             }
                         }
                     }
-                    
+
                     $finalTotal = $newTotal - $discountAmount - $couponDiscount;
-                    
+
                     if ($finalTotal < $totalPaid) {
-                        $message = "Não é possível alterar o valor total da fatura para R$ " . number_format($finalTotal, 2, ',', '.') . 
-                                 " pois já foi pago o valor de R$ " . number_format($totalPaid, 2, ',', '.') . 
-                                 ". O novo valor total deve ser superior ao valor já pago.";
-                        
+                        $message = "Não é possível alterar o valor total da fatura para R$ " . number_format($finalTotal, 2, ',', '.') .
+                            " pois já foi pago o valor de R$ " . number_format($totalPaid, 2, ',', '.') .
+                            ". O novo valor total deve ser superior ao valor já pago.";
+
                         if ($request->isJson()) {
                             return response()->json([
                                 'success' => false,
                                 'message' => $message
                             ], 422);
                         }
-                        
+
                         return redirect()->back()->withErrors(['valor' => $message])->withInput();
                     }
                 }
@@ -395,7 +405,7 @@ class InvoiceController extends Controller
 
             // update invoice basic fields if provided
             $updatePayload = [];
-            
+
             if (array_key_exists('company_id', $data)) {
                 $updatePayload['company_id'] = $data['company_id'];
             }
@@ -432,7 +442,7 @@ class InvoiceController extends Controller
                 // Ensure discount is never null - default to 0
                 $updatePayload['discount'] = isset($data['discount_value']) ? (float)$data['discount_value'] : 0.0;
             }
-            
+
             if (!empty($updatePayload)) {
                 $invoice->update($updatePayload);
             }
@@ -442,12 +452,12 @@ class InvoiceController extends Controller
                 $items = array_map(function ($it) {
                     if (isset($it['value']) && is_string($it['value'])) {
                         $originalValue = $it['value'];
-                        
+
                         // Convert Brazilian format to float correctly
                         // "45,00" -> 45.00
                         // "1.234,56" -> 1234.56
                         $value = $it['value'];
-                        
+
                         // Check if it has thousand separators (dots) and decimal separator (comma)
                         if (strpos($value, '.') !== false && strpos($value, ',') !== false) {
                             // Format like "1.234,56" - remove dots, replace comma with dot
@@ -458,9 +468,9 @@ class InvoiceController extends Controller
                             $value = str_replace(',', '.', $value);
                         }
                         // If only dots, assume it's already in English format
-                        
+
                         $it['value'] = floatval($value);
-                        
+
                         // Log the conversion for debugging
                         \Log::info('Value conversion:', [
                             'original' => $originalValue,
@@ -475,68 +485,67 @@ class InvoiceController extends Controller
                 $invoice = $service->persistItemsAndTotals($invoice, $items);
             }
 
-        // After totals are computed, recompute coupon_discount or discount effect
-        $discountAmount = 0.0;
-        if (!empty($data['discount_type']) && $data['discount_type'] === 'coupon' && !empty($data['coupon_id'])) {
-            $coupon = Coupon::find($data['coupon_id']);
-            if ($coupon) {
+            // After totals are computed, recompute coupon_discount or discount effect
+            $discountAmount = 0.0;
+            if (!empty($data['discount_type']) && $data['discount_type'] === 'coupon' && !empty($data['coupon_id'])) {
+                $coupon = Coupon::find($data['coupon_id']);
+                if ($coupon) {
+                    $invoice->refresh();
+                    if (strtolower($coupon->type) === 'percent') {
+                        $discountAmount = round(($invoice->subtotal * ((float)$coupon->value / 100.0)), 2);
+                    } else {
+                        $discountAmount = round((float)$coupon->value, 2);
+                    }
+                    $invoice->coupon_discount = $discountAmount;
+                }
+            } else if (!empty($data['discount_type']) && in_array($data['discount_type'], ['percent', 'fixed'])) {
+                $val = isset($data['discount_value']) ? (float)$data['discount_value'] : 0.0;
+                $invoice->discount = $val;
+                $invoice->discount_type = $data['discount_type'];
                 $invoice->refresh();
-                if (strtolower($coupon->type) === 'percent') {
-                    $discountAmount = round(($invoice->subtotal * ((float)$coupon->value / 100.0)), 2);
+                if ($data['discount_type'] === 'percent') {
+                    $discountAmount = round(($invoice->subtotal * ($val / 100.0)), 2);
                 } else {
-                    $discountAmount = round((float)$coupon->value, 2);
+                    $discountAmount = round($val, 2);
                 }
-                $invoice->coupon_discount = $discountAmount;
             }
-        } else if (!empty($data['discount_type']) && in_array($data['discount_type'], ['percent','fixed'])) {
-            $val = isset($data['discount_value']) ? (float)$data['discount_value'] : 0.0;
-            $invoice->discount = $val;
-            $invoice->discount_type = $data['discount_type'];
-            $invoice->refresh();
-            if ($data['discount_type'] === 'percent') {
-                $discountAmount = round(($invoice->subtotal * ($val / 100.0)), 2);
-            } else {
-                $discountAmount = round($val, 2);
-            }
-        }
 
-        if ($invoice) {
-            $invoice->refresh();
-            $invoice->total = max(0, round($invoice->subtotal + $invoice->total_tax - ($invoice->coupon_discount ?? 0) - $discountAmount, 2));
-            $invoice->value = $invoice->total;
-            
-            // Validação final: verificar se o total final não é menor que o valor pago
-            $totalPaid = $invoice->paid_amount;
-            if ($totalPaid > 0 && $invoice->total < $totalPaid) {
-                $message = "Não é possível alterar o valor total da fatura para R$ " . number_format($invoice->total, 2, ',', '.') . 
-                         " pois já foi pago o valor de R$ " . number_format($totalPaid, 2, ',', '.') . 
-                         ". O novo valor total deve ser superior ao valor já pago.";
-                
-                if ($request->isJson()) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => $message
-                    ], 422);
+            if ($invoice) {
+                $invoice->refresh();
+                $invoice->total = max(0, round($invoice->subtotal + $invoice->total_tax - ($invoice->coupon_discount ?? 0) - $discountAmount, 2));
+                $invoice->value = $invoice->total;
+
+                // Validação final: verificar se o total final não é menor que o valor pago
+                $totalPaid = $invoice->paid_amount;
+                if ($totalPaid > 0 && $invoice->total < $totalPaid) {
+                    $message = "Não é possível alterar o valor total da fatura para R$ " . number_format($invoice->total, 2, ',', '.') .
+                        " pois já foi pago o valor de R$ " . number_format($totalPaid, 2, ',', '.') .
+                        ". O novo valor total deve ser superior ao valor já pago.";
+
+                    if ($request->isJson()) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => $message
+                        ], 422);
+                    }
+
+                    return redirect()->back()->withErrors(['valor' => $message])->withInput();
                 }
-                
-                return redirect()->back()->withErrors(['valor' => $message])->withInput();
+
+                $invoice->save();
             }
-            
-            $invoice->save();
-        }
 
-        // Handle JSON requests (fetch from frontend)
-        if ($request->isJson()) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Fatura atualizada com sucesso!',
-                'invoice' => $invoice,
-                'redirect' => route('admin.invoices.index'),
-            ]);
-        }
+            // Handle JSON requests (fetch from frontend)
+            if ($request->isJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Fatura atualizada com sucesso!',
+                    'invoice' => $invoice,
+                    'redirect' => route('admin.invoices.index'),
+                ]);
+            }
 
-        return redirect()->route('admin.invoices.edit', $invoice->id)->with('success', 'Fatura atualizada.');
-        
+            return redirect()->route('admin.invoices.edit', $invoice->id)->with('success', 'Fatura atualizada.');
         } catch (\Throwable $e) {
             // Log full exception for debugging
             \Log::error('InvoiceController@update error', [
@@ -568,10 +577,10 @@ class InvoiceController extends Controller
 
         // Delete all invoice items first
         $invoice->items()->delete();
-        
+
         // Remove invoice_id from related estimates
         Estimate::where('invoice_id', $invoice->id)->update(['invoice_id' => null]);
-        
+
         $invoice->delete();
         return redirect()->route('admin.invoices.index')->with('success', 'Fatura removida com sucesso.');
     }
@@ -582,7 +591,7 @@ class InvoiceController extends Controller
     public function payments(Invoice $invoice)
     {
         $payments = $invoice->payments()->orderBy('date', 'desc')->get();
-        
+
         return response()->json([
             'payments' => $payments
         ]);

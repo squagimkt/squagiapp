@@ -16,45 +16,48 @@ class LeadController extends Controller
             'q' => 'nullable|string|max:255',
             'stage_id' => 'nullable|integer|exists:lead_stages,id',
             'source_id' => 'nullable|integer|exists:lead_sources,id',
-            'perPage' => 'nullable|integer|min:5|max:100',
+            // 🚨 AUMENTADO DE 100 PARA 2000 PARA PERMITIR DROPDOWNS GRANDES
+            'perPage' => 'nullable|integer|min:1|max:2000',
         ]);
         $perPage = $filters['perPage'] ?? 10;
 
-    $query = Lead::with(['stage','source']);
+        $query = Lead::with(['stage', 'source']);
+
         if (!empty($filters['q'])) {
             $q = $filters['q'];
-            $query->where(function($sub) use ($q){
-                $sub->where('first_name','like',"%{$q}%")
-                    ->orWhere('last_name','like',"%{$q}%")
-                    ->orWhere('email','like',"%{$q}%")
-                    ->orWhere('whatsapp','like',"%{$q}%");
+            $query->where(function ($sub) use ($q) {
+                $sub->where('first_name', 'like', "%{$q}%")
+                    ->orWhere('last_name', 'like', "%{$q}%")
+                    ->orWhere('email', 'like', "%{$q}%")
+                    ->orWhere('whatsapp', 'like', "%{$q}%");
             });
         }
+
         if (!empty($filters['stage_id'])) {
             $query->where('stage_id', $filters['stage_id']);
         }
+
         if (!empty($filters['source_id'])) {
             $query->where('source_id', $filters['source_id']);
         }
 
-        $leads = $query->orderBy('created_at','desc')->paginate($perPage)->withQueryString();
-        $stages = LeadStage::orderBy('position')->get();
-        $sources = \App\Models\LeadSource::orderBy('position')->get();
+        $leads = $query->orderBy('created_at', 'desc')->paginate($perPage)->withQueryString();
 
-        // If request expects JSON (AJAX autocomplete), return JSON payload
+        // 🚨 BLOCO JSON CRÍTICO PARA O DROPDOWN DO ORÇAMENTO
         if ($request->expectsJson() || $request->wantsJson()) {
             return response()->json([
                 'data' => $leads->items(),
                 'meta' => [
                     'current_page' => $leads->currentPage(),
                     'last_page' => $leads->lastPage(),
-                    'per_page' => $leads->perPage(),
                     'total' => $leads->total(),
-                    'from' => $leads->firstItem() ?? 0,
-                    'to' => $leads->lastItem() ?? 0,
                 ],
             ]);
         }
+
+        // Carrega dados auxiliares apenas se for renderizar a página completa (Inertia)
+        $stages = LeadStage::orderBy('position')->get();
+        $sources = \App\Models\LeadSource::orderBy('position')->get();
 
         return Inertia::render('admin/leads/Index', [
             'leads' => $leads,
@@ -71,7 +74,9 @@ class LeadController extends Controller
 
     public function kanban()
     {
-        $stages = LeadStage::with(['leads' => function($q){ $q->orderBy('created_at','desc'); }])->orderBy('position')->get();
+        $stages = LeadStage::with(['leads' => function ($q) {
+            $q->orderBy('created_at', 'desc');
+        }])->orderBy('position')->get();
         return Inertia::render('admin/leads/Kanban', [
             'stages' => $stages,
         ]);

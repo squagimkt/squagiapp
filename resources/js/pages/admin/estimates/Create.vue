@@ -1,20 +1,26 @@
 <template>
   <AppLayout>
+
     <Head :title="isEdit ? 'Editar Orçamento' : 'Criar Orçamento'" />
 
     <section class="p-4 md:p-6">
       <div class="flex justify-between items-center mb-6">
-          <h1 class="text-2xl font-bold text-neutral-100">{{ isEdit ? 'Editar Orçamento' : 'Novo Orçamento' }}</h1>
+        <h1 class="text-2xl font-bold text-neutral-100">{{ isEdit ? 'Editar Orçamento' : 'Novo Orçamento' }}</h1>
         <div ref="createRoot" class="relative inline-flex">
-          <button @click="submit()" :disabled="processing" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-l-md">{{ isEdit ? 'Atualizar' : 'Criar' }}</button>
-          <button @click.prevent="createDropdownOpen = !createDropdownOpen" :aria-expanded="createDropdownOpen" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-r-md border-l border-blue-700">
-            <span class="inline-block transform" :class="{'rotate-180': createDropdownOpen}">▾</span>
+          <button @click="submit()" :disabled="processing"
+            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-l-md">{{ isEdit ? 'Atualizar' : 'Criar'
+            }}</button>
+          <button @click.prevent="createDropdownOpen = !createDropdownOpen" :aria-expanded="createDropdownOpen"
+            class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-r-md border-l border-blue-700">
+            <span class="inline-block transform" :class="{ 'rotate-180': createDropdownOpen }">▾</span>
           </button>
 
-          <div v-if="createDropdownOpen" class="absolute right-0 top-full mt-2 w-56 bg-white rounded shadow z-50 overflow-hidden">
+          <div v-if="createDropdownOpen"
+            class="absolute right-0 top-full mt-2 w-56 bg-white rounded shadow z-50 overflow-hidden">
             <ul class="text-sm text-neutral-800">
               <li>
-                <button @click.prevent="submit(true)" class="w-full text-left px-4 py-2 hover:bg-neutral-100">{{ isEdit ? 'Atualizar e gera fatura' : 'Criar e gera fatura' }}</button>
+                <button @click.prevent="submit(true)" class="w-full text-left px-4 py-2 hover:bg-neutral-100">{{ isEdit
+                  ? 'Atualizar e gera fatura' : 'Criar e gera fatura' }}</button>
               </li>
             </ul>
           </div>
@@ -24,53 +30,72 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">
-              <div class="bg-neutral-800 p-4 rounded-lg">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label class="block text-sm text-neutral-300">Empresa emissora</label>
-                    <div class="relative" ref="companyRoot">
-                      <button type="button" @click="openCompanyDropdown" class="w-full text-left px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 flex items-center justify-between">
-                        <span class="truncate">{{ companySearch || 'Selecione a empresa...' }}</span>
-                        <span class="ml-2">▾</span>
-                      </button>
+          <div class="bg-neutral-800 p-4 rounded-lg">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm text-neutral-300">Cliente / Lead (Destinatário)</label>
+                <div class="relative" ref="companyRoot">
+                  <button type="button" @click="openCompanyDropdown"
+                    class="w-full text-left px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 flex items-center justify-between">
+                    <span class="truncate">{{ companySearch || 'Busque por Cliente ou Lead...' }}</span>
+                    <span class="ml-2">▾</span>
+                  </button>
 
-                      <div v-if="companyDropdownOpen" class="absolute z-50 mt-1 w-full bg-neutral-800 border border-neutral-700 rounded shadow max-h-64 overflow-auto">
-                        <div class="p-2">
-                          <input id="company-search-input" v-model="companySearch" @input="onCompanySearch" placeholder="Selecionar e começar a digitar" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
-                        </div>
-                        <ul class="max-h-40 overflow-auto">
-                          <li v-if="companyLoading" class="px-3 py-2 text-neutral-400">Buscando...</li>
-                          <li v-else-if="!companySuggestions.length" class="px-3 py-2 text-neutral-400">Nenhuma empresa encontrada</li>
-                          <li v-for="c in companySuggestions" :key="c.id" @click="selectCompany(c)" class="px-3 py-2 hover:bg-neutral-700 cursor-pointer text-neutral-100">{{ c.name }}</li>
-                        </ul>
-                      </div>
+                  <div v-if="companyDropdownOpen"
+                    class="absolute z-50 mt-1 w-full bg-neutral-800 border border-neutral-700 rounded shadow max-h-64 overflow-auto">
+                    <div class="p-2">
+                      <input id="company-search-input" v-model="companySearch" @input="onCompanySearch"
+                        placeholder="Digite o nome..."
+                        class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
                     </div>
-                  </div>
-
-                  <div>
-                    <label class="block text-sm text-neutral-300">Tipo</label>
-                    <select v-model="form.type" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
-                      <option value="Avulso">Avulso</option>
-                      <option value="50/50">50/50</option>
-                      <option value="Assinatura">Assinatura</option>
-                    </select>
+                    <ul class="max-h-40 overflow-auto">
+                      <li v-if="companyLoading" class="px-3 py-2 text-neutral-400">Buscando...</li>
+                      <li v-else-if="!companySuggestions.length" class="px-3 py-2 text-neutral-400">Nenhum registro
+                        encontrado</li>
+                      <li v-for="c in companySuggestions" :key="c.type + c.id" @click="selectCompany(c)"
+                        class="px-3 py-2 hover:bg-neutral-700 cursor-pointer text-neutral-100 border-b border-neutral-700/50 last:border-0">
+                        <div class="flex justify-between items-center">
+                          <span>{{ c.name }}</span>
+                          <span class="text-xs px-2 py-0.5 rounded font-medium"
+                            :class="c.type === 'lead' ? 'bg-blue-900 text-blue-200' : 'bg-green-900 text-green-200'">
+                            {{ c.type === 'lead' ? 'LEAD' : 'CLIENTE' }}
+                          </span>
+                        </div>
+                      </li>
+                    </ul>
                   </div>
                 </div>
+              </div>
+
+              <div>
+                <label class="block text-sm text-neutral-300">Tipo</label>
+                <select v-model="form.type"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                  <option value="Avulso">Avulso</option>
+                  <option value="50/50">50/50</option>
+                  <option value="Assinatura">Assinatura</option>
+                </select>
+              </div>
+            </div>
             <!-- merged metadata: dates, recurrence and discount inside same panel -->
             <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-sm text-neutral-300">Data do Orçamento</label>
-                <input v-model="form.invoice_date" type="date" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                <input v-model="form.invoice_date" type="date"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
               </div>
 
               <div>
-                <label class="block text-sm text-neutral-300">Data de Vencimento <span class="text-red-400">*</span></label>
-                <input v-model="form.due_date" :min="minDue" type="date" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" required />
+                <label class="block text-sm text-neutral-300">Data de Vencimento <span
+                    class="text-red-400">*</span></label>
+                <input v-model="form.due_date" :min="minDue" type="date"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" required />
               </div>
 
               <div>
                 <label class="block text-sm text-neutral-300">Orçamento recorrente?</label>
-                <select v-model="form.recurrence_period" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                <select v-model="form.recurrence_period"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
                   <option value="none">Não</option>
                   <option value="semanal">Semanal</option>
                   <option value="quinzenal">Quinzenal</option>
@@ -87,7 +112,8 @@
                   </label>
                   <div v-if="!form.infinite_recurrence">
                     <label class="text-sm text-neutral-300">Total de ciclos</label>
-                    <input type="number" v-model.number="form.total_cycles" min="1" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                    <input type="number" v-model.number="form.total_cycles" min="1"
+                      class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
                   </div>
                 </div>
               </div>
@@ -95,7 +121,8 @@
               <div>
                 <label class="block text-sm text-neutral-300">Agente de Venda</label>
                 <div>
-                  <select v-model="form.agent_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                  <select v-model="form.agent_id"
+                    class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
                     <option value="">Nenhum</option>
                     <option v-for="a in agentsList" :key="a.id" :value="a.id">{{ a.name || a.email || a.id }}</option>
                   </select>
@@ -113,25 +140,36 @@
           <div class="bg-neutral-900 p-3 rounded mb-2">
             <label class="block text-sm text-neutral-300">Desconto</label>
             <div class="flex flex-col gap-2">
-              <select v-model="form.discount_type" class="w-full px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
+              <select v-model="form.discount_type"
+                class="w-full px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
                 <option value="none">Sem desconto</option>
                 <option value="percent">% Percentual</option>
                 <option value="fixed">R$ Valor</option>
                 <option value="coupon">Cupom</option>
               </select>
 
-              <input v-if="form.discount_type === 'percent' || form.discount_type === 'fixed'" v-model.number="form.discount_value" :placeholder="form.discount_type === 'percent' ? '0,00 %' : '0,00'" type="number" step="0.01" min="0" class="w-full px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" />
+              <input v-if="form.discount_type === 'percent' || form.discount_type === 'fixed'"
+                v-model.number="form.discount_value" :placeholder="form.discount_type === 'percent' ? '0,00 %' : '0,00'"
+                type="number" step="0.01" min="0"
+                class="w-full px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" />
 
               <div v-if="form.discount_type === 'coupon'" class="mt-2">
                 <label class="text-xs text-neutral-400">Cupom (ativos e válidos)</label>
                 <div class="relative" ref="couponRoot">
-                  <input type="text" v-model="couponSearch" @focus="couponDropdownOpen = true" placeholder="Digite o código do cupom" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" />
-                  <div v-if="couponDropdownOpen" class="absolute z-50 mt-1 w-full bg-neutral-900 border border-neutral-700 rounded shadow max-h-48 overflow-auto">
+                  <input type="text" v-model="couponSearch" @focus="couponDropdownOpen = true"
+                    placeholder="Digite o código do cupom"
+                    class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700" />
+                  <div v-if="couponDropdownOpen"
+                    class="absolute z-50 mt-1 w-full bg-neutral-900 border border-neutral-700 rounded shadow max-h-48 overflow-auto">
                     <ul class="p-1">
-                      <li v-if="!couponSuggestions.length" class="px-3 py-2 text-neutral-400">Nenhum cupom encontrado</li>
-                      <li v-for="c in couponSuggestions" :key="c.id" @click="selectCoupon(c)" class="px-3 py-2 hover:bg-neutral-800 cursor-pointer text-neutral-100">
-                        <div class="font-medium">{{ c.code }} <span class="text-xs text-neutral-400">{{ c.title || '' }}</span></div>
-                        <div class="text-xs text-neutral-400">{{ c.value ? (c.type === 'percent' ? (String(c.value).replace('.', ',') + '%') : ('R$ ' + formatCurrency(c.value))) : '' }}</div>
+                      <li v-if="!couponSuggestions.length" class="px-3 py-2 text-neutral-400">Nenhum cupom encontrado
+                      </li>
+                      <li v-for="c in couponSuggestions" :key="c.id" @click="selectCoupon(c)"
+                        class="px-3 py-2 hover:bg-neutral-800 cursor-pointer text-neutral-100">
+                        <div class="font-medium">{{ c.code }} <span class="text-xs text-neutral-400">{{ c.title || ''
+                            }}</span></div>
+                        <div class="text-xs text-neutral-400">{{ c.value ? (c.type === 'percent' ?
+                          (String(c.value).replace('.', ',') + '%') : ('R$ ' + formatCurrency(c.value))) : '' }}</div>
                       </li>
                     </ul>
                   </div>
@@ -139,10 +177,22 @@
               </div>
 
               <div class="mt-3 text-sm text-neutral-200">
-                <div class="flex justify-between"><div>Subtotal</div><div>{{ formatCurrency(displayTotals.subtotal) }}</div></div>
-                <div class="flex justify-between mt-1"><div>Impostos</div><div>{{ formatCurrency(displayTotals.totalTax) }}</div></div>
-                <div class="flex justify-between mt-1"><div>Desconto</div><div class="text-rose-400">- {{ formatCurrency(displayTotals.discountAmount) }}</div></div>
-                <div class="border-t border-neutral-700 mt-2 pt-2 flex justify-between font-semibold"><div>Total</div><div>{{ formatCurrency(displayTotals.total) }}</div></div>
+                <div class="flex justify-between">
+                  <div>Subtotal</div>
+                  <div>{{ formatCurrency(displayTotals.subtotal) }}</div>
+                </div>
+                <div class="flex justify-between mt-1">
+                  <div>Impostos</div>
+                  <div>{{ formatCurrency(displayTotals.totalTax) }}</div>
+                </div>
+                <div class="flex justify-between mt-1">
+                  <div>Desconto</div>
+                  <div class="text-rose-400">- {{ formatCurrency(displayTotals.discountAmount) }}</div>
+                </div>
+                <div class="border-t border-neutral-700 mt-2 pt-2 flex justify-between font-semibold">
+                  <div>Total</div>
+                  <div>{{ formatCurrency(displayTotals.total) }}</div>
+                </div>
               </div>
             </div>
           </div>
@@ -151,57 +201,64 @@
 
       <!-- Full width items panel -->
       <div class="mt-6">
-          <div class="bg-neutral-800 p-4 rounded-lg w-full">
+        <div class="bg-neutral-800 p-4 rounded-lg w-full">
           <div class="mb-3">
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
               <div class="col-span-1">
-                <select v-model="selectedMasterItem" @change="prefillEditor" class="max-w-xs w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                <select v-model="selectedMasterItem" @change="prefillEditor"
+                  class="max-w-xs w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
                   <option value="">Adicionar Item</option>
-                  <option v-for="it in itemsList" :key="it.id" :value="it.id">{{ it.name }} {{ it.value ? `(${String(it.value).replace('.', ',')})` : '' }}</option>
+                  <option v-for="it in itemsList" :key="it.id" :value="it.id">{{ it.name }} {{ it.value ?
+                    `(${String(it.value).replace('.', ',')})` : '' }}</option>
                 </select>
               </div>
             </div>
 
-              <div class="mt-3 bg-neutral-900 p-3 rounded">
+            <div class="mt-3 bg-neutral-900 p-3 rounded">
               <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 lg:grid-cols-11 gap-2 items-center">
-                <input v-model="editorItem.name" placeholder="Descrição" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
-                <input v-model="editorItem.description" placeholder="Descrição longa" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
+                <input v-model="editorItem.name" placeholder="Descrição"
+                  class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
+                <input v-model="editorItem.description" placeholder="Descrição longa"
+                  class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
                 <div class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1">
-                  <input v-model.number="editorItem.unit" type="number" min="0.01" step="0.01" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-center h-10" placeholder="Qtd" />
+                  <input v-model.number="editorItem.unit" type="number" min="0.01" step="0.01"
+                    class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-center h-10"
+                    placeholder="Qtd" />
                 </div>
                 <div class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1">
-                  <input v-model="editorItem.value" placeholder="0,00" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-right h-10" />
+                  <input v-model="editorItem.value" placeholder="0,00"
+                    class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-right h-10" />
                 </div>
                 <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-2">
                   <MultiTaxSelect v-model="editorItem.tax_id" :options="taxaList" placeholder="Sem Taxa" />
                 </div>
-                  <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-1 flex items-center justify-center">
-                    <button @click.prevent="confirmAddEditorItem" class="w-10 h-10 flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white rounded">✓</button>
-                  </div>
+                <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-1 flex items-center justify-center">
+                  <button @click.prevent="confirmAddEditorItem"
+                    class="w-10 h-10 flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white rounded">✓</button>
+                </div>
               </div>
             </div>
           </div>
           <label class="block text-sm text-neutral-300 mb-2">Itens</label>
-            <div class="space-y-2">
-            <div
-              v-for="(it, idx) in items"
-              :key="idx"
-                class="bg-neutral-900 p-2 rounded flex items-center gap-2"
-                draggable="true"
-                @dragstart="onDragStart($event, idx)"
-                @dragover.prevent="onDragOver($event, idx)"
-                @drop.prevent="onDrop($event, idx)"
-                @dragend="onDragEnd"
+          <div class="space-y-2">
+            <div v-for="(it, idx) in items" :key="idx" class="bg-neutral-900 p-2 rounded flex items-center gap-2"
+              draggable="true" @dragstart="onDragStart($event, idx)" @dragover.prevent="onDragOver($event, idx)"
+              @drop.prevent="onDrop($event, idx)" @dragend="onDragEnd"
               :class="{ 'ring-2 ring-blue-500': dragOverIndex === idx }">
               <!-- drag handle -->
-              <div class="flex-shrink-0 w-6 flex items-center justify-center text-neutral-400 cursor-grab hover:cursor-move select-none" title="Arrastar para reordenar">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" />
+              <div
+                class="flex-shrink-0 w-6 flex items-center justify-center text-neutral-400 cursor-grab hover:cursor-move select-none"
+                title="Arrastar para reordenar">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                  stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" />
                 </svg>
               </div>
 
               <div class="flex-1 w-full">
-                <ItemRow :item="it" :taxaList="taxaList" @update="(v) => updateItem(idx, v)" @remove="() => removeItem(idx)" />
+                <ItemRow :item="it" :taxaList="taxaList" @update="(v) => updateItem(idx, v)"
+                  @remove="() => removeItem(idx)" />
               </div>
             </div>
           </div>
@@ -212,12 +269,16 @@
         <div class="bg-neutral-800 p-4 rounded-lg w-full space-y-4">
           <div>
             <label class="block text-sm text-neutral-300 mb-2">Nota da Admin</label>
-            <textarea v-model="form.admin_note" rows="4" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" placeholder="Observações internas (visível apenas para admins)"></textarea>
+            <textarea v-model="form.admin_note" rows="4"
+              class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"
+              placeholder="Observações internas (visível apenas para admins)"></textarea>
           </div>
 
           <div>
             <label class="block text-sm text-neutral-300 mb-2">Nota do Cliente</label>
-            <textarea v-model="form.client_note" rows="4" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" placeholder="Mensagem para o cliente (aparece na fatura)"></textarea>
+            <textarea v-model="form.client_note" rows="4"
+              class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"
+              placeholder="Mensagem para o cliente (aparece na fatura)"></textarea>
           </div>
         </div>
       </div>
@@ -323,14 +384,14 @@ watch(() => form.type, (newType) => {
   }
 })
 
-const items = ref<any[]>(initialEstimate && Array.isArray(initialEstimate.items) ? initialEstimate.items.map((it:any)=>({ ...it })) : [])
+const items = ref<any[]>(initialEstimate && Array.isArray(initialEstimate.items) ? initialEstimate.items.map((it: any) => ({ ...it })) : [])
 
 const dragIndex = ref<number | null>(null)
 const dragOverIndex = ref<number | null>(null)
 
 function onDragStart(e: DragEvent, idx: number) {
   dragIndex.value = idx
-  try { e.dataTransfer?.setData('text/plain', String(idx)); e.dataTransfer!.effectAllowed = 'move' } catch (err) {}
+  try { e.dataTransfer?.setData('text/plain', String(idx)); e.dataTransfer!.effectAllowed = 'move' } catch (err) { }
 }
 function onDragOver(e: DragEvent, idx: number) { e.preventDefault(); dragOverIndex.value = idx }
 function onDrop(e: DragEvent, idx: number) {
@@ -439,7 +500,7 @@ async function loadAllCompanies() {
     const mappedCompanies = companiesList.map((c: any) => ({ type: 'company', id: c.id, name: c.name }))
     const mappedLeads = leadsList.map((l: any) => ({ type: 'lead', id: l.id, name: `${l.first_name || ''} ${l.last_name || ''}`.trim() || (l.email || ('Lead #' + l.id)) }))
     companySuggestions.value = [...mappedCompanies, ...mappedLeads]
-  } catch (e) {}
+  } catch (e) { }
   companyLoading.value = false
 }
 
@@ -452,11 +513,11 @@ onMounted(() => {
 })
 
 watch(() => form.company_id, (val) => { setTimeout(() => loadAgentsList(), 50) })
-onUnmounted(() => {})
+onUnmounted(() => { })
 
-async function loadItemsList() { try { const res = await fetch('/admin/items/json', { headers: { Accept: 'application/json' } }); if (res.ok) itemsList.value = await res.json() } catch (e) {} }
-async function loadTaxaList() { try { const res = await fetch('/admin/taxa/json', { headers: { Accept: 'application/json' } }); if (res.ok) taxaList.value = await res.json() } catch (e) {} }
-async function loadCouponsList() { try { const res = await fetch('/admin/coupons/json', { headers: { Accept: 'application/json' } }); if (!res.ok) return; const payload = await res.json().catch(() => null); const list = (payload && payload.data) ? payload.data : payload; couponsList.value = list || [] } catch (e) {} }
+async function loadItemsList() { try { const res = await fetch('/admin/items/json', { headers: { Accept: 'application/json' } }); if (res.ok) itemsList.value = await res.json() } catch (e) { } }
+async function loadTaxaList() { try { const res = await fetch('/admin/taxa/json', { headers: { Accept: 'application/json' } }); if (res.ok) taxaList.value = await res.json() } catch (e) { } }
+async function loadCouponsList() { try { const res = await fetch('/admin/coupons/json', { headers: { Accept: 'application/json' } }); if (!res.ok) return; const payload = await res.json().catch(() => null); const list = (payload && payload.data) ? payload.data : payload; couponsList.value = list || [] } catch (e) { } }
 
 const filteredCoupons = computed(() => {
   const now = new Date()
@@ -508,7 +569,7 @@ function onCompanySearch() {
       const mappedCompanies = companies.map((c: any) => ({ type: 'company', id: c.id, name: c.name }))
       const mappedLeads = leads.map((l: any) => ({ type: 'lead', id: l.id, name: `${l.first_name || ''} ${l.last_name || ''}`.trim() || (l.email || ('Lead #' + l.id)) }))
       companySuggestions.value = [...mappedCompanies, ...mappedLeads]
-    } catch (e) {} finally { companyLoading.value = false }
+    } catch (e) { } finally { companyLoading.value = false }
   }, 250)
 }
 
@@ -736,4 +797,3 @@ async function submit(registerPayment: boolean = false) {
   } finally { processing.value = false }
 }
 </script>
-

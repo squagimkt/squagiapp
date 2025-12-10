@@ -1,5 +1,6 @@
 <template>
   <AppLayout>
+
     <Head title="Despesas" />
 
     <section class="p-4 md:p-6">
@@ -8,28 +9,23 @@
       <!-- Header com título e botões -->
       <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold text-neutral-100">Despesas</h1>
-        
+
         <div class="flex gap-3">
           <!-- Botão de Gráfico/Estatísticas -->
-          <button 
-            @click="showStatistics = !showStatistics" 
-            class="px-4 py-2 rounded cursor-pointer flex items-center justify-center transition-colors"
-            :class="showStatistics 
-              ? 'bg-white hover:bg-neutral-100 text-black' 
-              : 'bg-blue-600 hover:bg-blue-700 text-white'"
-            title="Mostrar/Ocultar Estatísticas"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+          <button @click="showStatistics = !showStatistics"
+            class="px-4 py-2 rounded cursor-pointer flex items-center justify-center transition-colors" :class="showStatistics
+              ? 'bg-white hover:bg-neutral-100 text-black'
+              : 'bg-blue-600 hover:bg-blue-700 text-white'" title="Mostrar/Ocultar Estatísticas">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+              stroke="currentColor" class="w-5 h-5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z" />
               <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" />
             </svg>
           </button>
 
           <!-- Botão Nova Despesa -->
-          <button 
-            @click="goToCreate" 
-            class="px-4 py-2 bg-white hover:bg-neutral-100 text-black rounded cursor-pointer transition-colors"
-          >
+          <button @click="goToCreate"
+            class="px-4 py-2 bg-white hover:bg-neutral-100 text-black rounded cursor-pointer transition-colors">
             Novo
           </button>
         </div>
@@ -74,12 +70,9 @@
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
         <!-- left: select + input (take available space) -->
         <div class="w-full sm:flex sm:items-center gap-3 sm:flex-1">
-          <select 
-            v-model="filters.perPage"
-            @change="search"
+          <select v-model="filters.perPage" @change="search"
             class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto"
-            :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }"
-          >
+            :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }">
             <option value="10">10</option>
             <option value="25">25</option>
             <option value="50">50</option>
@@ -87,25 +80,18 @@
           </select>
 
           <div class="relative w-full sm:flex-1 hidden sm:block">
-            <input 
-              v-model="filters.q"
-              @input="search"
-              placeholder="Pesquisar" 
-              class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border" 
-              :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }"
-            />
+            <input v-model="filters.q" @input="search" placeholder="Pesquisar"
+              class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border"
+              :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
           </div>
         </div>
 
         <!-- Lado Direito: Filtros -->
         <div class="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <!-- Filtro Status -->
-          <select 
-            v-model="filters.status"
+          <select v-model="filters.status"
             class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto"
-            style="background: #262626; color: #818081; border-color: #3a3a3a;"
-            @change="search"
-          >
+            style="background: #262626; color: #818081; border-color: #3a3a3a;" @change="search">
             <option value="">Todos os status</option>
             <option value="atrasado">Atrasado</option>
             <option value="pending">Pendente</option>
@@ -115,49 +101,48 @@
           </select>
 
           <!-- Filtro Tipo -->
-          <select 
-            v-model="filters.type"
+          <select v-model="filters.type"
             class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto"
-            style="background: #262626; color: #818081; border-color: #3a3a3a;"
-            @change="search"
-          >
+            style="background: #262626; color: #818081; border-color: #3a3a3a;" @change="search">
             <option value="">Todos os tipos</option>
             <option value="fixa">Fixa</option>
             <option value="variável">Variável</option>
           </select>
 
           <!-- Seletor de Período com Calendário Customizado -->
-          <DateRangePicker
-            v-model:model-date-start="filters.dateStart"
-            v-model:model-date-end="filters.dateEnd"
-            @apply="search(true)"
-          />
+          <DateRangePicker v-model:model-date-start="filters.dateStart" v-model:model-date-end="filters.dateEnd"
+            @apply="search(true)" />
         </div>
       </div>
 
-  <!-- Tabela de Despesas -->
-  <div class="bg-neutral-800 rounded-lg overflow-hidden">
+      <!-- Tabela de Despesas -->
+      <div class="bg-neutral-800 rounded-lg overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full">
             <thead class="bg-neutral-700">
               <tr>
-                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Data</th>
-                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Título</th>
-                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Status</th>
-                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300 hidden md:table-cell">Tipo</th>
-                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300 hidden md:table-cell">Categoria</th>
-                <th class="px-2 py-2 md:px-4 md:py-3 text-right text-xs md:text-sm font-semibold text-neutral-300">Valor</th>
-                <th class="px-2 py-2 md:px-4 md:py-3 text-center text-xs md:text-sm font-semibold text-neutral-300">Ações</th>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Data
+                </th>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Título
+                </th>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Status
+                </th>
+                <th
+                  class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300 hidden md:table-cell">
+                  Tipo</th>
+                <th
+                  class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300 hidden md:table-cell">
+                  Categoria</th>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-right text-xs md:text-sm font-semibold text-neutral-300">Valor
+                </th>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-center text-xs md:text-sm font-semibold text-neutral-300">
+                  Ações</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-neutral-700">
               <template v-if="expenses.data && expenses.data.length > 0">
-                <tr 
-                  v-for="expense in expenses.data" 
-                  :key="expense.id"
-                  class="hover:bg-neutral-700 cursor-pointer"
-                  @click="goToView(expense.id)"
-                >
+                <tr v-for="expense in expenses.data" :key="expense.id" class="hover:bg-neutral-700 cursor-pointer"
+                  @click="goToView(expense.id)">
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">
                     {{ expense.payment_limit_date_formatted || '-' }}
                   </td>
@@ -166,7 +151,7 @@
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm">
                     <span :class="expense.is_overdue ? overdueClass : getStatusClass(expense.status)">
-                      {{ expense.is_overdue ? 'Atrasado' : (expense.status_label || getStatusLabel(expense.status)) }}
+                      {{ expense.is_overdue ? 'Atrasado' : getStatusLabel(expense.status) }}
                     </span>
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">
@@ -181,13 +166,12 @@
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-center">
                     <div v-if="expense.status !== 'canceled'" class="relative inline-block text-left">
                       <!-- Trigger: three dots -->
-                      <button
-                        @click.stop="toggleMenu(expense, $event)"
-                        class="px-2 py-1 rounded hover:bg-neutral-600 focus:outline-none"
-                        title="Ações"
-                      >
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 text-neutral-300 transform rotate-90">
-                          <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM18 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                      <button @click.stop="toggleMenu(expense, $event)"
+                        class="px-2 py-1 rounded hover:bg-neutral-600 focus:outline-none" title="Ações">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
+                          class="w-5 h-5 text-neutral-300 transform rotate-90">
+                          <path
+                            d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM18 10a2 2 0 11-4 0 2 2 0 014 0z" />
                         </svg>
                       </button>
                     </div>
@@ -210,43 +194,31 @@
           <!-- Controles de navegação -->
           <div class="flex items-center gap-2">
             <!-- Botão Anterior -->
-            <button 
-              @click="changePage(expenses.meta.current_page - 1)"
-              :disabled="expenses.meta.current_page === 1"
+            <button @click="changePage(expenses.meta.current_page - 1)" :disabled="expenses.meta.current_page === 1"
               class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
-              :class="expenses.meta.current_page === 1 
-                ? 'text-neutral-500' 
-                : 'text-neutral-300 hover:bg-neutral-700'"
-              title="Anterior"
-            >
+              :class="expenses.meta.current_page === 1
+                ? 'text-neutral-500'
+                : 'text-neutral-300 hover:bg-neutral-700'" title="Anterior">
               «
             </button>
 
             <!-- Números das páginas -->
             <div class="flex gap-2">
-              <button 
-                v-for="page in paginationPages" 
-                :key="page"
-                @click="changePage(page)"
-                class="w-8 h-8 flex items-center justify-center rounded text-sm font-medium"
-                :class="page === expenses.meta.current_page 
-                  ? 'bg-blue-600 text-white' 
-                  : 'bg-transparent border border-neutral-600 text-neutral-300 hover:bg-neutral-700'"
-              >
+              <button v-for="page in paginationPages" :key="page" @click="changePage(page)"
+                class="w-8 h-8 flex items-center justify-center rounded text-sm font-medium" :class="page === expenses.meta.current_page
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-transparent border border-neutral-600 text-neutral-300 hover:bg-neutral-700'">
                 {{ page }}
               </button>
             </div>
 
             <!-- Botão Próximo -->
-            <button 
-              @click="changePage(expenses.meta.current_page + 1)"
+            <button @click="changePage(expenses.meta.current_page + 1)"
               :disabled="expenses.meta.current_page === expenses.meta.last_page"
               class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
-              :class="expenses.meta.current_page === expenses.meta.last_page 
-                ? 'text-neutral-500' 
-                : 'text-neutral-300 hover:bg-neutral-700'"
-              title="Próximo"
-            >
+              :class="expenses.meta.current_page === expenses.meta.last_page
+                ? 'text-neutral-500'
+                : 'text-neutral-300 hover:bg-neutral-700'" title="Próximo">
               »
             </button>
           </div>
@@ -260,19 +232,24 @@
 
       <!-- Teleported actions menu to avoid clipping/scroll issues -->
       <teleport to="body">
-              <div v-show="openMenuId !== null" class="fixed inset-0 z-[60]" @click="closeMenu">
-                <div
-                  @click.stop
-                  ref="menuRef"
-                  class="absolute w-44 origin-top-right rounded-md bg-neutral-800 border border-neutral-700 shadow-lg"
-                  :style="{ top: menuTop + 'px', left: menuLeft + 'px' }"
-                >
+        <div v-show="openMenuId !== null" class="fixed inset-0 z-[60]" @click="closeMenu">
+          <div @click.stop ref="menuRef"
+            class="absolute w-44 origin-top-right rounded-md bg-neutral-800 border border-neutral-700 shadow-lg"
+            :style="{ top: menuTop + 'px', left: menuLeft + 'px' }">
             <div class="py-1">
-              <button v-if="currentExpense" @click="goToView(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Ver</button>
-              <button v-if="currentExpense" @click="goToEdit(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Editar</button>
-              <button v-if="currentExpense && canPay(currentExpense)" @click="goToAddPayment(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-green-300 hover:bg-green-700/30">Pagamento</button>
-              <button v-if="currentExpense && showReceipt(currentExpense)" @click="openReceipt(currentExpense); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Comprovante</button>
-              <button v-if="currentExpense && canDelete(currentExpense)" @click="confirmDelete(currentExpense.id); closeMenu()" class="block w-full text-left px-4 py-2 text-sm text-red-300 hover:bg-red-700/30">Deletar</button>
+              <button v-if="currentExpense" @click="goToView(currentExpense.id); closeMenu()"
+                class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Ver</button>
+              <button v-if="currentExpense" @click="goToEdit(currentExpense.id); closeMenu()"
+                class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Editar</button>
+              <button v-if="currentExpense && canPay(currentExpense)"
+                @click="goToAddPayment(currentExpense.id); closeMenu()"
+                class="block w-full text-left px-4 py-2 text-sm text-green-300 hover:bg-green-700/30">Pagamento</button>
+              <button v-if="currentExpense && showReceipt(currentExpense)"
+                @click="openReceipt(currentExpense); closeMenu()"
+                class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Comprovante</button>
+              <button v-if="currentExpense && canDelete(currentExpense)"
+                @click="confirmDelete(currentExpense.id); closeMenu()"
+                class="block w-full text-left px-4 py-2 text-sm text-red-300 hover:bg-red-700/30">Deletar</button>
             </div>
           </div>
         </div>
@@ -338,13 +315,13 @@ const pages = computed(() => {
   const total = expenses.value.meta.last_page
   const current = expenses.value.meta.current_page
   const pages = []
-  
+
   for (let i = 1; i <= total; i++) {
     if (i === 1 || i === total || (i >= current - 2 && i <= current + 2)) {
       pages.push(i)
     }
   }
-  
+
   return pages
 })
 
@@ -353,21 +330,21 @@ const paginationPages = computed(() => {
   const total = expenses.value.meta.last_page
   const current = expenses.value.meta.current_page
   const pages: number[] = []
-  
+
   // Mostra no máximo 5 páginas
   const maxPages = 5
   let start = Math.max(1, current - Math.floor(maxPages / 2))
   const end = Math.min(total, start + maxPages - 1)
-  
+
   // Ajusta o início se estiver muito no final
   if (end - start < maxPages - 1) {
     start = Math.max(1, end - maxPages + 1)
   }
-  
+
   for (let i = start; i <= end; i++) {
     pages.push(i)
   }
-  
+
   return pages
 })
 
@@ -530,6 +507,13 @@ function getStatusClass(status: string): string {
   const classes = {
     'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    // ➡️ ADICIONAR CLASSE PARA STATUS SOLICITADO
+    'requested': 'px-2 py-1 rounded bg-blue-800/50 text-blue-300',
+    'solicitada': 'px-2 py-1 rounded bg-blue-800/50 text-blue-300',
+    // ➡️ ADICIONAR CLASSE PARA STATUS AGUARDANDO (se necessário, ou use o pending)
+    'waiting': 'px-2 py-1 rounded bg-orange-800/50 text-orange-300',
+    'aguardando pagamento': 'px-2 py-1 rounded bg-orange-800/50 text-orange-300',
+
     'paid': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
@@ -546,11 +530,17 @@ function getStatusLabel(status: string): string {
     'paid': 'Pago',
     'canceled': 'Cancelado',
     'refund': 'Reembolso',
+    // ➡️ ADICIONAR TRADUÇÕES
+    'requested': 'Solicitada',
+    'waiting': 'Aguardando Pagamento',
+
     // Fallback para valores em português também (compatibilidade)
     'pendente': 'Pendente',
     'pago': 'Pago',
     'cancelado': 'Cancelado',
     'reembolso': 'Reembolso',
+    'solicitada': 'Solicitada',
+    'aguardando pagamento': 'Aguardando Pagamento',
   }
   return statusMap[status] || status
 }

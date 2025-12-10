@@ -7,6 +7,10 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Estimate;
 use App\Enums\StatusEnum;
+use Illuminate\Support\Facades\Log; // ✅ Corrigido
+use Illuminate\Support\Facades\DB;  // ✅ Adicionado
+use App\Models\Lead;
+use App\Models\Company;
 
 class EstimateController extends Controller
 {
@@ -160,15 +164,17 @@ class EstimateController extends Controller
 
     public function store(Request $request)
     {
+        // 🌟 NOVO CÓDIGO AQUI: Inicia a Transação
+        DB::beginTransaction();
+
         try {
-            \Log::info('EstimateController@store - Request received', [
+            Log::info('EstimateController@store - Request received', [
                 'has_items' => $request->has('items'),
                 'items_count' => is_array($request->input('items')) ? count($request->input('items')) : 0,
             ]);
 
             $data = $request->validate([
                 'type' => 'nullable|string',
-                // client can be a company or a lead; at least one must be provided
                 'company_id' => 'nullable|exists:companies,id',
                 'lead_id' => 'nullable|exists:leads,id',
                 'user_company_id' => 'nullable|exists:companies,id',
@@ -197,52 +203,105 @@ class EstimateController extends Controller
                 'items.*.taxes' => 'nullable|array',
             ]);
 
-            // Validate that at least one of company_id or lead_id is provided
+            // 1. Validação: Precisa ter Empresa OU Lead
             if (empty($data['company_id']) && empty($data['lead_id'])) {
+                // 🌟 NOVO CÓDIGO AQUI: Antes de retornar, faz o rollback
+                DB::rollBack();
                 return response()->json(['success' => false, 'error' => 'Informe a empresa ou selecione um lead'], 422);
             }
 
-            // Map agent_id to collaborator_id for database consistency
+            // 🌟 NOVO CÓDIGO AQUI: LÓGICA DE CONVERSÃO DE LEAD PARA CLIENTE
+            if (!empty($data['lead_id']) && empty($data['company_id'])) {
+                $lead = Lead::find($data['lead_id']);
+
+                if (!$lead) {
+                    DB::rollBack(); // Rollback se o Lead não existe
+                    return response()->json(['success' => false, 'error' => 'Lead selecionado não foi encontrado.'], 404);
+                }
+
+                // Cria a empresa (Cliente) baseada nos dados do Lead
+                $newClient = Company::create([
+                    // 1. DADOS DE VÍNCULO:
+                    'lead_id' => $lead->id, // Vínculo de volta ao Lead
+
+                    // 2. NOME (USANDO FIRST_NAME + LAST_NAME)
+                    // Tenta juntar First Name e Last Name. Se o First Name falhar, usa o fallback.
+                    'name' => trim(($lead->first_name ?? '') . ' ' . ($lead->last_name ?? ''))
+                        ?: 'Lead Convertido', // Se o nome final for vazio, usa 'Lead Convertido'
+
+                    // 3. DADOS DE CONTATO
+                    // Se o campo 'email' do Lead estiver vazio, garante que o Cliente recebe '', não NULL
+                    'email' => $lead->email ?? '', // Usa '' (string vazia) se for NOT NULL
+                    'phone' => $lead->whatsapp ?? $lead->phone ?? null, // Tenta Whatsapp, depois Phone, se não NULL
+
+                    // 4. DADOS FISCAIS E ENDEREÇO
+                    // Mantém o ajuste para o campo 'document'
+                    'document' => $lead->document ?? $lead->vat_number ?? '',
+
+                    // Outros campos (que provavelmente estão nulos no seu Lead de teste)
+                    'website' => $lead->website ?? null,
+                    'country' => $lead->country ?? 'BR',
+                    'state' => $lead->state ?? null,
+                    'city' => $lead->city ?? null,
+                    'address' => $lead->address ?? null,
+
+                    // 5. STATUS
+                    'status' => 1,
+                ]);
+
+                // Atualiza os dados do orçamento com o novo ID do Cliente
+                $data['company_id'] = $newClient->id;
+                // Opcional: Atualizar status do Lead para 'Convertido'
+                // if (method_exists($lead, 'update')) {
+                //     $lead->update(['status' => StatusEnum::LEAD_CONVERTED]);
+                // }
+            }
+            // 🌟 FIM DA LÓGICA DE CONVERSÃO
+
+            // 2. Preencher user_company_id automaticamente se faltar
+            if (empty($data['user_company_id'])) {
+                $user = auth()->user();
+                $data['user_company_id'] = $user->company_id ?? $user->user_company_id ?? 1;
+            }
+
+            // 3. CORREÇÃO DO ERRO ATUAL: total_cycles não pode ser null
+            // Se for nulo (infinito), forçamos 0 para o banco aceitar
+            if (!isset($data['total_cycles']) || $data['total_cycles'] === null) {
+                $data['total_cycles'] = 0;
+            }
+
+            // Mapeia agent_id para collaborator_id
             if (isset($data['agent_id'])) {
                 $data['collaborator_id'] = $data['agent_id'];
                 unset($data['agent_id']);
             }
 
-            // Ensure numeric fields that cannot be null in DB are set to safe defaults
-            if (!isset($data['discount_value']) || $data['discount_value'] === null) {
-                $data['discount_value'] = 0;
-            }
-            if (!isset($data['subtotal']) || $data['subtotal'] === null) {
-                $data['subtotal'] = 0;
-            }
-            if (!isset($data['total_tax']) || $data['total_tax'] === null) {
-                $data['total_tax'] = 0;
-            }
-            if (!isset($data['total']) || $data['total'] === null) {
-                $data['total'] = 0;
-            }
-            // Set default status to 'pending' if not provided
+            // Define valores padrão para campos numéricos
+            $data['discount_value'] = $data['discount_value'] ?? 0;
+            $data['subtotal'] = $data['subtotal'] ?? 0;
+            $data['total_tax'] = $data['total_tax'] ?? 0;
+            $data['total'] = $data['total'] ?? 0;
+
             if (!isset($data['status']) || $data['status'] === null) {
-                $data['status'] = StatusEnum::ESTIMATE_PENDING;
+                $data['status'] = \App\Enums\StatusEnum::ESTIMATE_PENDING;
             }
 
-            \Log::info('EstimateController@store - Items received', [
-                'items_count' => is_array($data['items']) ? count($data['items']) : 0,
-                'items_is_array' => is_array($data['items']),
-                'items_is_empty' => empty($data['items']),
-                'items' => $data['items'] ?? 'null',
-            ]);
+            // Extrai items para processar depois
+            $itemsData = $data['items'] ?? [];
+            unset($data['items']);
 
             $data['hash'] = bin2hex(random_bytes(12));
-            $estimate = Estimate::create($data);
 
-            // If items were provided, persist them and calculate totals
-            if (!empty($data['items']) && is_array($data['items'])) {
+            // Cria o Orçamento no Banco (agora com o company_id garantido)
+            $estimate = \App\Models\Estimate::create($data);
+
+            // Processa os Itens
+            if (!empty($itemsData) && is_array($itemsData)) {
                 $subtotal = 0;
                 $totalTax = 0;
 
-                foreach ($data['items'] as $index => $itemData) {
-                    // Normalize value formatting from frontend
+                foreach ($itemsData as $index => $itemData) {
+                    // Normaliza valor (seu código)
                     if (isset($itemData['value']) && is_string($itemData['value'])) {
                         $value = $itemData['value'];
                         if (strpos($value, '.') !== false && strpos($value, ',') !== false) {
@@ -257,8 +316,8 @@ class EstimateController extends Controller
                     $unit = isset($itemData['unit']) ? (float)$itemData['unit'] : (isset($itemData['qty']) ? (float)$itemData['qty'] : 1.0);
                     $unitValue = isset($itemData['value']) ? (float)$itemData['value'] : 0.0;
 
-                    // Process tax ids from several possible fields
                     $taxIds = [];
+                    // ... (Seu código de processamento de impostos) ...
                     if (!empty($itemData['tax_id'])) {
                         if (is_array($itemData['tax_id'])) $taxIds = array_merge($taxIds, $itemData['tax_id']);
                         else $taxIds[] = $itemData['tax_id'];
@@ -267,10 +326,10 @@ class EstimateController extends Controller
                     if (!empty($itemData['tax'])) $taxIds[] = $itemData['tax'];
                     if (!empty($itemData['tax2'])) $taxIds[] = $itemData['tax2'];
                     if (!empty($itemData['taxes']) && is_array($itemData['taxes'])) $taxIds = array_merge($taxIds, $itemData['taxes']);
+
                     $taxIds = array_filter(array_unique($taxIds));
                     $taxIds = empty($taxIds) ? null : array_values($taxIds);
 
-                    // Create EstimateItem
                     $itemPayload = [
                         'estimate_id' => $estimate->id,
                         'name' => $itemData['name'] ?? '',
@@ -283,10 +342,10 @@ class EstimateController extends Controller
                     ];
 
                     \App\Models\EstimateItem::create($itemPayload);
+
                     $line = $unit * $unitValue;
                     $subtotal += $line;
 
-                    // Calculate taxes for the item
                     if ($taxIds) {
                         $taxes = \App\Models\Taxa::whereIn('id', $taxIds)->get();
                         foreach ($taxes as $tax) {
@@ -299,12 +358,14 @@ class EstimateController extends Controller
                     }
                 }
 
-                // Update estimate totals
                 $estimate->subtotal = round($subtotal, 2);
                 $estimate->total_tax = round($totalTax, 2);
                 $estimate->total = round(max(0, $subtotal + $totalTax - ($data['discount'] ?? 0)), 2);
                 $estimate->save();
             }
+
+            // 🌟 NOVO CÓDIGO AQUI: Confirma a Transação!
+            DB::commit();
 
             if ($request->isJson()) {
                 return response()->json(['success' => true, 'id' => $estimate->id, 'redirect' => route('admin.estimates.index')], 201);
@@ -312,16 +373,19 @@ class EstimateController extends Controller
 
             return redirect()->route('admin.estimates.index')->with('success', 'Orçamento criado.');
         } catch (\Throwable $e) {
-            // If validation failed, return the validation errors in a structured response
+            // 🌟 NOVO CÓDIGO AQUI: Desfaz a transação em caso de erro
+            DB::rollBack();
+
             if ($e instanceof \Illuminate\Validation\ValidationException) {
-                \Log::warning('EstimateController@store validation failed', ['errors' => $e->errors(), 'payload' => $request->all()]);
+                Log::warning('EstimateController@store validation failed', ['errors' => $e->errors()]);
                 if ($request->isJson()) {
                     return response()->json(['success' => false, 'errors' => $e->errors()], 422);
                 }
                 return redirect()->back()->withErrors($e->errors())->withInput();
             }
 
-            \Log::error('EstimateController@store error', ['message' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'payload' => $request->all()]);
+            Log::error('EstimateController@store error', ['message' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+
             if ($request->isJson()) {
                 return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
             }
@@ -334,7 +398,7 @@ class EstimateController extends Controller
         $estimate->load(['estimateItems', 'company', 'lead']);
 
         // Log what we're sending to Vue
-        \Log::info('EstimateController@edit - Sending to Vue', [
+        Log::info('EstimateController@edit - Sending to Vue', [
             'estimate_id' => $estimate->id,
             'estimateItems_count' => count($estimate->estimateItems),
             'estimateItems_data' => $estimate->estimateItems->toArray(),
@@ -347,7 +411,7 @@ class EstimateController extends Controller
     public function update(Request $request, Estimate $estimate)
     {
         try {
-            \Log::info('EstimateController@update - Request received', [
+            Log::info('EstimateController@update - Request received', [
                 'estimate_id' => $estimate->id,
                 'has_items' => $request->has('items'),
                 'items_count' => is_array($request->input('items')) ? count($request->input('items')) : 0,
@@ -420,7 +484,7 @@ class EstimateController extends Controller
 
             // Update items if provided
             if (!empty($itemsData) && is_array($itemsData)) {
-                \Log::info('EstimateController@update - Updating items', [
+                Log::info('EstimateController@update - Updating items', [
                     'estimate_id' => $estimate->id,
                     'items_count' => count($itemsData),
                     'items' => $itemsData,
@@ -458,6 +522,7 @@ class EstimateController extends Controller
                     if (!empty($itemData['tax'])) $taxIds[] = $itemData['tax'];
                     if (!empty($itemData['tax2'])) $taxIds[] = $itemData['tax2'];
                     if (!empty($itemData['taxes']) && is_array($itemData['taxes'])) $taxIds = array_merge($taxIds, $itemData['taxes']);
+
                     $taxIds = array_filter(array_unique($taxIds));
                     $taxIds = empty($taxIds) ? null : array_values($taxIds);
 
@@ -503,7 +568,7 @@ class EstimateController extends Controller
 
             return redirect()->route('admin.estimates.index')->with('success', 'Orçamento atualizado.');
         } catch (\Throwable $e) {
-            \Log::error('EstimateController@update error', ['message' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'payload' => $request->all()]);
+            Log::error('EstimateController@update error', ['message' => $e->getMessage(), 'trace' => $e->getTraceAsString(), 'payload' => $request->all()]);
             if ($request->isJson()) {
                 return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
             }
@@ -553,11 +618,50 @@ class EstimateController extends Controller
             return redirect()->route('admin.invoices.edit', $estimate->invoice_id);
         }
 
+        DB::beginTransaction(); // 🛡️ Adiciona transação para segurança
+
         try {
+            // 🚨 CORREÇÃO CRÍTICA: CONVERSÃO AUTOMÁTICA DE LEAD PARA CLIENTE
+            // Se o orçamento é de um Lead e não tem company_id, precisamos criar o cliente primeiro
+            // if ($estimate->lead_id && !$estimate->company_id) {
+            //     $lead = \App\Models\Lead::find($estimate->lead_id);
+
+            //     if ($lead) {
+            //         // Cria a empresa (Cliente) baseada nos dados do Lead
+            //         // Usa '?? null' para evitar erro se o campo não existir no Lead
+            //         $newClient = \App\Models\Company::create([
+            //             'name' => $lead->name ?? 'Lead Convertido',
+            //             'email' => $lead->email,
+            //             'phone' => $lead->phone ?? null, // Campos opcionais
+            //             'vat' => $lead->vat ?? $lead->vat_number ?? null, // Trata variação de nomes de campo
+            //             'address' => $lead->address ?? null,
+            //             'city' => $lead->city ?? null,
+            //             'state' => $lead->state ?? null,
+            //             'zip_code' => $lead->zip_code ?? $lead->zip ?? null,
+            //             'country' => $lead->country ?? 'Brasil',
+            //             'website' => $lead->website ?? null,
+            //             // Defina flags necessárias do seu sistema, ex: is_client
+            //             // 'is_client' => 1, 
+            //         ]);
+
+            //         // Atualiza o orçamento com o novo ID de cliente
+            //         $estimate->company_id = $newClient->id;
+            //         $estimate->save();
+
+            //         // Recarrega o modelo para garantir que os dados estão frescos
+            //         $estimate->refresh();
+            //     }
+            // }
+
+            // Verifica se após a tentativa de conversão ainda não temos um cliente
+            if (!$estimate->company_id) {
+                throw new \Exception('Não foi possível identificar o cliente para gerar a fatura. Verifique se o Lead possui dados válidos.');
+            }
+
             // Criar nova fatura com as mesmas informações do orçamento
             $invoice = \App\Models\Invoice::create([
                 'type' => $estimate->type,
-                'company_id' => $estimate->company_id,
+                'company_id' => $estimate->company_id, // Agora garantimos que isso não é NULL
                 'user_company_id' => $estimate->user_company_id,
                 'hash' => bin2hex(random_bytes(12)),
                 'date' => $estimate->date,
@@ -598,6 +702,8 @@ class EstimateController extends Controller
             $estimate->invoice_id = $invoice->id;
             $estimate->save();
 
+            DB::commit(); // ✅ Confirma as alterações
+
             // If this was an AJAX/JSON request (frontend fetch), return JSON with identifiers
             if ($request->wantsJson() || $request->isJson()) {
                 return response()->json([
@@ -609,8 +715,14 @@ class EstimateController extends Controller
 
             return redirect()->route('admin.invoices.edit', $invoice->id)->with('success', 'Fatura gerada com sucesso');
         } catch (\Throwable $e) {
-            \Log::error('EstimateController@generateInvoice error', ['message' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
-            return redirect()->route('admin.estimates.show', $estimate->id)->with('error', 'Erro ao gerar fatura');
+            DB::rollBack(); // 🔙 Desfaz tudo se der erro (não cria cliente fantasma)
+            Log::error('EstimateController@generateInvoice error', ['message' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+
+            if ($request->wantsJson() || $request->isJson()) {
+                return response()->json(['success' => false, 'error' => 'Erro ao gerar fatura: ' . $e->getMessage()], 500);
+            }
+
+            return redirect()->route('admin.estimates.show', $estimate->id)->with('error', 'Erro ao gerar fatura: ' . $e->getMessage());
         }
     }
 }

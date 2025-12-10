@@ -21,6 +21,7 @@ class Company extends Model
         'city',
         'status',
         'asaas_customer_id',
+        'lead_id',
     ];
 
     protected $casts = [

@@ -145,7 +145,7 @@
                     </td> -->
                     <td class="px-4 py-3">
                       <span :class="getStatusClass(expense.status)">
-                        {{ getExpenseStatusLabel(expense.status) }}
+                        {{ getStatusLabel(expense.status) }}
                       </span>
                     </td>
                     <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">
@@ -296,22 +296,6 @@ const paginationPages = computed(() => {
 
 let searchTimer: number | undefined
 
-// Dentro do bloco <script setup> do componente de listagem de Despesas
-
-function getExpenseStatusLabel(status: string) {
-  const labels: any = {
-    pending: 'Pendente',
-    paid: 'Pago',
-    canceled: 'Cancelado',
-    refund: 'Reembolso',
-    partial: 'Parcial', // Adicionei 'partial' com base no seu status de Faturas
-    // Se houver outros status como 'overdue', adicione aqui:
-    // overdue: 'Atrasado',
-  }
-  // Retorna o rótulo traduzido ou o status original (fallback)
-  return labels[status.toLowerCase()] || status
-}
-
 function buildQuery() {
   const data: Record<string, any> = {}
   const f = filters.value as Record<string, any>
@@ -408,11 +392,14 @@ onBeforeUnmount(() => {
 })
 
 function canPay(expense: any): boolean {
-  return expense.status === 'pendente' || !!expense.is_overdue
+  // Support both 'pending' and 'requested' as payable states
+  const s = expense.status.toLowerCase()
+  return s === 'pendente' || s === 'pending' || s === 'requested' || !!expense.is_overdue
 }
 
 function showReceipt(expense: any): boolean {
-  return expense.status === 'pago' || expense.status === 'reembolso'
+  const s = expense.status.toLowerCase()
+  return s === 'pago' || s === 'paid' || s === 'reembolso' || s === 'refund'
 }
 
 function goToAddPayment(id: number) { router.visit(`/admin/expenses/${id}/view?payment=1`) }
@@ -432,7 +419,6 @@ function confirmDelete(id: number) {
     preserveScroll: true,
     onSuccess: () => {
       toast.success('Despesa excluída com sucesso!')
-      // Recarrega apenas os dados necessários mantendo a rota atual
       router.get(`/admin/collaborators/${user.value.id}/expenses`, { ...buildQuery(), page: expenses.value.meta.current_page }, {
         preserveState: false,
         preserveScroll: true,
@@ -446,21 +432,48 @@ function confirmDelete(id: number) {
 function getStatusClass(status: string): string {
   const classes: Record<string, string> = {
     'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+
+    // ✅ NEW: Requested status class (Blue)
+    'requested': 'px-2 py-1 rounded bg-blue-800/50 text-blue-300',
+    'solicitada': 'px-2 py-1 rounded bg-blue-800/50 text-blue-300',
+
     'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'paid': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+
     'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+
     'reembolso': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'refund': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
   }
-  return classes[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+  return classes[status.toLowerCase()] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
 
 function getStatusLabel(status: string): string {
   const labels: Record<string, string> = {
     'pendente': 'Pendente',
+    'pending': 'Pendente',
+
+    // ✅ NEW: Requested status label
+    'requested': 'Solicitada',
+    'solicitada': 'Solicitada',
+
     'pago': 'Pago',
+    'paid': 'Pago',
+
     'cancelado': 'Cancelado',
+    'canceled': 'Cancelado',
+
     'reembolso': 'Reembolso',
+    'refund': 'Reembolso',
   }
-  return labels[status] || status
+  return labels[status.toLowerCase()] || status
+}
+
+// Renaming this function to avoid conflict/confusion, or simply removing it since getStatusLabel now covers it
+function getExpenseStatusLabel(status: string) {
+  return getStatusLabel(status);
 }
 
 const overdueClass = 'px-2 py-1 rounded bg-red-900/60 text-red-300 border border-red-600/40'

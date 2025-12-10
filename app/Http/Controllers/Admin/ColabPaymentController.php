@@ -189,21 +189,23 @@ class ColabPaymentController extends Controller
                 $collaboratorName = trim($user->first_name . ' ' . $user->last_name) ?: ('Colaborador #' . $userId);
 
                 // 2. CRIAÇÃO DA DESPESA
+
                 $expense = Expense::create([
                     'user_id' => $userId,
                     'company_id' => $companyId,
 
-                    // ➡️ CORREÇÃO AQUI: Use 'category_id' em vez de 'expense_category_id'
+                    // ➡️ CORREÇÃO: Usar 'category_id' em vez de 'expense_category_id'
                     'category_id' => $categoryId,
-                    'title' => 'Pagamento de Ganho Colaborador: ' . $collaboratorName,
+                    // ➡️ CORREÇÃO 1: Nome da despesa com o nome do colaborador
+                    'name' => 'Pagamento de Ganho: ' . $collaboratorName . ' #' . $paymentId,
+                    // Removendo 'title', pois 'name' é o título principal
                     'value' => $payment->value,
-                    'status' => 'pending',
+                    // ➡️ CORREÇÃO 2: Status em inglês (pendente)
+                    'status' => \App\Enums\StatusEnum::EXPENSE_REQUESTED, // Usar 'requested' (Solicitada)
                     'payment_limit_date' => $dueDate->toDateString(),
                     'type' => 'variável',
                     'billable' => true,
-                    // ⚠️ ADICIONAL: Adicionar campos obrigatórios que não foram definidos
-                    'name' => 'Pagamento Ganho Colaborador #' . $paymentId, // 'name' é obrigatório no fillable!
-                    'comment' => 'Solicitação de pagamento do colaborador ' . $collaboratorName, // 'comment' é obrigatório no fillable!
+                    'comment' => 'Solicitação de pagamento do colaborador ' . $collaboratorName,
                 ]);
 
                 // 3. VINCULA O GANHO À NOVA DESPESA
@@ -330,13 +332,20 @@ class ColabPaymentController extends Controller
             $dueDate = $this->addBusinessDays(now(), 2);
 
             // Cria a despesa obedecendo aos requisitos informados
+            // Cria a despesa obedecendo aos requisitos informados
             $expense = Expense::create([
-                'name' => trim(($user->first_name . ' ' . $user->last_name)) ?: ($user->email ?? 'Colaborador'),
+                // ➡️ 1. CORREÇÃO DE NOME: Usar o nome completo do colaborador (mais profissional)
+                'name' => 'Pagamento de Ganhos: ' . trim(($user->first_name . ' ' . $user->last_name)),
                 'type' => 'variável',
                 'company_id' => $validated['company_id'] ?? null,
                 'user_id' => $userId,
                 'value' => $totalValue,
-                
+
+                // ➡️ 2. CORREÇÃO DE STATUS: O status da despesa deve ser 'pending' ou 'requested' (em inglês)
+                // Se o ganho foi solicitado, a despesa também deve ser solicitada/pendente
+                // Usando 'requested' se o Enums já estiver atualizado e aceitar
+                'status' => \App\Enums\StatusEnum::EXPENSE_REQUESTED, // Usar 'requested' (Solicitada)
+
                 'payment_limit_date' => $dueDate->toDateString(),
                 'comment' => 'Solicitação de ganhos do colaborador ' . trim($user->first_name . ' ' . $user->last_name),
                 'category_id' => $category->id,
