@@ -11,6 +11,7 @@ use App\Models\ExpenseCategory;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
 class ColabPaymentController extends Controller
@@ -34,7 +35,7 @@ class ColabPaymentController extends Controller
     public function index(int $userId)
     {
         $user = User::whereIn('role', ['admin', 'colab'])->findOrFail($userId);
-        
+
         $query = ColabPayment::with(['task'])->where('user_id', $userId);
 
         // Filters
@@ -65,30 +66,30 @@ class ColabPaymentController extends Controller
             $start = $dateStart ? Carbon::parse($dateStart)->startOfDay() : null;
             $end = $dateEnd ? Carbon::parse($dateEnd)->endOfDay() : null;
             $query->when($start, fn($qb) => $qb->where('created_at', '>=', $start))
-                  ->when($end, fn($qb) => $qb->where('created_at', '<=', $end));
+                ->when($end, fn($qb) => $qb->where('created_at', '<=', $end));
         }
-        
+
         // Analytics (sempre com todos os dados, sem filtro)
         $total = ColabPayment::where('user_id', $userId)->count();
         $pending = ColabPayment::where('user_id', $userId)->where('status', 'pending')->count();
         $requested = ColabPayment::where('user_id', $userId)->where('status', 'requested')->count();
         $received = ColabPayment::where('user_id', $userId)->where('status', 'received')->count();
         $cancelled = ColabPayment::where('user_id', $userId)->where('status', 'cancelled')->count();
-        
+
         $totalValue = ColabPayment::where('user_id', $userId)->sum('value');
         $pendingValue = ColabPayment::where('user_id', $userId)->where('status', 'pending')->sum('value');
         $requestedValue = ColabPayment::where('user_id', $userId)->where('status', 'requested')->sum('value');
         $receivedValue = ColabPayment::where('user_id', $userId)->where('status', 'received')->sum('value');
-        
+
         // Get companies for the request modal (qualify columns to avoid ambiguous 'id')
         $companies = $user->companies()
             ->select('companies.id as id', 'companies.name as name')
             ->get();
-        
+
         // Pagination (support both perPage and per_page)
         $perPage = (int) (request('perPage', request('per_page', 10)));
         $payments = $query->orderBy('created_at', 'desc')->paginate($perPage);
-        
+
         return Inertia::render('admin/collaborators/earnings', [
             'user' => $user,
             'paymentsData' => $payments->items(),
@@ -128,48 +129,127 @@ class ColabPaymentController extends Controller
     public function store(Request $request, int $userId)
     {
         $user = User::whereIn('role', ['admin', 'colab'])->findOrFail($userId);
-        
+
         $validated = $request->validate([
             'task_id' => 'nullable|exists:tasks,id',
             'value' => 'required|numeric|min:0.01',
             'description' => 'nullable|string|max:500',
         ]);
-        
+
         $payment = ColabPayment::create([
             'user_id' => $userId,
             'task_id' => $validated['task_id'] ?? null,
             'value' => $validated['value'],
             'status' => 'pending',
         ]);
-        
+
         return redirect()->route('admin.collaborators.earnings', $userId)
             ->with('success', 'Ganho adicionado com sucesso!');
     }
 
-    /**
-     * Update colab payment
-     */
     public function update(Request $request, int $userId, int $paymentId)
     {
         $user = User::whereIn('role', ['admin', 'colab'])->findOrFail($userId);
         $payment = ColabPayment::where('user_id', $userId)->findOrFail($paymentId);
-        
+
         $validated = $request->validate([
             'task_id' => 'nullable|exists:tasks,id',
             'value' => 'required|numeric|min:0.01',
             'status' => 'required|in:pending,requested,received,cancelled',
         ]);
+
+        // 1. CORREÇÃO DE TIPAGEM: Resolve o 500 de cast decimal (se o Model tiver decimal:2)
+        $validated['value'] = (float) $validated['value'];
+
+        $newStatus = $validated['status'];
         $previousExpenseId = $payment->expense_id;
+
+        // Tenta atualizar o ColabPayment (Esta linha deve funcionar após a correção do float)
         $payment->update($validated);
 
-        // Se for cancelado e vinculado a uma despesa, desvincula e recalcula o valor
-        if (($validated['status'] ?? null) === 'cancelled' && $previousExpenseId) {
-            ExpenseColabPayment::where('colab_payment_id', $payment->id)->delete();
-            $payment->update(['expense_id' => null]);
-            $newTotal = ColabPayment::where('expense_id', $previousExpenseId)->sum('value');
-            Expense::where('id', $previousExpenseId)->update(['value' => $newTotal]);
+
+        // --- LÓGICA 1: GERAR DESPESA AO SOLICITAR ('requested') ---
+
+        if ($newStatus === 'requested' && !$payment->expense_id) {
+
+            try {
+                // Busca/Cria Categoria
+                $category = ExpenseCategory::firstOrCreate(
+                    ['name' => 'Pagamentos Colaborador'],
+                    ['description' => 'Despesas geradas por solicitação de ganhos de colaborador']
+                );
+
+                // Dados calculados
+                $dueDate = $this->addBusinessDays(now(), 2);
+                $categoryId = $category->id;
+
+                // Obtém o ID da Companhia (garantido pelo seu teste SQL)
+                $companyId = $user->companies()->first()->id ?? null;
+
+                $collaboratorName = trim($user->first_name . ' ' . $user->last_name) ?: ('Colaborador #' . $userId);
+
+                // 2. CRIAÇÃO DA DESPESA
+                $expense = Expense::create([
+                    'user_id' => $userId,
+                    'company_id' => $companyId,
+
+                    // ➡️ CORREÇÃO AQUI: Use 'category_id' em vez de 'expense_category_id'
+                    'category_id' => $categoryId,
+                    'title' => 'Pagamento de Ganho Colaborador: ' . $collaboratorName,
+                    'value' => $payment->value,
+                    'status' => 'pending',
+                    'payment_limit_date' => $dueDate->toDateString(),
+                    'type' => 'variável',
+                    'billable' => true,
+                    // ⚠️ ADICIONAL: Adicionar campos obrigatórios que não foram definidos
+                    'name' => 'Pagamento Ganho Colaborador #' . $paymentId, // 'name' é obrigatório no fillable!
+                    'comment' => 'Solicitação de pagamento do colaborador ' . $collaboratorName, // 'comment' é obrigatório no fillable!
+                ]);
+
+                // 3. VINCULA O GANHO À NOVA DESPESA
+                $payment->update(['expense_id' => $expense->id]);
+
+                // 4. Retorno de Sucesso (Ganho Atualizado + Despesa Criada)
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Ganho atualizado e Despesa de Pagamento criada!',
+                    'expense_id' => $expense->id,
+                ]);
+            } catch (\Throwable $e) {
+                // O 500 está sendo capturado aqui, se o Expense::create falhar.
+                Log::error("Erro ao criar Expense para ColabPayment #{$paymentId}: " . $e->getMessage());
+
+                // Retorna um erro detalhado (para ambiente de desenvolvimento)
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Erro interno na criação da despesa. Verifique os logs do servidor.',
+                    // 'error_details' => $e->getMessage(), // Descomente em DEV se precisar do erro exato
+                ], 500);
+            }
         }
-        
+
+        // --- LÓGICA 2: CANCELAMENTO ('cancelled') ---
+
+        if ($newStatus === 'cancelled' && $previousExpenseId) {
+
+            // Remove o link intermediário
+            ExpenseColabPayment::where('colab_payment_id', $payment->id)->delete();
+
+            $payment->update(['expense_id' => null]);
+
+            // Recalcula o total da despesa principal
+            $newTotal = ColabPayment::where('expense_id', $previousExpenseId)->sum('value');
+
+            if ($newTotal <= 0) {
+                // Se não houver mais ganhos vinculados, delete a despesa
+                Expense::where('id', $previousExpenseId)->delete();
+            } else {
+                // Atualiza o valor da despesa
+                Expense::where('id', $previousExpenseId)->update(['value' => $newTotal]);
+            }
+        }
+
+        // 5. Retorno final se apenas o status foi atualizado (e não foi 'requested' ou 'cancelled')
         return response()->json([
             'success' => true,
             'message' => 'Ganho atualizado com sucesso!',
@@ -183,7 +263,7 @@ class ColabPaymentController extends Controller
     {
         $user = User::whereIn('role', ['admin', 'colab'])->findOrFail($userId);
         $payment = ColabPayment::where('user_id', $userId)->findOrFail($paymentId);
-        
+
         // Não pode deletar se já foi solicitado ou recebido
         if (in_array($payment->status, ['requested', 'received'])) {
             return response()->json([
@@ -199,12 +279,12 @@ class ColabPaymentController extends Controller
         }
 
         $payment->delete();
-        
+
         if ($expId) {
             $newTotal = ColabPayment::where('expense_id', $expId)->sum('value');
             Expense::where('id', $expId)->update(['value' => $newTotal]);
         }
-        
+
         return response()->json([
             'success' => true,
             'message' => 'Ganho removido com sucesso!',
@@ -217,26 +297,26 @@ class ColabPaymentController extends Controller
     public function requestPayment(Request $request, int $userId)
     {
         $user = User::whereIn('role', ['admin', 'colab'])->findOrFail($userId);
-        
+
         $validated = $request->validate([
             'payment_ids' => 'required|array|min:1',
             'payment_ids.*' => 'required|exists:colab_payments,id',
             'company_id' => 'nullable|exists:companies,id',
         ]);
-        
+
         DB::beginTransaction();
-        
+
         try {
             // Busca os pagamentos selecionados
             $payments = ColabPayment::whereIn('id', $validated['payment_ids'])
                 ->where('user_id', $userId)
                 ->where('status', 'pending')
                 ->get();
-            
+
             if ($payments->isEmpty()) {
                 throw new \Exception('Nenhum ganho pendente encontrado.');
             }
-            
+
             // Calcula o valor total
             $totalValue = $payments->sum('value');
 
@@ -263,21 +343,21 @@ class ColabPaymentController extends Controller
                 'billable' => true,
                 'code' => $user->pix,
             ]);
-            
+
             // Vincula os pagamentos à despesa
             foreach ($payments as $payment) {
                 ExpenseColabPayment::create([
                     'expense_id' => $expense->id,
                     'colab_payment_id' => $payment->id,
                 ]);
-                
+
                 // Atualiza status para "solicitado"
                 $payment->update([
                     'status' => 'requested',
                     'expense_id' => $expense->id,
                 ]);
             }
-            
+
             DB::commit();
 
             // Para requisições Inertia, retorne um redirect com flash (evita erro de JSON)
@@ -294,7 +374,6 @@ class ColabPaymentController extends Controller
                 'message' => 'Solicitação de ganhos criada com sucesso!',
                 'expense_id' => $expense->id,
             ]);
-            
         } catch (\Exception $e) {
             DB::rollBack();
 
@@ -313,4 +392,3 @@ class ColabPaymentController extends Controller
         }
     }
 }
-

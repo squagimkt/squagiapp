@@ -77,7 +77,7 @@ class AsaasController extends Controller
         return response()->json($result);
     }
 
-    public function testWebhookLocal()
+    public function testWebhookLocal(\Illuminate\Http\Request $request)
     {
         // Certifique-se de que os dados de simulação contenham informações relevantes para o seu controlador
         $webhookData = [

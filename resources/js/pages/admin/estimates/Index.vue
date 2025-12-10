@@ -58,7 +58,8 @@
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
         <div class="w-full sm:flex sm:items-center gap-3 sm:flex-1">
           <select v-model="filters.perPage" @change="search"
-            class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto">
+            class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[100px] w-full sm:w-auto"
+            style="background: #262626; color: #818081; border-color: #3a3a3a;">
             <option :value="10">10</option>
             <option :value="25">25</option>
             <option :value="50">50</option>
@@ -233,102 +234,102 @@ const DEFAULT_META = { current_page: 1, last_page: 1, total: 0, per_page: 10, fr
 
 // Helper para formatar data em YYYY-MM-DD
 function formatDate(date: Date): string {
-    const year = date.getFullYear()
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const day = String(date.getDate()).padStart(2, '0')
-    return `${year}-${month}-${day}`
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
 // NOVO: Função para calcular as datas padrão (1 mês atrás até 1 mês à frente)
 function getDefaultDatesForEstimates(): { start: string; end: string } {
-    const today = new Date()
-    // Data inicial: primeiro dia do mês anterior
-    const startDate = new Date(today.getFullYear(), today.getMonth() - 1, 1)
-    // Data final: último dia do próximo mês
-    const endDate = new Date(today.getFullYear(), today.getMonth() + 2, 0)
-    
-    return {
-        start: formatDate(startDate),
-        end: formatDate(endDate)
-    }
+  const today = new Date()
+  // Data inicial: primeiro dia do mês anterior
+  const startDate = new Date(today.getFullYear(), today.getMonth() - 1, 1)
+  // Data final: último dia do próximo mês
+  const endDate = new Date(today.getFullYear(), today.getMonth() + 2, 0)
+
+  return {
+    start: formatDate(startDate),
+    end: formatDate(endDate)
+  }
 }
 // FIM NOVO
 
 // Defensive estimates computed: normalize several possible paginator shapes
 const estimates = computed(() => {
-    const p = (page.props as any).estimates
-    const meta = { ...DEFAULT_META }
-    let data: any[] = []
+  const p = (page.props as any).estimates
+  const meta = { ...DEFAULT_META }
+  let data: any[] = []
 
-    if (!p) return { data, meta }
+  if (!p) return { data, meta }
 
-    // If already shaped like { data, meta }
-    if (Array.isArray(p.data)) {
-        data = p.data
-        const m = p.meta || {}
-        meta.current_page = m.current_page ?? m.currentPage ?? p.current_page ?? p.currentPage ?? meta.current_page
-        meta.last_page = m.last_page ?? m.lastPage ?? p.last_page ?? p.lastPage ?? meta.last_page
-        meta.per_page = m.per_page ?? m.perPage ?? p.per_page ?? p.perPage ?? meta.per_page
-        meta.total = m.total ?? p.total ?? meta.total
-        meta.from = m.from ?? p.from ?? meta.from
-        meta.to = m.to ?? p.to ?? meta.to
-        return { data, meta }
-    }
-
-    // If `p` itself is an array
-    if (Array.isArray(p)) {
-        data = p
-        return { data, meta }
-    }
-
-    // Fallback: try to pull list from common keys
-    if (Array.isArray((p as any).results)) {
-        data = (p as any).results
-    } else if (Array.isArray((p as any).items)) {
-        data = (p as any).items
-    }
-
-    meta.current_page = p.current_page ?? p.currentPage ?? meta.current_page
-    meta.last_page = p.last_page ?? p.lastPage ?? meta.last_page
-    meta.per_page = p.per_page ?? p.perPage ?? meta.per_page
-    meta.total = p.total ?? meta.total
-    meta.from = p.from ?? meta.from
-    meta.to = p.to ?? meta.to
-
+  // If already shaped like { data, meta }
+  if (Array.isArray(p.data)) {
+    data = p.data
+    const m = p.meta || {}
+    meta.current_page = m.current_page ?? m.currentPage ?? p.current_page ?? p.currentPage ?? meta.current_page
+    meta.last_page = m.last_page ?? m.lastPage ?? p.last_page ?? p.lastPage ?? meta.last_page
+    meta.per_page = m.per_page ?? m.perPage ?? p.per_page ?? p.perPage ?? meta.per_page
+    meta.total = m.total ?? p.total ?? meta.total
+    meta.from = m.from ?? p.from ?? meta.from
+    meta.to = m.to ?? p.to ?? meta.to
     return { data, meta }
+  }
+
+  // If `p` itself is an array
+  if (Array.isArray(p)) {
+    data = p
+    return { data, meta }
+  }
+
+  // Fallback: try to pull list from common keys
+  if (Array.isArray((p as any).results)) {
+    data = (p as any).results
+  } else if (Array.isArray((p as any).items)) {
+    data = (p as any).items
+  }
+
+  meta.current_page = p.current_page ?? p.currentPage ?? meta.current_page
+  meta.last_page = p.last_page ?? p.lastPage ?? meta.last_page
+  meta.per_page = p.per_page ?? p.perPage ?? meta.per_page
+  meta.total = p.total ?? meta.total
+  meta.from = p.from ?? meta.from
+  meta.to = p.to ?? meta.to
+
+  return { data, meta }
 })
 
 // MODIFICADO: Lógica robusta para aplicar padrão SOMENTE se não houver filtro de data na URL
 const getDefaultFilters = (serverFilters: any = {}) => {
-    // Garante que os valores iniciais da URL sejam tratados como undefined se vazios/nulos
-    let dateStart = serverFilters.dateStart || undefined
-    let dateEnd = serverFilters.dateEnd || undefined
-    
-    // Verifica se os filtros de data estão AUSENTES (undefined) na URL, 
-    // indicando que é a primeira carga sem parâmetros de filtro.
-    const isInitialLoadWithoutFilters = (dateStart === undefined && dateEnd === undefined);
-    
-    if (isInitialLoadWithoutFilters && !serverFilters.q && !serverFilters.status && !serverFilters.type) {
-        const defaults = getDefaultDatesForEstimates()
-        dateStart = defaults.start // e.g., '2025-11-01'
-        dateEnd = defaults.end   // e.g., '2026-01-31'
-    } else {
-        // Se vieram da URL, use o valor da URL (será '' se o usuário limpou)
-        dateStart = dateStart || ''
-        dateEnd = dateEnd || ''
-    }
+  // Garante que os valores iniciais da URL sejam tratados como undefined se vazios/nulos
+  let dateStart = serverFilters.dateStart || undefined
+  let dateEnd = serverFilters.dateEnd || undefined
 
-    // DEBUG: Verifique no console do navegador se as datas estão sendo setadas corretamente
-    console.log('[DEBUG FILTERS] DateStart:', dateStart, 'DateEnd:', dateEnd);
+  // Verifica se os filtros de data estão AUSENTES (undefined) na URL, 
+  // indicando que é a primeira carga sem parâmetros de filtro.
+  const isInitialLoadWithoutFilters = (dateStart === undefined && dateEnd === undefined);
 
-    return {
-        q: serverFilters.q || '',
-        status: serverFilters.status || '',
-        type: serverFilters.type || '',
-        dateStart: dateStart,
-        dateEnd: dateEnd,
-        perPage: parseInt(serverFilters.perPage) || 10
-    }
+  if (isInitialLoadWithoutFilters && !serverFilters.q && !serverFilters.status && !serverFilters.type) {
+    const defaults = getDefaultDatesForEstimates()
+    dateStart = defaults.start // e.g., '2025-11-01'
+    dateEnd = defaults.end   // e.g., '2026-01-31'
+  } else {
+    // Se vieram da URL, use o valor da URL (será '' se o usuário limpou)
+    dateStart = dateStart || ''
+    dateEnd = dateEnd || ''
+  }
+
+  // DEBUG: Verifique no console do navegador se as datas estão sendo setadas corretamente
+  console.log('[DEBUG FILTERS] DateStart:', dateStart, 'DateEnd:', dateEnd);
+
+  return {
+    q: serverFilters.q || '',
+    status: serverFilters.status || '',
+    type: serverFilters.type || '',
+    dateStart: dateStart,
+    dateEnd: dateEnd,
+    perPage: parseInt(serverFilters.perPage) || 10
+  }
 }
 
 const initFilters = (page.props as any).filters || {}
@@ -341,41 +342,41 @@ watch(() => (page.props as any).filters, (nf) => { if (nf) filters.value = getDe
 
 let searchTimer: number | undefined
 function buildQuery() {
-    const data: Record<string, any> = {}
-    const f = filters.value as Record<string, any>
+  const data: Record<string, any> = {}
+  const f = filters.value as Record<string, any>
 
-    // Sempre inclui perPage, garantindo valor padrão
-    data.perPage = f.perPage || 10
-    if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
-    if (f.status && String(f.status).trim() !== '') data.status = String(f.status).trim()
-    if (f.type && String(f.type).trim() !== '') data.type = String(f.type).trim()
+  // Sempre inclui perPage, garantindo valor padrão
+  data.perPage = f.perPage || 10
+  if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
+  if (f.status && String(f.status).trim() !== '') data.status = String(f.status).trim()
+  if (f.type && String(f.type).trim() !== '') data.type = String(f.type).trim()
 
-    // Envia datas, mesmo vazias, para o backend saber que o filtro está limpo
-    data.dateStart = f.dateStart || '' 
-    data.dateEnd = f.dateEnd || '' 
-    
-    return data
+  // Envia datas, mesmo vazias, para o backend saber que o filtro está limpo
+  data.dateStart = f.dateStart || ''
+  data.dateEnd = f.dateEnd || ''
+
+  return data
 }
 
 function search(...args: any[]) {
-    const immediate = args[0] === true;
-    if (searchTimer) window.clearTimeout(searchTimer);
-    const run = () => router.get('/admin/estimates', { ...buildQuery(), page: 1 }, {
-        preserveState: false, 
-        preserveScroll: true,
-        replace: true
-    });
-    if (immediate) return run(); searchTimer = window.setTimeout(run, 200)
+  const immediate = args[0] === true;
+  if (searchTimer) window.clearTimeout(searchTimer);
+  const run = () => router.get('/admin/estimates', { ...buildQuery(), page: 1 }, {
+    preserveState: false,
+    preserveScroll: true,
+    replace: true
+  });
+  if (immediate) return run(); searchTimer = window.setTimeout(run, 200)
 }
 
 function changePage(pageNum: number) {
-    const lastPage = metaSafe.value.last_page || 1;
-    const page = Math.max(1, Math.min(pageNum, lastPage));
-    router.get('/admin/estimates', { ...buildQuery(), page }, {
-        preserveState: false, 
-        preserveScroll: true,
-        replace: true
-    });
+  const lastPage = metaSafe.value.last_page || 1;
+  const page = Math.max(1, Math.min(pageNum, lastPage));
+  router.get('/admin/estimates', { ...buildQuery(), page }, {
+    preserveState: false,
+    preserveScroll: true,
+    replace: true
+  });
 }
 // Log navigation attempts for easier debugging in browser
 
@@ -392,18 +393,18 @@ const menuRef = ref<HTMLElement | null>(null)
 const MENU_WIDTH = 176
 
 // Statistics toggle and data (match invoices layout)
-const showStatistics = ref(true)
+const showStatistics = ref(false)
 const statistics = computed(() => {
-    const stats = (page.props as any).statistics || {
-        total: 0,
-        pending: 0,
-        accepted: 0,
-        rejected: 0,
-        total_value: 0,
-        pending_value: 0,
-        accepted_value: 0
-    }
-    return stats
+  const stats = (page.props as any).statistics || {
+    total: 0,
+    pending: 0,
+    accepted: 0,
+    rejected: 0,
+    total_value: 0,
+    pending_value: 0,
+    accepted_value: 0
+  }
+  return stats
 })
 
 function positionMenu(rect: DOMRect) { const dropdownOffset = 4; let top = rect.bottom + window.scrollY + dropdownOffset; let left = rect.right + window.scrollX - MENU_WIDTH; const minLeft = window.scrollX + 4; const maxLeft = window.scrollX + window.innerWidth - MENU_WIDTH - 4; left = Math.min(Math.max(left, minLeft), maxLeft); const el = menuRef.value; const height = el?.offsetHeight || 200; if (top + height > window.scrollY + window.innerHeight) { top = rect.top + window.scrollY - height - dropdownOffset; if (top < window.scrollY + 4) top = Math.min(rect.bottom + window.scrollY + dropdownOffset, window.scrollY + window.innerHeight - height - 4) } menuLeft.value = left; menuTop.value = top }
@@ -415,23 +416,23 @@ const onKeyDown = (ev: KeyboardEvent) => { if (ev.key === 'Escape') closeMenu() 
 const onWindowChange = () => { if (openMenuId.value !== null) closeMenu() }
 
 onMounted(() => {
-    document.addEventListener('keydown', onKeyDown)
-    window.addEventListener('scroll', onWindowChange, true)
-    window.addEventListener('resize', onWindowChange)
+  document.addEventListener('keydown', onKeyDown)
+  window.addEventListener('scroll', onWindowChange, true)
+  window.addEventListener('resize', onWindowChange)
 
-    // Lógica para persistir o filtro padrão na URL na primeira carga
-    const isDefaultSetInMemory = filters.value.dateStart !== '' && filters.value.dateEnd !== ''
-    const isNotSetInUrl = !((page.props as any).filters?.dateStart || (page.props as any).filters?.dateEnd)
+  // Lógica para persistir o filtro padrão na URL na primeira carga
+  const isDefaultSetInMemory = filters.value.dateStart !== '' && filters.value.dateEnd !== ''
+  const isNotSetInUrl = !((page.props as any).filters?.dateStart || (page.props as any).filters?.dateEnd)
 
-    if (isDefaultSetInMemory && isNotSetInUrl) {
-        console.log('[DEBUG ONMOUNTED] Persistindo filtro padrão na URL.');
-        search(true) // Chamada imediata para atualizar a URL com as datas padrão
-    }
+  if (isDefaultSetInMemory && isNotSetInUrl) {
+    console.log('[DEBUG ONMOUNTED] Persistindo filtro padrão na URL.');
+    search(true) // Chamada imediata para atualizar a URL com as datas padrão
+  }
 
-    // Garantir que o valor inicial esteja correto
-    if (!filters.value.perPage || filters.value.perPage < 1) {
-        filters.value.perPage = 10
-    }
+  // Garantir que o valor inicial esteja correto
+  if (!filters.value.perPage || filters.value.perPage < 1) {
+    filters.value.perPage = 10
+  }
 })
 
 onBeforeUnmount(() => { document.removeEventListener('keydown', onKeyDown); window.removeEventListener('scroll', onWindowChange, true); window.removeEventListener('resize', onWindowChange) })
@@ -439,146 +440,146 @@ onBeforeUnmount(() => { document.removeEventListener('keydown', onKeyDown); wind
 function confirmDelete(id: number) { if (confirm('Tem certeza que deseja excluir este orçamento?')) { router.delete(`/admin/estimates/${id}`, { preserveScroll: true, onSuccess: () => { changePage(metaSafe.current_page || 1) } }) } }
 
 function getStatusClass(status: string): string {
-    const classes: Record<string, string> = {
-        // English (current DB values)
-        'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
-        'accepted': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
-        'rejected': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
-        'expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
-        // Portuguese variants (for backward compatibility)
-        'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
-        'aceito': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
-        'recusado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
-        'expirado': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
-        // Capitalized variants
-        'Pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
-        'Accepted': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
-        'Rejected': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
-        'Expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400'
-    }
+  const classes: Record<string, string> = {
+    // English (current DB values)
+    'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'accepted': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'rejected': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
+    // Portuguese variants (for backward compatibility)
+    'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'aceito': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'recusado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'expirado': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
+    // Capitalized variants
+    'Pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'Accepted': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'Rejected': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'Expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400'
+  }
 
-    // Normalize undefined/null
-    if (!status) return 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+  // Normalize undefined/null
+  if (!status) return 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 
-    return classes[status] || classes[status.toLowerCase()] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+  return classes[status] || classes[status.toLowerCase()] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
 
 function getStatusLabel(status: string): string {
-    const labels: Record<string, string> = {
-        // English (current DB values)
-        'pending': 'Pendente',
-        'accepted': 'Aceito',
-        'rejected': 'Recusado',
-        'expired': 'Expirado',
-        // Portuguese variants (backward compatibility)
-        'pendente': 'Pendente',
-        'aceito': 'Aceito',
-        'recusado': 'Recusado',
-        'expirado': 'Expirado',
-        // Capitalized variants
-        'Pending': 'Pendente',
-        'Accepted': 'Aceito',
-        'Rejected': 'Recusado',
-        'Expired': 'Expirado',
-        'Pendente': 'Pendente',
-        'Aceito': 'Aceito',
-        'Recusado': 'Recusado',
-        'Expirado': 'Expirado'
-    }
+  const labels: Record<string, string> = {
+    // English (current DB values)
+    'pending': 'Pendente',
+    'accepted': 'Aceito',
+    'rejected': 'Recusado',
+    'expired': 'Expirado',
+    // Portuguese variants (backward compatibility)
+    'pendente': 'Pendente',
+    'aceito': 'Aceito',
+    'recusado': 'Recusado',
+    'expirado': 'Expirado',
+    // Capitalized variants
+    'Pending': 'Pendente',
+    'Accepted': 'Aceito',
+    'Rejected': 'Recusado',
+    'Expired': 'Expirado',
+    'Pendente': 'Pendente',
+    'Aceito': 'Aceito',
+    'Recusado': 'Recusado',
+    'Expirado': 'Expirado'
+  }
 
-    if (!status) return '-'
+  if (!status) return '-'
 
-    return labels[status] || labels[status.toLowerCase()] || status
+  return labels[status] || labels[status.toLowerCase()] || status
 }
 
 function getComputedStatus(est: any): string {
-    // Status no BD agora é em inglês: 'pending', 'accepted', 'rejected', 'expired'
-    // Normaliza para sempre retornar em inglês minúsculo
-    const s = est?.status
-    if (!s) return 'pending'
+  // Status no BD agora é em inglês: 'pending', 'accepted', 'rejected', 'expired'
+  // Normaliza para sempre retornar em inglês minúsculo
+  const s = est?.status
+  if (!s) return 'pending'
 
-    const lower = String(s).toLowerCase().trim()
+  const lower = String(s).toLowerCase().trim()
 
-    // Normaliza valores antigos em português para inglês
-    const map: Record<string, string> = {
-        'pending': 'pending',
-        'accepted': 'accepted',
-        'rejected': 'rejected',
-        'expired': 'expired',
-        // Compatibilidade com valores antigos em português
-        'pendente': 'pending',
-        'aceito': 'accepted',
-        'recusado': 'rejected',
-        'expirado': 'expired'
-    }
+  // Normaliza valores antigos em português para inglês
+  const map: Record<string, string> = {
+    'pending': 'pending',
+    'accepted': 'accepted',
+    'rejected': 'rejected',
+    'expired': 'expired',
+    // Compatibilidade com valores antigos em português
+    'pendente': 'pending',
+    'aceito': 'accepted',
+    'recusado': 'rejected',
+    'expirado': 'expired'
+  }
 
-    return map[lower] || 'pending'
+  return map[lower] || 'pending'
 }
 
 // Safe meta wrapper to avoid undefined fields when backend returns different shapes
 const metaSafe = computed(() => {
-    const m = estimates.value.meta || {} as any
-    return {
-        current_page: m.current_page ?? m.currentPage ?? DEFAULT_META.current_page,
-        last_page: m.last_page ?? m.lastPage ?? DEFAULT_META.last_page,
-        per_page: m.per_page ?? m.perPage ?? DEFAULT_META.per_page,
-        total: m.total ?? DEFAULT_META.total,
-        from: m.from ?? DEFAULT_META.from,
-        to: m.to ?? DEFAULT_META.to,
-    }
+  const m = estimates.value.meta || {} as any
+  return {
+    current_page: m.current_page ?? m.currentPage ?? DEFAULT_META.current_page,
+    last_page: m.last_page ?? m.lastPage ?? DEFAULT_META.last_page,
+    per_page: m.per_page ?? m.perPage ?? DEFAULT_META.per_page,
+    total: m.total ?? DEFAULT_META.total,
+    from: m.from ?? DEFAULT_META.from,
+    to: m.to ?? DEFAULT_META.to,
+  }
 })
 
 // Display meta: normalize edge cases (requested page > last_page, use backend from/to)
 const metaDisplay = computed(() => {
-    const m = metaSafe.value
-    const perPage = Number(m.per_page) || DEFAULT_META.per_page
-    const total = Number(m.total) || 0
-    const lastPage = Math.max(1, Number(m.last_page) || Math.ceil(total / perPage) || 1)
-    const current = Math.min(Math.max(1, Number(m.current_page) || 1), lastPage)
+  const m = metaSafe.value
+  const perPage = Number(m.per_page) || DEFAULT_META.per_page
+  const total = Number(m.total) || 0
+  const lastPage = Math.max(1, Number(m.last_page) || Math.ceil(total / perPage) || 1)
+  const current = Math.min(Math.max(1, Number(m.current_page) || 1), lastPage)
 
-    // Prefer backend values, only calculate if missing
-    let from = Number(m.from) || 0
-    let to = Number(m.to) || 0
+  // Prefer backend values, only calculate if missing
+  let from = Number(m.from) || 0
+  let to = Number(m.to) || 0
 
-    if (from === 0 && to === 0 && total > 0) {
-        from = ((current - 1) * perPage) + 1
-        to = Math.min(current * perPage, total)
-    }
+  if (from === 0 && to === 0 && total > 0) {
+    from = ((current - 1) * perPage) + 1
+    to = Math.min(current * perPage, total)
+  }
 
-    return {
-        current_page: current,
-        last_page: lastPage,
-        per_page: perPage,
-        total: total,
-        from: from,
-        to: to,
-    }
+  return {
+    current_page: current,
+    last_page: lastPage,
+    per_page: perPage,
+    total: total,
+    from: from,
+    to: to,
+  }
 })
 
 const paginationPages = computed(() => {
-    const total = metaSafe.value.last_page || 1
-    const current = metaSafe.value.current_page || 1
-    const pages: number[] = []
-    const maxPages = 5
-    let start = Math.max(1, current - Math.floor(maxPages / 2))
-    const end = Math.min(total, start + maxPages - 1)
-    if (end - start < maxPages - 1) start = Math.max(1, end - maxPages + 1)
-    for (let i = start; i <= end; i++) pages.push(i)
-    return pages
+  const total = metaSafe.value.last_page || 1
+  const current = metaSafe.value.current_page || 1
+  const pages: number[] = []
+  const maxPages = 5
+  let start = Math.max(1, current - Math.floor(maxPages / 2))
+  const end = Math.min(total, start + maxPages - 1)
+  if (end - start < maxPages - 1) start = Math.max(1, end - maxPages + 1)
+  for (let i = start; i <= end; i++) pages.push(i)
+  return pages
 })
 
 // Debug logging in development to inspect props/meta when navigation occurs
 if (typeof import.meta !== 'undefined' && !import.meta.env?.PROD) {
-    watch(() => (page.props as any).estimates, (val) => {
-        try { console.debug('[estimates] page.props.estimates changed', val) } catch (e) { }
-    })
-    watch(metaSafe, (m) => {
-        try { console.debug('[estimates] metaSafe', m) } catch (e) { }
-    })
+  watch(() => (page.props as any).estimates, (val) => {
+    try { console.debug('[estimates] page.props.estimates changed', val) } catch (e) { }
+  })
+  watch(metaSafe, (m) => {
+    try { console.debug('[estimates] metaSafe', m) } catch (e) { }
+  })
 
-    // Always-on debugging (in case prod flag is set during local testing)
-    watch(() => (page.props as any).estimates, (val) => { try { console.info('[estimates][always] page.props.estimates', val) } catch (e) { } }, { immediate: true })
-    watch(metaSafe, (m) => { try { console.info('[estimates][always] metaSafe', m) } catch (e) { } }, { immediate: true })
+  // Always-on debugging (in case prod flag is set during local testing)
+  watch(() => (page.props as any).estimates, (val) => { try { console.info('[estimates][always] page.props.estimates', val) } catch (e) { } }, { immediate: true })
+  watch(metaSafe, (m) => { try { console.info('[estimates][always] metaSafe', m) } catch (e) { } }, { immediate: true })
 }
 
 
@@ -586,17 +587,17 @@ function formatCurrency(value: number) { try { return new Intl.NumberFormat('pt-
 function formatDateShort(date: string | null | undefined) { if (!date) return '-'; try { const d = new Date(date); if (isNaN(d.getTime())) return '-'; const dd = String(d.getDate()).padStart(2, '0'); const mm = String(d.getMonth() + 1).padStart(2, '0'); const yy = String(d.getFullYear()).slice(-2); return `${dd}/${mm}/${yy}` } catch (e) { return '-' } }
 
 function getClientName(est: any): string {
-    // Prioridade: Company > Lead > "-"
-    if (est.company?.name) {
-        return est.company.name
-    }
-    if (est.lead) {
-        const firstName = est.lead.first_name || ''
-        const lastName = est.lead.last_name || ''
-        const fullName = `${firstName} ${lastName}`.trim()
-        return fullName || est.lead.email || `Lead #${est.lead.id}`
-    }
-    return '-'
+  // Prioridade: Company > Lead > "-"
+  if (est.company?.name) {
+    return est.company.name
+  }
+  if (est.lead) {
+    const firstName = est.lead.first_name || ''
+    const lastName = est.lead.last_name || ''
+    const fullName = `${firstName} ${lastName}`.trim()
+    return fullName || est.lead.email || `Lead #${est.lead.id}`
+  }
+  return '-'
 }
 
 </script>

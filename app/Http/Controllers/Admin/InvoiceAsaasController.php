@@ -297,8 +297,7 @@ class InvoiceAsaasController extends Controller
         // if (app()->environment('local') || app()->environment('staging')) {
         //     return true;
         // }
-
-        $secret = config('services.asaas.webhook_secret');
+        $secret = trim(config('services.asaas.webhook_secret'));
         $providedToken = $request->header('Asaas-Access-Token');
 
         // Se o segredo não estiver configurado, falha (O seu código original falha aqui)
