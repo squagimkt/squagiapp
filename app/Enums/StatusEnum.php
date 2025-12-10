@@ -13,6 +13,9 @@ class StatusEnum
     const EXPENSE_PAID = 'paid';
     const EXPENSE_CANCELED = 'canceled';
     const EXPENSE_REFUND = 'refund';
+    // ➡️ NOVOS STATUS (EXPENSE):
+    const EXPENSE_REQUESTED = 'requested'; // Solicitada pelo Colaborador
+    const EXPENSE_WAITING = 'waiting';     // Aguardando (Aprovado, pagamento pendente)
 
     public static function getExpenseStatuses(): array
     {
@@ -21,6 +24,8 @@ class StatusEnum
             self::EXPENSE_PAID,
             self::EXPENSE_CANCELED,
             self::EXPENSE_REFUND,
+            self::EXPENSE_REQUESTED,
+            self::EXPENSE_WAITING,
         ];
     }
 
@@ -37,6 +42,7 @@ class StatusEnum
             self::INVOICE_PAID,
             self::INVOICE_CANCELED,
             self::INVOICE_REFUND,
+            // 🚨 REMOVIDOS STATUS DE DESPESA DAQUI
         ];
     }
 
@@ -58,10 +64,6 @@ class StatusEnum
 
     /**
      * Map English status to Portuguese for frontend display
-     * 
-     * @param string $status English status value from database
-     * @param string $type Type of entity: 'expense', 'invoice', 'estimate'
-     * @return string Portuguese translation for frontend
      */
     public static function toPortuguese(string $status, string $type = 'expense'): string
     {
@@ -71,6 +73,9 @@ class StatusEnum
                 self::EXPENSE_PAID => 'Pago',
                 self::EXPENSE_CANCELED => 'Cancelado',
                 self::EXPENSE_REFUND => 'Reembolso',
+                // ➡️ ADICIONAR NOVAS TRADUÇÕES:
+                self::EXPENSE_REQUESTED => 'Solicitada',
+                self::EXPENSE_WAITING => 'Aguardando Pagamento',
             ],
             'invoice' => [
                 self::INVOICE_PENDING => 'Pendente',
@@ -91,10 +96,6 @@ class StatusEnum
 
     /**
      * Map Portuguese status to English for database storage
-     * 
-     * @param string $status Portuguese status value from frontend
-     * @param string $type Type of entity: 'expense', 'invoice', 'estimate'
-     * @return string English value for database
      */
     public static function toEnglish(string $status, string $type = 'expense'): string
     {
@@ -104,10 +105,17 @@ class StatusEnum
                 'Pago' => self::EXPENSE_PAID,
                 'Cancelado' => self::EXPENSE_CANCELED,
                 'Reembolso' => self::EXPENSE_REFUND,
+                // ➡️ ADICIONAR TRADUÇÕES INVERSAS:
+                'Solicitada' => self::EXPENSE_REQUESTED,
+                'Aguardando Pagamento' => self::EXPENSE_WAITING,
+                
+                // (minúsculas para normalização)
                 'pendente' => self::EXPENSE_PENDING,
                 'pago' => self::EXPENSE_PAID,
                 'cancelado' => self::EXPENSE_CANCELED,
                 'reembolso' => self::EXPENSE_REFUND,
+                'solicitada' => self::EXPENSE_REQUESTED,
+                'aguardando pagamento' => self::EXPENSE_WAITING,
             ],
             'invoice' => [
                 'Pendente' => self::INVOICE_PENDING,

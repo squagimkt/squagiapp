@@ -10,23 +10,40 @@ return new class extends Migration
      * Fix the cascade behavior for estimate-invoice relationship.
      * When invoice is deleted, just set estimate.invoice_id to null instead of cascading delete.
      */
+    // public function up(): void
+    // {
+    //     Schema::table('estimates', function (Blueprint $table) {
+    //         // Drop the old foreign key constraint on invoice_id (keeps the column)
+    //         // $table->dropForeign(['invoice_id']);
+    //     });
+
+    //     Schema::table('estimates', function (Blueprint $table) {
+    //         // // Re-add with SET NULL instead of cascade delete
+    //         // $table->foreignId('invoice_id')
+    //         //     ->nullable()
+    //         //     ->constrained('invoices')
+    //         //     ->onDelete('set null');
+    //         $table->foreign('invoice_id')
+    //             ->references('id')
+    //             ->on('invoices')
+    //             ->onDelete('set null');
+    //     });
+    // }
     public function up(): void
     {
         Schema::table('estimates', function (Blueprint $table) {
-            // Drop the old foreign key constraint on invoice_id (keeps the column)
-            // $table->dropForeign(['invoice_id']);
-        });
+            // ➡️ PASSO 1: REMOVER A FK EXISTENTE (CRUCIAL PARA O ERRO 121/1005)
+            // Tenta remover a chave pelo nome que está causando conflito:
+            if (Schema::hasColumn('estimates', 'invoice_id')) {
+                // Tenta remover a chave estrangeira pelo nome da coluna ou pelo nome explícito
+                $table->dropForeign(['invoice_id']); 
+                // OU, se a linha acima falhar:
+                // $table->dropForeign('estimates_invoice_id_foreign'); 
+            }
 
-        Schema::table('estimates', function (Blueprint $table) {
-            // // Re-add with SET NULL instead of cascade delete
-            // $table->foreignId('invoice_id')
-            //     ->nullable()
-            //     ->constrained('invoices')
-            //     ->onDelete('set null');
-            $table->foreign('invoice_id')
-                ->references('id')
-                ->on('invoices')
-                ->onDelete('set null');
+            // ➡️ PASSO 2: ADICIONAR A FK CORRETA
+            // Recria a chave estrangeira com a ação onDelete correta
+            $table->foreign('invoice_id')->references('id')->on('invoices')->onDelete('set null');
         });
     }
 

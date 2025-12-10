@@ -21,9 +21,12 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email' => ['required','email'],
+            'email' => ['required', 'email'],
             'password' => ['required'],
         ]);
+
+        // ➡️ 1. Capturar o valor 'remember' da requisição (se estiver presente, será true/false)
+        $remember = $request->has('remember') && $request->input('remember');
 
         $email = $credentials['email'];
         $password = $credentials['password'];
@@ -31,7 +34,6 @@ class AuthController extends Controller
         // localizar usuário pelo email (se houver) — não vaza informação sobre existência
         $user = User::where('email', $email)->first();
 
-        // Se usuário existe, verificar se a senha confere primeiro
         if ($user) {
             if (Hash::check($password, $user->password)) {
                 // senha correta — agora checar status
@@ -43,8 +45,9 @@ class AuthController extends Controller
                     return Redirect::back()->with('error', 'Conta suspensa, entre em contato com suporte.')->withInput();
                 }
 
-                // senha válida e conta ativa — logar diretamente (não usar 'remember' no servidor)
-                Auth::login($user);
+                // senha válida e conta ativa 
+                // ➡️ 2. LOGAR com o segundo argumento ($remember)
+                Auth::login($user, $remember);
                 $request->session()->regenerate();
                 return Redirect::route('dashboard');
             }
@@ -68,12 +71,12 @@ class AuthController extends Controller
     {
         try {
             $data = $request->validate([
-                'first_name' => ['required','string','max:50'],
-                'last_name' => ['required','string','max:50'],
-                'email' => ['required','email','max:255','unique:users,email'],
-                'phone' => ['required','string','max:20','unique:users,phone'],
-                'password' => ['required','confirmed','min:8'],
-                'password_confirmation' => ['required','string','min:8'],
+                'first_name' => ['required', 'string', 'max:50'],
+                'last_name' => ['required', 'string', 'max:50'],
+                'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+                'phone' => ['required', 'string', 'max:20', 'unique:users,phone'],
+                'password' => ['required', 'confirmed', 'min:8'],
+                'password_confirmation' => ['required', 'string', 'min:8'],
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             $errors = $e->validator->errors()->toArray();
@@ -114,28 +117,28 @@ class AuthController extends Controller
 
     public function sendReset(Request $request)
     {
-        $request->validate(['email' => ['required','email']]);
-        
+        $request->validate(['email' => ['required', 'email']]);
+
         $email = strtolower($request->input('email'));
-        
+
         $user = User::where('email', $email)->first();
-        
+
         if ($user) {
             $resetService = new \App\Services\PasswordResetService();
             $token = $resetService->createOrReuseToken($email);
-            
+
             $user->notify(new \App\Notifications\ResetPasswordNotification($token));
-            
+
             if ($request->expectsJson() || $request->wantsJson()) {
                 return response()->json(['message' => 'Se existir essa conta, enviaremos um link para recuperar a senha.'], 200);
             }
             return Redirect::back()->with('status', 'Se existir essa conta, enviaremos um link para recuperar a senha.');
         }
-        
+
         if ($request->expectsJson() || $request->wantsJson()) {
             return response()->json(['message' => 'E-mail não cadastrado'], 422);
         }
-        
+
         return Redirect::back()->withErrors(['email' => 'E-mail não cadastrado']);
     }
 
@@ -154,15 +157,15 @@ class AuthController extends Controller
     {
         $request->validate([
             'token' => ['required'],
-            'email' => ['required','email'],
-            'password' => ['required','confirmed','min:8'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'confirmed', 'min:8'],
         ]);
 
         $email = strtolower($request->input('email'));
         $token = $request->input('token'); // Token já está no formato correto
-        
+
         $resetService = new \App\Services\PasswordResetService();
-        
+
         if (!$resetService->validateToken($email, $token)) {
             $message = 'Link de redefinição de senha inválido ou expirado.';
             if ($request->expectsJson() || $request->wantsJson()) {
@@ -170,9 +173,9 @@ class AuthController extends Controller
             }
             return Redirect::back()->withErrors(['email' => $message]);
         }
-        
+
         $user = User::where('email', $email)->first();
-        
+
         if (!$user) {
             $message = 'Não foi possível encontrar um usuário com este e-mail.';
             if ($request->expectsJson() || $request->wantsJson()) {
@@ -186,16 +189,15 @@ class AuthController extends Controller
             $user->forceFill([
                 'password' => Hash::make($request->password)
             ])->save();
-            
+
             // Remover token após uso bem-sucedido
             $resetService->deleteToken($email);
-            
+
             $message = 'Senha redefinida com sucesso! Você já pode fazer login com sua nova senha.';
             if ($request->expectsJson() || $request->wantsJson()) {
                 return response()->json(['message' => $message], 200);
             }
             return Redirect::route('login')->with('status', $message);
-            
         } catch (\Exception $e) {
             \Log::error('Erro ao redefinir senha: ' . $e->getMessage());
             $message = 'Ocorreu um erro ao redefinir sua senha. Por favor, tente novamente.';
@@ -218,11 +220,11 @@ class AuthController extends Controller
             case Password::PASSWORD_RESET:
                 return 'Se existir essa conta, enviaremos um link para recuperar a senha.';
 
-            // alguns ambientes retornam a chave 'passwords.throttled'
+                // alguns ambientes retornam a chave 'passwords.throttled'
             case 'passwords.throttled':
                 return 'Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.';
 
-            // fallback para outras chaves conhecidas
+                // fallback para outras chaves conhecidas
             default:
                 // tentar traduzir via helper, mas se nada for encontrado, devolver mensagem genérica
                 $translated = __($status);

@@ -186,7 +186,7 @@ class ExpenseController extends Controller
             'name' => 'required|string|max:150',
             'type' => 'required|in:fixa,variável',
             'comment' => 'nullable|string',
-            'status' => 'required|in:pending,paid,canceled,refund',
+            'status' => 'required|in:pending,paid,canceled,refund,requested,waiting',
             'payment_limit_date' => 'required|date',
             'category_id' => 'required|exists:expense_categories,id',
             'value' => 'required|numeric|min:0.01',
