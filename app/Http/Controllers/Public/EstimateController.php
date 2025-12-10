@@ -49,7 +49,7 @@ class EstimateController extends Controller
                 'discount_type' => $estimate->discount_type,
                 'discount_value' => $estimate->discount_value,
                 'total' => $estimate->total,
-                'status' => 'pendente',
+                
                 'clientnote' => $estimate->client_note,
                 'adminnote' => $estimate->admin_note,
                 'coupon_id' => $estimate->coupon_id,

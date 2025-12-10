@@ -28,7 +28,7 @@ class InvoiceFactory extends Factory
             'coupon_discount' => 0,
             'total' => $total,
             'value' => $total,
-            'status' => 'Pendente',
+            
             'clientnote' => $this->faker->sentence(),
         ];
     }
@@ -36,7 +36,7 @@ class InvoiceFactory extends Factory
     public function pending(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => 'Pendente',
+            
         ]);
     }
 

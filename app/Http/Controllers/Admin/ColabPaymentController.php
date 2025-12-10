@@ -175,7 +175,7 @@ class ColabPaymentController extends Controller
             try {
                 // Busca/Cria Categoria
                 $category = ExpenseCategory::firstOrCreate(
-                    ['name' => 'Pagamentos Colaborador'],
+                    ['name' => 'Colaborador'],
                     ['description' => 'Despesas geradas por solicitação de ganhos de colaborador']
                 );
 
@@ -336,7 +336,7 @@ class ColabPaymentController extends Controller
                 'company_id' => $validated['company_id'] ?? null,
                 'user_id' => $userId,
                 'value' => $totalValue,
-                'status' => 'pendente',
+                
                 'payment_limit_date' => $dueDate->toDateString(),
                 'comment' => 'Solicitação de ganhos do colaborador ' . trim($user->first_name . ' ' . $user->last_name),
                 'category_id' => $category->id,

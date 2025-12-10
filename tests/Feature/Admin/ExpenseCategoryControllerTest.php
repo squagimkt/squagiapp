@@ -56,7 +56,7 @@ it('blocks delete when category has linked expenses', function () {
     DB::table('expenses')->insert([
         'name' => 'Despesa',
         'type' => 'variável',
-        'status' => 'pendente',
+        
         'created_at' => now(),
         'updated_at' => now(),
         'payment_limit_date' => null,
