@@ -147,7 +147,19 @@
                     {{ expense.payment_limit_date_formatted || '-' }}
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">
-                    {{ expense.name }}
+                    <div v-if="expense.client">
+                      <div class="font-bold text-white">{{ expense.client?.name }}</div>
+                      <div class="text-xs text-neutral-400">{{ expense.name }}</div>
+                    </div>
+
+                    <div v-else-if="expense.lead">
+                      <div class="font-bold text-yellow-500">{{ expense.lead?.name }} (Lead)</div>
+                      <div class="text-xs text-neutral-400">{{ expense.name }}</div>
+                    </div>
+
+                    <div v-else>
+                      {{ expense.name }}
+                    </div>
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm">
                     <span :class="expense.is_overdue ? overdueClass : getStatusClass(expense.status)">

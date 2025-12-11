@@ -162,9 +162,7 @@
       </div>
       <div v-if="metaSafe.last_page > 1" class="mt-4 flex justify-center">
         <div class="flex flex-col items-center gap-3">
-          <!-- Controles de navegação -->
           <div class="flex items-center gap-2">
-            <!-- Botão Anterior -->
             <button @click="changePage(metaSafe.current_page - 1)" :disabled="metaSafe.current_page === 1"
               class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
               :class="metaSafe.current_page === 1
@@ -173,7 +171,6 @@
               «
             </button>
 
-            <!-- Números das páginas -->
             <div class="flex gap-2">
               <button v-for="page in paginationPages" :key="page" @click="changePage(page)"
                 class="w-8 h-8 flex items-center justify-center rounded text-sm font-medium" :class="page === metaSafe.current_page
@@ -183,7 +180,6 @@
               </button>
             </div>
 
-            <!-- Botão Próximo -->
             <button @click="changePage(metaSafe.current_page + 1)"
               :disabled="metaSafe.current_page === metaSafe.last_page"
               class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
@@ -194,7 +190,6 @@
             </button>
           </div>
 
-          <!-- Texto centralizado abaixo -->
           <div class="text-xs md:text-sm text-neutral-300 text-center">
             Mostrando {{ metaSafe.from }}-{{ metaSafe.to }} de {{ metaSafe.total }} registros
           </div>
@@ -240,21 +235,6 @@ function formatDate(date: Date): string {
   return `${year}-${month}-${day}`
 }
 
-// NOVO: Função para calcular as datas padrão (1 mês atrás até 1 mês à frente)
-function getDefaultDatesForEstimates(): { start: string; end: string } {
-  const today = new Date()
-  // Data inicial: primeiro dia do mês anterior
-  const startDate = new Date(today.getFullYear(), today.getMonth() - 1, 1)
-  // Data final: último dia do próximo mês
-  const endDate = new Date(today.getFullYear(), today.getMonth() + 2, 0)
-
-  return {
-    start: formatDate(startDate),
-    end: formatDate(endDate)
-  }
-}
-// FIM NOVO
-
 // Defensive estimates computed: normalize several possible paginator shapes
 const estimates = computed(() => {
   const p = (page.props as any).estimates
@@ -299,35 +279,15 @@ const estimates = computed(() => {
   return { data, meta }
 })
 
-// MODIFICADO: Lógica robusta para aplicar padrão SOMENTE se não houver filtro de data na URL
+// MODIFICADO: Versão simplificada que NÃO força datas por padrão.
+// Isso resolve o problema de orçamentos antigos sumirem na carga inicial.
 const getDefaultFilters = (serverFilters: any = {}) => {
-  // Garante que os valores iniciais da URL sejam tratados como undefined se vazios/nulos
-  let dateStart = serverFilters.dateStart || undefined
-  let dateEnd = serverFilters.dateEnd || undefined
-
-  // Verifica se os filtros de data estão AUSENTES (undefined) na URL, 
-  // indicando que é a primeira carga sem parâmetros de filtro.
-  const isInitialLoadWithoutFilters = (dateStart === undefined && dateEnd === undefined);
-
-  if (isInitialLoadWithoutFilters && !serverFilters.q && !serverFilters.status && !serverFilters.type) {
-    const defaults = getDefaultDatesForEstimates()
-    dateStart = defaults.start // e.g., '2025-11-01'
-    dateEnd = defaults.end   // e.g., '2026-01-31'
-  } else {
-    // Se vieram da URL, use o valor da URL (será '' se o usuário limpou)
-    dateStart = dateStart || ''
-    dateEnd = dateEnd || ''
-  }
-
-  // DEBUG: Verifique no console do navegador se as datas estão sendo setadas corretamente
-  console.log('[DEBUG FILTERS] DateStart:', dateStart, 'DateEnd:', dateEnd);
-
   return {
     q: serverFilters.q || '',
     status: serverFilters.status || '',
     type: serverFilters.type || '',
-    dateStart: dateStart,
-    dateEnd: dateEnd,
+    dateStart: serverFilters.dateStart || '',
+    dateEnd: serverFilters.dateEnd || '',
     perPage: parseInt(serverFilters.perPage) || 10
   }
 }
@@ -587,16 +547,22 @@ function formatCurrency(value: number) { try { return new Intl.NumberFormat('pt-
 function formatDateShort(date: string | null | undefined) { if (!date) return '-'; try { const d = new Date(date); if (isNaN(d.getTime())) return '-'; const dd = String(d.getDate()).padStart(2, '0'); const mm = String(d.getMonth() + 1).padStart(2, '0'); const yy = String(d.getFullYear()).slice(-2); return `${dd}/${mm}/${yy}` } catch (e) { return '-' } }
 
 function getClientName(est: any): string {
-  // Prioridade: Company > Lead > "-"
+  // 1. Se tiver empresa (Cliente já cadastrado), mostra o nome da empresa
   if (est.company?.name) {
     return est.company.name
   }
+
+  // 2. Se for Lead, monta o nome completo
   if (est.lead) {
     const firstName = est.lead.first_name || ''
     const lastName = est.lead.last_name || ''
     const fullName = `${firstName} ${lastName}`.trim()
+
+    // Retorna nome completo, ou email, ou ID se não tiver nada
     return fullName || est.lead.email || `Lead #${est.lead.id}`
   }
+
+  // 3. Se não tiver nada
   return '-'
 }
 

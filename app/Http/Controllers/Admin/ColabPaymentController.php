@@ -201,7 +201,7 @@ class ColabPaymentController extends Controller
                     // Removendo 'title', pois 'name' é o título principal
                     'value' => $payment->value,
                     // ➡️ CORREÇÃO 2: Status em inglês (pendente)
-                    'status' => \App\Enums\StatusEnum::EXPENSE_REQUESTED, // Usar 'requested' (Solicitada)
+                    'status' => \App\Enums\StatusEnum::EXPENSE_PENDING,
                     'payment_limit_date' => $dueDate->toDateString(),
                     'type' => 'variável',
                     'billable' => true,
@@ -344,7 +344,7 @@ class ColabPaymentController extends Controller
                 // ➡️ 2. CORREÇÃO DE STATUS: O status da despesa deve ser 'pending' ou 'requested' (em inglês)
                 // Se o ganho foi solicitado, a despesa também deve ser solicitada/pendente
                 // Usando 'requested' se o Enums já estiver atualizado e aceitar
-                'status' => \App\Enums\StatusEnum::EXPENSE_REQUESTED, // Usar 'requested' (Solicitada)
+                'status' => \App\Enums\StatusEnum::EXPENSE_PENDING, // Usar 'requested' (Solicitada)
 
                 'payment_limit_date' => $dueDate->toDateString(),
                 'comment' => 'Solicitação de ganhos do colaborador ' . trim($user->first_name . ' ' . $user->last_name),
