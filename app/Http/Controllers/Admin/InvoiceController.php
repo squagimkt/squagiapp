@@ -55,15 +55,20 @@ class InvoiceController extends Controller
                     if ($status === 'pending') {
                         $subQuery->orWhere('status', StatusEnum::INVOICE_PENDING);
                     } elseif ($status === 'partial') {
-                        // Faturas com pagamentos parciais (paid_amount > 0 but < total)
+                        // Faturas com pagamentos parciais
                         $subQuery->orWhere(function ($q) {
-                            // ➡️ CORREÇÃO: Usar o INVOICE_PARTIAL para faturas que foram forçadas como PARCIAL.
-                            // E manter a lógica de cálculo (paid_amount > 0 and < total) para INVOICE_PENDING.
-                            $q->where('status', StatusEnum::INVOICE_PARTIAL) // Adiciona o status parcial se existir na DB
-                                ->orWhere(function ($qPendingPartial) { // Lógica antiga para pendentes com pagamento
+                            // 1. Faturas que são explicitamente PARTIAL (se o status foi setado)
+                            $q->where('status', StatusEnum::INVOICE_PARTIAL)
+                                // 2. OU Faturas PENDING que têm valor pago parcial (via cálculo)
+                                ->orWhere(function ($qPendingPartial) {
                                     $qPendingPartial->where('status', StatusEnum::INVOICE_PENDING)
-                                        ->whereRaw('paid_amount > 0')
-                                        ->whereRaw('paid_amount < total');
+                                        // ✅ CORREÇÃO: Usar subconsulta (whereExists) para calcular o valor pago
+                                        ->whereExists(function ($sub) {
+                                            $sub->selectRaw('SUM(invoice_payments.value)')
+                                                ->from('invoice_payments')
+                                                ->whereColumn('invoice_payments.invoice_id', 'invoices.id')
+                                                ->havingRaw('SUM(invoice_payments.value) > 0 AND SUM(invoice_payments.value) < invoices.total');
+                                        });
                                 });
                         });
                     } elseif ($status === 'paid') {
