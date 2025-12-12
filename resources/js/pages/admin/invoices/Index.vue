@@ -82,6 +82,7 @@
             style="background: #262626; color: #818081; border-color: #3a3a3a;" @change="search">
             <option value="">Todos os status</option>
             <option value="pending">Pendente</option>
+            <option value="partial">Parcial</option>
             <option value="paid">Pago</option>
             <option value="canceled">Cancelado</option>
           </select>
@@ -131,12 +132,12 @@
                   @click="goToEdit(inv.id)">
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">{{ inv.id }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDateShort(inv.date)
-                    }}</td>
+                  }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{
                     formatDateShort(inv.duedate) }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm"><span
                       :class="getStatusClass(inv.status_label || inv.status)">{{ inv.status_label ||
-                      getStatusLabel(inv.status) }}</span></td>
+                        getStatusLabel(inv.status) }}</span></td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{
                     inv.type || '—' }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{
@@ -467,7 +468,9 @@ function getStatusClass(status: string): string {
     'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'refund': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
-    'reembolso': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400'
+    'reembolso': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'partial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'parcial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400'
   }
   return classes[s] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
