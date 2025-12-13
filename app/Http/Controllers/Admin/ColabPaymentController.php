@@ -197,7 +197,7 @@ class ColabPaymentController extends Controller
                     // ➡️ CORREÇÃO: Usar 'category_id' em vez de 'expense_category_id'
                     'category_id' => $categoryId,
                     // ➡️ CORREÇÃO 1: Nome da despesa com o nome do colaborador
-                    'name' => 'Pagamento de Ganho: ' . $collaboratorName . ' #' . $paymentId,
+                    'name' => 'Pagamento de Ganho: ' . $collaboratorName,
                     // Removendo 'title', pois 'name' é o título principal
                     'value' => $payment->value,
                     // ➡️ CORREÇÃO 2: Status em inglês (pendente)
