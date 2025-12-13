@@ -25,13 +25,13 @@ class InvoiceController extends Controller
             $invoice->status_label = $invoice->status;
         }
 
-        // Generate static QR Code from Asaas
+        // Generate static QR Code from Asaas (using receiver company info, not payer)
         $qrCode = null;
         $qrCodeUrl = null;
         try {
-            $payerCompany = $invoice->clientCompany ?? $invoice->company;
-            if ($payerCompany) {
-                $document = preg_replace('/[^0-9]/', '', $payerCompany->document ?? '');
+            $receiverCompany = $invoice->company; // Company that will RECEIVE the payment
+            if ($receiverCompany) {
+                $document = preg_replace('/[^0-9]/', '', $receiverCompany->document ?? '');
                 $pendingAmount = max(0, $invoice->total - $paidValue);
                 
                 if ($document && $pendingAmount > 0) {
