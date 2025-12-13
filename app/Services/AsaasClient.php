@@ -345,12 +345,12 @@ class AsaasClient
         $cpfCnpj = preg_replace('/[^0-9]/', '', $cpfCnpj);
         
         $payload = [
-            'amount' => $amount,
-            'cpfCnpj' => $cpfCnpj,
-            'receiverType' => strlen($cpfCnpj) === 11 ? 'CPF' : 'CNPJ',
+            'addressKey' => $cpfCnpj,
+            'value' => $amount,
+            'format' => 'ALL',
         ];
 
-        return $this->request('post', 'v3/pix/static-qr-codes', $payload);
+        return $this->request('post', 'pix/qrCodes/static', $payload);
     }
 }
 

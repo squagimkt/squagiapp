@@ -38,9 +38,11 @@ class InvoiceController extends Controller
                     $client = new AsaasClient();
                     $result = $client->generateStaticQrCode($pendingAmount, $document);
                     
-                    if (!empty($result['data']) && !empty($result['data']['qrCode'])) {
-                        $qrCode = $result['data']['qrCode'];
-                        $qrCodeUrl = $result['data']['imageUrl'] ?? null;
+                    if (!empty($result['data'])) {
+                        $data = $result['data'];
+                        // Asaas API returns 'qrCode' as the PIX payload and 'url' as the image URL
+                        $qrCode = $data['qrCode'] ?? $data['payload'] ?? null;
+                        $qrCodeUrl = $data['url'] ?? $data['imageUrl'] ?? null;
                     }
                 }
             }
