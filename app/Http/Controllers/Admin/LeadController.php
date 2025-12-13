@@ -102,6 +102,13 @@ class LeadController extends Controller
 
     public function update(Request $request, Lead $lead)
     {
+        // Check if lead is in final stage with full data - protect from editing
+        if ($this->isLeadLocked($lead)) {
+            return $request->wantsJson()
+                ? response()->json(['error' => 'Este Lead foi convertido em Cliente e não pode ser editado'], 403)
+                : redirect()->route('admin.leads.index')->with('error', 'Este Lead foi convertido em Cliente e não pode ser editado');
+        }
+
         $data = $request->validate([
             'first_name' => 'sometimes|required|string|max:120',
             'last_name' => 'nullable|string|max:120',
@@ -120,6 +127,13 @@ class LeadController extends Controller
 
     public function destroy(Lead $lead)
     {
+        // Check if lead is in final stage with full data - protect from deletion
+        if ($this->isLeadLocked($lead)) {
+            return request()->wantsJson()
+                ? response()->json(['error' => 'Este Lead foi convertido em Cliente e não pode ser deletado'], 403)
+                : redirect()->route('admin.leads.index')->with('error', 'Este Lead foi convertido em Cliente e não pode ser deletado');
+        }
+
         $lead->delete();
         return request()->wantsJson()
             ? response()->json(['success' => true])
@@ -128,10 +142,24 @@ class LeadController extends Controller
 
     public function move(Request $request, Lead $lead)
     {
+        // Check if lead is in final stage with full data - protect from moving
+        if ($this->isLeadLocked($lead)) {
+            return response()->json(['error' => 'Este Lead foi convertido em Cliente e não pode ser movido'], 403);
+        }
+
         $data = $request->validate([
             'stage_id' => 'required|exists:lead_stages,id'
         ]);
         $lead->update(['stage_id' => $data['stage_id']]);
         return response()->json(['success' => true, 'lead' => $lead->fresh('stage')]);
+    }
+
+    /**
+     * Check if Lead is locked (full data filled = converted to customer)
+     * Leads that have been converted cannot be edited, deleted, or moved
+     */
+    private function isLeadLocked(Lead $lead): bool
+    {
+        return $lead->full_data_filled && $lead->user_id && $lead->company_id;
     }
 }
