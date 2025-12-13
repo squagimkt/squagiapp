@@ -301,8 +301,8 @@ Route::get('/storage/{path}', function ($path) {
 // Public invoice view / pay
 use App\Http\Controllers\Public\InvoiceController as PublicInvoiceController;
 // ELA DEVE CHAMAR SEU MÉTODO ASAAS.
-Route::post('/invoices/{invoice:hash}/pay/link', [\App\Http\Controllers\Admin\InvoiceAsaasController::class, 'createLink'])
-    ->name('public.invoices.pay');
+// Route::post('/invoices/{invoice:hash}/pay/link', [\App\Http\Controllers\Admin\InvoiceAsaasController::class, 'createLink'])
+//     ->name('public.invoices.pay');
 // Route::get('/invoices/{hash}', [PublicInvoiceController::class, 'show'])->name('public.invoices.show');
 Route::get('/invoices/{invoice:hash}', [PublicInvoiceController::class, 'show'])->name('public.invoices.show');
 // Route::post('/invoices/{hash}/pay', [PublicInvoiceController::class, 'pay'])->name('public.invoices.pay');
