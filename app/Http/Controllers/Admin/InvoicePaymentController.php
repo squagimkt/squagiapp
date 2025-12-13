@@ -116,7 +116,7 @@ class InvoicePaymentController extends Controller
             return redirect()->route('admin.invoices.index')->with('error', $message);
         }
         
-        // Buscar usuários da empresa da fatura
+        // Buscar usuários da empresa da fatura com role 'user'
         $companyUsers = collect();
         if ($invoice->company) {
             $companyUsers = \App\Models\CompanyUser::where('company_id', $invoice->company->id)
@@ -125,12 +125,16 @@ class InvoicePaymentController extends Controller
                 ->map(function($companyUser) {
                     return $companyUser->user;
                 })
-                ->filter();
+                ->filter(function($user) {
+                    return $user && $user->role === 'user';
+                });
         }
         
-        // Se não há usuários da empresa, buscar todos os usuários como fallback
+        // Se não há usuários da empresa, buscar todos os usuários com role 'user' como fallback
         if ($companyUsers->isEmpty()) {
-            $companyUsers = \App\Models\User::select('id', 'first_name', 'last_name', 'email')->get();
+            $companyUsers = \App\Models\User::where('role', 'user')
+                ->select('id', 'first_name', 'last_name', 'email')
+                ->get();
         }
         
         // Refresh para garantir que os accessors são recalculados
