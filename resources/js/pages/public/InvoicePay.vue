@@ -212,6 +212,8 @@
             </span>
           </div>
         </div>
+      </div>
+
       <!-- QR Code Section -->
       <div v-if="qrCode && qrCodeUrl" data-qr-section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
         <h3 class="text-white font-semibold text-lg mb-6">Pagar com PIX</h3>
