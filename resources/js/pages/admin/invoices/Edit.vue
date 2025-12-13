@@ -18,6 +18,9 @@
 
           <div v-if="updateDropdownOpen" class="absolute right-0 top-full mt-2 w-56 bg-white rounded shadow z-50 overflow-hidden">
             <ul class="text-sm text-neutral-800">
+              <li>
+                <button @click.prevent="viewInvoice()" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Ver fatura</button>
+              </li>
               <li v-if="isPending">
                 <button @click.prevent="goToNewPayment()" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Registrar pagamento</button>
               </li>
@@ -1267,6 +1270,15 @@ async function submit(registerPayment: boolean = false) {
   } finally { 
     processing.value = false 
   }
+}
+
+function viewInvoice() {
+  if (!invoice || !invoice.hash) {
+    toast.error('Hash da fatura não encontrado')
+    return
+  }
+  window.open(`/invoices/${invoice.hash}`, '_blank')
+  updateDropdownOpen.value = false
 }
 
 function goBack() { 
