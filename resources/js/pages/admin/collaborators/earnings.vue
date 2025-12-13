@@ -636,7 +636,6 @@ function submitRequestPayment() {
 
   router.post(`/admin/collaborators/${user.id}/earnings/request-payment`, payload, {
     onSuccess: () => {
-      toast.success('Ganhos solicitados com sucesso!')
       showRequestModal.value = false
       selectedPayments.value = []
       requestForm.value.company_id = ''
