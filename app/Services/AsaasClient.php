@@ -334,4 +334,23 @@ class AsaasClient
     {
         return $this->request('get', 'v3/customers/' . $customerId);
     }
+
+    /**
+     * Generate a static QR Code for a given value using Asaas
+     * https://docs.asaas.com/docs/o-que-e-qr-code-estatico
+     */
+    public function generateStaticQrCode(float $amount, string $cpfCnpj): array
+    {
+        // Normalize CPF/CNPJ: remove non-digits
+        $cpfCnpj = preg_replace('/[^0-9]/', '', $cpfCnpj);
+        
+        $payload = [
+            'amount' => $amount,
+            'cpfCnpj' => $cpfCnpj,
+            'receiverType' => strlen($cpfCnpj) === 11 ? 'CPF' : 'CNPJ',
+        ];
+
+        return $this->request('post', 'v3/pix/static-qr-codes', $payload);
+    }
 }
+

@@ -212,6 +212,76 @@
             </span>
           </div>
         </div>
+      <!-- QR Code Section -->
+      <div v-if="qrCode && qrCodeUrl" data-qr-section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+        <h3 class="text-white font-semibold text-lg mb-6">Pagar com PIX</h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- QR Code à Esquerda -->
+          <div class="flex flex-col items-center space-y-4">
+            <div class="bg-white p-4 rounded-lg">
+              <img :src="qrCodeUrl" alt="QR Code PIX" class="w-64 h-64 object-contain">
+            </div>
+            
+            <!-- Input para Copiar Código -->
+            <div class="w-full">
+              <label class="text-neutral-400 text-xs mb-2 block">Código PIX</label>
+              <div class="flex gap-2">
+                <input 
+                  ref="qrCodeInput"
+                  type="text" 
+                  :value="qrCode" 
+                  readonly
+                  class="flex-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-neutral-300 text-xs font-mono"
+                >
+                <button 
+                  @click="copyQrCode"
+                  class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors font-medium"
+                  :class="{ 'bg-green-600 hover:bg-green-700': copiedQr }"
+                >
+                  {{ copiedQr ? '✓ Copiado' : 'Copiar' }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Instruções à Direita -->
+          <div class="flex flex-col justify-between">
+            <div class="space-y-4">
+              <div class="bg-neutral-800 rounded-lg p-4">
+                <h4 class="text-white font-semibold mb-3">Como pagar:</h4>
+                <ol class="space-y-3 text-neutral-300 text-sm">
+                  <li class="flex gap-3">
+                    <span class="flex-shrink-0 w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">1</span>
+                    <span>Abra seu aplicativo de banco ou wallet</span>
+                  </li>
+                  <li class="flex gap-3">
+                    <span class="flex-shrink-0 w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">2</span>
+                    <span>Selecione a opção de pagar com PIX QR Code</span>
+                  </li>
+                  <li class="flex gap-3">
+                    <span class="flex-shrink-0 w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">3</span>
+                    <span>Aponte a câmera para o QR Code ou copie e cole o código</span>
+                  </li>
+                  <li class="flex gap-3">
+                    <span class="flex-shrink-0 w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">4</span>
+                    <span>Confirme os dados e complete o pagamento</span>
+                  </li>
+                </ol>
+              </div>
+
+              <div class="bg-blue-900/20 border border-blue-600/30 rounded-lg p-4">
+                <p class="text-blue-400 text-sm">
+                  <strong>Importante:</strong> O pagamento pode levar alguns minutos para ser processado. Você receberá uma confirmação por email.
+                </p>
+              </div>
+            </div>
+
+            <div class="text-neutral-400 text-xs pt-4">
+              <p>Valor a pagar: <span class="text-white font-semibold">{{ formatCurrency(pendingAmount) }}</span></p>
+            </div>
+          </div>
+        </div>
       </div>
     </main>
   </div>
@@ -223,11 +293,15 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useToast } from 'vue-toastification'
 
 const toast = useToast()
-const props = defineProps(['invoice'])
+const props = defineProps(['invoice', 'qrCode', 'qrCodeUrl'])
 const invoice = props.invoice
+const qrCode = props.qrCode
+const qrCodeUrl = props.qrCodeUrl
 
 const processing = ref(false)
 const showLogo = ref(true)
+const copiedQr = ref(false)
+const qrCodeInput = ref<HTMLInputElement | null>(null)
 
 // Computed properties para regras condicionais
 const hasDiscount = computed(() => {
@@ -382,6 +456,15 @@ function format(v: number) {
 }
 
 async function pay() {
+  if (qrCode) {
+    // Se houver QR Code, rolar até ele
+    const qrSection = document.querySelector('[data-qr-section]')
+    if (qrSection) {
+      qrSection.scrollIntoView({ behavior: 'smooth' })
+      return
+    }
+  }
+
   processing.value = true
   try {
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
@@ -411,6 +494,18 @@ async function pay() {
     toast.error('Erro ao iniciar pagamento')
   } finally {
     processing.value = false
+  }
+}
+
+function copyQrCode() {
+  if (qrCodeInput.value) {
+    qrCodeInput.value.select()
+    document.execCommand('copy')
+    copiedQr.value = true
+    toast.success('Código PIX copiado!')
+    setTimeout(() => {
+      copiedQr.value = false
+    }, 2000)
   }
 }
 </script>

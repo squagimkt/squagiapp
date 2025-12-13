@@ -24,8 +24,36 @@ class InvoiceController extends Controller
         } else {
             $invoice->status_label = $invoice->status;
         }
+
+        // Generate static QR Code from Asaas
+        $qrCode = null;
+        $qrCodeUrl = null;
+        try {
+            $payerCompany = $invoice->clientCompany ?? $invoice->company;
+            if ($payerCompany) {
+                $document = preg_replace('/[^0-9]/', '', $payerCompany->document ?? '');
+                $pendingAmount = max(0, $invoice->total - $paidValue);
+                
+                if ($document && $pendingAmount > 0) {
+                    $client = new AsaasClient();
+                    $result = $client->generateStaticQrCode($pendingAmount, $document);
+                    
+                    if (!empty($result['data']) && !empty($result['data']['qrCode'])) {
+                        $qrCode = $result['data']['qrCode'];
+                        $qrCodeUrl = $result['data']['imageUrl'] ?? null;
+                    }
+                }
+            }
+        } catch (\Exception $e) {
+            // Log error but don't fail the page
+            \Log::warning('Failed to generate Asaas QR Code for invoice ' . $invoice->id, ['error' => $e->getMessage()]);
+        }
         
-        return Inertia::render('public/InvoicePay', ['invoice' => $invoice]);
+        return Inertia::render('public/InvoicePay', [
+            'invoice' => $invoice,
+            'qrCode' => $qrCode,
+            'qrCodeUrl' => $qrCodeUrl,
+        ]);
     }
 
     // Endpoint to start a payment (stub)
