@@ -16,8 +16,7 @@ class UserController extends Controller
         // $page = max(1, (int) $request->input('page', 1));
         $perPage = max(1, (int) $request->input('perPage', 10));
 
-        // $query = User::where('role', 'user');
-        $query = User::whereIn('role', ['user', 'admin', 'colab']);
+        $query = User::where('role', 'user');
 
         if ($q) {
             $query->where(function ($q2) use ($q) {

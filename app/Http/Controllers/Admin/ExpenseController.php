@@ -80,7 +80,11 @@ class ExpenseController extends Controller
                     ->whereNotNull('payment_limit_date')
                     ->where('payment_limit_date', '<', now()->startOfDay());
             } elseif ($status === 'pending') {
-                // Pendente: todas as pendentes (incluindo atrasadas)
+                // Pendente: todas as pendentes (incluindo atrasadas e parciais)
+                $query->where('status', StatusEnum::EXPENSE_PENDING);
+            } elseif ($status === 'partial') {
+                // Parcial: despesas pendentes que têm pagamento parcial
+                // Serão filtradas após calcular status_label
                 $query->where('status', StatusEnum::EXPENSE_PENDING);
             } else {
                 // Outros status: paid, canceled, refund
@@ -118,6 +122,41 @@ class ExpenseController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate($perPage)
             ->withQueryString();
+        
+        // Store the original status filter for post-processing
+        $statusFilter = $status;
+        
+        // Map expenses to add calculated status_label
+        $expenses->getCollection()->transform(function ($expense) use ($statusFilter) {
+            $paidValue = $expense->payments ? $expense->payments->sum('value') : 0;
+            
+            // Determine status_label: calculates 'partial' if partially paid
+            $statusLabel = $expense->status;
+            if ($statusLabel === StatusEnum::EXPENSE_PENDING && $paidValue > 0.01 && $paidValue < $expense->value) {
+                $statusLabel = 'partial';
+            }
+            
+            $expense->status_label = $statusLabel;
+            return $expense;
+        });
+
+        // Filter items if filtering by 'partial' status
+        if ($statusFilter === 'partial') {
+            $filtered = $expenses->getCollection()->filter(function ($expense) {
+                return $expense->status_label === 'partial';
+            });
+            
+            // Rebuild the paginated collection
+            $total = $filtered->count();
+            $perPage = $expenses->perPage();
+            $currentPage = $expenses->currentPage();
+            $offset = ($currentPage - 1) * $perPage;
+            
+            $paginatedItems = $filtered->slice($offset, $perPage)->values();
+            
+            // Create a new paginator with the filtered results
+            $expenses->setCollection($paginatedItems);
+        }
 
         // if ($expenses->currentPage() == 4) { 
         //     dd($expenses->count(), $expenses->items());
@@ -245,6 +284,14 @@ class ExpenseController extends Controller
             $expense->load(['parentExpense.children' => function ($query) use ($expense) {
                 $query->where('id', '!=', $expense->id);
             }]);
+        }
+
+        // Calculate status_label: detects if partially paid
+        $paidValue = $expense->payments ? $expense->payments->sum('value') : 0;
+        if ($expense->status === StatusEnum::EXPENSE_PENDING && $paidValue > 0.01 && $paidValue < $expense->value) {
+            $expense->status_label = 'partial';
+        } else {
+            $expense->status_label = $expense->status;
         }
 
         $categories = ExpenseCategory::orderBy('name')->get();

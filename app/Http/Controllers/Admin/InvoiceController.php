@@ -32,7 +32,7 @@ class InvoiceController extends Controller
             'perPage' => $request->input('perPage', 10)
         ];
 
-        $query = Invoice::with('company');
+        $query = Invoice::with(['company', 'payments']);
 
         // Apply filters
         if ($filters['q']) {
@@ -105,6 +105,20 @@ class InvoiceController extends Controller
         $invoices = $query->orderBy('created_at', 'desc')
             ->paginate($filters['perPage'])
             ->withQueryString();
+        
+        // Map invoices to add calculated status_label
+        $invoices->getCollection()->transform(function ($invoice) {
+            $paidValue = $invoice->payments ? $invoice->payments->sum('value') : 0;
+            
+            // Determine status_label: calculates 'partial' if partially paid
+            $statusLabel = $invoice->status;
+            if ($statusLabel === StatusEnum::INVOICE_PENDING && $paidValue > 0.01 && $paidValue < $invoice->total) {
+                $statusLabel = 'partial';
+            }
+            
+            $invoice->status_label = $statusLabel;
+            return $invoice;
+        });
 
         // Calculate statistics
         $statisticsQuery = Invoice::query();
@@ -317,6 +331,15 @@ class InvoiceController extends Controller
     public function edit(Invoice $invoice)
     {
         $invoice->load(['items', 'payments', 'company', 'coupon']);
+        
+        // Add calculated status_label for partially paid invoices
+        $paidValue = $invoice->payments ? $invoice->payments->sum('value') : 0;
+        if ($invoice->status === StatusEnum::INVOICE_PENDING && $paidValue > 0.01 && $paidValue < $invoice->total) {
+            $invoice->status_label = 'partial';
+        } else {
+            $invoice->status_label = $invoice->status;
+        }
+        
         return Inertia::render('admin/invoices/Edit', ['invoice' => $invoice]);
     }
 

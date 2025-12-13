@@ -444,8 +444,11 @@ function getStatusClass(status: string): string {
     'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
 
-    'reembolso': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
-    'refund': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'reembolso': 'px-2 py-1 rounded bg-gray-700/50 text-gray-300',
+    'refund': 'px-2 py-1 rounded bg-gray-700/50 text-gray-300',
+    
+    'partial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'parcial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
   }
   return classes[status.toLowerCase()] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
@@ -467,6 +470,9 @@ function getStatusLabel(status: string): string {
 
     'reembolso': 'Reembolso',
     'refund': 'Reembolso',
+    
+    'partial': 'Parcial',
+    'parcial': 'Parcial',
   }
   return labels[status.toLowerCase()] || status
 }

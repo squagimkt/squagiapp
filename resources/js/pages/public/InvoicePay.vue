@@ -15,8 +15,8 @@
 
         <!-- Status and Button row -->
         <div class="flex items-center justify-between">
-          <span :class="getStatusClass(invoice.status)" class="px-2 py-1 rounded text-xs font-medium">
-            {{ getStatusLabel(invoice.status) }}
+          <span :class="getStatusClass(invoice.status_label || invoice.status)" class="px-2 py-1 rounded text-xs font-medium">
+            {{ getStatusLabel(invoice.status_label || invoice.status) }}
           </span>
           <button v-if="!isPaid" @click.prevent="pay" :disabled="processing"
             class="px-4 py-2 text-white rounded transition-colors bg-green-600 hover:bg-green-700">
@@ -338,14 +338,19 @@ function viewReceipt(payment: any): void {
 function getStatusClass(status: string): string {
   // Verifica se é parcialmente pago primeiro
   if (isPartiallyPaid.value && !isPaid.value) {
-    return 'bg-yellow-600/20 text-yellow-400 border border-yellow-600/30'
+    return 'bg-blue-600/20 text-blue-400 border border-blue-600/30'
   }
 
   const statusLower = status?.toLowerCase() || 'pendente'
   const statusMap: Record<string, string> = {
     'pendente': 'bg-yellow-600/20 text-yellow-400 border border-yellow-600/30',
+    'pending': 'bg-yellow-600/20 text-yellow-400 border border-yellow-600/30',
     'pago': 'bg-green-600/20 text-green-400 border border-green-600/30',
-    'cancelado': 'bg-red-600/20 text-red-400 border border-red-600/30'
+    'paid': 'bg-green-600/20 text-green-400 border border-green-600/30',
+    'cancelado': 'bg-red-600/20 text-red-400 border border-red-600/30',
+    'canceled': 'bg-red-600/20 text-red-400 border border-red-600/30',
+    'partial': 'bg-blue-600/20 text-blue-400 border border-blue-600/30',
+    'parcial': 'bg-blue-600/20 text-blue-400 border border-blue-600/30'
   }
   return statusMap[statusLower] || statusMap['pendente']
 }
@@ -359,8 +364,13 @@ function getStatusLabel(status: string): string {
   const statusLower = status?.toLowerCase() || 'pendente'
   const statusMap: Record<string, string> = {
     'pendente': 'Pendente',
+    'pending': 'Pendente',
     'pago': 'Pago',
-    'cancelado': 'Cancelado'
+    'paid': 'Pago',
+    'cancelado': 'Cancelado',
+    'canceled': 'Cancelado',
+    'partial': 'Parcial',
+    'parcial': 'Parcial'
   }
   return statusMap[statusLower] || 'Pendente'
 }

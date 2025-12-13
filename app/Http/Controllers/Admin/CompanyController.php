@@ -153,6 +153,27 @@ class CompanyController extends Controller
             if ($status === 'atrasado') {
                 $query->where('status', StatusEnum::EXPENSE_PENDING)
                     ->where('payment_limit_date', '<', now());
+            } elseif ($status === 'partial' || $status === 'parcial') {
+                // Despesas com pagamentos parciais (valor pago > 0 e < total)
+                $query->whereExists(function ($sub) {
+                    $sub->selectRaw('SUM(expense_payments.value)')
+                        ->from('expense_payments')
+                        ->whereColumn('expense_payments.expense_id', 'expenses.id')
+                        ->havingRaw('SUM(expense_payments.value) > 0 AND SUM(expense_payments.value) < expenses.value');
+                });
+            } elseif ($status === 'pending' || $status === 'pendente') {
+                // Pendente: inclui tanto pendentes quanto parciais (ambos têm pendência)
+                $query->where(function ($q) {
+                    // Status pending
+                    $q->where('status', StatusEnum::EXPENSE_PENDING)
+                        // OU tenha pagamento parcial
+                        ->orWhereExists(function ($sub) {
+                            $sub->selectRaw('SUM(expense_payments.value)')
+                                ->from('expense_payments')
+                                ->whereColumn('expense_payments.expense_id', 'expenses.id')
+                                ->havingRaw('SUM(expense_payments.value) > 0 AND SUM(expense_payments.value) < expenses.value');
+                        });
+                });
             } else {
                 $query->where('status', $status);
             }
@@ -190,11 +211,20 @@ class CompanyController extends Controller
         // Format expenses data
         $expensesData = [
             'data' => collect($expenses->items())->map(function ($expense) {
+                $paidValue = $expense->payments->sum('value');
+                
+                // Determine status_label: calculates 'partial' if partially paid
+                $statusLabel = $expense->status;
+                if ($statusLabel === StatusEnum::EXPENSE_PENDING && $paidValue > 0.01 && $paidValue < $expense->value) {
+                    $statusLabel = 'partial';
+                }
+                
                 return [
                     'id' => $expense->id,
                     'name' => $expense->name,
                     'type' => $expense->type,
                     'status' => $expense->status,
+                    'status_label' => $statusLabel,
                     'payment_limit_date' => $expense->payment_limit_date,
                     'payment_limit_date_formatted' => $expense->payment_limit_date 
                         ? \Carbon\Carbon::parse($expense->payment_limit_date)->format('d/m/Y') 
@@ -264,6 +294,27 @@ class CompanyController extends Controller
             if ($status === 'atrasado') {
                 $query->where('status', StatusEnum::INVOICE_PENDING)
                     ->where('duedate', '<', now());
+            } elseif ($status === 'partial' || $status === 'parcial') {
+                // Faturas com pagamentos parciais (valor pago > 0 e < total)
+                $query->whereExists(function ($sub) {
+                    $sub->selectRaw('SUM(invoice_payments.value)')
+                        ->from('invoice_payments')
+                        ->whereColumn('invoice_payments.invoice_id', 'invoices.id')
+                        ->havingRaw('SUM(invoice_payments.value) > 0 AND SUM(invoice_payments.value) < invoices.total');
+                });
+            } elseif ($status === 'pending' || $status === 'pendente') {
+                // Pendente: inclui tanto pendentes quanto parciais (ambos têm pendência)
+                $query->where(function ($q) {
+                    // Status pending
+                    $q->where('status', StatusEnum::INVOICE_PENDING)
+                        // OU tenha pagamento parcial
+                        ->orWhereExists(function ($sub) {
+                            $sub->selectRaw('SUM(invoice_payments.value)')
+                                ->from('invoice_payments')
+                                ->whereColumn('invoice_payments.invoice_id', 'invoices.id')
+                                ->havingRaw('SUM(invoice_payments.value) > 0 AND SUM(invoice_payments.value) < invoices.total');
+                        });
+                });
             } else {
                 $query->where('status', $status);
             }
@@ -298,11 +349,20 @@ class CompanyController extends Controller
         $invoicesData = [
             'data' => collect($invoices->items())->map(function ($invoice) {
                 $balance = $invoice->total - $invoice->payments->sum('value');
+                $paidValue = $invoice->payments->sum('value');
+                
+                // Determine status_label: calculates 'partial' if partially paid
+                $statusLabel = $invoice->status;
+                if ($statusLabel === StatusEnum::INVOICE_PENDING && $paidValue > 0.01 && $paidValue < $invoice->total) {
+                    $statusLabel = 'partial';
+                }
+                
                 return [
                     'id' => $invoice->id,
                     'hash' => $invoice->hash,
                     'type' => $invoice->type,
                     'status' => $invoice->status,
+                    'status_label' => $statusLabel,
                     'date' => $invoice->created_at,
                     'duedate' => $invoice->duedate,
                     'duedate_formatted' => $invoice->duedate 
@@ -312,8 +372,8 @@ class CompanyController extends Controller
                     'total_formatted' => 'R$ ' . number_format($invoice->total, 2, ',', '.'),
                     'balance' => $balance,
                     'balance_formatted' => 'R$ ' . number_format($balance, 2, ',', '.'),
-                    'paid_value' => $invoice->payments->sum('value'),
-                    'paid_value_formatted' => 'R$ ' . number_format($invoice->payments->sum('value'), 2, ',', '.'),
+                    'paid_value' => $paidValue,
+                    'paid_value_formatted' => 'R$ ' . number_format($paidValue, 2, ',', '.'),
                     'is_overdue' => $invoice->status === StatusEnum::INVOICE_PENDING && $invoice->duedate < now(),
                     'asaas_status' => $invoice->asaas?->status ?? null,
                     'asaas_url' => $invoice->asaas?->asaas_invoice_url ?? null,

@@ -16,6 +16,15 @@ class InvoiceController extends Controller
     public function show($hash)
     {
         $invoice = Invoice::where('hash', $hash)->with(['items','payments','company','clientCompany','asaas'])->firstOrFail();
+        
+        // Add calculated status_label for partially paid invoices
+        $paidValue = $invoice->payments ? $invoice->payments->sum('value') : 0;
+        if ($invoice->status === 'pending' && $paidValue > 0.01 && $paidValue < $invoice->total) {
+            $invoice->status_label = 'partial';
+        } else {
+            $invoice->status_label = $invoice->status;
+        }
+        
         return Inertia::render('public/InvoicePay', ['invoice' => $invoice]);
     }
 

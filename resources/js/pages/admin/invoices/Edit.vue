@@ -666,8 +666,10 @@ const invoiceStatusClass = computed(() => {
     'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
-    'refund': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
-    'reembolso': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400'
+    'refund': 'px-2 py-1 rounded bg-gray-700/50 text-gray-300',
+    'reembolso': 'px-2 py-1 rounded bg-gray-700/50 text-gray-300',
+    'partial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'parcial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400'
   }
   return classes[s] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 })
@@ -683,7 +685,9 @@ const invoiceStatusLabel = computed(() => {
     'canceled': 'Cancelado',
     'cancelado': 'Cancelado',
     'refund': 'Reembolso',
-    'reembolso': 'Reembolso'
+    'reembolso': 'Reembolso',
+    'partial': 'Parcial',
+    'parcial': 'Parcial'
   }
   return labels[s] || raw || ''
 })

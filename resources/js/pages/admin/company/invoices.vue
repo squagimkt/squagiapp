@@ -90,9 +90,10 @@
               @change="search"
             >
               <option value="">Todos os status</option>
-              <option value="Pendente">Pendente</option>
-              <option value="Pago">Pago</option>
-              <option value="Cancelado">Cancelado</option>
+              <option value="pending">Pendente</option>
+              <option value="partial">Parcial</option>
+              <option value="paid">Pago</option>
+              <option value="canceled">Cancelado</option>
             </select>
 
             <!-- Filtro Tipo -->
@@ -136,7 +137,7 @@
                     <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">{{ inv.id }}</td>
                     <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDateShort(inv.date) }}</td>
                     <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ inv.duedate_formatted || formatDateShort(inv.duedate) || '-' }}</td>
-                    <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm"><span :class="getStatusClass(inv.status)">{{ getStatusLabel(inv.status) }}</span></td>
+                    <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm"><span :class="getStatusClass(inv.status_label || inv.status)">{{ getStatusLabel(inv.status_label || inv.status) }}</span></td>
                     <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{ inv.type || '—' }}</td>
                     <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-right font-semibold text-neutral-100">{{ formatCurrency(inv.total) }}</td>
                     <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-center">
@@ -318,24 +319,28 @@ onBeforeUnmount(() => {
 
 function getStatusClass(status: string): string {
   const classes: Record<string, string> = {
-    'Pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
-    'Pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
-    'Cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'paid': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
-    'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400'
+    'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'partial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'parcial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
   }
   return classes[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
 
 function getStatusLabel(status: string): string {
   const labels: Record<string, string> = { 
-    'Pendente': 'Pendente', 
-    'Pago': 'Pago', 
-    'Cancelado': 'Cancelado',
-    'pendente': 'Pendente', 
-    'pago': 'Pago', 
-    'cancelado': 'Cancelado' 
+    'pending': 'Pendente', 
+    'pendente': 'Pendente',
+    'paid': 'Pago', 
+    'pago': 'Pago',
+    'canceled': 'Cancelado',
+    'cancelado': 'Cancelado',
+    'partial': 'Parcial',
+    'parcial': 'Parcial'
   }
   return labels[status] || status
 }
@@ -431,11 +436,13 @@ function goToCreatePayment(invoiceId: number) {
 }
 
 function canPay(inv: any): boolean {
-  return inv.status === 'Pendente' || inv.status === 'pendente'
+  const status = String(inv.status_label || inv.status).toLowerCase()
+  return status === 'pending' || status === 'pendente' || status === 'partial' || status === 'parcial'
 }
 
 function canDelete(inv: any): boolean {
-  return inv.status !== 'Pago' && inv.status !== 'pago'
+  const status = String(inv.status).toLowerCase()
+  return status !== 'paid' && status !== 'pago'
 }
 
 function confirmDelete(id: number) {

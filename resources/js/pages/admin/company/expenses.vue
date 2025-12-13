@@ -106,10 +106,11 @@
             >
               <option value="">Todos os status</option>
               <option value="atrasado">Atrasado</option>
-              <option value="pendente">Pendente</option>
-              <option value="pago">Pago</option>
-              <option value="cancelado">Cancelado</option>
-              <option value="reembolso">Reembolso</option>
+              <option value="pending">Pendente</option>
+              <option value="partial">Parcial</option>
+              <option value="paid">Pago</option>
+              <option value="canceled">Cancelado</option>
+              <option value="refund">Reembolso</option>
             </select>
 
             <!-- Filtro Tipo -->
@@ -163,8 +164,8 @@
                       {{ expense.name }}
                     </td>
                     <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm">
-                      <span :class="expense.is_overdue ? overdueClass : getStatusClass(expense.status)">
-                        {{ expense.is_overdue ? 'Atrasado' : getStatusLabel(expense.status) }}
+                      <span :class="expense.is_overdue ? overdueClass : getStatusClass(expense.status_label || expense.status)">
+                        {{ expense.is_overdue ? 'Atrasado' : getStatusLabel(expense.status_label || expense.status) }}
                       </span>
                     </td>
                     <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">
@@ -447,7 +448,8 @@ onBeforeUnmount(() => {
 })
 
 function canPay(expense: any): boolean {
-  return expense.status === 'pendente' || !!expense.is_overdue
+  const status = String(expense.status_label || expense.status).toLowerCase()
+  return status === 'pending' || status === 'pendente' || status === 'partial' || status === 'parcial' || !!expense.is_overdue
 }
 
 function showReceipt(expense: any): boolean {
@@ -478,20 +480,32 @@ function confirmDelete(id: number) {
 
 function getStatusClass(status: string): string {
   const classes = {
+    'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'paid': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
-    'reembolso': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'refund': 'px-2 py-1 rounded bg-gray-700/50 text-gray-300',
+    'reembolso': 'px-2 py-1 rounded bg-gray-700/50 text-gray-300',
+    'partial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'parcial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
   }
   return classes[status as keyof typeof classes] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
 
 function getStatusLabel(status: string): string {
   const labels = {
+    'pending': 'Pendente',
     'pendente': 'Pendente',
+    'paid': 'Pago',
     'pago': 'Pago',
+    'canceled': 'Cancelado',
     'cancelado': 'Cancelado',
+    'refund': 'Reembolso',
     'reembolso': 'Reembolso',
+    'partial': 'Parcial',
+    'parcial': 'Parcial',
   }
   return labels[status as keyof typeof labels] || status
 }

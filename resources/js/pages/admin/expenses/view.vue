@@ -27,8 +27,8 @@
       <!-- Header -->
       <div class="flex justify-between items-center mb-6 relative">
         <div>
-          <span :class="expense?.is_overdue ? overdueClass : getStatusClass(expense?.status || '')">
-            {{ expense?.is_overdue ? 'Atrasado' : (expense?.status_label || getStatusLabel(expense?.status || '')) }}
+          <span :class="expense?.is_overdue ? overdueClass : getStatusClass(expense?.status_label || expense?.status || '')">
+            {{ expense?.is_overdue ? 'Atrasado' : getStatusLabel(expense?.status_label || expense?.status || '') }}
           </span>
         </div>
         <div class="flex gap-2 items-center">
@@ -1000,8 +1000,10 @@ function getStatusClass(status: string): string {
     'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
-    'refund': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
-    'reembolso': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'refund': 'px-2 py-1 rounded bg-gray-700/50 text-gray-300',
+    'reembolso': 'px-2 py-1 rounded bg-gray-700/50 text-gray-300',
+    'partial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'parcial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
   }
   return statusMap[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
@@ -1018,6 +1020,8 @@ function getStatusLabel(status: string): string {
     'cancelado': 'Cancelado',
     'refund': 'Reembolso',
     'reembolso': 'Reembolso',
+    'partial': 'Parcial',
+    'parcial': 'Parcial',
   }
   return statusMap[status] || status
 }

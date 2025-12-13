@@ -80,6 +80,7 @@ class StatusEnum
                 self::EXPENSE_REFUND => 'Reembolso',
                 self::EXPENSE_REQUESTED => 'Solicitada',
                 self::EXPENSE_WAITING => 'Aguardando Pagamento',
+                'partial' => 'Parcial', // Tradução para Despesa Parcial
             ],
             'invoice' => [
                 self::INVOICE_PENDING => 'Pendente',
@@ -115,6 +116,7 @@ class StatusEnum
                 'Reembolso' => self::EXPENSE_REFUND,
                 'Solicitada' => self::EXPENSE_REQUESTED,
                 'Aguardando Pagamento' => self::EXPENSE_WAITING,
+                'Parcial' => 'partial', // Tradução Inversa para Despesa Parcial
                 
                 // (minúsculas para normalização)
                 'pendente' => self::EXPENSE_PENDING,
@@ -123,6 +125,7 @@ class StatusEnum
                 'reembolso' => self::EXPENSE_REFUND,
                 'solicitada' => self::EXPENSE_REQUESTED,
                 'aguardando pagamento' => self::EXPENSE_WAITING,
+                'parcial' => 'partial',
             ],
             'invoice' => [
                 'Pendente' => self::INVOICE_PENDING,

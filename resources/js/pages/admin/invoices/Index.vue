@@ -136,8 +136,7 @@
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{
                     formatDateShort(inv.duedate) }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm"><span
-                      :class="getStatusClass(inv.status_label || inv.status)">{{ inv.status_label ||
-                        getStatusLabel(inv.status) }}</span></td>
+                      :class="getStatusClass(inv.status_label || inv.status)">{{ getStatusLabel(inv.status_label || inv.status) }}</span></td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{
                     inv.type || '—' }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{
@@ -438,8 +437,8 @@ function normalizeStatus(input: any): string {
 }
 
 function canPay(inv: any): boolean {
-  const s = normalizeStatus(inv.status || inv.status_label)
-  return s === 'pending' || s === 'pendente'
+  const s = normalizeStatus(inv.status_label || inv.status)
+  return s === 'pending' || s === 'pendente' || s === 'partial' || s === 'parcial'
 }
 
 function canDelete(inv: any): boolean {
@@ -467,8 +466,8 @@ function getStatusClass(status: string): string {
     'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
-    'refund': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
-    'reembolso': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'refund': 'px-2 py-1 rounded bg-gray-700/50 text-gray-300',
+    'reembolso': 'px-2 py-1 rounded bg-gray-700/50 text-gray-300',
     'partial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
     'parcial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400'
   }

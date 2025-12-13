@@ -16,7 +16,7 @@ class ExpenseResource extends JsonResource
             'type' => $this->type,
             'comment' => $this->comment,
             'status' => $this->status,
-            'status_label' => StatusEnum::toPortuguese($this->status, 'expense'),
+            'status_label' => $this->status_label ?? $this->status,
             'payment_limit_date' => $this->payment_limit_date?->format('Y-m-d'),
             'payment_limit_date_formatted' => $this->payment_limit_date?->format('d/m/Y'),
             'value' => $this->value,
