@@ -16,10 +16,10 @@ class EstimateController extends Controller
         return Inertia::render('public/EstimatePay', ['estimate' => $estimate]);
     }
 
-    // Public accept: convert estimate to invoice and return invoice info (for redirect to payment)
+    // Public accept: return popup data for lead to fill in user+company info
     public function accept(Request $request, $hash)
     {
-        $estimate = Estimate::where('hash', $hash)->with(['estimateItems'])->firstOrFail();
+        $estimate = Estimate::where('hash', $hash)->with(['estimateItems', 'company', 'lead'])->firstOrFail();
 
         // If already converted, return existing invoice info
         if ($estimate->invoice_id) {
@@ -30,66 +30,74 @@ class EstimateController extends Controller
             return redirect("/invoices/{$invoice->hash}/pay");
         }
 
-        try {
-            // Marcar orçamento como aceito
-            $estimate->status = \App\Enums\StatusEnum::ESTIMATE_ACCEPTED;
-            $estimate->save();
-
-            // Criar fatura a partir do orçamento
-            $invoice = \App\Models\Invoice::create([
-                'type' => $estimate->type,
-                'company_id' => $estimate->company_id,
-                'user_company_id' => $estimate->user_company_id,
-                'hash' => bin2hex(random_bytes(12)),
-                'date' => $estimate->date,
-                'duedate' => $estimate->duedate,
-                'subtotal' => $estimate->subtotal,
-                'total_tax' => $estimate->total_tax,
-                'discount' => $estimate->discount,
-                'discount_type' => $estimate->discount_type,
-                'discount_value' => $estimate->discount_value,
-                'total' => $estimate->total,
-                
-                'clientnote' => $estimate->client_note,
-                'adminnote' => $estimate->admin_note,
-                'coupon_id' => $estimate->coupon_id,
-                'collaborator_id' => $estimate->collaborator_id,
-                'is_recurring' => $estimate->is_recurring,
-                'recurrence_period' => $estimate->recurrence_period,
-                'infinite_recurrence' => $estimate->infinite_recurrence,
-                'total_cycles' => $estimate->total_cycles,
+        // Return popup data for filling in user+company info
+        if ($request->wantsJson() || $request->isJson()) {
+            return response()->json([
+                'success' => true,
+                'action' => 'show_popup',
+                'estimate' => [
+                    'id' => $estimate->id,
+                    'hash' => $estimate->hash,
+                    'total' => $estimate->total,
+                    'company_name' => $estimate->company?->name,
+                    'lead' => $estimate->lead ? [
+                        'id' => $estimate->lead->id,
+                        'first_name' => $estimate->lead->first_name,
+                        'last_name' => $estimate->lead->last_name,
+                        'email' => $estimate->lead->email,
+                        'whatsapp' => $estimate->lead->whatsapp,
+                    ] : null,
+                ],
             ]);
+        }
 
-            // Copiar items do estimate_items
-            if ($estimate->estimateItems && count($estimate->estimateItems) > 0) {
-                foreach ($estimate->estimateItems as $item) {
-                    \App\Models\InvoiceItem::create([
-                        'invoice_id' => $invoice->id,
-                        'name' => $item->name,
-                        'description' => $item->description ?? null,
-                        'unit' => $item->unit ?? 1,
-                        'value' => $item->value ?? 0,
-                        'tax_id' => $item->tax_id ? [$item->tax_id] : null,
-                        'item_order' => $item->item_order ?? 0,
-                    ]);
-                }
-            }
+        // Fallback for non-JSON
+        return response()->json(['success' => true, 'action' => 'show_popup']);
+    }
 
-            // Vincular fatura ao orçamento
-            $estimate->invoice_id = $invoice->id;
-            $estimate->save();
+    // Accept estimate with user+company data
+    public function acceptWithData(\App\Http\Requests\AcceptEstimateWithDataRequest $request)
+    {
+        $estimate = Estimate::where('hash', $request->estimate_hash)->with(['estimateItems', 'lead'])->firstOrFail();
 
-            if ($request->wantsJson() || $request->isJson()) {
-                return response()->json(['success' => true, 'invoice_id' => $invoice->id, 'invoice_hash' => $invoice->hash]);
-            }
+        // If already has invoice, return it
+        if ($estimate->invoice_id) {
+            $invoice = \App\Models\Invoice::find($estimate->invoice_id);
+            return response()->json(['success' => true, 'invoice_hash' => $invoice->hash]);
+        }
 
-            return redirect("/invoices/{$invoice->hash}/pay");
-        } catch (\Throwable $e) {
-            \Log::error('Public\EstimateController@accept error', ['message' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
-            if ($request->wantsJson() || $request->isJson()) {
-                return response()->json(['success' => false, 'error' => 'Erro ao aceitar orçamento'], 500);
-            }
-            return redirect()->back()->with('error', 'Erro ao aceitar orçamento');
+        try {
+            $conversionService = new \App\Services\LeadConversionService();
+
+            $userData = [
+                'name' => $request->user_name,
+                'email' => $request->user_email,
+                'phone' => $request->user_phone,
+            ];
+
+            $companyData = [
+                'name' => $request->company_name,
+                'document' => $request->company_document,
+                'email' => $request->company_email,
+                'phone' => $request->company_phone,
+                'address' => $request->company_address,
+                'city' => $request->company_city,
+                'state' => $request->company_state,
+            ];
+
+            $result = $conversionService->acceptEstimateWithData($estimate, [], $userData, $companyData);
+
+            return response()->json([
+                'success' => true,
+                'invoice_hash' => $result['invoice_hash'],
+                'message' => 'Orçamento aceito! Redirecionando para pagamento...'
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('AcceptWithData error', ['message' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'error' => $e->getMessage()
+            ], 422);
         }
     }
 

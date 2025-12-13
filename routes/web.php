@@ -324,8 +324,10 @@ Route::post('/webhooks/asaas', [InvoiceAsaasController::class, 'webhook'])
 use App\Http\Controllers\Public\EstimateController as PublicEstimateController;
 
 Route::get('/estimates/{hash}', [PublicEstimateController::class, 'show'])->name('public.estimates.show');
-// Endpoint público para aceitar orçamento via hash (converte em fatura e retorna link de pagamento)
+// Endpoint público para aceitar orçamento via hash (retorna popup data para preenchimento)
 Route::post('/estimates/{hash}/accept', [PublicEstimateController::class, 'accept'])->name('public.estimates.accept');
+// Endpoint para aceitar orçamento com dados de user+empresa (cria fatura e lead)
+Route::post('/estimates/accept-with-data', [PublicEstimateController::class, 'acceptWithData'])->name('public.estimates.accept-with-data');
 
 // API endpoint: get invoice hash from invoice_id (public, no auth needed)
 Route::get('/api/invoices/{invoiceId}/hash', [PublicEstimateController::class, 'getInvoiceHash'])->name('api.invoices.hash');

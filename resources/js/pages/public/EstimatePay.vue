@@ -2,6 +2,157 @@
   <div class="min-h-screen bg-neutral-950">
     <Head :title="`Orçamento - ${estimate.id}`" />
     
+    <!-- Popup Modal para aceitar orçamento com dados -->
+    <div v-if="showAcceptPopup" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-neutral-900 rounded-lg max-w-md w-full border border-neutral-800 shadow-xl">
+        <div class="p-6 border-b border-neutral-800">
+          <h3 class="text-xl font-bold text-white">Aceitar Orçamento</h3>
+          <p class="text-neutral-400 text-sm mt-1">Preencha seus dados para continuar</p>
+        </div>
+
+        <form @submit.prevent="submitAcceptance" class="p-6 space-y-4">
+          <!-- User Name -->
+          <div>
+            <label class="block text-sm font-medium text-neutral-300 mb-2">Nome Completo *</label>
+            <input
+              v-model="formData.user_name"
+              type="text"
+              required
+              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+              placeholder="Seu nome"
+            />
+          </div>
+
+          <!-- User Email -->
+          <div>
+            <label class="block text-sm font-medium text-neutral-300 mb-2">Email *</label>
+            <input
+              v-model="formData.user_email"
+              type="email"
+              required
+              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+              placeholder="seu@email.com"
+            />
+          </div>
+
+          <!-- User Phone -->
+          <div>
+            <label class="block text-sm font-medium text-neutral-300 mb-2">Telefone</label>
+            <input
+              v-model="formData.user_phone"
+              type="tel"
+              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+              placeholder="(11) 99999-9999"
+            />
+          </div>
+
+          <!-- Company Name -->
+          <div>
+            <label class="block text-sm font-medium text-neutral-300 mb-2">Razão Social *</label>
+            <input
+              v-model="formData.company_name"
+              type="text"
+              required
+              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+              placeholder="Sua Empresa Ltda"
+            />
+          </div>
+
+          <!-- Company Document -->
+          <div>
+            <label class="block text-sm font-medium text-neutral-300 mb-2">CNPJ / CPF *</label>
+            <input
+              v-model="formData.company_document"
+              type="text"
+              required
+              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+              placeholder="00.000.000/0000-00"
+            />
+          </div>
+
+          <!-- Company Email -->
+          <div>
+            <label class="block text-sm font-medium text-neutral-300 mb-2">Email da Empresa</label>
+            <input
+              v-model="formData.company_email"
+              type="email"
+              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+              placeholder="empresa@email.com"
+            />
+          </div>
+
+          <!-- Company Phone -->
+          <div>
+            <label class="block text-sm font-medium text-neutral-300 mb-2">Telefone da Empresa</label>
+            <input
+              v-model="formData.company_phone"
+              type="tel"
+              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+              placeholder="(31) 3000-0000"
+            />
+          </div>
+
+          <!-- Company Address -->
+          <div>
+            <label class="block text-sm font-medium text-neutral-300 mb-2">Endereço</label>
+            <input
+              v-model="formData.company_address"
+              type="text"
+              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+              placeholder="Rua, nº, complemento"
+            />
+          </div>
+
+          <!-- Company City -->
+          <div>
+            <label class="block text-sm font-medium text-neutral-300 mb-2">Cidade</label>
+            <input
+              v-model="formData.company_city"
+              type="text"
+              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+              placeholder="Belo Horizonte"
+            />
+          </div>
+
+          <!-- Company State -->
+          <div>
+            <label class="block text-sm font-medium text-neutral-300 mb-2">Estado</label>
+            <input
+              v-model="formData.company_state"
+              type="text"
+              maxlength="2"
+              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+              placeholder="MG"
+            />
+          </div>
+
+          <!-- Error Message -->
+          <div v-if="errorMessage" class="bg-red-900/20 border border-red-600/30 rounded p-3">
+            <p class="text-red-400 text-sm">{{ errorMessage }}</p>
+          </div>
+
+          <!-- Buttons -->
+          <div class="flex gap-3 pt-4">
+            <button
+              type="button"
+              @click="showAcceptPopup = false"
+              :disabled="submitting"
+              class="flex-1 px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-white rounded transition-colors disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              :disabled="submitting"
+              class="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded transition-colors disabled:opacity-50"
+            >
+              {{ submitting ? 'Processando...' : 'Aceitar' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    
     <!-- Header -->
     <header class="bg-neutral-900 border-b border-neutral-800 p-6 fixed top-0 left-0 right-0 z-50 transition-all duration-300" :class="{ 'py-3': !showLogo, 'py-6': showLogo }">
       <div class="max-w-4xl mx-auto space-y-3">
@@ -147,6 +298,22 @@ const estimate = props.estimate
 
 const processing = ref(false)
 const showLogo = ref(true)
+const showAcceptPopup = ref(false)
+const submitting = ref(false)
+const errorMessage = ref('')
+
+const formData = ref({
+  user_name: estimate.lead?.first_name ? `${estimate.lead.first_name} ${estimate.lead.last_name || ''}`.trim() : '',
+  user_email: estimate.lead?.email || '',
+  user_phone: estimate.lead?.whatsapp || '',
+  company_name: estimate.company?.name || '',
+  company_document: '',
+  company_email: estimate.company?.email || '',
+  company_phone: estimate.company?.phone || '',
+  company_address: estimate.company?.address || '',
+  company_city: estimate.company?.city || '',
+  company_state: estimate.company?.state || '',
+})
 
 // Navega para a fatura correspondente
 async function goToInvoice() {
@@ -280,36 +447,49 @@ function calculateSubtotal(): number {
 
 async function accept() {
   if (!estimate || !estimate.hash) return
-  processing.value = true
+  showAcceptPopup.value = true
+}
+
+async function submitAcceptance() {
+  if (!estimate || !estimate.hash) return
+  submitting.value = true
+  errorMessage.value = ''
+
   try {
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-    const res = await fetch(`/estimates/${estimate.hash}/accept`, {
+    const res = await fetch(`/estimates/accept-with-data`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' },
-      body: JSON.stringify({})
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
+      body: JSON.stringify({
+        estimate_hash: estimate.hash,
+        user_name: formData.value.user_name,
+        user_email: formData.value.user_email,
+        user_phone: formData.value.user_phone,
+        company_name: formData.value.company_name,
+        company_document: formData.value.company_document,
+        company_email: formData.value.company_email,
+        company_phone: formData.value.company_phone,
+        company_address: formData.value.company_address,
+        company_city: formData.value.company_city,
+        company_state: formData.value.company_state,
+      })
     })
+
     const json = await res.json().catch(() => null)
-      if (res.ok && json && json.success) {
-      if (json.invoice_hash) {
-        toast.success('Orçamento aceito. Redirecionando...')
-        window.location.href = `/invoices/${json.invoice_hash}`
-        return
-      }
-
-      if (json.invoice_id) {
-        // Se backend retornou apenas invoice_id sem hash, informar usuário (sem redirecionar para admin)
-        toast.success('Orçamento aceito. A fatura foi criada, mas o hash público ainda não está disponível.')
-        return
-      }
-
-      toast.success('Orçamento aceito')
-    } else {
-      toast.error(json?.message || 'Erro ao aceitar orçamento')
+    if (res.ok && json && json.success) {
+      toast.success(json.message || 'Orçamento aceito! Redirecionando para pagamento...')
+      window.location.href = `/invoices/${json.invoice_hash}/pay`
+      return
     }
+
+    errorMessage.value = json?.error || 'Erro ao aceitar orçamento'
+    toast.error(errorMessage.value)
   } catch (e) {
-    toast.error('Erro ao aceitar orçamento')
+    console.error(e)
+    errorMessage.value = 'Erro ao processar solicitação'
+    toast.error(errorMessage.value)
   } finally {
-    processing.value = false
+    submitting.value = false
   }
 }
 </script>
