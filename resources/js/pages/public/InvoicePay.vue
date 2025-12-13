@@ -18,9 +18,9 @@
           <span :class="getStatusClass(invoice.status_label || invoice.status)" class="px-2 py-1 rounded text-xs font-medium">
             {{ getStatusLabel(invoice.status_label || invoice.status) }}
           </span>
-          <button v-if="!isPaid" @click.prevent="pay" :disabled="processing"
+          <button v-if="!isPaid" @click.prevent="scrollToQrCode" :disabled="processing"
             class="px-4 py-2 text-white rounded transition-colors bg-green-600 hover:bg-green-700">
-            {{ processing ? 'Processando...' : 'Pagar agora' }}
+            {{ processing ? 'Carregando...' : 'Pagar' }}
           </button>
         </div>
       </div>
@@ -109,120 +109,15 @@
         </div>
       </div>
 
-
-      <!-- Dados do Comprador (Empresa) -->
-      <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-6 mb-6">
-        <h3 class="text-white font-semibold text-lg mb-4">Dados do comprador</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <div class="text-neutral-400 text-xs">Nome</div>
-            <div class="text-white font-bold">{{ invoice.clientCompany?.name || '—' }}</div>
-          </div>
-          <div>
-            <div class="text-neutral-400 text-xs">Email</div>
-            <div class="text-white font-bold">{{ invoice.clientCompany?.email || '—' }}</div>
-          </div>
-          <div>
-            <div class="text-neutral-400 text-xs">Telefone</div>
-            <div class="text-white font-bold">{{ invoice.clientCompany?.phone || '—' }}</div>
-          </div>
-          <div>
-            <div class="text-neutral-400 text-xs">CPF / CNPJ</div>
-            <div class="text-white font-bold">{{ invoice.clientCompany?.document || '—' }}</div>
-          </div>
-          <div>
-            <div class="text-neutral-400 text-xs">Cidade</div>
-            <div class="text-white font-bold">{{ invoice.clientCompany?.city || '—' }}</div>
-          </div>
-          <div>
-            <div class="text-neutral-400 text-xs">Estado</div>
-            <div class="text-white font-bold">{{ invoice.clientCompany?.state || '—' }}</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Payment Section -->
-      <div v-if="!isPaid" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
-        <div class="flex justify-between items-center">
-          <div class="text-2xl font-bold text-white">
-            {{ isPartiallyPaid ? 'Restante:' : 'Total:' }} {{ formatCurrency(pendingAmount) }}
-          </div>
-          <button @click.prevent="pay" :disabled="processing || isPaid"
-            class="px-6 py-3 text-white font-semibold rounded transition-colors"
-            :class="isPaid ? 'bg-gray-600 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 disabled:bg-green-800'">
-            {{ isPaid ? 'Fatura Paga' : (processing ? 'Processando...' : 'Pagar agora') }}
-          </button>
-        </div>
-      </div>
-
-      <!-- Payments History Section -->
-      <div v-if="invoice.payments && invoice.payments.length > 0"
-        class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
-        <h3 class="text-white font-semibold text-lg mb-4">Pagamentos Registrados</h3>
-        <div class="overflow-x-auto">
-          <table class="w-full">
-            <thead class="bg-neutral-800">
-              <tr>
-                <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Pagamento #</th>
-                <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Modo de Pagamento</th>
-                <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Data</th>
-                <th class="px-4 py-3 text-right text-neutral-300 text-sm font-medium">Valor</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-neutral-800">
-              <tr v-for="payment in invoice.payments" :key="payment.id" class="hover:bg-neutral-800/50">
-                <td class="px-4 py-3 text-white">{{ payment.id }}</td>
-                <td class="px-4 py-3">
-                  <div class="flex items-center space-x-2">
-                    <button @click="viewReceipt(payment)"
-                      class="w-6 h-6 bg-blue-600 hover:bg-blue-700 rounded flex items-center justify-center transition-colors cursor-pointer"
-                      title="Ver comprovante">
-                      <svg class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd"
-                          d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
-                          clip-rule="evenodd" />
-                      </svg>
-                    </button>
-                    <span class="text-white">{{ getPaymentMethod(payment.payment_method) }}</span>
-                  </div>
-                </td>
-                <td class="px-4 py-3 text-neutral-300">{{ formatDate(payment.created_at || payment.date) }}</td>
-                <td class="px-4 py-3 text-right text-green-400 font-semibold">{{ formatCurrency(Number(payment.value) ||
-                  0) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Payment Summary -->
-        <div class="mt-4 pt-4 border-t border-neutral-800">
-          <div class="flex justify-between items-center text-sm">
-            <span class="text-neutral-400">{{ invoice.payments.length }} Pagamento{{ invoice.payments.length !== 1 ? 's'
-              : '' }}:</span>
-            <span class="text-green-400 font-semibold">{{ formatCurrency(totalPaid) }}</span>
-          </div>
-          <div class="flex justify-between items-center text-sm mt-2">
-            <span class="text-neutral-400">Valor Total da Fatura:</span>
-            <span class="text-white font-semibold">{{ formatCurrency(invoice.total) }}</span>
-          </div>
-          <div class="flex justify-between items-center text-sm mt-2">
-            <span class="text-neutral-400">Saldo Restante:</span>
-            <span :class="pendingAmount > 0 ? 'text-red-400' : 'text-green-400'" class="font-semibold">
-              {{ formatCurrency(pendingAmount) }}
-            </span>
-          </div>
-        </div>
-      </div>
-
       <!-- QR Code Section -->
-      <div v-if="qrCode && qrCodeUrl" data-qr-section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+      <div v-if="qrCode && qrCodeImage" data-qr-section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
         <h3 class="text-white font-semibold text-lg mb-6">Pagar com PIX</h3>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <!-- QR Code à Esquerda -->
           <div class="flex flex-col items-center space-y-4">
             <div class="bg-white p-4 rounded-lg">
-              <img :src="qrCodeUrl" alt="QR Code PIX" class="w-64 h-64 object-contain">
+              <img :src="qrCodeImage" alt="QR Code PIX" class="w-64 h-64 object-contain">
             </div>
             
             <!-- Input para Copiar Código -->
@@ -285,6 +180,65 @@
           </div>
         </div>
       </div>
+
+      <!-- Payments History Section -->
+      <div v-if="invoice.payments && invoice.payments.length > 0"
+        class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+        <h3 class="text-white font-semibold text-lg mb-4">Pagamentos Registrados</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead class="bg-neutral-800">
+              <tr>
+                <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Pagamento #</th>
+                <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Modo de Pagamento</th>
+                <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Data</th>
+                <th class="px-4 py-3 text-right text-neutral-300 text-sm font-medium">Valor</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-neutral-800">
+              <tr v-for="payment in invoice.payments" :key="payment.id" class="hover:bg-neutral-800/50">
+                <td class="px-4 py-3 text-white">{{ payment.id }}</td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center space-x-2">
+                    <button @click="viewReceipt(payment)"
+                      class="w-6 h-6 bg-blue-600 hover:bg-blue-700 rounded flex items-center justify-center transition-colors cursor-pointer"
+                      title="Ver comprovante">
+                      <svg class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd"
+                          d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
+                          clip-rule="evenodd" />
+                      </svg>
+                    </button>
+                    <span class="text-white">{{ getPaymentMethod(payment.payment_method) }}</span>
+                  </div>
+                </td>
+                <td class="px-4 py-3 text-neutral-300">{{ formatDate(payment.created_at || payment.date) }}</td>
+                <td class="px-4 py-3 text-right text-green-400 font-semibold">{{ formatCurrency(Number(payment.value) ||
+                  0) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Payment Summary -->
+        <div class="mt-4 pt-4 border-t border-neutral-800">
+          <div class="flex justify-between items-center text-sm">
+            <span class="text-neutral-400">{{ invoice.payments.length }} Pagamento{{ invoice.payments.length !== 1 ? 's'
+              : '' }}:</span>
+            <span class="text-green-400 font-semibold">{{ formatCurrency(totalPaid) }}</span>
+          </div>
+          <div class="flex justify-between items-center text-sm mt-2">
+            <span class="text-neutral-400">Valor Total da Fatura:</span>
+            <span class="text-white font-semibold">{{ formatCurrency(invoice.total) }}</span>
+          </div>
+          <div class="flex justify-between items-center text-sm mt-2">
+            <span class="text-neutral-400">Saldo Restante:</span>
+            <span :class="pendingAmount > 0 ? 'text-red-400' : 'text-green-400'" class="font-semibold">
+              {{ formatCurrency(pendingAmount) }}
+            </span>
+          </div>
+        </div>
+      </div>
     </main>
   </div>
 </template>
@@ -295,37 +249,39 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useToast } from 'vue-toastification'
 
 const toast = useToast()
-const props = defineProps(['invoice', 'qrCode', 'qrCodeUrl'])
-const invoice = props.invoice
-const qrCode = props.qrCode
-const qrCodeUrl = props.qrCodeUrl
+const props = defineProps(['invoice', 'qrCode', 'qrCodeImage'])
 
 const processing = ref(false)
 const showLogo = ref(true)
 const copiedQr = ref(false)
 const qrCodeInput = ref<HTMLInputElement | null>(null)
 
+// Extrair valores dos props de forma reativa
+const invoice = computed(() => props.invoice)
+const qrCode = computed(() => props.qrCode)
+const qrCodeUrl = computed(() => props.qrCodeUrl)
+
 // Computed properties para regras condicionais
 const hasDiscount = computed(() => {
-  return invoice.discount && invoice.discount > 0
+  return invoice.value?.discount && invoice.value.discount > 0
 })
 
 const isPaid = computed(() => {
-  return invoice.status?.toLowerCase() === 'pago'
+  return invoice.value?.status?.toLowerCase() === 'pago'
 })
 
 const isPartiallyPaid = computed(() => {
-  if (!invoice.payments || !Array.isArray(invoice.payments) || invoice.payments.length === 0) {
+  if (!invoice.value?.payments || !Array.isArray(invoice.value.payments) || invoice.value.payments.length === 0) {
     return false
   }
   const paid = totalPaid.value
-  return paid > 0 && paid < invoice.total
+  return paid > 0 && paid < invoice.value.total
 })
 
 const totalPaid = computed(() => {
-  if (!invoice.payments || !Array.isArray(invoice.payments)) return 0
+  if (!invoice.value?.payments || !Array.isArray(invoice.value.payments)) return 0
 
-  return invoice.payments.reduce((sum: number, payment: any) => {
+  return invoice.value.payments.reduce((sum: number, payment: any) => {
     // Garantir que o valor seja um número válido
     const paymentValue = Number(payment.value) || 0
     return sum + paymentValue
@@ -333,7 +289,7 @@ const totalPaid = computed(() => {
 })
 
 const pendingAmount = computed(() => {
-  const total = invoice.total || 0
+  const total = invoice.value?.total || 0
   const paid = totalPaid.value
   return Math.max(0, total - paid)
 })
@@ -346,6 +302,13 @@ function handleScroll() {
 // Lifecycle hooks
 onMounted(() => {
   window.addEventListener('scroll', handleScroll)
+  // Debug: Check QR Code data
+  console.log('InvoicePay mounted:', {
+    qrCode: qrCode.value,
+    qrCodeUrl: qrCodeUrl.value,
+    invoice: invoice.value?.id,
+    invoiceTotal: invoice.value?.total
+  })
 })
 
 onUnmounted(() => {
@@ -386,8 +349,8 @@ function formatDate(date: string | Date): string {
 }
 
 function calculateSubtotal(): number {
-  if (!invoice.items || !Array.isArray(invoice.items)) return 0
-  return invoice.items.reduce((sum: number, item: any) => {
+  if (!invoice.value?.items || !Array.isArray(invoice.value.items)) return 0
+  return invoice.value.items.reduce((sum: number, item: any) => {
     const qty = item.qty || item.unit || 1
     const value = item.value || 0
     return sum + (qty * value)
@@ -457,45 +420,11 @@ function format(v: number) {
   return Number(v).toFixed(2).replace('.', ',')
 }
 
-async function pay() {
-  if (qrCode) {
-    // Se houver QR Code, rolar até ele
-    const qrSection = document.querySelector('[data-qr-section]')
-    if (qrSection) {
-      qrSection.scrollIntoView({ behavior: 'smooth' })
-      return
-    }
-  }
-
-  processing.value = true
-  try {
-    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-    const body = {
-      value: pendingAmount.value,
-      company_id: invoice.company?.id || null
-    }
-    // const res = await fetch(`/invoices/${invoice.hash}/pay`, {
-    const res = await fetch(`/invoices/${invoice.hash}/pay/link`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' },
-      body: JSON.stringify(body),
-    })
-    const json = await res.json().catch(() => null)
-    if (res.ok && json && json.success) {
-      if (json.link) {
-        toast.success('Abrindo link de pagamento...')
-        window.open(json.link, '_blank')
-      } else {
-        toast.success('Pagamento iniciado, mas link não retornado.')
-      }
-    } else {
-      toast.error(json?.message || 'Erro ao iniciar pagamento')
-    }
-  } catch (e) {
-    console.error(e)
-    toast.error('Erro ao iniciar pagamento')
-  } finally {
-    processing.value = false
+async function scrollToQrCode() {
+  // Rolar até a seção de QR Code
+  const qrSection = document.querySelector('[data-qr-section]')
+  if (qrSection) {
+    qrSection.scrollIntoView({ behavior: 'smooth' })
   }
 }
 

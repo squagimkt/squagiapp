@@ -352,5 +352,27 @@ class AsaasClient
 
         return $this->request('post', 'pix/qrCodes/static', $payload);
     }
-}
 
+    /**
+     * Generate a static QR Code with expiration date
+     * $expirationDate format: 'Y-m-d H:i:s' (e.g. '2025-12-20 14:30:00')
+     */
+    public function generateStaticQrCodeWithExpiration(float $amount, string $cpfCnpj, string $expirationDate = null): array
+    {
+        // Normalize CPF/CNPJ: remove non-digits
+        $cpfCnpj = preg_replace('/[^0-9]/', '', $cpfCnpj);
+        
+        $payload = [
+            'addressKey' => $cpfCnpj,
+            'value' => $amount,
+            'format' => 'ALL',
+        ];
+
+        // Add expiration date if provided
+        if ($expirationDate) {
+            $payload['expirationDate'] = $expirationDate;
+        }
+
+        return $this->request('post', 'pix/qrCodes/static', $payload);
+    }
+}
