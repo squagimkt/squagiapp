@@ -9,6 +9,8 @@ use App\Models\Company;
 
 class StoreLeadRequest extends FormRequest
 {
+    private $duplicateConflicts = [];
+
     public function authorize(): bool
     {
         return true;
@@ -31,6 +33,27 @@ class StoreLeadRequest extends FormRequest
     {
         // Check for duplicate email/phone before throwing validation exception
         $this->checkForDuplicates();
+        
+        // If we have duplicate conflicts and this is a JSON request, include them in the response
+        if (!empty($this->duplicateConflicts) && ($this->wantsJson() || $this->isJson())) {
+            $exception = ValidationException::withMessages(
+                array_merge(
+                    $validator->messages()->toArray(),
+                    $this->buildConflictMessages()
+                )
+            );
+            throw $exception->response(
+                response()->json([
+                    'message' => 'Dados já existem no sistema',
+                    'errors' => array_merge(
+                        $validator->messages()->toArray(),
+                        $this->buildConflictMessages()
+                    ),
+                    'conflicts' => $this->duplicateConflicts
+                ], 422)
+            );
+        }
+        
         parent::failedValidation($validator);
     }
 
@@ -38,13 +61,29 @@ class StoreLeadRequest extends FormRequest
     {
         // Check for duplicates before returning validated data
         $this->checkForDuplicates();
+        
+        // If we have conflicts, throw exception
+        if (!empty($this->duplicateConflicts)) {
+            if ($this->wantsJson() || $this->isJson()) {
+                $exception = ValidationException::withMessages($this->buildConflictMessages());
+                throw $exception->response(
+                    response()->json([
+                        'message' => 'Dados já existem no sistema',
+                        'errors' => $this->buildConflictMessages(),
+                        'conflicts' => $this->duplicateConflicts
+                    ], 422)
+                );
+            } else {
+                throw ValidationException::withMessages($this->buildConflictMessages());
+            }
+        }
+        
         return parent::validated($key, $default);
     }
 
     private function checkForDuplicates(): void
     {
-        $conflicts = [];
-        $errorMessages = [];
+        $this->duplicateConflicts = [];
 
         // Check email in users and companies
         if (!empty($this->email)) {
@@ -52,23 +91,21 @@ class StoreLeadRequest extends FormRequest
             
             // Check if email exists in users table
             if (User::whereRaw('LOWER(email) = ?', [$email])->exists()) {
-                $conflicts[] = [
+                $this->duplicateConflicts[] = [
                     'field' => 'email',
                     'label' => 'Email',
+                    'source' => 'users',
                     'message' => 'Este email já está registrado em usuários'
                 ];
-                $errorMessages['email'] = ['Este email já está registrado em usuários'];
-            }
-
-            // Check if email exists in companies table
-            if (Company::whereRaw('LOWER(email) = ?', [$email])->exists()) {
-                if (!isset($errorMessages['email'])) {
-                    $conflicts[] = [
+            } else {
+                // Check if email exists in companies table (only if not in users)
+                if (Company::whereRaw('LOWER(email) = ?', [$email])->exists()) {
+                    $this->duplicateConflicts[] = [
                         'field' => 'email',
                         'label' => 'Email',
+                        'source' => 'companies',
                         'message' => 'Este email já está registrado em empresas'
                     ];
-                    $errorMessages['email'] = ['Este email já está registrado em empresas'];
                 }
             }
         }
@@ -80,35 +117,33 @@ class StoreLeadRequest extends FormRequest
             if (!empty($phone)) {
                 // Check if phone exists in users table
                 if (User::where('phone', $phone)->exists()) {
-                    $conflicts[] = [
+                    $this->duplicateConflicts[] = [
                         'field' => 'phone',
                         'label' => 'Telefone',
+                        'source' => 'users',
                         'message' => 'Este telefone já está registrado em usuários'
                     ];
-                    $errorMessages['phone'] = ['Este telefone já está registrado em usuários'];
-                }
-
-                // Check if phone exists in companies table
-                if (Company::where('phone', $phone)->exists()) {
-                    if (!isset($errorMessages['phone'])) {
-                        $conflicts[] = [
+                } else {
+                    // Check if phone exists in companies table (only if not in users)
+                    if (Company::where('phone', $phone)->exists()) {
+                        $this->duplicateConflicts[] = [
                             'field' => 'phone',
                             'label' => 'Telefone',
+                            'source' => 'companies',
                             'message' => 'Este telefone já está registrado em empresas'
                         ];
-                        $errorMessages['phone'] = ['Este telefone já está registrado em empresas'];
                     }
                 }
             }
         }
+    }
 
-        // If there are conflicts, throw validation exception with proper error messages
-        if (!empty($conflicts)) {
-            $exception = ValidationException::withMessages($errorMessages);
-            $exception->errorBag('default');
-            
-            // Store conflicts in session for frontend retrieval
-            throw $exception;
+    private function buildConflictMessages(): array
+    {
+        $messages = [];
+        foreach ($this->duplicateConflicts as $conflict) {
+            $messages[$conflict['field']] = [$conflict['message']];
         }
+        return $messages;
     }
 }
