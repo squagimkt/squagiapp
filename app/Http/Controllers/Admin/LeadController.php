@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Lead;
 use App\Models\LeadStage;
+use App\Http\Requests\StoreLeadRequest;
 
 class LeadController extends Controller
 {
@@ -82,16 +83,9 @@ class LeadController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StoreLeadRequest $request)
     {
-        $data = $request->validate([
-            'first_name' => 'required|string|max:120',
-            'last_name' => 'nullable|string|max:120',
-            'email' => 'nullable|email|max:190',
-            'whatsapp' => 'nullable|string|max:50',
-            'stage_id' => 'required|exists:lead_stages,id',
-            'notes' => 'nullable|string',
-        ]);
+        $data = $request->validated();
 
         $lead = Lead::create($data);
 

@@ -302,4 +302,70 @@ class EstimateController extends Controller
             'matches' => $foundMatches,
         ]);
     }
+
+    // Check if lead data already exists (email/phone in users or companies)
+    public function checkLeadExists(Request $request)
+    {
+        // Validate input
+        $request->validate([
+            'email' => 'nullable|email',
+            'phone' => 'nullable|string',
+        ]);
+
+        $foundMatches = [];
+        $email = $request->input('email');
+        $phone = $request->input('phone');
+
+        // Check email in users table
+        if (!empty($email)) {
+            $emailLower = strtolower(trim($email));
+            if (\App\Models\User::whereRaw('LOWER(email) = ?', [$emailLower])->exists()) {
+                $foundMatches[] = [
+                    'field' => 'email',
+                    'label' => 'Email',
+                    'message' => 'Este email já está registrado em usuários',
+                    'source' => 'users'
+                ];
+            }
+            
+            // Check email in companies table
+            if (\App\Models\Company::whereRaw('LOWER(email) = ?', [$emailLower])->exists()) {
+                $foundMatches[] = [
+                    'field' => 'email',
+                    'label' => 'Email',
+                    'message' => 'Este email já está registrado em empresas',
+                    'source' => 'companies'
+                ];
+            }
+        }
+
+        // Check phone in users table
+        if (!empty($phone)) {
+            $phoneTrimmed = trim($phone);
+            if (\App\Models\User::where('phone', $phoneTrimmed)->exists()) {
+                $foundMatches[] = [
+                    'field' => 'phone',
+                    'label' => 'Telefone',
+                    'message' => 'Este telefone já está registrado em usuários',
+                    'source' => 'users'
+                ];
+            }
+
+            // Check phone in companies table
+            if (\App\Models\Company::where('phone', $phoneTrimmed)->exists()) {
+                $foundMatches[] = [
+                    'field' => 'phone',
+                    'label' => 'Telefone',
+                    'message' => 'Este telefone já está registrado em empresas',
+                    'source' => 'companies'
+                ];
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'exists' => count($foundMatches) > 0,
+            'matches' => $foundMatches,
+        ]);
+    }
 }
