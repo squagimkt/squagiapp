@@ -210,54 +210,6 @@ class EstimateController extends Controller
                 return response()->json(['success' => false, 'error' => 'Informe a empresa ou selecione um lead'], 422);
             }
 
-            // 🌟 NOVO CÓDIGO AQUI: LÓGICA DE CONVERSÃO DE LEAD PARA CLIENTE
-            if (!empty($data['lead_id']) && empty($data['company_id'])) {
-                $lead = Lead::find($data['lead_id']);
-
-                if (!$lead) {
-                    DB::rollBack(); // Rollback se o Lead não existe
-                    return response()->json(['success' => false, 'error' => 'Lead selecionado não foi encontrado.'], 404);
-                }
-
-                // Cria a empresa (Cliente) baseada nos dados do Lead
-                $newClient = Company::create([
-                    // 1. DADOS DE VÍNCULO:
-                    'lead_id' => $lead->id, // Vínculo de volta ao Lead
-
-                    // 2. NOME (USANDO FIRST_NAME + LAST_NAME)
-                    // Tenta juntar First Name e Last Name. Se o First Name falhar, usa o fallback.
-                    'name' => trim(($lead->first_name ?? '') . ' ' . ($lead->last_name ?? ''))
-                        ?: 'Lead Convertido', // Se o nome final for vazio, usa 'Lead Convertido'
-
-                    // 3. DADOS DE CONTATO
-                    // Se o campo 'email' do Lead estiver vazio, garante que o Cliente recebe '', não NULL
-                    'email' => $lead->email ?? '', // Usa '' (string vazia) se for NOT NULL
-                    'phone' => $lead->whatsapp ?? $lead->phone ?? null, // Tenta Whatsapp, depois Phone, se não NULL
-
-                    // 4. DADOS FISCAIS E ENDEREÇO
-                    // Mantém o ajuste para o campo 'document'
-                    'document' => $lead->document ?? $lead->vat_number ?? '',
-
-                    // Outros campos (que provavelmente estão nulos no seu Lead de teste)
-                    'website' => $lead->website ?? null,
-                    'country' => $lead->country ?? 'BR',
-                    'state' => $lead->state ?? null,
-                    'city' => $lead->city ?? null,
-                    'address' => $lead->address ?? null,
-
-                    // 5. STATUS
-                    'status' => 1,
-                ]);
-
-                // Atualiza os dados do orçamento com o novo ID do Cliente
-                $data['company_id'] = $newClient->id;
-                // Opcional: Atualizar status do Lead para 'Convertido'
-                // if (method_exists($lead, 'update')) {
-                //     $lead->update(['status' => StatusEnum::LEAD_CONVERTED]);
-                // }
-            }
-            // 🌟 FIM DA LÓGICA DE CONVERSÃO
-
             // 2. Preencher user_company_id automaticamente se faltar
             if (empty($data['user_company_id'])) {
                 $user = auth()->user();
@@ -688,12 +640,12 @@ class EstimateController extends Controller
                 foreach ($estimate->estimateItems as $item) {
                     \App\Models\InvoiceItem::create([
                         'invoice_id' => $invoice->id,
-                        'name' => $item->name,
+                        'name' => $item->name ?: ($item->description ?: 'Item'),
                         'description' => $item->description,
-                        'unit' => $item->unit,
-                        'value' => $item->value,
+                        'unit' => $item->unit ?? 1,
+                        'value' => $item->value ?? 0,
                         'tax_id' => $item->tax_id ? [$item->tax_id] : null,
-                        'item_order' => $item->item_order,
+                        'item_order' => $item->item_order ?? 0,
                     ]);
                 }
             }

@@ -140,7 +140,7 @@ class LeadConversionService
             foreach ($estimate->estimateItems as $item) {
                 \App\Models\InvoiceItem::create([
                     'invoice_id' => $invoice->id,
-                    'name' => $item->name,
+                    'name' => $item->name ?: ($item->description ?: 'Item'),
                     'description' => $item->description ?? null,
                     'unit' => $item->unit ?? 1,
                     'value' => $item->value ?? 0,

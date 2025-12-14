@@ -15,6 +15,7 @@ class Invoice extends Model
         'type',
         'company_id',
         'user_company_id',
+        'lead_id',
         'hash',
         'date',
         'duedate',

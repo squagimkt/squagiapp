@@ -10,8 +10,25 @@ class Lead extends Model
     use HasFactory;
 
     protected $fillable = [
-        'first_name','last_name','email','whatsapp','stage_id','source_id','notes',
-        'user_id','company_id','full_data_filled','accepted_at','converted_to_customer'
+        'first_name',
+        'last_name',
+        'email',
+        'phone',
+        'whatsapp',
+        'stage_id',
+        'source_id',
+        'notes',
+        'company_name',
+        'company_document',
+        'company_email',
+        'company_phone',
+        'company_niche',
+        'company_country',
+        'company_state',
+        'company_city',
+        'full_data_filled',
+        'accepted_at',
+        'converted_to_customer',
     ];
 
     protected $casts = [
@@ -28,16 +45,6 @@ class Lead extends Model
     public function source()
     {
         return $this->belongsTo(LeadSource::class, 'source_id');
-    }
-
-    public function user()
-    {
-        return $this->belongsTo(User::class);
-    }
-
-    public function company()
-    {
-        return $this->belongsTo(Company::class);
     }
 
     public function estimates()

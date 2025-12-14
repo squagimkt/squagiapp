@@ -68,7 +68,7 @@ class InvoiceService
                 // Cria o item
                 $invoiceItem = InvoiceItem::create([
                     'invoice_id' => $invoice->id,
-                    'name' => $itemData['name'] ?? '',
+                    'name' => $itemData['name'] ?: ($itemData['description'] ?: 'Item'),
                     'description' => $itemData['description'] ?? '',
                     'unit' => $unit,
                     'value' => $unitValue,

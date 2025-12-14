@@ -12,7 +12,29 @@ class EstimateController extends Controller
     // Show public estimate page by hash
     public function show($hash)
     {
-        $estimate = Estimate::where('hash', $hash)->with(['estimateItems','company'])->firstOrFail();
+        $estimate = Estimate::where('hash', $hash)->with(['estimateItems', 'company', 'lead'])->firstOrFail();
+        
+        // Log para debug
+        \Log::info('EstimatePay - Showing estimate', [
+            'estimate_id' => $estimate->id,
+            'estimate_hash' => $estimate->hash,
+            'has_lead' => $estimate->lead ? true : false,
+            'lead_data' => $estimate->lead ? [
+                'first_name' => $estimate->lead->first_name,
+                'last_name' => $estimate->lead->last_name,
+                'email' => $estimate->lead->email,
+                'phone' => $estimate->lead->phone,
+                'company_name' => $estimate->lead->company_name,
+                'company_document' => $estimate->lead->company_document,
+                'company_email' => $estimate->lead->company_email,
+                'company_phone' => $estimate->lead->company_phone,
+                'company_niche' => $estimate->lead->company_niche,
+                'company_country' => $estimate->lead->company_country,
+                'company_state' => $estimate->lead->company_state,
+                'company_city' => $estimate->lead->company_city,
+            ] : null,
+        ]);
+        
         return Inertia::render('public/EstimatePay', ['estimate' => $estimate]);
     }
 
@@ -30,6 +52,17 @@ class EstimateController extends Controller
             return redirect("/invoices/{$invoice->hash}/pay");
         }
 
+        // Parse lead name into first_name and last_name
+        $firstName = $estimate->lead?->first_name ?? '';
+        $lastName = $estimate->lead?->last_name ?? '';
+        
+        // If last_name is empty and first_name has multiple words, split them
+        if (!$lastName && $firstName) {
+            $names = explode(' ', trim($firstName), 2);
+            $firstName = $names[0] ?? '';
+            $lastName = $names[1] ?? '';
+        }
+
         // Return popup data for filling in user+company info
         if ($request->wantsJson() || $request->isJson()) {
             return response()->json([
@@ -42,10 +75,19 @@ class EstimateController extends Controller
                     'company_name' => $estimate->company?->name,
                     'lead' => $estimate->lead ? [
                         'id' => $estimate->lead->id,
-                        'first_name' => $estimate->lead->first_name,
-                        'last_name' => $estimate->lead->last_name,
+                        'first_name' => $firstName,
+                        'last_name' => $lastName,
                         'email' => $estimate->lead->email,
-                        'whatsapp' => $estimate->lead->whatsapp,
+                        'phone' => $estimate->lead->phone,
+                        'company_name' => $estimate->lead->company_name,
+                        'company_document' => $estimate->lead->company_document,
+                        'company_email' => $estimate->lead->company_email,
+                        'company_phone' => $estimate->lead->company_phone,
+                        'company_website' => $estimate->lead->company_website,
+                        'company_niche' => $estimate->lead->company_niche,
+                        'company_country' => $estimate->lead->company_country,
+                        'company_state' => $estimate->lead->company_state,
+                        'company_city' => $estimate->lead->company_city,
                     ] : null,
                 ],
             ]);
@@ -58,6 +100,12 @@ class EstimateController extends Controller
     // Accept estimate with user+company data
     public function acceptWithData(\App\Http\Requests\AcceptEstimateWithDataRequest $request)
     {
+        // Log all request data for debugging
+        \Log::info('AcceptWithData Request', [
+            'all_data' => $request->all(),
+            'estimate_hash' => $request->estimate_hash,
+        ]);
+
         $estimate = Estimate::where('hash', $request->estimate_hash)->with(['estimateItems', 'lead'])->firstOrFail();
 
         // If already has invoice, return it
@@ -67,29 +115,93 @@ class EstimateController extends Controller
         }
 
         try {
-            $conversionService = new \App\Services\LeadConversionService();
+            // Validate company doesn't already exist with same document, email, or phone
+            $existingCompany = \App\Models\Company::where(function ($query) use ($request) {
+                $query->where('document', $request->company_document)
+                      ->orWhere('email', $request->company_email)
+                      ->orWhere('phone', $request->company_phone);
+            })->first();
 
-            $userData = [
-                'name' => $request->user_name,
-                'email' => $request->user_email,
-                'phone' => $request->user_phone,
+            if ($existingCompany) {
+                // Determine which fields caused the conflict
+                $conflicts = [];
+                $fieldsInConflict = [];
+                
+                if ($existingCompany->document === $request->company_document) {
+                    $conflicts[] = [
+                        'field' => 'company_document',
+                        'label' => 'CPF/CNPJ'
+                    ];
+                    $fieldsInConflict[] = 'CPF/CNPJ';
+                }
+                if ($existingCompany->email === $request->company_email) {
+                    $conflicts[] = [
+                        'field' => 'company_email',
+                        'label' => 'Email'
+                    ];
+                    $fieldsInConflict[] = 'Email';
+                }
+                if ($existingCompany->phone === $request->company_phone) {
+                    $conflicts[] = [
+                        'field' => 'company_phone',
+                        'label' => 'Telefone'
+                    ];
+                    $fieldsInConflict[] = 'Telefone';
+                }
+
+                // Build user-friendly message
+                $fieldList = implode(', ', $fieldsInConflict);
+                $errorMessage = 'Já existe uma empresa com estes dados: ' . $fieldList . '.';
+
+                return response()->json([
+                    'success' => false,
+                    'error' => $errorMessage,
+                    'message' => $errorMessage,
+                    'conflicts' => $conflicts,
+                    'matches' => $conflicts
+                ], 422);
+            }
+
+            // Ensure proper name parsing: first_name can be combined, split if needed
+            $firstName = trim($request->first_name);
+            $lastName = trim($request->last_name ?? '');
+            
+            // If last_name is empty and first_name has multiple words, split them
+            if (!$lastName && $firstName) {
+                $names = explode(' ', $firstName, 2);
+                $firstName = trim($names[0] ?? '');
+                $lastName = trim($names[1] ?? '');
+            }
+
+            // Update lead with all the provided data
+            $leadData = [
+                'first_name' => $firstName,
+                'last_name' => $lastName,
+                'email' => $request->email,
+                'phone' => $request->phone,
+                'company_name' => $request->company_name,
+                'company_document' => $request->company_document,
+                'company_email' => $request->company_email,
+                'company_phone' => $request->company_phone,
+                'company_niche' => $request->company_niche,
+                'company_country' => 'Brazil', // Fixado para Brasil
+                'company_state' => $request->company_state,
+                'company_city' => $request->company_city,
+                'full_data_filled' => true,
+                'accepted_at' => now(),
             ];
 
-            $companyData = [
-                'name' => $request->company_name,
-                'document' => $request->company_document,
-                'email' => $request->company_email,
-                'phone' => $request->company_phone,
-                'address' => $request->company_address,
-                'city' => $request->company_city,
-                'state' => $request->company_state,
-            ];
+            $estimate->lead->update($leadData);
 
-            $result = $conversionService->acceptEstimateWithData($estimate, [], $userData, $companyData);
+            // Update estimate status to accepted
+            $estimate->update(['status' => 'accepted']);
+
+            // Create invoice from estimate
+            $invoice = $this->createInvoiceFromEstimate($estimate, $estimate->lead);
 
             return response()->json([
                 'success' => true,
-                'invoice_hash' => $result['invoice_hash'],
+                'invoice_hash' => $invoice->hash,
                 'message' => 'Orçamento aceito! Redirecionando para pagamento...'
             ]);
         } catch (\Exception $e) {
@@ -99,6 +211,35 @@ class EstimateController extends Controller
                 'error' => $e->getMessage()
             ], 422);
         }
+    }
+
+    // Helper: create invoice from estimate
+    private function createInvoiceFromEstimate($estimate, $lead)
+    {
+        $invoice = \App\Models\Invoice::create([
+            'lead_id' => $estimate->lead_id,
+            'total' => $estimate->total,
+            'status' => 'pending',
+            'hash' => \Illuminate\Support\Str::random(32),
+        ]);
+
+        // Copy items from estimate to invoice
+        foreach ($estimate->estimateItems as $item) {
+            \App\Models\InvoiceItem::create([
+                'invoice_id' => $invoice->id,
+                'name' => $item->name ?: ($item->description ?: 'Item'),
+                'description' => $item->description,
+                'unit' => $item->unit ?? 1,
+                'value' => $item->value ?? 0,
+                'tax_id' => $item->tax_id ?? null,
+                'item_order' => $item->item_order ?? 0,
+            ]);
+        }
+
+        // Link estimate to invoice
+        $estimate->update(['invoice_id' => $invoice->id]);
+
+        return $invoice;
     }
 
     // Get invoice hash by invoice_id (public endpoint for redirects)
@@ -121,5 +262,44 @@ class EstimateController extends Controller
         }
 
         return response()->json(['success' => true, 'invoice_hash' => $invoice->hash, 'invoice_id' => $invoice->id], 200);
+    }
+
+    // Check if company already exists by data (for lead validation)
+    public function checkCompanyExists(Request $request)
+    {
+        // Map lead fields to company table fields
+        // Lead stores: company_document, company_email, company_phone
+        // Companies table stores: document, email, phone
+        $fieldMap = [
+            'company_document' => 'document',
+            'company_email' => 'email',
+            'company_phone' => 'phone',
+        ];
+
+        $foundMatches = [];
+
+        foreach ($fieldMap as $leadField => $companyField) {
+            $value = $request->input($leadField);
+            if (!$value || !trim($value)) {
+                continue;
+            }
+
+            // Compare lead's company_* field with companies table's corresponding field
+            $company = \App\Models\Company::where($companyField, trim($value))->first();
+            if ($company) {
+                $foundMatches[] = [
+                    'field' => $leadField,
+                    'value' => trim($value),
+                    'company_id' => $company->id,
+                    'company_name' => $company->name,
+                ];
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'exists' => count($foundMatches) > 0,
+            'matches' => $foundMatches,
+        ]);
     }
 }

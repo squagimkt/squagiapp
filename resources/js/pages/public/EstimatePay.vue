@@ -3,155 +3,227 @@
     <Head :title="`Orçamento - ${estimate.id}`" />
     
     <!-- Popup Modal para aceitar orçamento com dados -->
-    <div v-if="showAcceptPopup" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div class="bg-neutral-900 rounded-lg max-w-md w-full border border-neutral-800 shadow-xl">
-        <div class="p-6 border-b border-neutral-800">
-          <h3 class="text-xl font-bold text-white">Aceitar Orçamento</h3>
-          <p class="text-neutral-400 text-sm mt-1">Preencha seus dados para continuar</p>
-        </div>
-
-        <form @submit.prevent="submitAcceptance" class="p-6 space-y-4">
-          <!-- User Name -->
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">Nome Completo *</label>
-            <input
-              v-model="formData.user_name"
-              type="text"
-              required
-              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
-              placeholder="Seu nome"
-            />
+    <Teleport to="body" v-if="showAcceptPopup">
+      <div class="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-[9999] p-0 sm:p-4" @click.self="showAcceptPopup = false">
+        <!-- Modal Container com scroll responsivo -->
+        <div class="bg-neutral-900 rounded-t-lg sm:rounded-lg w-full sm:max-w-lg border border-neutral-800 shadow-xl max-h-screen sm:max-h-[90vh] flex flex-col">
+          <!-- Header fixo -->
+          <div class="p-4 sm:p-6 border-b border-neutral-800 flex-shrink-0">
+            <h3 class="text-lg sm:text-xl font-bold text-white">Aceitar Orçamento</h3>
+            <p class="text-neutral-400 text-xs sm:text-sm mt-1">Preencha seus dados para continuar</p>
           </div>
 
-          <!-- User Email -->
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">Email *</label>
-            <input
-              v-model="formData.user_email"
-              type="email"
-              required
-              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
-              placeholder="seu@email.com"
-            />
-          </div>
+          <!-- Conteúdo com scroll -->
+          <form @submit.prevent="submitAcceptance" class="overflow-y-auto flex-1">
+            <div class="p-4 sm:p-6 space-y-3 sm:space-y-4">
+              <!-- First Name -->
+              <div>
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Primeiro Nome *</label>
+                <input
+                  v-model="formData.first_name"
+                  type="text"
+                  required
+                  class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+                  placeholder="João"
+                />
+              </div>
 
-          <!-- User Phone -->
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">Telefone</label>
-            <input
-              v-model="formData.user_phone"
-              type="tel"
-              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
-              placeholder="(11) 99999-9999"
-            />
-          </div>
+              <!-- Last Name -->
+              <div>
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Sobrenome</label>
+                <input
+                  v-model="formData.last_name"
+                  type="text"
+                  class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+                  placeholder="Silva"
+                />
+              </div>
 
-          <!-- Company Name -->
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">Razão Social *</label>
-            <input
-              v-model="formData.company_name"
-              type="text"
-              required
-              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
-              placeholder="Sua Empresa Ltda"
-            />
-          </div>
+              <!-- Email -->
+              <div>
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Email *</label>
+                <input
+                  v-model="formData.email"
+                  type="email"
+                  required
+                  class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+                  placeholder="seu@email.com"
+                />
+              </div>
 
-          <!-- Company Document -->
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">CNPJ / CPF *</label>
-            <input
-              v-model="formData.company_document"
-              type="text"
-              required
-              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
-              placeholder="00.000.000/0000-00"
-            />
-          </div>
+              <!-- Phone -->
+              <div>
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Telefone</label>
+                <input
+                  v-model="formData.phone"
+                  type="tel"
+                  class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+                  placeholder="(11) 99999-9999"
+                />
+              </div>
 
-          <!-- Company Email -->
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">Email da Empresa</label>
-            <input
-              v-model="formData.company_email"
-              type="email"
-              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
-              placeholder="empresa@email.com"
-            />
-          </div>
+              <!-- Divider -->
+              <div class="h-px bg-neutral-700 my-2 sm:my-3"></div>
 
-          <!-- Company Phone -->
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">Telefone da Empresa</label>
-            <input
-              v-model="formData.company_phone"
-              type="tel"
-              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
-              placeholder="(31) 3000-0000"
-            />
-          </div>
+              <!-- Company Name -->
+              <div>
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Razão Social *</label>
+                <input
+                  v-model="formData.company_name"
+                  type="text"
+                  required
+                  class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+                  placeholder="Sua Empresa Ltda"
+                />
+              </div>
 
-          <!-- Company Address -->
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">Endereço</label>
-            <input
-              v-model="formData.company_address"
-              type="text"
-              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
-              placeholder="Rua, nº, complemento"
-            />
-          </div>
+              <!-- Company Document -->
+              <div>
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">CNPJ / CPF *</label>
+                <input
+                  v-model="formData.company_document"
+                  type="text"
+                  required
+                  class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+                  placeholder="00.000.000/0000-00"
+                />
+              </div>
 
-          <!-- Company City -->
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">Cidade</label>
-            <input
-              v-model="formData.company_city"
-              type="text"
-              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
-              placeholder="Belo Horizonte"
-            />
-          </div>
+              <!-- Company Email -->
+              <div>
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Email da Empresa</label>
+                <input
+                  v-model="formData.company_email"
+                  type="email"
+                  class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+                  placeholder="empresa@email.com"
+                />
+              </div>
 
-          <!-- Company State -->
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">Estado</label>
-            <input
-              v-model="formData.company_state"
-              type="text"
-              maxlength="2"
-              class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
-              placeholder="MG"
-            />
-          </div>
+              <!-- Company Phone -->
+              <div>
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Telefone da Empresa</label>
+                <input
+                  v-model="formData.company_phone"
+                  type="tel"
+                  class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
+                  placeholder="(31) 3000-0000"
+                />
+              </div>
 
-          <!-- Error Message -->
-          <div v-if="errorMessage" class="bg-red-900/20 border border-red-600/30 rounded p-3">
-            <p class="text-red-400 text-sm">{{ errorMessage }}</p>
-          </div>
+              <!-- Company Niche -->
+              <div>
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Ramo de Atividade</label>
+                <select
+                  v-model="formData.company_niche"
+                  class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white focus:border-blue-500 focus:outline-none"
+                >
+                  <option value="">Selecione um ramo</option>
+                  <option value="Alimentos">Alimentos</option>
+                  <option value="Bebidas">Bebidas</option>
+                  <option value="Automotiva">Automotiva</option>
+                  <option value="Casas / Decoração / Móveis">Casas / Decoração / Móveis</option>
+                  <option value="Celebridades/Figura Publica">Celebridades/Figura Publica</option>
+                  <option value="Comunicação">Comunicação</option>
+                  <option value="Comunidade">Comunidade</option>
+                  <option value="Educação">Educação</option>
+                  <option value="Eletrônicos">Eletrônicos</option>
+                  <option value="Entretenimento">Entretenimento</option>
+                  <option value="Esporte">Esporte</option>
+                  <option value="Finanças">Finanças</option>
+                  <option value="Industria/Empresa">Industria/Empresa</option>
+                  <option value="Lugares e Locais">Lugares e Locais</option>
+                  <option value="Midia/Comunicação">Midia/Comunicação</option>
+                  <option value="Moda/Luxo/Beleza">Moda/Luxo/Beleza</option>
+                  <option value="Participação Social">Participação Social</option>
+                  <option value="Pet">Pet</option>
+                  <option value="Saúde/Higiene">Saúde/Higiene</option>
+                  <option value="Serviços Gerais">Serviços Gerais</option>
+                  <option value="Tecnologia">Tecnologia</option>
+                  <option value="Viagens/Hotelaria">Viagens/Hotelaria</option>
+                  <option value="Outros">Outros</option>
+                </select>
+              </div>
 
-          <!-- Buttons -->
-          <div class="flex gap-3 pt-4">
+              <!-- Company State (Dropdown) -->
+              <div ref="stateWrapper" class="relative">
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Estado *</label>
+                <div @click.stop="toggleStateDropdown" class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white cursor-pointer flex items-center justify-between">
+                  <span v-if="formData.company_state">{{ formData.company_state }}</span>
+                  <span v-else class="text-neutral-500">Selecione o estado</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                  </svg>
+                </div>
+                <div v-if="openState" class="absolute z-[9999] bottom-full mb-1 w-full bg-neutral-800 border border-neutral-700 rounded shadow-lg max-h-48 overflow-y-auto">
+                  <input 
+                    ref="stateInput"
+                    v-model="stateSearch" 
+                    @click.stop 
+                    placeholder="Digite para filtrar" 
+                    class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 text-neutral-100 border-b border-neutral-700 text-xs sm:text-sm rounded-t sticky top-0" 
+                  />
+                  <ul class="text-xs sm:text-sm">
+                    <li v-for="s in filteredStates" :key="s" @click="selectState(s)" class="px-2 sm:px-3 py-1.5 sm:py-2 hover:bg-neutral-700 cursor-pointer text-white" :class="{ 'bg-neutral-700': formData.company_state === s }">{{ s }}</li>
+                    <li v-if="!filteredStates.length" class="px-3 py-2 text-neutral-500">Nenhum estado encontrado</li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Company City (Dropdown) -->
+              <div ref="cityWrapper" class="relative">
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Cidade *</label>
+                <div @click.stop="toggleCityDropdown" class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white cursor-pointer flex items-center justify-between" :class="{ 'opacity-50 cursor-not-allowed': !cities.length }">
+                  <span v-if="formData.company_city">{{ formData.company_city }}</span>
+                  <span v-else class="text-neutral-500">{{ cities.length ? 'Selecione a cidade' : 'Selecione um estado primeiro' }}</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                  </svg>
+                </div>
+                <div v-if="openCity && cities.length" class="absolute z-[9999] bottom-full mb-1 w-full bg-neutral-800 border border-neutral-700 rounded shadow-lg max-h-48 overflow-y-auto">
+                  <input 
+                    ref="cityInput"
+                    v-model="citySearch" 
+                    @click.stop 
+                    placeholder="Digite para filtrar" 
+                    class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 text-neutral-100 border-b border-neutral-700 text-xs sm:text-sm rounded-t sticky top-0" 
+                  />
+                  <ul class="text-xs sm:text-sm">
+                    <li v-for="c in filteredCities" :key="c" @click="selectCity(c)" class="px-2 sm:px-3 py-1.5 sm:py-2 hover:bg-neutral-700 cursor-pointer text-white" :class="{ 'bg-neutral-700': formData.company_city === c }">{{ c }}</li>
+                    <li v-if="!filteredCities.length" class="px-3 py-2 text-neutral-500">Nenhuma cidade encontrada</li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Error Message -->
+              <div v-if="errorMessage" class="bg-red-900/20 border border-red-600/30 rounded p-2 sm:p-3 mt-3 sm:mt-4">
+                <p class="text-red-400 text-xs sm:text-sm">{{ errorMessage }}</p>
+              </div>
+            </div>
+          </form>
+
+          <!-- Footer fixo com botões -->
+          <div class="border-t border-neutral-800 bg-neutral-800/50 p-4 sm:p-6 flex gap-3 flex-shrink-0">
             <button
               type="button"
               @click="showAcceptPopup = false"
               :disabled="submitting"
-              class="flex-1 px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-white rounded transition-colors disabled:opacity-50"
+              class="flex-1 px-3 sm:px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-xs sm:text-sm text-white rounded transition-colors disabled:opacity-50"
             >
               Cancelar
             </button>
             <button
-              type="submit"
+              type="button"
+              @click="submitAcceptance"
               :disabled="submitting"
-              class="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded transition-colors disabled:opacity-50"
+              class="flex-1 px-3 sm:px-4 py-2 bg-green-600 hover:bg-green-700 text-xs sm:text-sm text-white rounded transition-colors disabled:opacity-50 font-medium"
             >
               {{ submitting ? 'Processando...' : 'Aceitar' }}
             </button>
           </div>
-        </form>
+        </div>
       </div>
-    </div>
+    </Teleport>
     
     <!-- Header -->
     <header class="bg-neutral-900 border-b border-neutral-800 p-6 fixed top-0 left-0 right-0 z-50 transition-all duration-300" :class="{ 'py-3': !showLogo, 'py-6': showLogo }">
@@ -302,17 +374,44 @@ const showAcceptPopup = ref(false)
 const submitting = ref(false)
 const errorMessage = ref('')
 
+// Estados e cidades
+const openState = ref(false)
+const openCity = ref(false)
+const stateSearch = ref('')
+const citySearch = ref('')
+const states = ref<string[]>([])
+const cities = ref<string[]>([])
+const stateInput = ref<HTMLInputElement | null>(null)
+const cityInput = ref<HTMLInputElement | null>(null)
+const stateWrapper = ref<HTMLElement | null>(null)
+const cityWrapper = ref<HTMLElement | null>(null)
+
 const formData = ref({
-  user_name: estimate.lead?.first_name ? `${estimate.lead.first_name} ${estimate.lead.last_name || ''}`.trim() : '',
-  user_email: estimate.lead?.email || '',
-  user_phone: estimate.lead?.whatsapp || '',
-  company_name: estimate.company?.name || '',
-  company_document: '',
-  company_email: estimate.company?.email || '',
-  company_phone: estimate.company?.phone || '',
-  company_address: estimate.company?.address || '',
-  company_city: estimate.company?.city || '',
-  company_state: estimate.company?.state || '',
+  // User data
+  first_name: estimate.lead?.first_name || '',
+  last_name: estimate.lead?.last_name || '',
+  email: estimate.lead?.email || '',
+  phone: estimate.lead?.phone || '',
+  // Company data
+  company_name: estimate.lead?.company_name || estimate.company?.name || '',
+  company_document: estimate.lead?.company_document || '',
+  company_email: estimate.lead?.company_email || estimate.company?.email || '',
+  company_phone: estimate.lead?.company_phone || estimate.company?.phone || '',
+  company_niche: estimate.lead?.company_niche || '',
+  company_state: estimate.lead?.company_state || estimate.company?.state || '',
+  company_city: estimate.lead?.company_city || estimate.company?.city || '',
+})
+
+const filteredStates = computed(() => {
+  const q = stateSearch.value.toLowerCase()
+  if (!q) return states.value
+  return states.value.filter((s) => s.toLowerCase().includes(q)).slice(0, 50)
+})
+
+const filteredCities = computed(() => {
+  const q = citySearch.value.toLowerCase()
+  if (!q) return cities.value
+  return cities.value.filter((c) => c.toLowerCase().includes(q)).slice(0, 50)
 })
 
 // Navega para a fatura correspondente
@@ -401,6 +500,132 @@ function handleScroll() {
   showLogo.value = window.scrollY <= 50
 }
 
+// Check if lead has all required data to skip form
+function hasCompleteLeadData(): boolean {
+  if (!estimate.lead) return false
+  
+  const lead = estimate.lead
+  return !!(
+    lead.first_name?.trim() &&
+    lead.last_name?.trim() &&
+    lead.email?.trim() &&
+    lead.phone?.trim() &&
+    lead.company_name?.trim() &&
+    lead.company_document?.trim() &&
+    lead.company_email?.trim() &&
+    lead.company_phone?.trim() &&
+    lead.company_niche?.trim() &&
+    lead.company_country?.trim() &&
+    lead.company_state?.trim() &&
+    lead.company_city?.trim()
+  )
+}
+
+// Auto-accept if lead has all data, otherwise show form
+async function autoAcceptIfComplete() {
+  if (!hasCompleteLeadData()) {
+    // Missing fields - show form for user to complete
+    showAcceptPopup.value = true
+    preFillFormIfComplete()
+    if (states.value.length === 0) {
+      await fetchStates('Brazil')
+    }
+    return
+  }
+
+  // All fields complete - check if company already exists
+  processing.value = true
+  try {
+    const lead = estimate.lead
+    
+    // Check if company with same document/email/phone already exists
+    const checkRes = await fetch(`/api/companies/check-exists`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        company_document: lead.company_document,
+        company_email: lead.company_email,
+        company_phone: lead.company_phone,
+      })
+    })
+
+    const checkJson = await checkRes.json().catch(() => null)
+    
+    // If company already exists, show form with error message
+    if (checkJson && checkJson.matches && checkJson.matches.length > 0) {
+      processing.value = false
+      
+      // Pre-fill form data
+      formData.value = {
+        first_name: lead.first_name?.trim() || '',
+        last_name: lead.last_name?.trim() || '',
+        email: lead.email?.trim() || '',
+        phone: lead.phone?.trim() || '',
+        company_name: lead.company_name?.trim() || '',
+        company_document: lead.company_document?.trim() || '',
+        company_email: lead.company_email?.trim() || '',
+        company_phone: lead.company_phone?.trim() || '',
+        company_niche: lead.company_niche?.trim() || '',
+        company_state: lead.company_state?.trim() || '',
+        company_city: lead.company_city?.trim() || '',
+      }
+      
+      // Build personalized error message
+      const fieldsInConflict = checkJson.matches.map(match => match.label).join(', ')
+      const errorMsg = `Já existe uma empresa com estes dados: ${fieldsInConflict}.`
+      
+      errorMessage.value = errorMsg
+      toast.error(errorMsg)
+      
+      // Show form with error
+      showAcceptPopup.value = true
+      if (states.value.length === 0) {
+        await fetchStates('Brazil')
+      }
+      return
+    }
+
+    // Company doesn't exist - proceed with auto-accept
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    
+    const res = await fetch(`/estimates/accept-with-data`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
+      body: JSON.stringify({
+        estimate_hash: estimate.hash,
+        first_name: lead.first_name,
+        last_name: lead.last_name || '',
+        email: lead.email,
+        phone: lead.phone || '',
+        company_name: lead.company_name,
+        company_document: lead.company_document,
+        company_email: lead.company_email || '',
+        company_phone: lead.company_phone || '',
+        company_niche: lead.company_niche || '',
+        company_state: lead.company_state,
+        company_city: lead.company_city,
+      })
+    })
+
+    const json = await res.json().catch(() => null)
+    
+    if (res.ok && json && json.success) {
+      toast.success('Orçamento aceito! Redirecionando para fatura...')
+      setTimeout(() => {
+        window.location.href = `/invoices/${json.invoice_hash}`
+      }, 500)
+    } else {
+      console.error('Auto-accept failed:', json)
+      processing.value = false
+      toast.error('Erro ao aceitar orçamento')
+    }
+  } catch (e) {
+    console.error('Error auto-accepting estimate:', e)
+    processing.value = false
+    toast.error('Erro ao aceitar orçamento')
+  }
+}
+
 // Lifecycle hooks
 onMounted(() => {
   window.addEventListener('scroll', handleScroll)
@@ -409,6 +634,26 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
 })
+
+// Pre-fill form if lead has partial data
+function preFillFormIfComplete() {
+  if (!estimate.lead) return
+  
+  const lead = estimate.lead
+  formData.value = {
+    first_name: lead.first_name?.trim() || '',
+    last_name: lead.last_name?.trim() || '',
+    email: lead.email?.trim() || '',
+    phone: lead.phone?.trim() || '',
+    company_name: lead.company_name?.trim() || '',
+    company_document: lead.company_document?.trim() || '',
+    company_email: lead.company_email?.trim() || '',
+    company_phone: lead.company_phone?.trim() || '',
+    company_niche: lead.company_niche?.trim() || '',
+    company_state: lead.company_state?.trim() || '',
+    company_city: lead.company_city?.trim() || '',
+  }
+}
 
 // Helper functions
 function formatCurrency(value: number | string | null | undefined): string {
@@ -447,13 +692,182 @@ function calculateSubtotal(): number {
 
 async function accept() {
   if (!estimate || !estimate.hash) return
-  showAcceptPopup.value = true
+  // Check if lead has complete data
+  // If yes: auto-accept and redirect
+  // If no: show form to complete
+  await autoAcceptIfComplete()
+}
+
+async function fetchStates(country: string) {
+  states.value = cities.value = []
+  formData.value.company_state = formData.value.company_city = ''
+  if (!country) return
+  try {
+    const res = await fetch('https://countriesnow.space/api/v0.1/countries/states', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ country })
+    })
+    const json = await res.json()
+    states.value = json?.data?.states?.map((s: any) => s.name) || json?.data || json?.states || []
+  } catch {
+    states.value = []
+  }
+}
+
+async function fetchCities(country: string, state: string) {
+  cities.value = []
+  formData.value.company_city = ''
+  if (!country || !state) return
+  try {
+    const res = await fetch('https://countriesnow.space/api/v0.1/countries/state/cities', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ country, state })
+    })
+    const json = await res.json()
+    cities.value = json?.data || json?.cities || []
+  } catch {
+    cities.value = []
+  }
+}
+
+function toggleStateDropdown() {
+  openState.value = !openState.value
+  if (openState.value) {
+    openCity.value = false
+    stateSearch.value = ''
+    // Pequeno delay para garantir que o input está visível
+    setTimeout(() => stateInput.value?.focus(), 0)
+  }
+}
+
+function toggleCityDropdown() {
+  if (!cities.value.length) return
+  openCity.value = !openCity.value
+  if (openCity.value) {
+    openState.value = false
+    citySearch.value = ''
+    setTimeout(() => cityInput.value?.focus(), 0)
+  }
+}
+
+function selectState(s: string) {
+  formData.value.company_state = s
+  stateSearch.value = ''
+  openState.value = false
+  fetchCities('Brazil', s)
+}
+
+function selectCity(c: string) {
+  formData.value.company_city = c
+  citySearch.value = ''
+  openCity.value = false
+}
+
+// Fechar dropdowns ao clicar fora
+function handleClickOutside(e: MouseEvent) {
+  const target = e.target as Node
+  if (stateWrapper.value && !stateWrapper.value.contains(target)) openState.value = false
+  if (cityWrapper.value && !cityWrapper.value.contains(target)) openCity.value = false
+}
+
+onMounted(() => {
+  document.addEventListener('click', handleClickOutside)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside)
+})
+
+async function checkCompanyExists() {
+  try {
+    const res = await fetch(`/api/companies/check-exists`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        company_document: formData.value.company_document,
+        company_email: formData.value.company_email,
+        company_phone: formData.value.company_phone,
+      })
+    })
+
+    const json = await res.json().catch(() => null)
+    if (json && json.matches && json.matches.length > 0) {
+      // Build specific message for each field
+      const fieldMessages = {
+        'company_document': 'Já existe uma empresa com este CPF/CNPJ.',
+        'company_email': 'Já existe uma empresa com este email.',
+        'company_phone': 'Já existe uma empresa com este telefone.',
+      }
+      
+      let errorMsg = ''
+      json.matches.forEach((match, idx) => {
+        const fieldMsg = fieldMessages[match.field] || `Já existe uma empresa com este ${match.field}.`
+        errorMsg += fieldMsg
+        if (idx < json.matches.length - 1) errorMsg += '\n'
+      })
+      
+      errorMessage.value = errorMsg
+      toast.error(errorMessage.value)
+      return false
+    }
+    return true
+  } catch (e) {
+    console.error('Error checking company:', e)
+    return true // Continue even if check fails
+  }
 }
 
 async function submitAcceptance() {
   if (!estimate || !estimate.hash) return
+  
+  // Validar campos obrigatórios
+  if (!formData.value.first_name?.trim()) {
+    errorMessage.value = 'Primeiro nome é obrigatório'
+    toast.error(errorMessage.value)
+    return
+  }
+  if (!formData.value.email?.trim()) {
+    errorMessage.value = 'Email é obrigatório'
+    toast.error(errorMessage.value)
+    return
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.value.email)) {
+    errorMessage.value = 'Email inválido'
+    toast.error(errorMessage.value)
+    return
+  }
+  if (!formData.value.company_name?.trim()) {
+    errorMessage.value = 'Nome da empresa é obrigatório'
+    toast.error(errorMessage.value)
+    return
+  }
+  if (!formData.value.company_document?.trim()) {
+    errorMessage.value = 'CNPJ/CPF é obrigatório'
+    toast.error(errorMessage.value)
+    return
+  }
+  if (!formData.value.company_state?.trim()) {
+    errorMessage.value = 'Estado é obrigatório'
+    toast.error(errorMessage.value)
+    return
+  }
+  if (!formData.value.company_city?.trim()) {
+    errorMessage.value = 'Cidade é obrigatória'
+    toast.error(errorMessage.value)
+    return
+  }
+
   submitting.value = true
   errorMessage.value = ''
+
+  // Check if company already exists
+  const companyValid = await checkCompanyExists()
+  if (!companyValid) {
+    submitting.value = false
+    return
+  }
 
   try {
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
@@ -462,28 +876,45 @@ async function submitAcceptance() {
       headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
       body: JSON.stringify({
         estimate_hash: estimate.hash,
-        user_name: formData.value.user_name,
-        user_email: formData.value.user_email,
-        user_phone: formData.value.user_phone,
+        first_name: formData.value.first_name,
+        last_name: formData.value.last_name,
+        email: formData.value.email,
+        phone: formData.value.phone,
         company_name: formData.value.company_name,
         company_document: formData.value.company_document,
         company_email: formData.value.company_email,
         company_phone: formData.value.company_phone,
-        company_address: formData.value.company_address,
-        company_city: formData.value.company_city,
+        company_niche: formData.value.company_niche,
         company_state: formData.value.company_state,
+        company_city: formData.value.company_city,
       })
     })
 
     const json = await res.json().catch(() => null)
     if (res.ok && json && json.success) {
-      toast.success(json.message || 'Orçamento aceito! Redirecionando para pagamento...')
-      window.location.href = `/invoices/${json.invoice_hash}/pay`
+      toast.success(json.message || 'Orçamento aceito! Redirecionando para fatura...')
+      window.location.href = `/invoices/${json.invoice_hash}`
       return
     }
 
-    errorMessage.value = json?.error || 'Erro ao aceitar orçamento'
-    toast.error(errorMessage.value)
+    // Handle company already exists error (422 with matches)
+    if (res.status === 422 && json && json.matches && json.matches.length > 0) {
+      const fieldsInConflict = json.matches.map(match => match.label).join(', ')
+      const errorMsg = `Já existe uma empresa com estes dados: ${fieldsInConflict}.`
+      
+      errorMessage.value = errorMsg
+      toast.error(errorMsg)
+    } 
+    // Handle validation errors
+    else if (res.status === 422 && json && json.errors) {
+      const errors = json.errors
+      const errorList = Object.keys(errors).map(key => `${key}: ${errors[key][0]}`).join('\n')
+      errorMessage.value = `Erro de validação:\n${errorList}`
+      toast.error(errorMessage.value)
+    } else {
+      errorMessage.value = json?.error || json?.message || 'Erro ao aceitar orçamento'
+      toast.error(errorMessage.value)
+    }
   } catch (e) {
     console.error(e)
     errorMessage.value = 'Erro ao processar solicitação'
