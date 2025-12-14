@@ -44,6 +44,7 @@ class StoreLeadRequest extends FormRequest
     private function checkForDuplicates(): void
     {
         $conflicts = [];
+        $errorMessages = [];
 
         // Check email in users and companies
         if (!empty($this->email)) {
@@ -56,15 +57,19 @@ class StoreLeadRequest extends FormRequest
                     'label' => 'Email',
                     'message' => 'Este email já está registrado em usuários'
                 ];
+                $errorMessages['email'] = ['Este email já está registrado em usuários'];
             }
 
             // Check if email exists in companies table
             if (Company::whereRaw('LOWER(email) = ?', [$email])->exists()) {
-                $conflicts[] = [
-                    'field' => 'email',
-                    'label' => 'Email',
-                    'message' => 'Este email já está registrado em empresas'
-                ];
+                if (!isset($errorMessages['email'])) {
+                    $conflicts[] = [
+                        'field' => 'email',
+                        'label' => 'Email',
+                        'message' => 'Este email já está registrado em empresas'
+                    ];
+                    $errorMessages['email'] = ['Este email já está registrado em empresas'];
+                }
             }
         }
 
@@ -80,27 +85,30 @@ class StoreLeadRequest extends FormRequest
                         'label' => 'Telefone',
                         'message' => 'Este telefone já está registrado em usuários'
                     ];
+                    $errorMessages['phone'] = ['Este telefone já está registrado em usuários'];
                 }
 
                 // Check if phone exists in companies table
                 if (Company::where('phone', $phone)->exists()) {
-                    $conflicts[] = [
-                        'field' => 'phone',
-                        'label' => 'Telefone',
-                        'message' => 'Este telefone já está registrado em empresas'
-                    ];
+                    if (!isset($errorMessages['phone'])) {
+                        $conflicts[] = [
+                            'field' => 'phone',
+                            'label' => 'Telefone',
+                            'message' => 'Este telefone já está registrado em empresas'
+                        ];
+                        $errorMessages['phone'] = ['Este telefone já está registrado em empresas'];
+                    }
                 }
             }
         }
 
-        // If there are conflicts, throw validation exception
+        // If there are conflicts, throw validation exception with proper error messages
         if (!empty($conflicts)) {
-            throw ValidationException::withMessages([
-                'duplicate_conflict' => [
-                    'message' => 'Dados já existem no sistema',
-                    'conflicts' => $conflicts
-                ]
-            ])->errorBag('conflicts');
+            $exception = ValidationException::withMessages($errorMessages);
+            $exception->errorBag('default');
+            
+            // Store conflicts in session for frontend retrieval
+            throw $exception;
         }
     }
 }
