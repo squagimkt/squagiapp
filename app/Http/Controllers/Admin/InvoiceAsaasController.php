@@ -26,6 +26,7 @@ class InvoiceAsaasController extends Controller
     }
     /**
      * Create or refresh a hosted Asaas payment link for a pending invoice.
+     * Uses a static customer ID or company ID from Asaas.
      */
     public function createLink(Invoice $invoice, Request $request)
     {
@@ -33,57 +34,24 @@ class InvoiceAsaasController extends Controller
             return response()->json(['message' => 'Esta fatura não pode receber link de pagamento.'], 422);
         }
 
-        // REMOVIDO: $client = new AsaasClient();
-
-        // Determine or create Asaas customer id.
-        // For MVP: try to use invoice->company first, fallback to collaborator or static.
+        // Get customer ID from request or company
         $customerId = $request->input('customer_id');
-        if (!$customerId) {
-            $email = $invoice->company?->email ?? $invoice->collaborator?->email ?? null;
-            $name = $invoice->company?->name ?? $invoice->collaborator?->name ?? ('Cliente Fatura #' . $invoice->id);
-            $document = $invoice->company?->document ?? null;
-            $phone = $invoice->company?->phone ?? null;
-
-            // Prefer persisted id on company
-            if ($invoice->company && $invoice->company->asaas_customer_id) {
-                $customerId = $invoice->company->asaas_customer_id;
-            } else {
-                if ($email) {
-                    // SUBSTITUÍDO: $client->findCustomerByEmail($email)
-                    $search = $this->asaasClient->findCustomerByEmail($email);
-                    if ($search['success'] && !empty($search['data']['data'][0]['id'])) {
-                        $customerId = $search['data']['data'][0]['id'];
-                    }
-                }
-                if (!$customerId) {
-                    // SUBSTITUÍDO: $client->createCustomer([...])
-                    $created = $this->asaasClient->createCustomer([
-                        'name' => $name,
-                        'email' => $email ?? ('cliente+' . $invoice->id . '@example.com'),
-                        'document' => $document,
-                        'phone' => $phone,
-                    ]);
-                    if ($created['success'] && !empty($created['data']['id'])) {
-                        $customerId = $created['data']['id'];
-                    }
-                }
-                // Persist it on company for next times
-                if ($invoice->company && $customerId) {
-                    $invoice->company->asaas_customer_id = $customerId;
-                    $invoice->company->save();
-                }
-            }
+        
+        if (!$customerId && $invoice->company) {
+            $customerId = $invoice->company->asaas_customer_id;
         }
-
+        
+        // If still no customer ID, return error
         if (!$customerId) {
-            return response()->json(['message' => 'Não foi possível determinar o cliente Asaas.'], 422);
+            return response()->json([
+                'message' => 'Cliente Asaas não configurado. Configure asaas_customer_id na empresa.',
+            ], 422);
         }
 
         $value = (float) $invoice->total;
         $description = 'Fatura #' . $invoice->id;
         $dueDate = $invoice->duedate ? Carbon::parse($invoice->duedate)->format('Y-m-d') : null;
 
-        // SUBSTITUÍDO: $client->createPaymentLink(...)
         $api = $this->asaasClient->createPaymentLink($customerId, $value, $description, $dueDate);
 
         if (!$api['success']) {

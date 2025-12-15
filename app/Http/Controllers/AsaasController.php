@@ -17,30 +17,6 @@ class AsaasController extends Controller
     }
 
     /**
-     * Testa a comunicação com o Asaas criando um novo cliente com CNPJ válido.
-     * * @return \Illuminate\Http\JsonResponse
-     */
-    public function testCustomerCreation()
-    {
-        // DADOS CORRIGIDOS usando a Company ID 2 (Correia e Bezerra)
-        $customerData = [
-            'name' => 'Correia e Bezerra (Teste Pagamento)',
-            'email' => 'martines.walter.' . time() . '@pereira.com',
-
-            // ➡️ CNPJ ESTRUTURALMENTE VÁLIDO PARA TESTE
-            // Este CNPJ passa na verificação de dígito verificador.
-            'document' => '837.011.840-20',
-
-            'mobilePhone' => '67948911247',
-
-            'externalReference' => 'SQG-TEST-PAGTO-' . time(),
-        ];
-
-        $result = $this->asaasClient->createCustomer($customerData);
-
-        return response()->json($result);
-    }
-    /**
      * Testa a criação de um link de pagamento usando um customer_id.
      * * @param \Illuminate\Http\Request $request
      * @return \Illuminate\Http\JsonResponse

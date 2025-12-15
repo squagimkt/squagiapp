@@ -22,9 +22,7 @@ class AsaasWebhookTest extends TestCase
         parent::setUp();
         
         // Create test company
-        $this->company = Company::factory()->create([
-            'asaas_customer_id' => 'cus_test_123'
-        ]);
+        $this->company = Company::factory()->create();
 
         // Create test invoice
         $this->invoice = Invoice::factory()->create([
@@ -38,7 +36,6 @@ class AsaasWebhookTest extends TestCase
             'invoice_id' => $this->invoice->id,
             'company_id' => $this->company->id,
             'asaas_payment_id' => 'pay_test_123',
-            'asaas_customer_id' => 'cus_test_123',
             'asaas_invoice_url' => 'https://asaas.com/invoice/test',
             'status' => 'PENDING',
             'payload' => ['test' => true],

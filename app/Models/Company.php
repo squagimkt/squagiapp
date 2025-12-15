@@ -20,7 +20,6 @@ class Company extends Model
         'state',
         'city',
         'status',
-        'asaas_customer_id',
         'lead_id',
     ];
 
