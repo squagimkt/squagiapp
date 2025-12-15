@@ -7,6 +7,7 @@ use App\Models\InvoiceItem;
 use App\Models\InvoicePayment;
 use App\Models\Taxa;
 use App\Enums\StatusEnum;
+use App\Events\InvoicePaid;
 use Illuminate\Support\Facades\DB;
 
 class InvoiceService
@@ -140,11 +141,15 @@ class InvoiceService
      */
     public function updateInvoiceStatus(Invoice $invoice): void
     {
-        DB::transaction(function () use ($invoice) {
+        $eventToDispatch = null;
+
+        DB::transaction(function () use ($invoice, &$eventToDispatch) {
             $invoice = Invoice::where('id', $invoice->id)->lockForUpdate()->first();
 
             $totalPaid = $invoice->payments()->sum('value');
             $remaining = $invoice->total - $totalPaid;
+
+            $wasPaid = $invoice->status === StatusEnum::INVOICE_PAID;
 
             if ($totalPaid <= 0) {
                 // No payments, set to pending
@@ -163,7 +168,18 @@ class InvoiceService
             }
 
             $invoice->save();
+
+            // 🎯 Marcar para disparar evento se invoice acabou de ser paga
+            if (!$wasPaid && $invoice->status === StatusEnum::INVOICE_PAID) {
+                $eventToDispatch = $invoice;
+            }
         });
+
+        // Disparar evento fora da transaction para garantir que o listener vê dados atualizados
+        if ($eventToDispatch) {
+            \Log::info("📤 Disparando InvoicePaid para Invoice #{$eventToDispatch->id}");
+            InvoicePaid::dispatch($eventToDispatch);
+        }
     }
 
     private function processTaxIds(array $itemData): ?array

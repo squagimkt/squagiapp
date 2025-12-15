@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Invoice;
 use App\Models\Coupon;
+use App\Models\Estimate;
 use App\Services\InvoiceService;
 use App\Enums\StatusEnum;
 
@@ -32,7 +33,7 @@ class InvoiceController extends Controller
             'perPage' => $request->input('perPage', 10)
         ];
 
-        $query = Invoice::with(['company', 'payments']);
+        $query = Invoice::with(['company', 'lead', 'payments']);
 
         // Apply filters
         if ($filters['q']) {
@@ -42,6 +43,11 @@ class InvoiceController extends Controller
                     ->orWhere('id', $q)
                     ->orWhereHas('company', function ($company) use ($q) {
                         $company->where('name', 'like', "%{$q}%");
+                    })
+                    ->orWhereHas('lead', function ($lead) use ($q) {
+                        $lead->where('name', 'like', "%{$q}%")
+                            ->orWhere('email', 'like', "%{$q}%")
+                            ->orWhere('phone', 'like', "%{$q}%");
                     });
             });
         }
@@ -330,7 +336,7 @@ class InvoiceController extends Controller
 
     public function edit(Invoice $invoice)
     {
-        $invoice->load(['items', 'payments', 'company', 'coupon']);
+        $invoice->load(['items', 'payments', 'company', 'lead', 'coupon']);
         
         // Add calculated status_label for partially paid invoices
         $paidValue = $invoice->payments ? $invoice->payments->sum('value') : 0;

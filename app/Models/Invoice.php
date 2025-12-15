@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\User;
+use App\Models\Lead;
 use App\Enums\StatusEnum;
 
 class Invoice extends Model
@@ -77,6 +78,11 @@ class Invoice extends Model
     public function clientCompany()
     {
         return $this->belongsTo(Company::class, 'user_company_id');
+    }
+
+    public function lead()
+    {
+        return $this->belongsTo(Lead::class);
     }
 
     public function coupon()

@@ -1,13 +1,13 @@
 # 🚀 Squagi App
 
+Sistema completo de gestão empresarial e financeira desenvolvido com **Laravel 12**, **Vue 3**, **TypeScript** e **Inertia.js**, especializado em faturamento, controle de despesas, gerenciamento de leads e conversão de clientes.
+
 ![Laravel](https://img.shields.io/badge/Laravel-12.x-red?logo=laravel)
 ![Vue.js](https://img.shields.io/badge/Vue.js-3.5-green?logo=vue.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.2-blue?logo=typescript)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.1-38bdf8?logo=tailwind-css)
 ![Inertia.js](https://img.shields.io/badge/Inertia.js-2.0-blueviolet)
-![Pest](https://img.shields.io/badge/Pest-4.1-yellow?logo=pest)
-
-Sistema completo de gestão empresarial e financeira desenvolvido com Laravel 12, Vue 3 (Composition API), TypeScript e Inertia.js, especializado em faturamento, controle de despesas e gerenciamento de colaboradores.
+![Pest](https://img.shields.io/badge/Pest-4.1-yellow)
 
 ---
 

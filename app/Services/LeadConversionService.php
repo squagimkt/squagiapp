@@ -6,6 +6,7 @@ use App\Models\Lead;
 use App\Models\User;
 use App\Models\Company;
 use App\Models\Invoice;
+use App\Enums\StatusEnum;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -125,10 +126,13 @@ class LeadConversionService
             'discount_type' => $estimate->discount_type,
             'discount_value' => $estimate->discount_value,
             'total' => $estimate->total,
+            'value' => $estimate->value ?? 0,
+            'status' => StatusEnum::INVOICE_PENDING,
             'clientnote' => $estimate->client_note,
             'adminnote' => $estimate->admin_note,
             'coupon_id' => $estimate->coupon_id,
             'collaborator_id' => $estimate->collaborator_id,
+            'lead_id' => $estimate->lead_id,
             'is_recurring' => $estimate->is_recurring,
             'recurrence_period' => $estimate->recurrence_period,
             'infinite_recurrence' => $estimate->infinite_recurrence,

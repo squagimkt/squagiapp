@@ -573,62 +573,36 @@ class EstimateController extends Controller
         DB::beginTransaction(); // 🛡️ Adiciona transação para segurança
 
         try {
-            // 🚨 CORREÇÃO CRÍTICA: CONVERSÃO AUTOMÁTICA DE LEAD PARA CLIENTE
-            // Se o orçamento é de um Lead e não tem company_id, precisamos criar o cliente primeiro
-            // if ($estimate->lead_id && !$estimate->company_id) {
-            //     $lead = \App\Models\Lead::find($estimate->lead_id);
-
-            //     if ($lead) {
-            //         // Cria a empresa (Cliente) baseada nos dados do Lead
-            //         // Usa '?? null' para evitar erro se o campo não existir no Lead
-            //         $newClient = \App\Models\Company::create([
-            //             'name' => $lead->name ?? 'Lead Convertido',
-            //             'email' => $lead->email,
-            //             'phone' => $lead->phone ?? null, // Campos opcionais
-            //             'vat' => $lead->vat ?? $lead->vat_number ?? null, // Trata variação de nomes de campo
-            //             'address' => $lead->address ?? null,
-            //             'city' => $lead->city ?? null,
-            //             'state' => $lead->state ?? null,
-            //             'zip_code' => $lead->zip_code ?? $lead->zip ?? null,
-            //             'country' => $lead->country ?? 'Brasil',
-            //             'website' => $lead->website ?? null,
-            //             // Defina flags necessárias do seu sistema, ex: is_client
-            //             // 'is_client' => 1, 
-            //         ]);
-
-            //         // Atualiza o orçamento com o novo ID de cliente
-            //         $estimate->company_id = $newClient->id;
-            //         $estimate->save();
-
-            //         // Recarrega o modelo para garantir que os dados estão frescos
-            //         $estimate->refresh();
-            //     }
-            // }
-
-            // Verifica se após a tentativa de conversão ainda não temos um cliente
-            if (!$estimate->company_id) {
-                throw new \Exception('Não foi possível identificar o cliente para gerar a fatura. Verifique se o Lead possui dados válidos.');
+            // Se o orçamento é de um Lead e não tem company_id, a fatura será vinculada ao lead
+            // A conversão de Lead para Company ocorrerá apenas após efetuar um pagamento
+            
+            // A fatura pode ter company_id (cliente existente) OU lead_id (lead em conversão)
+            // mas não pode estar vazia em ambos
+            if (!$estimate->company_id && !$estimate->lead_id) {
+                throw new \Exception('Não foi possível identificar o cliente ou lead para gerar a fatura. Verifique se o Lead ou Cliente está selecionado.');
             }
 
             // Criar nova fatura com as mesmas informações do orçamento
             $invoice = \App\Models\Invoice::create([
                 'type' => $estimate->type,
-                'company_id' => $estimate->company_id, // Agora garantimos que isso não é NULL
+                'company_id' => $estimate->company_id ?? null,
                 'user_company_id' => $estimate->user_company_id,
                 'hash' => bin2hex(random_bytes(12)),
-                'date' => $estimate->date,
-                'duedate' => $estimate->duedate,
+                'date' => $estimate->date ?? now()->toDateString(),
+                'duedate' => $estimate->duedate ?? now()->addDays(7)->toDateString(),
                 'subtotal' => $estimate->subtotal,
                 'total_tax' => $estimate->total_tax,
                 'discount' => $estimate->discount,
                 'discount_type' => $estimate->discount_type,
                 'discount_value' => $estimate->discount_value,
                 'total' => $estimate->total,
+                'value' => $estimate->value ?? 0,
                 'status' => StatusEnum::INVOICE_PENDING,
                 'clientnote' => $estimate->client_note,
                 'adminnote' => $estimate->admin_note,
                 'coupon_id' => $estimate->coupon_id,
                 'collaborator_id' => $estimate->collaborator_id,
+                'lead_id' => $estimate->lead_id, // Vincular ao lead se existir
                 'is_recurring' => $estimate->is_recurring,
                 'recurrence_period' => $estimate->recurrence_period,
                 'infinite_recurrence' => $estimate->infinite_recurrence,

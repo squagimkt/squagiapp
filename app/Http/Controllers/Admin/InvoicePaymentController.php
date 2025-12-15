@@ -96,7 +96,7 @@ class InvoicePaymentController extends Controller
     public function createFromInvoice($invoiceId)
     {
         // Buscar a fatura pelo ID
-        $invoice = Invoice::with(['company', 'payments'])->find($invoiceId);
+        $invoice = Invoice::with(['company', 'lead', 'payments'])->find($invoiceId);
         
         // Se a fatura não existe, redirecionar para a lista de faturas
         if (!$invoice) {
@@ -216,7 +216,7 @@ class InvoicePaymentController extends Controller
 
     public function show(InvoicePayment $payment)
     {
-        $payment->load(['invoice.company', 'payerCompany', 'payerUser']);
+        $payment->load(['invoice.company', 'invoice.lead', 'payerCompany', 'payerUser']);
         
         return Inertia::render('admin/payments/Show', [
             'payment' => $payment
@@ -225,7 +225,7 @@ class InvoicePaymentController extends Controller
 
     public function edit(InvoicePayment $payment)
     {
-        $payment->load(['invoice.company', 'payerCompany', 'payerUser']);
+        $payment->load(['invoice.company', 'invoice.lead', 'payerCompany', 'payerUser']);
         
         return Inertia::render('admin/payments/Edit', [
             'payment' => $payment
