@@ -18,6 +18,7 @@ class Lead extends Model
         'stage_id',
         'source_id',
         'notes',
+        'company_id',
         'company_name',
         'company_document',
         'company_email',
@@ -28,12 +29,10 @@ class Lead extends Model
         'company_city',
         'full_data_filled',
         'accepted_at',
-        'converted_to_customer',
     ];
 
     protected $casts = [
         'full_data_filled' => 'boolean',
-        'converted_to_customer' => 'boolean',
         'accepted_at' => 'datetime',
     ];
 
@@ -45,6 +44,11 @@ class Lead extends Model
     public function source()
     {
         return $this->belongsTo(LeadSource::class, 'source_id');
+    }
+
+    public function company()
+    {
+        return $this->belongsTo(Company::class);
     }
 
     public function estimates()

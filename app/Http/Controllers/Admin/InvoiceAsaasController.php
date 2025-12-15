@@ -362,25 +362,22 @@ class InvoiceAsaasController extends Controller
                     ]);
 
                     // Check if this invoice is from a Lead with full data - if so, convert to customer
-                    if ($invoice->company && $invoice->company->lead_id) {
-                        $lead = $invoice->company->lead;
-                        if ($lead && $lead->full_data_filled && !$lead->converted_to_customer) {
-                            try {
-                                $conversionService = app(\App\Services\LeadConversionService::class);
-                                $conversionService->convertLeadToCustomer($lead, $invoice);
+                    if ($invoice->lead && $invoice->lead->full_data_filled && !$invoice->lead->company_id) {
+                        $lead = $invoice->lead;
+                        try {
+                            $conversionService = app(\App\Services\ConvertLeadToCustomerService::class);
+                            $conversionService->convert($lead);
 
-                                Log::info('✓ Lead converted to customer on first payment', [
-                                    'lead_id' => $lead->id,
-                                    'user_id' => $lead->user_id,
-                                    'company_id' => $lead->company_id,
-                                    'invoice_id' => $invoice->id
-                                ]);
-                            } catch (\Exception $e) {
-                                Log::error('Failed to convert lead to customer', [
-                                    'lead_id' => $lead->id,
-                                    'error' => $e->getMessage()
-                                ]);
-                            }
+                            Log::info('✓ Lead converted to customer on first payment', [
+                                'lead_id' => $lead->id,
+                                'company_id' => $lead->company_id,
+                                'invoice_id' => $invoice->id
+                            ]);
+                        } catch (\Exception $e) {
+                            Log::error('Failed to convert lead to customer', [
+                                'lead_id' => $lead->id,
+                                'error' => $e->getMessage()
+                            ]);
                         }
                     }
                 } catch (\Exception $e) {

@@ -497,8 +497,11 @@ async function loadAllCompanies() {
     }
 
     // Merge and label leads so user can distinguish
+    // Filter leads: only show those WITHOUT company_id (not yet converted to customer)
     const mappedCompanies = companiesList.map((c: any) => ({ type: 'company', id: c.id, name: c.name }))
-    const mappedLeads = leadsList.map((l: any) => ({ type: 'lead', id: l.id, name: `${l.first_name || ''} ${l.last_name || ''}`.trim() || (l.email || ('Lead #' + l.id)) }))
+    const mappedLeads = leadsList
+      .filter((l: any) => !l.company_id) // Only leads without company_id
+      .map((l: any) => ({ type: 'lead', id: l.id, name: `${l.first_name || ''} ${l.last_name || ''}`.trim() || (l.email || ('Lead #' + l.id)) }))
     companySuggestions.value = [...mappedCompanies, ...mappedLeads]
   } catch (e) { }
   companyLoading.value = false
@@ -567,7 +570,10 @@ function onCompanySearch() {
       if (cRes && cRes.ok) { const payload = await cRes.json().catch(() => null); const list = (payload && payload.data) ? payload.data : payload; companies.push(...(list || [])) }
       if (lRes && lRes.ok) { const payload = await lRes.json().catch(() => null); const list = (payload && payload.data) ? payload.data : payload; leads.push(...(list || [])) }
       const mappedCompanies = companies.map((c: any) => ({ type: 'company', id: c.id, name: c.name }))
-      const mappedLeads = leads.map((l: any) => ({ type: 'lead', id: l.id, name: `${l.first_name || ''} ${l.last_name || ''}`.trim() || (l.email || ('Lead #' + l.id)) }))
+      // Filter leads: only show those WITHOUT company_id (not yet converted to customer)
+      const mappedLeads = leads
+        .filter((l: any) => !l.company_id) // Only leads without company_id
+        .map((l: any) => ({ type: 'lead', id: l.id, name: `${l.first_name || ''} ${l.last_name || ''}`.trim() || (l.email || ('Lead #' + l.id)) }))
       companySuggestions.value = [...mappedCompanies, ...mappedLeads]
     } catch (e) { } finally { companyLoading.value = false }
   }, 250)
