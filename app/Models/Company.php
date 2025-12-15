@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Collection;
 
 class Company extends Model
 {
@@ -29,40 +31,50 @@ class Company extends Model
 
     /**
      * Get all expenses for this company
+     * 
+     * @return HasMany
      */
-    public function expenses()
+    public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
     }
 
     /**
      * Get all invoices for this company
+     * 
+     * @return HasMany
      */
-    public function invoices()
+    public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
     }
 
     /**
      * Get all users associated with this company
+     * 
+     * @return HasMany
      */
-    public function users()
+    public function users(): HasMany
     {
         return $this->hasMany(CompanyUser::class)->with('user');
     }
 
     /**
      * Get users through CompanyUser relationship
+     * 
+     * @return Collection
      */
-    public function getUsersAttribute()
+    public function getUsersAttribute(): Collection
     {
         return $this->users()->get()->pluck('user');
     }
 
     /**
      * Get all asaas payments for this company
+     * 
+     * @return HasMany
      */
-    public function asaasPayments()
+    public function asaasPayments(): HasMany
     {
         return $this->hasMany(Asaas::class);
     }

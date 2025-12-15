@@ -96,7 +96,7 @@ class ConvertLeadToCustomerService
      * Verifica se um Lead pode ser convertido
      * 
      * @param Lead $lead
-     * @return array ['can_convert' => bool, 'reason' => string]
+     * @return array{can_convert: bool, reason: string}
      */
     public function canConvert(Lead $lead): array
     {
