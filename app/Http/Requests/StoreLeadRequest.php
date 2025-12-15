@@ -3,9 +3,10 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Contracts\Validation\Validator;
 use App\Models\User;
 use App\Models\Company;
+use App\Models\Lead;
 
 class StoreLeadRequest extends FormRequest
 {
@@ -29,29 +30,16 @@ class StoreLeadRequest extends FormRequest
         ];
     }
 
-    protected function failedValidation(\Illuminate\Contracts\Validation\Validator $validator)
+    protected function failedValidation(Validator $validator)
     {
-        // Check for duplicate email/phone before throwing validation exception
+        // Check for duplicate email/phone
         $this->checkForDuplicates();
         
-        // If we have duplicate conflicts and this is a JSON request, include them in the response
-        if (!empty($this->duplicateConflicts) && ($this->wantsJson() || $this->isJson())) {
-            $exception = ValidationException::withMessages(
-                array_merge(
-                    $validator->messages()->toArray(),
-                    $this->buildConflictMessages()
-                )
-            );
-            throw $exception->response(
-                response()->json([
-                    'message' => 'Dados já existem no sistema',
-                    'errors' => array_merge(
-                        $validator->messages()->toArray(),
-                        $this->buildConflictMessages()
-                    ),
-                    'conflicts' => $this->duplicateConflicts
-                ], 422)
-            );
+        // Add duplicate conflicts to validator errors
+        if (!empty($this->duplicateConflicts)) {
+            foreach ($this->duplicateConflicts as $conflict) {
+                $validator->errors()->add($conflict['field'], $conflict['message']);
+            }
         }
         
         parent::failedValidation($validator);
@@ -62,20 +50,13 @@ class StoreLeadRequest extends FormRequest
         // Check for duplicates before returning validated data
         $this->checkForDuplicates();
         
-        // If we have conflicts, throw exception
+        // If we have conflicts, throw exception to prevent creation
         if (!empty($this->duplicateConflicts)) {
-            if ($this->wantsJson() || $this->isJson()) {
-                $exception = ValidationException::withMessages($this->buildConflictMessages());
-                throw $exception->response(
-                    response()->json([
-                        'message' => 'Dados já existem no sistema',
-                        'errors' => $this->buildConflictMessages(),
-                        'conflicts' => $this->duplicateConflicts
-                    ], 422)
-                );
-            } else {
-                throw ValidationException::withMessages($this->buildConflictMessages());
+            $validator = $this->getValidatorInstance();
+            foreach ($this->duplicateConflicts as $conflict) {
+                $validator->errors()->add($conflict['field'], $conflict['message']);
             }
+            throw new \Illuminate\Validation\ValidationException($validator);
         }
         
         return parent::validated($key, $default);
@@ -85,11 +66,11 @@ class StoreLeadRequest extends FormRequest
     {
         $this->duplicateConflicts = [];
 
-        // Check email in users and companies
+        // ✅ VALIDAÇÃO 1: Verificar EMAIL em 3 tabelas diferentes
         if (!empty($this->email)) {
             $email = strtolower(trim($this->email));
             
-            // Check if email exists in users table
+            // 1️⃣ Check if email exists in users table
             if (User::whereRaw('LOWER(email) = ?', [$email])->exists()) {
                 $this->duplicateConflicts[] = [
                     'field' => 'email',
@@ -97,53 +78,60 @@ class StoreLeadRequest extends FormRequest
                     'source' => 'users',
                     'message' => 'Este email já está registrado em usuários'
                 ];
-            } else {
-                // Check if email exists in companies table (only if not in users)
-                if (Company::whereRaw('LOWER(email) = ?', [$email])->exists()) {
-                    $this->duplicateConflicts[] = [
-                        'field' => 'email',
-                        'label' => 'Email',
-                        'source' => 'companies',
-                        'message' => 'Este email já está registrado em empresas'
-                    ];
-                }
+            } 
+            // 2️⃣ Check if email exists in companies table (only if not in users)
+            elseif (Company::whereRaw('LOWER(email) = ?', [$email])->exists()) {
+                $this->duplicateConflicts[] = [
+                    'field' => 'email',
+                    'label' => 'Email',
+                    'source' => 'companies',
+                    'message' => 'Este email já está registrado em empresas'
+                ];
+            }
+            // 3️⃣ Check if email exists in leads table (only if not in users or companies)
+            elseif (Lead::whereRaw('LOWER(email) = ?', [$email])->exists()) {
+                $this->duplicateConflicts[] = [
+                    'field' => 'email',
+                    'label' => 'Email',
+                    'source' => 'leads',
+                    'message' => 'Este email já está registrado em leads'
+                ];
             }
         }
 
-        // Check phone (whatsapp) in users and companies
+        // ✅ VALIDAÇÃO 2: Verificar TELEFONE em 3 tabelas diferentes
         if (!empty($this->whatsapp) || !empty($this->phone)) {
             $phone = trim($this->whatsapp ?: $this->phone);
             
             if (!empty($phone)) {
-                // Check if phone exists in users table
+                // 1️⃣ Check if phone exists in users table
                 if (User::where('phone', $phone)->exists()) {
                     $this->duplicateConflicts[] = [
-                        'field' => 'phone',
-                        'label' => 'Telefone',
+                        'field' => 'whatsapp',
+                        'label' => 'WhatsApp',
                         'source' => 'users',
                         'message' => 'Este telefone já está registrado em usuários'
                     ];
-                } else {
-                    // Check if phone exists in companies table (only if not in users)
-                    if (Company::where('phone', $phone)->exists()) {
-                        $this->duplicateConflicts[] = [
-                            'field' => 'phone',
-                            'label' => 'Telefone',
-                            'source' => 'companies',
-                            'message' => 'Este telefone já está registrado em empresas'
-                        ];
-                    }
+                } 
+                // 2️⃣ Check if phone exists in companies table (only if not in users)
+                elseif (Company::where('phone', $phone)->exists()) {
+                    $this->duplicateConflicts[] = [
+                        'field' => 'whatsapp',
+                        'label' => 'WhatsApp',
+                        'source' => 'companies',
+                        'message' => 'Este telefone já está registrado em empresas'
+                    ];
+                }
+                // 3️⃣ Check if phone exists in leads table (only if not in users or companies)
+                elseif (Lead::where('whatsapp', $phone)->orWhere('phone', $phone)->exists()) {
+                    $this->duplicateConflicts[] = [
+                        'field' => 'whatsapp',
+                        'label' => 'WhatsApp',
+                        'source' => 'leads',
+                        'message' => 'Este telefone já está registrado em leads'
+                    ];
                 }
             }
         }
-    }
-
-    private function buildConflictMessages(): array
-    {
-        $messages = [];
-        foreach ($this->duplicateConflicts as $conflict) {
-            $messages[$conflict['field']] = [$conflict['message']];
-        }
-        return $messages;
     }
 }

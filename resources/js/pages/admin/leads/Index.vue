@@ -82,19 +82,48 @@
     <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div class="bg-neutral-800 border border-neutral-700 rounded p-4 w-full max-w-lg" @click.stop>
         <h3 class="text-lg font-semibold text-neutral-100 mb-3">{{ editing ? 'Editar Lead' : 'Novo Lead' }}</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <input v-model="form.first_name" placeholder="Nome" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
-          <input v-model="form.last_name" placeholder="Sobrenome" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
-          <input v-model="form.email" placeholder="Email" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 md:col-span-2" />
-          <input v-model="form.whatsapp" placeholder="WhatsApp" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 md:col-span-2" />
-          <select v-model="form.stage_id" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 md:col-span-2">
-            <option v-for="s in stages" :key="s.id" :value="s.id">{{ s.name }}</option>
-          </select>
+        
+        <!-- Erros de validação -->
+        <div v-if="Object.keys(errors).length > 0" class="mb-4 p-3 bg-red-900/20 border border-red-600/30 rounded">
+          <ul class="space-y-1">
+            <li v-for="(messages, field) in errors" :key="field" class="text-sm text-red-400">
+              <strong>{{ field }}:</strong> {{ Array.isArray(messages) ? messages[0] : messages }}
+            </li>
+          </ul>
+        </div>
 
-          <select v-model="form.source_id" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 md:col-span-2">
-            <option v-for="src in (props.sources || [])" :key="src.id" :value="src.id">{{ src.name }}</option>
-          </select>
-          <textarea v-model="form.notes" rows="3" placeholder="Notas" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 md:col-span-2"></textarea>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <input v-model="form.first_name" placeholder="Nome" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border" :class="errors.first_name ? 'border-red-600' : 'border-neutral-700'" />
+            <p v-if="errors.first_name" class="text-xs text-red-400 mt-1">{{ Array.isArray(errors.first_name) ? errors.first_name[0] : errors.first_name }}</p>
+          </div>
+          <div>
+            <input v-model="form.last_name" placeholder="Sobrenome" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border" :class="errors.last_name ? 'border-red-600' : 'border-neutral-700'" />
+            <p v-if="errors.last_name" class="text-xs text-red-400 mt-1">{{ Array.isArray(errors.last_name) ? errors.last_name[0] : errors.last_name }}</p>
+          </div>
+          <div class="md:col-span-2">
+            <input v-model="form.email" placeholder="Email" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border" :class="errors.email ? 'border-red-600' : 'border-neutral-700'" />
+            <p v-if="errors.email" class="text-xs text-red-400 mt-1">{{ Array.isArray(errors.email) ? errors.email[0] : errors.email }}</p>
+          </div>
+          <div class="md:col-span-2">
+            <input v-model="form.whatsapp" placeholder="WhatsApp" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border" :class="errors.whatsapp ? 'border-red-600' : 'border-neutral-700'" />
+            <p v-if="errors.whatsapp" class="text-xs text-red-400 mt-1">{{ Array.isArray(errors.whatsapp) ? errors.whatsapp[0] : errors.whatsapp }}</p>
+          </div>
+          <div class="md:col-span-2">
+            <select v-model="form.stage_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border" :class="errors.stage_id ? 'border-red-600' : 'border-neutral-700'">
+              <option v-for="s in stages" :key="s.id" :value="s.id">{{ s.name }}</option>
+            </select>
+            <p v-if="errors.stage_id" class="text-xs text-red-400 mt-1">{{ Array.isArray(errors.stage_id) ? errors.stage_id[0] : errors.stage_id }}</p>
+          </div>
+
+          <div class="md:col-span-2">
+            <select v-model="form.source_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+              <option v-for="src in (props.sources || [])" :key="src.id" :value="src.id">{{ src.name }}</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <textarea v-model="form.notes" rows="3" placeholder="Notas" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"></textarea>
+          </div>
         </div>
         <div class="mt-4 flex justify-end gap-2">
           <button @click="closeModal" class="px-3 py-2 rounded bg-neutral-700 text-neutral-200 hover:bg-neutral-600">Cancelar</button>
@@ -106,9 +135,12 @@
 </template>
 
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3'
-import { defineAsyncComponent, ref, computed } from 'vue'
+import { Head, Link, router, usePage } from '@inertiajs/vue3'
+import { defineAsyncComponent, ref, computed, watch } from 'vue'
+import { useToast } from 'vue-toastification'
 
+const toast = useToast()
+const page = usePage()
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 
 const props = defineProps<{ leads: any, stages: any[], sources?: any[], filters: any }>()
@@ -128,18 +160,50 @@ const pages = computed(() => {
 const showModal = ref(false)
 const editing = ref(false)
 const currentId = ref<number | null>(null)
+const errors = ref<Record<string, string[]>>({})
 const form = ref({ first_name: '', last_name: '', email: '', whatsapp: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: (props.sources?.[0]?.id ?? null), notes: '' })
 
-function openCreate(){ editing.value=false; currentId.value=null; form.value = { first_name: '', last_name: '', email: '', whatsapp: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: (props.sources?.[0]?.id ?? null), notes: '' }; showModal.value=true }
-function editLead(l:any){ editing.value=true; currentId.value=l.id; form.value={ first_name: l.first_name||'', last_name: l.last_name||'', email: l.email||'', whatsapp: l.whatsapp||'', stage_id: l.stage_id, source_id: l.source_id || null, notes: l.notes||'' }; showModal.value=true }
-function closeModal(){ showModal.value=false }
+function openCreate(){ editing.value=false; currentId.value=null; errors.value={}; form.value = { first_name: '', last_name: '', email: '', whatsapp: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: (props.sources?.[0]?.id ?? null), notes: '' }; showModal.value=true }
+function editLead(l:any){ editing.value=true; currentId.value=l.id; errors.value={}; form.value={ first_name: l.first_name||'', last_name: l.last_name||'', email: l.email||'', whatsapp: l.whatsapp||'', stage_id: l.stage_id, source_id: l.source_id || null, notes: l.notes||'' }; showModal.value=true }
+function closeModal(){ showModal.value=false; errors.value={} }
+
 async function save(){
   const payload = { ...form.value }
+  
   if (editing.value && currentId.value){
-    router.patch(`/admin/leads/${currentId.value}`, payload, { preserveScroll: true, onSuccess: () => { showModal.value=false } })
+    router.patch(`/admin/leads/${currentId.value}`, payload, { 
+      preserveScroll: true, 
+      onSuccess: () => { 
+        showModal.value=false
+        errors.value={}
+        toast.success('Lead atualizado com sucesso!')
+      },
+      onError: (err) => {
+        errors.value = err
+        const firstError = Object.values(err)[0]
+        if (firstError) {
+          toast.error(Array.isArray(firstError) ? firstError[0] : firstError)
+        }
+      }
+    })
   } else {
-    router.post('/admin/leads', payload, { preserveScroll: true, onSuccess: () => { showModal.value=false } })
+    router.post('/admin/leads', payload, { 
+      preserveScroll: true, 
+      onSuccess: () => { 
+        showModal.value=false
+        errors.value={}
+        toast.success('Lead criado com sucesso!')
+      },
+      onError: (err) => {
+        errors.value = err
+        const firstError = Object.values(err)[0]
+        if (firstError) {
+          toast.error(Array.isArray(firstError) ? firstError[0] : firstError)
+        }
+      }
+    })
   }
 }
-function removeLead(l:any){ if(confirm('Excluir este lead?')) router.delete(`/admin/leads/${l.id}`, { preserveScroll: true }) }
+
+function removeLead(l:any){ if(confirm('Excluir este lead?')) router.delete(`/admin/leads/${l.id}`, { preserveScroll: true, onSuccess: () => toast.success('Lead excluído com sucesso!') }) }
 </script>

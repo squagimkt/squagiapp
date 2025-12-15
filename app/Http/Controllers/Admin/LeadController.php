@@ -89,9 +89,7 @@ class LeadController extends Controller
 
         $lead = Lead::create($data);
 
-        return $request->wantsJson()
-            ? response()->json(['success' => true, 'lead' => $lead], 201)
-            : redirect()->route('admin.leads.index')->with('success', 'Lead criado');
+        return redirect()->route('admin.leads.index');
     }
 
     public function update(Request $request, Lead $lead)
@@ -114,9 +112,7 @@ class LeadController extends Controller
 
         $lead->update($data);
 
-        return $request->wantsJson()
-            ? response()->json(['success' => true, 'lead' => $lead])
-            : redirect()->route('admin.leads.index')->with('success', 'Lead atualizado');
+        return redirect()->route('admin.leads.index');
     }
 
     public function destroy(Lead $lead)
@@ -129,9 +125,7 @@ class LeadController extends Controller
         }
 
         $lead->delete();
-        return request()->wantsJson()
-            ? response()->json(['success' => true])
-            : redirect()->route('admin.leads.index')->with('success', 'Lead removido');
+        return redirect()->route('admin.leads.index');
     }
 
     public function move(Request $request, Lead $lead)
