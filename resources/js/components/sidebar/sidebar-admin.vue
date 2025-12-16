@@ -205,75 +205,115 @@
         </button>
       </li>
       <li class="pt-2 text-neutral-500 text-xs font-semibold px-4">CONFIGURAÇÕES</li>
+
+      <!-- Colaboradores -->
       <li>
         <Link 
-          href="/admin/leads/stages"
+          href="/admin/collaborators"
           class="nav-btn"
-          :class="{ 'nav-btn--active': currentPath.startsWith('/admin/leads/stages'), 'nav-btn--compact': collapsed }"
+          :class="{ 'nav-btn--active': currentPath.startsWith('/admin/collaborators'), 'nav-btn--compact': collapsed }"
           @click="closeConfigMenu"
         >
-          <span class="nav-text-sm">Leads - Etapas</span>
+          <span class="nav-text-sm">Colaboradores</span>
         </Link>
       </li>
+
+      <!-- Lead - Submenu -->
       <li>
-        <Link 
-          href="/admin/leads/sources"
-          class="nav-btn"
-          :class="{ 'nav-btn--active': currentPath.startsWith('/admin/leads/sources'), 'nav-btn--compact': collapsed }"
-          @click="closeConfigMenu"
+        <button 
+          type="button" 
+          class="nav-btn nav-submenu-toggle"
+          :class="{ 'open': configLeadOpen, 'nav-btn--compact': collapsed }"
+          @click="toggleConfigSubmenu('lead')"
         >
-          <span class="nav-text-sm">Leads - Fontes</span>
-        </Link>
+          <span class="flex-1 text-sm truncate">Lead</span>
+        </button>
+        <ul v-show="configLeadOpen" class="mt-1 ml-4 space-y-2">
+          <li>
+            <Link 
+              href="/admin/leads/stages"
+              class="nav-btn"
+              :class="{ 'nav-btn--active': currentPath.startsWith('/admin/leads/stages'), 'nav-btn--compact': collapsed }"
+              @click="closeConfigMenu"
+            >
+              <span class="nav-text-sm">Etapas</span>
+            </Link>
+          </li>
+          <li>
+            <Link 
+              href="/admin/leads/sources"
+              class="nav-btn"
+              :class="{ 'nav-btn--active': currentPath.startsWith('/admin/leads/sources'), 'nav-btn--compact': collapsed }"
+              @click="closeConfigMenu"
+            >
+              <span class="nav-text-sm">Fontes</span>
+            </Link>
+          </li>
+        </ul>
       </li>
+
+      <!-- Financeiro - Submenu -->
       <li>
-        <Link 
-          href="/admin/expenses/categories"
-          class="nav-btn"
-          :class="{ 'nav-btn--active': currentPath.startsWith('/admin/expenses/categories'), 'nav-btn--compact': collapsed }"
-          @click="closeConfigMenu"
+        <button 
+          type="button" 
+          class="nav-btn nav-submenu-toggle"
+          :class="{ 'open': configFinanceiroOpen, 'nav-btn--compact': collapsed }"
+          @click="toggleConfigSubmenu('financeiro')"
         >
-          <span class="nav-text-sm">Categorias de despesas</span>
-        </Link>
-      </li>
-      <li>
-        <Link 
-          href="/admin/taxa"
-          class="nav-btn"
-          :class="{ 'nav-btn--active': currentPath.startsWith('/admin/taxa'), 'nav-btn--compact': collapsed }"
-          @click="closeConfigMenu"
-        >
-          <span class="nav-text-sm">Taxas</span>
-        </Link>
-      </li>
-      <li>
-        <Link 
-          href="/admin/coupons"
-          class="nav-btn"
-          :class="{ 'nav-btn--active': currentPath.startsWith('/admin/coupons'), 'nav-btn--compact': collapsed }"
-          @click="closeConfigMenu"
-        >
-          <span class="nav-text-sm">Cupons</span>
-        </Link>
-      </li>
-      <li>
-        <Link 
-          href="/admin/items_categories"
-          class="nav-btn"
-          :class="{ 'nav-btn--active': currentPath.startsWith('/admin/items_categories'), 'nav-btn--compact': collapsed }"
-          @click="closeConfigMenu"
-        >
-          <span class="nav-text-sm">Categoria de Serviços</span>
-        </Link>
-      </li>
-      <li>
-        <Link 
-          href="/admin/items"
-          class="nav-btn"
-          :class="{ 'nav-btn--active': isItemsRoute, 'nav-btn--compact': collapsed }"
-          @click="closeConfigMenu"
-        >
-          <span class="nav-text-sm">Serviços</span>
-        </Link>
+          <span class="flex-1 text-sm truncate">Financeiro</span>
+        </button>
+        <ul v-show="configFinanceiroOpen" class="mt-1 ml-4 space-y-2">
+          <li>
+            <Link 
+              href="/admin/taxa"
+              class="nav-btn"
+              :class="{ 'nav-btn--active': currentPath.startsWith('/admin/taxa'), 'nav-btn--compact': collapsed }"
+              @click="closeConfigMenu"
+            >
+              <span class="nav-text-sm">Taxas</span>
+            </Link>
+          </li>
+          <li>
+            <Link 
+              href="/admin/coupons"
+              class="nav-btn"
+              :class="{ 'nav-btn--active': currentPath.startsWith('/admin/coupons'), 'nav-btn--compact': collapsed }"
+              @click="closeConfigMenu"
+            >
+              <span class="nav-text-sm">Cupons</span>
+            </Link>
+          </li>
+          <li>
+            <Link 
+              href="/admin/items"
+              class="nav-btn"
+              :class="{ 'nav-btn--active': isItemsRoute, 'nav-btn--compact': collapsed }"
+              @click="closeConfigMenu"
+            >
+              <span class="nav-text-sm">Serviços</span>
+            </Link>
+          </li>
+          <li>
+            <Link 
+              href="/admin/items_categories"
+              class="nav-btn"
+              :class="{ 'nav-btn--active': currentPath.startsWith('/admin/items_categories'), 'nav-btn--compact': collapsed }"
+              @click="closeConfigMenu"
+            >
+              <span class="nav-text-sm">Categoria de Serviços</span>
+            </Link>
+          </li>
+          <li>
+            <Link 
+              href="/admin/expenses/categories"
+              class="nav-btn"
+              :class="{ 'nav-btn--active': currentPath.startsWith('/admin/expenses/categories'), 'nav-btn--compact': collapsed }"
+              @click="closeConfigMenu"
+            >
+              <span class="nav-text-sm">Categoria de Despesas</span>
+            </Link>
+          </li>
+        </ul>
       </li>
     </template>
   </ul>
@@ -295,6 +335,8 @@ const arteDigitalOpen = ref(false)
 const logotipoOpen = ref(false)
 const financeiroOpenState = ref(false)
 const showConfigMenu = ref(false)
+const configLeadOpen = ref(false)
+const configFinanceiroOpen = ref(false)
 
 // Rastreia se o usuário fechou manualmente o menu
 let financeiroManuallyClosed = false
@@ -323,6 +365,18 @@ const openConfigMenu = () => {
 
 const closeConfigMenu = () => {
   showConfigMenu.value = false
+}
+
+// Função para alternar submenus dentro do menu de configurações
+const toggleConfigSubmenu = (submenuName: 'lead' | 'financeiro') => {
+  switch(submenuName) {
+    case 'lead':
+      configLeadOpen.value = !configLeadOpen.value
+      break
+    case 'financeiro':
+      configFinanceiroOpen.value = !configFinanceiroOpen.value
+      break
+  }
 }
 
 // Computed
