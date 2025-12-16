@@ -470,6 +470,12 @@ async function submit() {
       onError: (errors) => {
         // errors é um objeto chaveado por campo
         if (errors && Object.keys(errors).length) {
+          // Handle notify error specifically
+          if (errors.notify) {
+            errors.notify = Array.isArray(errors.notify) ? errors.notify[0] : String(errors.notify)
+            return
+          }
+          
           const first = Object.values(errors)[0]
           const message = Array.isArray(first) ? first[0] : String(first)
           errorMessages.value.push({ text: message })

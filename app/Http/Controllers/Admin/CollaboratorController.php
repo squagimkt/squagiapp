@@ -141,6 +141,9 @@ class CollaboratorController extends Controller
             || ($validated['notify_email'] ?? $user->notify_email);
 
         if (!$hasNotification) {
+            if ($request->expectsJson()) {
+                return response()->json(['errors' => ['notify' => ['Você deve selecionar pelo menos uma forma de notificação.']]], 422);
+            }
             return back()->withErrors(['notify' => 'Você deve selecionar pelo menos uma forma de notificação.'])->withInput();
         }
 
@@ -156,6 +159,10 @@ class CollaboratorController extends Controller
         $validated['notify_email'] = $validated['notify_email'] ?? false;
 
         $user->update($validated);
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true]);
+        }
 
         return redirect()->route('admin.collaborators.show', $user->id)
             ->with('success', 'Colaborador atualizado com sucesso!');

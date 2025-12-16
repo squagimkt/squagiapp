@@ -149,6 +149,9 @@
 					<div v-if="errors.notify" class="text-sm text-red-500 mt-2">{{ errors.notify }}</div>
 				</div>
 
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex gap-2">
+                        <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:cursor-pointer hover:bg-blue-700">Salvar</button>
                     </div>
 					<div class="text-sm text-neutral-400">
 						<span v-if="user?.created_at">Criado: {{ createdAtText }}</span>
@@ -659,9 +662,25 @@ async function submit(){
             }
 
             if (data.errors) {
+                // Handle notify error specifically
+                if (data.errors.notify) {
+                    errors.notify = Array.isArray(data.errors.notify) ? data.errors.notify[0] : String(data.errors.notify)
+                    return
+                }
+                
                 const firstError = Object.values(data.errors)[0]
                 errorMessages.value.push({ text: Array.isArray(firstError) ? firstError[0] : String(firstError) })
             }
+        } else {
+            // Success - show success toast and stay on page
+            toast.success('Usuário atualizado com sucesso!')
+            // Limpar mensagens de erro
+            errorMessages.value = []
+            errors.first_name = ''
+            errors.last_name = ''
+            errors.email = ''
+            errors.phone = ''
+            errors.notify = ''
         }
     } catch (error) {
         errorMessages.value.push({ text: 'Erro ao tentar atualizar usuário' })

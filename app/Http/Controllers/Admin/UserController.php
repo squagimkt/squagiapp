@@ -223,6 +223,9 @@ class UserController extends Controller
             || ($data['notify_email'] ?? $user->notify_email);
 
         if (!$hasNotification) {
+            if ($request->expectsJson()) {
+                return response()->json(['errors' => ['notify' => ['Você deve selecionar pelo menos uma forma de notificação.']]], 422);
+            }
             return back()->withErrors(['notify' => 'Você deve selecionar pelo menos uma forma de notificação.'])->withInput();
         }
 
@@ -241,7 +244,11 @@ class UserController extends Controller
 
         $user->save();
 
-        return redirect()->route('admin.users.index');
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => 'Usuário atualizado com sucesso!']);
+        }
+
+        return back()->with('success', 'Usuário atualizado com sucesso!');
     }
 
     public function toggle(Request $request, User $user)
