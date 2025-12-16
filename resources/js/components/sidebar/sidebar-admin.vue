@@ -163,7 +163,7 @@
         <Link 
           href="/admin/leads" 
           class="nav-btn"
-          :class="{ 'nav-btn--active': currentPath.startsWith('/admin/leads'), 'nav-btn--compact': collapsed }"
+          :class="{ 'nav-btn--active': currentPath === '/admin/leads', 'nav-btn--compact': collapsed }"
         >
           <span class="nav-text-sm">Leads</span>
         </Link>
@@ -200,7 +200,7 @@
         <Link 
           href="/admin/collaborators"
           class="nav-btn"
-          :class="{ 'nav-btn--active': currentPath.startsWith('/admin/collaborators'), 'nav-btn--compact': collapsed }"
+          :class="{ 'nav-btn--active': isColaboradoresRoute, 'nav-btn--compact': collapsed }"
           @click="closeConfigMenu"
         >
           <span class="nav-text-sm">Colaboradores</span>
@@ -212,7 +212,7 @@
         <button 
           type="button" 
           class="nav-btn nav-submenu-toggle"
-          :class="{ 'open': configLeadOpen, 'nav-btn--compact': collapsed }"
+          :class="{ 'open': configLeadOpen, 'nav-btn--active': configLeadOpen || isLeadConfigRoute, 'nav-btn--compact': collapsed }"
           @click="toggleConfigSubmenu('lead')"
         >
           <span class="flex-1 text-sm truncate">Lead</span>
@@ -246,7 +246,7 @@
         <button 
           type="button" 
           class="nav-btn nav-submenu-toggle"
-          :class="{ 'open': configFinanceiroOpen, 'nav-btn--compact': collapsed }"
+          :class="{ 'open': configFinanceiroOpen, 'nav-btn--active': configFinanceiroOpen || isFinanceiroConfigRoute, 'nav-btn--compact': collapsed }"
           @click="toggleConfigSubmenu('financeiro')"
         >
           <span class="flex-1 text-sm truncate">Financeiro</span>
@@ -331,8 +331,24 @@ const configFinanceiroOpen = ref(false)
 let financeiroManuallyClosed = false
 let lastFinanceiroRouteState = false
 
-// Função para alternar menu (permite múltiplos menus abertos)
+// Função para alternar menu com comportamento de accordion
+// Se um menu está fechado, abre e fecha os outros
+// Se um menu está aberto, fecha (permitindo deixar todos fechados)
 const toggleMenu = (menuName: 'arteDigital' | 'logotipo' | 'financeiro') => {
+  // Se o menu que vamos clicar está fechado, fecha todos os outros
+  if (
+    (menuName === 'arteDigital' && !arteDigitalOpen.value) ||
+    (menuName === 'logotipo' && !logotipoOpen.value) ||
+    (menuName === 'financeiro' && !financeiroOpenState.value)
+  ) {
+    // Fecha todos os menus
+    arteDigitalOpen.value = false
+    logotipoOpen.value = false
+    financeiroOpenState.value = false
+    financeiroManuallyClosed = false
+  }
+  
+  // Alterna o menu clicado
   switch(menuName) {
     case 'arteDigital':
       arteDigitalOpen.value = !arteDigitalOpen.value
@@ -356,8 +372,24 @@ const closeConfigMenu = () => {
   showConfigMenu.value = false
 }
 
-// Função para alternar submenus dentro do menu de configurações
+// Função para alternar submenus com comportamento de accordion
+// Se um submenu está fechado, abre e fecha o outro
+// Se um submenu está aberto, fecha (permitindo deixar todos fechados)
 const toggleConfigSubmenu = (submenuName: 'lead' | 'financeiro') => {
+  // Se o submenu que vamos clicar está fechado, fecha o outro
+  if (
+    (submenuName === 'lead' && !configLeadOpen.value) ||
+    (submenuName === 'financeiro' && !configFinanceiroOpen.value)
+  ) {
+    // Fecha o outro submenu
+    if (submenuName === 'lead') {
+      configFinanceiroOpen.value = false
+    } else {
+      configLeadOpen.value = false
+    }
+  }
+  
+  // Alterna o submenu clicado
   switch(submenuName) {
     case 'lead':
       configLeadOpen.value = !configLeadOpen.value
@@ -462,6 +494,19 @@ watch(isFinanceiroConfigRoute, (newValue) => {
   if (newValue) {
     showConfigMenu.value = true
     configFinanceiroOpen.value = true
+  }
+}, { immediate: true })
+
+// Computed para detectar se está em rota de Colaboradores
+const isColaboradoresRoute = computed(() => {
+  const path = currentPath.value
+  return path.startsWith('/admin/collaborators')
+})
+
+// Watch para auto-abrir menu de configurações quando estiver em Colaboradores
+watch(isColaboradoresRoute, (newValue) => {
+  if (newValue) {
+    showConfigMenu.value = true
   }
 }, { immediate: true })
 
