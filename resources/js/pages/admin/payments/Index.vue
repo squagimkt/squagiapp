@@ -178,56 +178,10 @@
 
       <!-- Paginação -->
       <div v-if="payments.last_page && payments.last_page > 1" class="mt-4 flex justify-center">
-        <div class="flex flex-col items-center gap-3">
-          <!-- Controles de navegação -->
-          <div class="flex items-center gap-2">
-            <!-- Botão Anterior -->
-            <button 
-              @click="changePage(payments.current_page - 1)"
-              :disabled="payments.current_page === 1"
-              class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
-              :class="payments.current_page === 1 
-                ? 'text-neutral-500' 
-                : 'text-neutral-300 hover:bg-neutral-700'"
-              title="Anterior"
-            >
-              «
-            </button>
-
-            <!-- Números das páginas -->
-            <div class="flex gap-2">
-              <button 
-                v-for="page in paginationPages" 
-                :key="page"
-                @click="changePage(page)"
-                class="w-8 h-8 flex items-center justify-center rounded text-sm font-medium"
-                :class="page === payments.current_page 
-                  ? 'bg-blue-600 text-white' 
-                  : 'bg-transparent border border-neutral-600 text-neutral-300 hover:bg-neutral-700'"
-              >
-                {{ page }}
-              </button>
-            </div>
-
-            <!-- Botão Próximo -->
-            <button 
-              @click="changePage(payments.current_page + 1)"
-              :disabled="payments.current_page === payments.last_page"
-              class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
-              :class="payments.current_page === payments.last_page 
-                ? 'text-neutral-500' 
-                : 'text-neutral-300 hover:bg-neutral-700'"
-              title="Próximo"
-            >
-              »
-            </button>
-          </div>
-
-          <!-- Texto centralizado abaixo -->
-          <div class="text-xs md:text-sm text-neutral-300 text-center">
-            Mostrando {{ payments.from }}-{{ payments.to }} de {{ payments.total }} registros
-          </div>
-        </div>
+        <PaginationControl 
+          :meta="{ current_page: payments.current_page, last_page: payments.last_page, total: payments.total, per_page: payments.per_page, from: payments.from, to: payments.to }" 
+          @pagechange="changePage"
+        />
       </div>
     </section>
 
@@ -289,6 +243,7 @@ import { ref, computed, watch, onMounted, onUnmounted, defineAsyncComponent, nex
 // Import components
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 const DateRangePicker = defineAsyncComponent(() => import('@/components/DateRangePicker.vue'))
+const PaginationControl = defineAsyncComponent(() => import('@/components/PaginationControl.vue'))
 
 // Define route function
 const route = (name: string, params?: any) => {
@@ -413,29 +368,6 @@ function clearFilters() {
   filters.value.perPage = 10
   search(true)
 }
-
-// Páginas para a paginação
-const paginationPages = computed(() => {
-  const total = payments.last_page || 1
-  const current = payments.current_page || 1
-  const pages: number[] = []
-  
-  const maxPages = 5
-  let start = Math.max(1, current - Math.floor(maxPages / 2))
-  const end = Math.min(total, start + maxPages - 1)
-  
-  if (end - start < maxPages - 1) {
-    start = Math.max(1, end - maxPages + 1)
-  }
-  
-  for (let i = start; i <= end; i++) {
-    pages.push(i)
-  }
-  
-  return pages
-})
-
-
 
 function positionMenu(rect: DOMRect) {
   const dropdownOffset = 4;

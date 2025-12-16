@@ -69,13 +69,18 @@
         </div>
       </div>
 
-      <div v-if="leads.last_page>1" class="mt-4 flex justify-center">
-        <div class="flex gap-2">
-          <button @click="changePage(leads.current_page-1)" :disabled="leads.current_page===1" class="px-3 py-1 rounded border border-neutral-700 text-neutral-300 disabled:opacity-50">«</button>
-          <button v-for="p in pages" :key="p" @click="changePage(p)" class="px-3 py-1 rounded border border-neutral-700" :class="p===leads.current_page ? 'bg-blue-600 text-white' : 'text-neutral-300 hover:bg-neutral-700'">{{ p }}</button>
-          <button @click="changePage(leads.current_page+1)" :disabled="leads.current_page===leads.last_page" class="px-3 py-1 rounded border border-neutral-700 text-neutral-300 disabled:opacity-50">»</button>
-        </div>
-      </div>
+      <!-- Paginação -->
+      <PaginationControl 
+        :meta="{ 
+          current_page: leads.current_page,
+          last_page: leads.last_page,
+          total: leads.total,
+          per_page: filters.perPage,
+          from: (leads.current_page - 1) * filters.perPage + 1,
+          to: Math.min(leads.current_page * filters.perPage, leads.total)
+        }" 
+        @pagechange="changePage"
+      />
     </section>
 
     <!-- Modal simples de criar/editar -->
@@ -136,8 +141,9 @@
 
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
-import { defineAsyncComponent, ref, computed, watch } from 'vue'
+import { defineAsyncComponent, ref, computed } from 'vue'
 import { useToast } from 'vue-toastification'
+import PaginationControl from '@/components/PaginationControl.vue'
 
 const toast = useToast()
 const page = usePage()
@@ -152,10 +158,17 @@ function search(immediate = false) {
   const query = { q: filters.value.q || undefined, stage_id: filters.value.stage_id || undefined, source_id: filters.value.source_id || undefined, perPage: filters.value.perPage || 10 }
   router.get('/admin/leads', query, { preserveState: false, preserveScroll: true, replace: true })
 }
-function changePage(p: number){ router.get('/admin/leads', { q: filters.value.q || undefined, stage_id: filters.value.stage_id || undefined, source_id: filters.value.source_id || undefined, perPage: filters.value.perPage || 10, page: p }, { preserveState: false, preserveScroll: true, replace: true }) }
-const pages = computed(() => {
-  const total = props.leads.last_page || 1; const cur = props.leads.current_page || 1; const out: number[] = []; const max=5; let start=Math.max(1, cur-Math.floor(max/2)); const end=Math.min(total, start+max-1); if(end-start<max-1){ start=Math.max(1, end-max+1)}; for(let i=start;i<=end;i++){ out.push(i)}; return out
-})
+function changePage(p: number){ 
+  if (p >= 1 && p <= props.leads.last_page) {
+    router.get('/admin/leads', { 
+      q: filters.value.q || undefined, 
+      stage_id: filters.value.stage_id || undefined, 
+      source_id: filters.value.source_id || undefined, 
+      perPage: filters.value.perPage || 10, 
+      page: p 
+    }, { preserveState: false, preserveScroll: true, replace: true }) 
+  }
+}
 
 const showModal = ref(false)
 const editing = ref(false)

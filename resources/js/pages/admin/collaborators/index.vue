@@ -33,22 +33,38 @@ const pageProps = page.props as any
 
 // Reactive state
 const usersData = ref(pageProps.usersData || [])
-const usersMeta = ref(pageProps.usersMeta || { current_page: 1, last_page: 1, total: 0, per_page: 10 })
+const usersMeta = ref(pageProps.usersMeta || { 
+  current_page: 1, 
+  last_page: 1, 
+  total: 0, 
+  per_page: 10,
+  from: 0,
+  to: 0
+})
 const query = ref(pageProps.q || '')
-const perPage = ref(Number(usersMeta.value.per_page) || 10)
-const currentPage = ref(usersMeta.value.current_page || 1)
+const perPage = ref(pageProps.usersMeta?.per_page || 10)
+const currentPage = ref(pageProps.usersMeta?.current_page || 1)
 
 // Keep local data in sync when Inertia updates page props
-watch(() => (page.props as any).usersData, (newData) => {
-  if (newData) usersData.value = newData
-})
+watch(
+  () => (page.props as any).usersData,
+  (newData) => {
+    if (newData) usersData.value = newData
+  },
+  { immediate: false }
+)
 
-watch(() => (page.props as any).usersMeta, (newMeta) => {
-  if (newMeta) {
-    usersMeta.value = newMeta
-    currentPage.value = newMeta.current_page || 1
-  }
-})
+watch(
+  () => (page.props as any).usersMeta,
+  (newMeta) => {
+    if (newMeta) {
+      usersMeta.value = newMeta
+      perPage.value = newMeta.per_page || 10
+      currentPage.value = newMeta.current_page || 1
+    }
+  },
+  { immediate: false }
+)
 
 function onRowClick(payload: any) {
   const id = payload?.id
@@ -62,25 +78,20 @@ function onNew() {
   router.visit('/admin/collaborators/create')
 }
 
-// Pagination handlers
-function changePage(pageNumber: number) {
-  currentPage.value = pageNumber
-  loadUsers()
-}
-
-// Fetch users via GET with query params
-function loadUsers() {
+// Pagination and filtering handlers
+function loadUsers(page?: number, q?: string, perPage?: number) {
+  const params: any = {
+    page: page || currentPage.value,
+    q: q !== undefined ? q : query.value,
+    perPage: perPage || perPage.value
+  }
+  
   router.get(
     '/admin/collaborators',
-    {
-      q: query.value,
-      perPage: perPage.value,
-      page: currentPage.value
-    },
+    params,
     {
       preserveState: false,
-      preserveScroll: true,
-      replace: true
+      preserveScroll: true
     }
   )
 }
@@ -89,17 +100,26 @@ function loadUsers() {
 function onSearch(payload: any) {
   query.value = payload?.q ?? ''
   currentPage.value = 1
-  loadUsers()
+  loadUsers(1, query.value, perPage.value)
 }
 
 function onPerPageChange(n: number) {
-  perPage.value = Number(n) || 10
+  perPage.value = Math.max(1, Number(n) || 10)
   currentPage.value = 1
-  loadUsers()
+  loadUsers(1, query.value, perPage.value)
 }
 
-function onPageChange(newPage: number) {
-  changePage(newPage)
+function onPageChange(payload: any) {
+  const newPage = payload?.page || 1
+  const q = payload?.q || query.value
+  const pp = payload?.perPage || perPage.value
+  
+  if (newPage >= 1 && newPage <= usersMeta.value.last_page) {
+    currentPage.value = newPage
+    query.value = q
+    perPage.value = pp
+    loadUsers(newPage, q, pp)
+  }
 }
 
 function onToggle(payload: any) {

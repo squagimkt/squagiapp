@@ -267,7 +267,8 @@ const hasDiscount = computed(() => {
 })
 
 const isPaid = computed(() => {
-  return invoice.value?.status?.toLowerCase() === 'pago'
+  const status = invoice.value?.status?.toLowerCase() || ''
+  return status === 'pago' || status === 'paid'
 })
 
 const isPartiallyPaid = computed(() => {

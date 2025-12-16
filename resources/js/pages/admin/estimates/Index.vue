@@ -160,41 +160,19 @@
           </table>
         </div>
       </div>
-      <div v-if="metaSafe.last_page > 1" class="mt-4 flex justify-center">
-        <div class="flex flex-col items-center gap-3">
-          <div class="flex items-center gap-2">
-            <button @click="changePage(metaSafe.current_page - 1)" :disabled="metaSafe.current_page === 1"
-              class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
-              :class="metaSafe.current_page === 1
-                ? 'text-neutral-500'
-                : 'text-neutral-300 hover:bg-neutral-700'" title="Anterior">
-              «
-            </button>
-
-            <div class="flex gap-2">
-              <button v-for="page in paginationPages" :key="page" @click="changePage(page)"
-                class="w-8 h-8 flex items-center justify-center rounded text-sm font-medium" :class="page === metaSafe.current_page
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-transparent border border-neutral-600 text-neutral-300 hover:bg-neutral-700'">
-                {{ page }}
-              </button>
-            </div>
-
-            <button @click="changePage(metaSafe.current_page + 1)"
-              :disabled="metaSafe.current_page === metaSafe.last_page"
-              class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
-              :class="metaSafe.current_page === metaSafe.last_page
-                ? 'text-neutral-500'
-                : 'text-neutral-300 hover:bg-neutral-700'" title="Próximo">
-              »
-            </button>
-          </div>
-
-          <div class="text-xs md:text-sm text-neutral-300 text-center">
-            Mostrando {{ metaSafe.from }}-{{ metaSafe.to }} de {{ metaSafe.total }} registros
-          </div>
-        </div>
-      </div>
+      
+      <!-- Paginação -->
+      <PaginationControl 
+        :meta="{ 
+          current_page: metaSafe.current_page,
+          last_page: metaSafe.last_page,
+          total: metaSafe.total,
+          per_page: metaSafe.per_page,
+          from: metaSafe.from,
+          to: metaSafe.to
+        }" 
+        @pagechange="changePage"
+      />
 
       <teleport to="body">
         <div v-show="openMenuId !== null" class="fixed inset-0 z-[60]" @click="closeMenu">
@@ -222,6 +200,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, defineAsync
 
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 const DateRangePicker = defineAsyncComponent(() => import('@/components/DateRangePicker.vue'))
+const PaginationControl = defineAsyncComponent(() => import('@/components/PaginationControl.vue'))
 
 const page = usePage()
 
@@ -514,18 +493,6 @@ const metaDisplay = computed(() => {
     from: from,
     to: to,
   }
-})
-
-const paginationPages = computed(() => {
-  const total = metaSafe.value.last_page || 1
-  const current = metaSafe.value.current_page || 1
-  const pages: number[] = []
-  const maxPages = 5
-  let start = Math.max(1, current - Math.floor(maxPages / 2))
-  const end = Math.min(total, start + maxPages - 1)
-  if (end - start < maxPages - 1) start = Math.max(1, end - maxPages + 1)
-  for (let i = start; i <= end; i++) pages.push(i)
-  return pages
 })
 
 // Debug logging in development to inspect props/meta when navigation occurs

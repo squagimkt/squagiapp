@@ -19,6 +19,15 @@ class ExpenseCategoriesSeeder extends Seeder
             return;
         }
 
+        // Disable foreign key checks to allow truncate
+        DB::statement('SET FOREIGN_KEY_CHECKS=0');
+        
+        // Clear existing categories to avoid duplicates
+        DB::table('expense_categories')->truncate();
+        
+        // Re-enable foreign key checks
+        DB::statement('SET FOREIGN_KEY_CHECKS=1');
+
         $categories = [
             'Colaborador',
             'Designer',
@@ -46,8 +55,8 @@ class ExpenseCategoriesSeeder extends Seeder
             ];
         }, $categories);
 
-        DB::table('expense_categories')->insertOrIgnore($rows);
+        DB::table('expense_categories')->insert($rows);
 
-        $this->command->info('Seeded expense_categories: ' . count($rows));
+        $this->command->info('✅ Seeded ' . count($rows) . ' unique expense categories');
     }
 }

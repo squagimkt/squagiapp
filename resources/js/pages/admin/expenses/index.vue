@@ -203,44 +203,10 @@
 
       <!-- Paginação (fora da tabela) -->
       <div v-if="expenses.meta.last_page > 1" class="mt-4 flex justify-center">
-        <div class="flex flex-col items-center gap-3">
-          <!-- Controles de navegação -->
-          <div class="flex items-center gap-2">
-            <!-- Botão Anterior -->
-            <button @click="changePage(expenses.meta.current_page - 1)" :disabled="expenses.meta.current_page === 1"
-              class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
-              :class="expenses.meta.current_page === 1
-                ? 'text-neutral-500'
-                : 'text-neutral-300 hover:bg-neutral-700'" title="Anterior">
-              «
-            </button>
-
-            <!-- Números das páginas -->
-            <div class="flex gap-2">
-              <button v-for="page in paginationPages" :key="page" @click="changePage(page)"
-                class="w-8 h-8 flex items-center justify-center rounded text-sm font-medium" :class="page === expenses.meta.current_page
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-transparent border border-neutral-600 text-neutral-300 hover:bg-neutral-700'">
-                {{ page }}
-              </button>
-            </div>
-
-            <!-- Botão Próximo -->
-            <button @click="changePage(expenses.meta.current_page + 1)"
-              :disabled="expenses.meta.current_page === expenses.meta.last_page"
-              class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
-              :class="expenses.meta.current_page === expenses.meta.last_page
-                ? 'text-neutral-500'
-                : 'text-neutral-300 hover:bg-neutral-700'" title="Próximo">
-              »
-            </button>
-          </div>
-
-          <!-- Texto centralizado abaixo -->
-          <div class="text-xs md:text-sm text-neutral-300 text-center">
-            Mostrando {{ expenses.meta.from }}-{{ expenses.meta.to }} de {{ expenses.meta.total }} registros
-          </div>
-        </div>
+        <PaginationControl 
+          :meta="{ current_page: expenses.meta.current_page, last_page: expenses.meta.last_page, total: expenses.meta.total, per_page: expenses.meta.per_page, from: expenses.meta.from, to: expenses.meta.to }" 
+          @pagechange="changePage"
+        />
       </div>
 
       <!-- Teleported actions menu to avoid clipping/scroll issues -->
@@ -274,6 +240,7 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import DateRangePicker from '@/components/DateRangePicker.vue'
+import PaginationControl from '@/components/PaginationControl.vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 const page = usePage();
@@ -333,29 +300,6 @@ const pages = computed(() => {
     if (i === 1 || i === total || (i >= current - 2 && i <= current + 2)) {
       pages.push(i)
     }
-  }
-
-  return pages
-})
-
-// Páginas para a paginação estilo navegador
-const paginationPages = computed(() => {
-  const total = expenses.value.meta.last_page
-  const current = expenses.value.meta.current_page
-  const pages: number[] = []
-
-  // Mostra no máximo 5 páginas
-  const maxPages = 5
-  let start = Math.max(1, current - Math.floor(maxPages / 2))
-  const end = Math.min(total, start + maxPages - 1)
-
-  // Ajusta o início se estiver muito no final
-  if (end - start < maxPages - 1) {
-    start = Math.max(1, end - maxPages + 1)
-  }
-
-  for (let i = start; i <= end; i++) {
-    pages.push(i)
   }
 
   return pages

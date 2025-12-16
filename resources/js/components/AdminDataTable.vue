@@ -187,38 +187,10 @@
     </div>
 
     <!-- Pagination -->
-    <div class="mt-4 flex flex-col items-center justify-center gap-2">
-      <nav class="flex items-center gap-1" aria-label="Pagination">
-        <button 
-          :disabled="meta.current_page <= 1"
-          @click="gotoPage(meta.current_page - 1)"
-          class="px-2 py-1 bg-neutral-800 text-neutral-200 rounded-l hover:bg-neutral-700 disabled:opacity-50 disabled:hover:bg-neutral-800 cursor-pointer disabled:cursor-not-allowed"
-        >
-          «
-        </button>
-
-        <template v-for="p in pagesToShow" :key="p">
-          <button
-            @click="gotoPage(p)"
-            :class="['px-3 py-1 hover:bg-neutral-700 cursor-pointer', meta.current_page === p ? 'bg-blue-600 text-white' : 'bg-neutral-800 text-neutral-200']"
-          >
-            {{ p }}
-          </button>
-        </template>
-
-        <button 
-          :disabled="meta.current_page >= meta.last_page"
-          @click="gotoPage(meta.current_page + 1)"
-          class="px-2 py-1 bg-neutral-800 text-neutral-200 rounded-r hover:bg-neutral-700 disabled:opacity-50 disabled:hover:bg-neutral-800 cursor-pointer disabled:cursor-not-allowed"
-        >
-          »
-        </button>
-      </nav>
-
-      <div class="text-sm text-neutral-400" v-if="meta.total">
-        Mostrando {{ meta.from }}-{{ meta.to }} de {{ meta.total }} registros
-      </div>
-    </div>
+    <PaginationControl 
+      :meta="meta" 
+      @pagechange="gotoPage"
+    />
   </div>
 </template>
 
@@ -226,6 +198,7 @@
 import { ref, computed, watch, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { router } from '@inertiajs/vue3'
 import formatPhone from '@/lib/phone'
+import PaginationControl from './PaginationControl.vue'
 
 const props = defineProps({
   items: { type: Array as () => Array<any>, default: () => [] },
@@ -371,16 +344,7 @@ function getRoleBadgeClass(role: string): string {
   }
 }
 
-// Páginas visíveis
-const pagesToShow = computed(() => {
-  const total = meta.value.last_page
-  const current = meta.value.current_page
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
-  const pages = [1]
-  if (current > 3) pages.push(current - 1, current, current + 1)
-  pages.push(total)
-  return Array.from(new Set(pages)).filter(p => p > 0 && p <= total)
-})
+// Páginas visíveis - REMOVIDO, usar PaginationControl
 
 // close mobile menu when clicking outside
 const mobileMenuRoot = ref<HTMLElement | null>(null)

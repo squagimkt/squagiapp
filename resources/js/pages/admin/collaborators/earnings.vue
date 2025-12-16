@@ -162,44 +162,10 @@
 
         <!-- Pagination -->
         <div v-if="paymentsMeta.last_page > 1" class="mt-4 flex justify-center">
-          <div class="flex flex-col items-center gap-3">
-            <!-- Controles de navegação -->
-            <div class="flex items-center gap-2">
-              <!-- Botão Anterior -->
-              <button @click="goToPage(paymentsMeta.current_page - 1)" :disabled="paymentsMeta.current_page === 1"
-                class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
-                :class="paymentsMeta.current_page === 1
-                  ? 'text-neutral-500'
-                  : 'text-neutral-300 hover:bg-neutral-700'" title="Anterior">
-                «
-              </button>
-
-              <!-- Números das páginas -->
-              <div class="flex gap-2">
-                <button v-for="page in paginationPages" :key="page" @click="goToPage(page)"
-                  class="w-8 h-8 flex items-center justify-center rounded text-sm font-medium" :class="page === paymentsMeta.current_page
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-transparent border border-neutral-600 text-neutral-300 hover:bg-neutral-700'">
-                  {{ page }}
-                </button>
-              </div>
-
-              <!-- Botão Próximo -->
-              <button @click="goToPage(paymentsMeta.current_page + 1)"
-                :disabled="paymentsMeta.current_page === paymentsMeta.last_page"
-                class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600 disabled:border-neutral-700"
-                :class="paymentsMeta.current_page === paymentsMeta.last_page
-                  ? 'text-neutral-500'
-                  : 'text-neutral-300 hover:bg-neutral-700'" title="Próximo">
-                »
-              </button>
-            </div>
-
-            <!-- Texto centralizado abaixo -->
-            <div class="text-xs md:text-sm text-neutral-300 text-center">
-              Mostrando {{ paymentsMeta.from || 0 }}-{{ paymentsMeta.to || 0 }} de {{ paymentsMeta.total }} registros
-            </div>
-          </div>
+          <PaginationControl 
+            :meta="{ current_page: paymentsMeta.current_page, last_page: paymentsMeta.last_page, total: paymentsMeta.total, per_page: paymentsMeta.per_page, from: paymentsMeta.from, to: paymentsMeta.to }" 
+            @pagechange="goToPage"
+          />
         </div>
 
         <!-- Modal Request Payment -->
@@ -297,6 +263,7 @@
 import AppLayout from '@/layouts/AppLayout.vue'
 import CollaboratorLayout from '@/components/CollaboratorLayout.vue'
 import DateRangePicker from '@/components/DateRangePicker.vue'
+import PaginationControl from '@/components/PaginationControl.vue'
 import { Head, usePage, router } from '@inertiajs/vue3'
 import { ref, computed, watch, onMounted, onBeforeUnmount, Teleport } from 'vue'
 import { useToast } from 'vue-toastification'
@@ -363,26 +330,6 @@ const selectedTotal = computed(() => {
 const allSelected = computed(() => {
   const pendingPayments = paymentsData.value.filter((p: any) => p.status === 'pending')
   return pendingPayments.length > 0 && selectedPayments.value.length === pendingPayments.length
-})
-
-// Pagination pages (max 5 pages, current centered)
-const paginationPages = computed(() => {
-  const total = paymentsMeta.value.last_page || 1
-  const current = paymentsMeta.value.current_page || 1
-  const maxPages = 5
-
-  if (total <= maxPages) {
-    return Array.from({ length: total }, (_, i) => i + 1)
-  }
-
-  let start = Math.max(1, current - 2)
-  const end = Math.min(total, start + maxPages - 1)
-
-  if (end - start < maxPages - 1) {
-    start = Math.max(1, end - maxPages + 1)
-  }
-
-  return Array.from({ length: end - start + 1 }, (_, i) => start + i)
 })
 
 function toggleSelectAll() {
