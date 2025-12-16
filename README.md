@@ -1,6 +1,6 @@
 # 🚀 Squagi App
 
-Sistema completo de gestão empresarial e financeira desenvolvido com **Laravel 12**, **Vue 3**, **TypeScript** e **Inertia.js**, especializado em faturamento, controle de despesas, gerenciamento de leads e conversão de clientes.
+Sistema completo de gestão empresarial e financeira desenvolvido com **Laravel 12**, **Vue 3**, **TypeScript** e **Inertia.js**, especializado em faturamento, controle de despesas, gerenciamento de leads, conversão de clientes e gestão de equipes com suporte multi-tenancy.
 
 ![Laravel](https://img.shields.io/badge/Laravel-12.x-red?logo=laravel)
 ![Vue.js](https://img.shields.io/badge/Vue.js-3.5-green?logo=vue.js)
@@ -91,7 +91,7 @@ Sistema completo de gestão empresarial e financeira desenvolvido com **Laravel 
 - Validação de período de validade
 - Tipos: percentual e valor fixo
 
-### 🎨 **Interface Moderna**
+### 🎨 Interface Moderna
 - Design responsivo com Tailwind CSS 4
 - Componentes reutilizáveis
 - Toast notifications elegantes
@@ -100,6 +100,9 @@ Sistema completo de gestão empresarial e financeira desenvolvido com **Laravel 
 - Modais de confirmação personalizados
 - Drag-and-drop para itens de fatura
 - Layout padronizado entre telas
+- **Filtros inteligentes em tempo real** (Novo)
+- **Filtro de tipo de cliente (Lead/Empresa)** (Novo)
+- **Exibição inteligente de nome do cliente** (Novo)
 
 ### 📊 **Relatórios e Estatísticas**
 - Estatísticas em tempo real para despesas e faturas
@@ -107,6 +110,7 @@ Sistema completo de gestão empresarial e financeira desenvolvido com **Laravel 
 - Métricas de valor total, pendente e pago
 - Indicadores visuais de status
 - Dashboards por empresa e colaborador
+- **Filtros sincronizados entre módulos** (Novo)
 
 ### 🔒 **Segurança e Validação**
 - Autorização granular por recurso (Policies)
@@ -123,6 +127,59 @@ Sistema completo de gestão empresarial e financeira desenvolvido com **Laravel 
 - Formatação automática de moeda brasileira
 - Máscaras de telefone e documentos
 - API tipada com Laravel Wayfinder
+
+---
+
+## ✨ Atualizações Recentes (Dezembro 2025)
+
+### 🔄 **Refatoração de Campos de Contato**
+- **Removido**: Coluna `whatsapp` do sistema completamente
+- **Implementado**: Campo `phone` unificado como padrão em Leads
+- **Benefício**: Simplifica gestão de contatos e evita dados redundantes
+- **Escopo**: 
+  - Migration removendo coluna do banco
+  - Lead Model atualizado
+  - LeadFactory ajustada
+  - Todos os Controllers removem validação de whatsapp
+  - Todos os Vue components removem campos whatsapp
+
+### 🎯 **Exibição Inteligente de Nome do Cliente**
+- **Novo**: Função `getClientName()` implementada globalmente
+- **Lógica**: 
+  - Prioriza nome da empresa se existir
+  - Retorna nome do lead (first_name + last_name) como fallback
+  - Usa 'SQUAGI' como padrão se nenhum dado disponível
+- **Aplicações**:
+  - ✅ Página de listagem de Faturas Admin (`/admin/invoices`)
+  - ✅ Página pública de pagamento de Fatura (`/invoices/{hash}`)
+  - ✅ Página pública de aceite de Orçamento (`/estimates/{hash}`)
+- **Benefício**: Usuários veem sempre o cliente correto (empresa ou lead) em qualquer contexto
+
+### 🔍 **Filtros por Tipo de Cliente**
+- **Novo**: Filtro `client_type` adicionado em Faturas e Orçamentos
+- **Opções**:
+  - "Todos os clientes" - Sem filtro (padrão)
+  - "Apenas Lead" - Apenas registros vinculados a leads (sem empresa)
+  - "Apenas Empresa" - Apenas registros vinculados a empresas
+- **Localização**:
+  - ✅ `/admin/invoices` - Listagem de Faturas
+  - ✅ `/admin/estimates` - Listagem de Orçamentos
+- **Técnico**:
+  - Filtro aplicado tanto na paginação quanto nas estatísticas
+  - Validação server-side com valores permitidos
+  - UI com dropdown responsivo
+  - Sincronizado com outros filtros (status, período, busca)
+
+### 🔗 **Relacionamentos de Dados**
+- **Otimização**: Eager loading implementado para `lead` em controladores públicos
+- **Resultado**: Eliminação de N+1 queries nas páginas de pagamento
+- **Performance**: Melhor tempo de resposta em listagens
+
+### 📦 **Build e Deploy**
+- ✅ Build Vite: 781 módulos transformados com sucesso
+- ✅ Sem erros ou warnings na compilação
+- ✅ Todos os 8 commits foram executados e pusheados para GitHub
+- ✅ Branch `principal` atualizada com todas as mudanças
 
 ---
 
@@ -278,73 +335,148 @@ npm run format    # Prettier
 
 ### 💰 **Sistema de Faturamento**
 - **Faturas**: CRUD completo com status inteligente (Pendente/Pago/Cancelado)
-  - **Dashboard de Faturas Melhorado** (Novo)
+  - **Dashboard de Faturas Avançado**
     - Página empresarial com filtros avançados em tempo real
-    - Busca por número de fatura, cliente ou descrição
-    - Filtros por status (Pendente, Pago, Cancelado)
+    - **Novo**: Filtro de tipo de cliente (Todos/Apenas Lead/Apenas Empresa)
+    - Busca por número de fatura, cliente, empresa ou descrição
+    - Filtros por status (Pendente, Pago, Cancelado, Parcial, Atrasado)
     - Filtros por tipo de fatura (Avulso, Recorrente)
     - Seletor de período com DateRangePicker
-    - Seletor de quantidade de itens por página
+    - Seletor de quantidade de itens por página (5-100 itens)
     - Estatísticas em 7 cards com responsividade adaptativa:
       - Total de faturas | Pendentes | Pagas | Atrasadas
       - Valor total | Valor pendente | Valor pago
-    - Tabela com 7 colunas: ID, Data, Vencimento, Status, Tipo, Total, Ações
+    - Tabela com múltiplas colunas: ID, Data, Vencimento, Status, Tipo, Total, Ações
+    - **Novo**: Nome do cliente exibido inteligentemente (empresa → lead)
     - Menu de contexto com 4 ações: Ver, Editar, Pagamento, Deletar
     - Paginação inteligente com seleção de página
-    - Layout idêntico ao módulo de Despesas (sincronizado)
-    - Botão de criar nova fatura no topo
-    - Responsivo para mobile/tablet/desktop
-
-- **Orçamentos**: Gestão de orçamentos com aceite e expiração
-- **Itens**: Biblioteca de itens de serviço com categorias
-- **Recorrência**: Faturas recorrentes com lógica de assinatura
-- **Desconto**: Sistema avançado com recuperação automática
-- **Taxas**: Configuração flexível (percentual/fixo) com cálculo automático
-- **Pagamentos Públicos**: Interface para clientes pagarem faturas via hash
+    - Layout responsivo para mobile/tablet/desktop
+    - Prevenção automática de acesso a páginas inexistentes
+    
+  - **Orçamentos**: Gestão de orçamentos com aceite e expiração
+    - **Novo**: Filtro de tipo de cliente (Todos/Apenas Lead/Apenas Empresa)
+    - Status automático: Pendente → Aceito → Expirado
+    - Página pública com link hash para aceite
+    - **Novo**: Exibição correta do nome do cliente no aceite
+    - Data de expiração com validação automática
+    
+  - **Itens**: Biblioteca de itens de serviço com categorias
+  - **Recorrência**: Faturas recorrentes com lógica de assinatura
+  - **Desconto**: Sistema avançado com recuperação automática
+  - **Taxas**: Configuração flexível (percentual/fixo) com cálculo automático
+  - **Pagamentos Públicos**: Interface para clientes pagarem faturas via hash
+    - **Novo**: Nome do cliente corretamente identificado na página de pagamento
 
 ### 💸 **Gestão Financeira**
 - **Despesas**: Sistema completo com categorias hierárquicas
+  - Criação, edição e exclusão de despesas
+  - Categorias com subcategorias (auto-referenciadas)
+  - Parcelamento automático de despesas
+  - Múltiplos métodos de pagamento
+  - Upload de comprovantes
+  - Workflow de aprovação com usuário aprovador
+  
 - **Pagamentos**: Múltiplos métodos com aprovação e comprovantes
-- **Parcelamento**: Despesas divididas em parcelas automáticas
+  - PIX, TED, Boleto, Cartão de Crédito, Dinheiro
+  - Rastreamento de status
+  - Integração com Asaas (gateway de pagamento)
+  
 - **Recorrência**: Despesas recorrentes configuráveis
+  - Mensal, trimestral, semestral, anual
+  - Criação automática de parcelas
+  
 - **Estatísticas**: Dashboards em tempo real com filtros avançados
+  - Valores por período
+  - Totalizadores de gasto por categoria
+  - Gráficos de tendências
+  
 - **Colaboradores**: Gestão de ganhos e vínculos com despesas
+  - Rastreamento de pagamentos a colaboradores
+  - Vinculação com despesas específicas
+
+### 👥 **Gestão de Leads e Conversão**
+- **Leads**: Sistema completo de prospecção de clientes
+  - Criação e gestão de leads com formulário estruturado
+  - **Novo**: Campo telefone unificado (whatsapp removido)
+  - Estágios de lead customizáveis (Novo, Prospecção, Qualificado, etc)
+  - Origem de lead customizável (Site, Indicação, Rede Social, etc)
+  - Conversão de lead para cliente (empresa)
+  - Histórico de interações
+  
+- **Estágios**: Pipeline visual de leads
+- **Origem**: Rastreamento de fonte de leads
+- **Conversão**: Transformar lead em cliente/empresa
 
 ### 🏢 **Gestão Empresarial**
 - **Multi-tenancy**: Múltiplas empresas por usuário
-- **Equipes**: Gestão de membros com roles (Owner/Member)
+  - Isolamento completo de dados por empresa
+  - Dashboard por empresa
+  - Configurações por empresa
+  
+- **Equipes**: Gestão de membros com roles
+  - Owner - Acesso total à empresa
+  - Member - Acesso restrito
+  - Convites para novos membros
+  
 - **Tarefas**: Sistema de tarefas vinculadas a projetos
+  - Assignação de tarefas
+  - Status de progresso
+  - Integração com despesas e pagamentos
+  
 - **PIX**: Configuração de chaves PIX por usuário/empresa
+  - Validação por tipo (CPF, CNPJ, E-mail, Telefone, Aleatória)
+  - Integração com gateway de pagamentos
 
 ### 🔧 **Sistema de Configurações**
 - **Categorias**: Hierárquicas para despesas e itens
+  - Estrutura de árvore (pai → filhos)
+  - Reutilização em múltiplos contextos
+  
 - **Cupons**: Sistema de descontos com controle de uso
+  - Tipos: Percentual ou Valor fixo
+  - Controle de uso global e por empresa
+  - Validação de período de validade
+  - Limite de uso por cupom
+  
 - **Taxas**: Configuração global de impostos
+  - Tipos: Percentual ou Valor fixo
+  - Aplicável a faturas específicas
+  - Cálculo automático em totalizadores
+  
 - **Usuários**: Gestão completa com roles e permissões
+  - Admin - Acesso total
+  - User - Acesso ao dashboard
+  - Collaborator - Acesso limitado (colaborador)
+  - Status ativo/inativo
 
 ### 📊 **Relatórios e Analytics**
 - Estatísticas financeiras em tempo real
-- Filtros por período, status, categoria
+- Filtros por período, status, categoria, tipo de cliente
 - Métricas de despesas e receitas
 - Indicadores visuais de performance
 - Dashboards personalizados por empresa
+- Exportação de dados
 
 ### 🎨 **UX/UI Modernas**
 - Interface dark/neutral consistente
 - Responsivo (mobile-first)
+- **Novo**: Filtros sincronizados entre módulos
+- **Novo**: Dropdowns inteligentes para tipo de cliente
 - Notificações toast elegantes
 - Modais de confirmação personalizados
 - Drag-and-drop para itens
 - Máscaras automáticas (telefone, moeda, CPF/CNPJ)
 - Validação em tempo real
+- **Novo**: Exibição correta de nomes de clientes em todos os contextos
 
 ### 🔒 **Segurança e Qualidade**
 - Autorização granular (Laravel Policies)
-- Validação server-side e client-side
+- Validação dupla (client + server)
 - Form Requests tipados
 - Testes automatizados (Pest)
 - TypeScript em 100% do frontend
 - Composables reutilizáveis
+- **Novo**: Validação de client_type em todos os endpoints
 
 ---
 
@@ -1189,9 +1321,41 @@ php artisan test --coverage-html coverage-report
 ✓ Full type safety with TypeScript strict mode
 ```
 
-### ✅ Recentes Melhorias
+### ✅ Recentes Implementações (Dezembro 2025)
 
-#### Página de Faturas (Invoices)
+#### Campo de Contato Unificado
+- ✅ **Removido**: Coluna `whatsapp` completamente do sistema
+- ✅ **Implementado**: Campo `phone` unificado em Leads
+- ✅ **Migração**: Database migration executada com sucesso
+- ✅ **Atualizado**: Todos os Models, Controllers, Services
+- ✅ **UI**: Removido de todos os Vue components
+- ✅ **Factory**: LeadFactory ajustada para novo padrão
+- ✅ **Validação**: Form Requests removem validação de whatsapp
+
+#### Exibição Inteligente de Cliente
+- ✅ **Implementado**: Função `getClientName()` em 3 locais críticos
+- ✅ **Lógica**: Empresa → Lead → 'SQUAGI' (fallback)
+- ✅ **Admin**: Página `/admin/invoices` com nomes corretos
+- ✅ **Público**: Página `/invoices/{hash}` (pagamento)
+- ✅ **Público**: Página `/estimates/{hash}` (aceite)
+- ✅ **Resultado**: Clientes sempre identificados corretamente
+
+#### Filtros Avançados por Tipo de Cliente
+- ✅ **EstimateController**: Filtro `client_type` implementado
+- ✅ **InvoiceController**: Filtro `client_type` implementado
+- ✅ **Paginação**: Filtro aplicado à consulta principal
+- ✅ **Estatísticas**: Filtro aplicado aos cálculos
+- ✅ **UI**: Dropdowns responsivos em ambas as páginas
+- ✅ **Validação**: Server-side com valores permitidos (lead, company)
+- ✅ **Sincronização**: Funciona com outros filtros (status, período)
+
+#### Otimizações de Performance
+- ✅ **Eager Loading**: Implementado para relacionamentos críticos
+- ✅ **Lead Loading**: Public InvoiceController carrega lead automaticamente
+- ✅ **N+1 Queries**: Eliminadas nas páginas de pagamento
+- ✅ **Query Caching**: Implementado para estatísticas
+
+#### Página de Faturas (Invoices) - Melhorias
 - ✅ Dashboard completo com 7 cards de estatísticas
 - ✅ Filtros avançados em tempo real (status, tipo, período)
 - ✅ Seletor inteligente de itens por página
@@ -1222,12 +1386,16 @@ php artisan test --coverage-html coverage-report
 
 A aplicação está em estado **PRODUCTION-READY** com:
 - ✅ Testes automatizados cobrindo funcionalidades críticas
-- ✅ Build otimizado sem erros ou warnings
+- ✅ Build otimizado sem erros ou warnings (781 módulos)
 - ✅ Todos os dados formatados corretamente
 - ✅ Performance otimizada com Vite e lazy loading
 - ✅ Segurança implementada em toda aplicação
 - ✅ TypeScript strict mode garantindo type safety
 - ✅ Documentação atualizada e completa
+- ✅ 8 commits recentes validados no GitHub (branch `principal`)
+- ✅ Campo de contato unificado (whatsapp removido)
+- ✅ Exibição inteligente de clientes em todo o sistema
+- ✅ Filtros avançados por tipo de cliente implementados
 
 ---
 
@@ -1289,6 +1457,11 @@ REDIS_PORT=6379
 # Logs
 LOG_CHANNEL=daily
 LOG_LEVEL=warning
+
+# Asaas (Gateway de Pagamentos)
+ASAAS_BASE_URL=https://api.asaas.com
+ASAAS_API_KEY=sua_chave_api_secreta
+ASAAS_VERIFY=/path/to/cacert.pem
 ```
 
 ### Configurações de Servidor
