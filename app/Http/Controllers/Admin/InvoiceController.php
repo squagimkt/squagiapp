@@ -19,6 +19,7 @@ class InvoiceController extends Controller
             'q' => 'nullable|string|max:255',
             'status' => 'nullable|string|max:255', // Allow comma-separated values like "pending,partial"
             'type' => 'nullable|string|in:Avulso,Recorrente',
+            'client_type' => 'nullable|string|in:lead,company',
             'dateStart' => 'nullable|date',
             'dateEnd' => 'nullable|date',
             'perPage' => 'nullable|integer|min:5|max:100'
@@ -28,6 +29,7 @@ class InvoiceController extends Controller
             'q' => $request->input('q'),
             'status' => $request->input('status'),
             'type' => $request->input('type'),
+            'client_type' => $request->input('client_type'),
             'dateStart' => $request->input('dateStart'),
             'dateEnd' => $request->input('dateEnd'),
             'perPage' => $request->input('perPage', 10)
@@ -100,6 +102,17 @@ class InvoiceController extends Controller
             $query->where('type', $filters['type']);
         }
 
+        // Filtro de tipo de cliente (lead ou empresa)
+        if ($filters['client_type']) {
+            if ($filters['client_type'] === 'lead') {
+                // Apenas faturas com lead e SEM empresa
+                $query->whereNotNull('lead_id')->whereNull('company_id');
+            } elseif ($filters['client_type'] === 'company') {
+                // Qualquer fatura com empresa, independente de ter lead também
+                $query->whereNotNull('company_id');
+            }
+        }
+
         if ($filters['dateStart']) {
             $query->whereDate('date', '>=', $filters['dateStart']);
         }
@@ -143,6 +156,17 @@ class InvoiceController extends Controller
 
         if ($filters['type']) {
             $statisticsQuery->where('type', $filters['type']);
+        }
+
+        // Filtro de tipo de cliente (lead ou empresa)
+        if ($filters['client_type']) {
+            if ($filters['client_type'] === 'lead') {
+                // Apenas faturas com lead e SEM empresa
+                $statisticsQuery->whereNotNull('lead_id')->whereNull('company_id');
+            } elseif ($filters['client_type'] === 'company') {
+                // Qualquer fatura com empresa, independente de ter lead também
+                $statisticsQuery->whereNotNull('company_id');
+            }
         }
 
         if ($filters['dateStart']) {
