@@ -45,7 +45,7 @@
 
           <div class="text-left lg:text-right">
             <div class="text-neutral-400 text-sm mb-2">Faturar para</div>
-            <div class="text-white font-semibold">{{ invoice.company?.name || 'SQUAGI' }}</div>
+            <div class="text-white font-semibold">{{ getClientName(invoice) }}</div>
 
             <div class="mt-4 space-y-1 text-sm">
               <div class="text-neutral-400">Data da Fatura: <span class="text-white">05/11/2025</span></div>
@@ -347,6 +347,21 @@ function formatDate(date: string | Date): string {
   if (!date) return '—'
   const d = typeof date === 'string' ? new Date(date) : date
   return d.toLocaleDateString('pt-BR')
+}
+
+// Get client name: prefer company if exists, otherwise use lead name
+function getClientName(invoice: any): string {
+  // Se existe empresa vinculada, mostrar nome da empresa
+  if (invoice.company?.name) {
+    return invoice.company.name
+  }
+  // Caso contrário, mostrar nome do lead
+  if (invoice.lead?.first_name) {
+    const firstName = invoice.lead.first_name || ''
+    const lastName = invoice.lead.last_name || ''
+    return `${firstName} ${lastName}`.trim() || 'SQUAGI'
+  }
+  return 'SQUAGI'
 }
 
 function calculateSubtotal(): number {
