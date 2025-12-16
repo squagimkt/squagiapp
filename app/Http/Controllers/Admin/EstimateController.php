@@ -63,9 +63,11 @@ class EstimateController extends Controller
         // Filtro de tipo de cliente (lead ou empresa)
         if ($filters['client_type']) {
             if ($filters['client_type'] === 'lead') {
-                $query->whereNotNull('lead_id');
+                // Apenas orçamentos com lead e SEM empresa
+                $query->whereNotNull('lead_id')->whereNull('company_id');
             } elseif ($filters['client_type'] === 'company') {
-                $query->whereNotNull('company_id');
+                // Apenas orçamentos com empresa e SEM lead
+                $query->whereNotNull('company_id')->whereNull('lead_id');
             }
         }
 
@@ -120,9 +122,11 @@ class EstimateController extends Controller
         // Filtro de tipo de cliente (lead ou empresa)
         if ($filters['client_type']) {
             if ($filters['client_type'] === 'lead') {
-                $statisticsQuery->whereNotNull('lead_id');
+                // Apenas orçamentos com lead e SEM empresa
+                $statisticsQuery->whereNotNull('lead_id')->whereNull('company_id');
             } elseif ($filters['client_type'] === 'company') {
-                $statisticsQuery->whereNotNull('company_id');
+                // Apenas orçamentos com empresa e SEM lead
+                $statisticsQuery->whereNotNull('company_id')->whereNull('lead_id');
             }
         }
 
