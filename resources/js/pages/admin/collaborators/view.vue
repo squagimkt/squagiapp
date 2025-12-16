@@ -128,6 +128,52 @@
             </div>
           </div>
 
+          <!-- Notificações -->
+          <div class="bg-neutral-800 p-4 rounded">
+            <label class="block text-sm text-neutral-300 font-semibold mb-3">Preferências de Notificação</label>
+            <p class="text-xs text-neutral-400 mb-3">Selecione pelo menos uma forma de notificação</p>
+            
+            <div class="space-y-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input 
+                  v-model="form.notify_push" 
+                  type="checkbox" 
+                  class="w-4 h-4 rounded bg-neutral-700 border border-neutral-600"
+                />
+                <span class="text-sm text-neutral-300">Push</span>
+              </label>
+              
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input 
+                  v-model="form.notify_sms" 
+                  type="checkbox" 
+                  class="w-4 h-4 rounded bg-neutral-700 border border-neutral-600"
+                />
+                <span class="text-sm text-neutral-300">SMS</span>
+              </label>
+              
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input 
+                  v-model="form.notify_whatsapp" 
+                  type="checkbox" 
+                  class="w-4 h-4 rounded bg-neutral-700 border border-neutral-600"
+                />
+                <span class="text-sm text-neutral-300">WhatsApp</span>
+              </label>
+              
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input 
+                  v-model="form.notify_email" 
+                  type="checkbox" 
+                  class="w-4 h-4 rounded bg-neutral-700 border border-neutral-600"
+                />
+                <span class="text-sm text-neutral-300">Email</span>
+              </label>
+            </div>
+            
+            <div v-if="errors.notify" class="text-sm text-red-500 mt-2">{{ errors.notify }}</div>
+          </div>
+
           <div class="flex items-center justify-between gap-2">
             <div class="flex gap-2">
               <button :disabled="isSubmitting" type="submit"
@@ -204,6 +250,10 @@ const form = reactive({
   pix_type: user?.pix_type?.toLowerCase() || '',
   pix: user?.pix || '',
   password: '',
+  notify_push: user?.notify_push ?? false,
+  notify_sms: user?.notify_sms ?? false,
+  notify_whatsapp: user?.notify_whatsapp ?? true,
+  notify_email: user?.notify_email ?? false,
 })
 
 const showPassword = ref(false)
@@ -214,6 +264,7 @@ const errors = reactive({
   phone: '',
   first_name: '',
   last_name: '',
+  notify: '',
 })
 const phoneDisplay = ref(formatPhone(form.phone))
 
@@ -379,6 +430,12 @@ async function submit() {
   // O Controller valida min:10|max:11, vamos manter o filtro aqui
   if (!form.phone || form.phone.length < 10 || form.phone.length > 11) {
     errors.phone = 'WhatsApp informado é inválido (10 ou 11 dígitos)'
+    return
+  }
+
+  // Validação de notificações
+  if (!form.notify_push && !form.notify_sms && !form.notify_whatsapp && !form.notify_email) {
+    errors.notify = 'Você deve selecionar pelo menos uma forma de notificação'
     return
   }
 

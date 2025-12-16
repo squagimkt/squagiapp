@@ -34,6 +34,10 @@ class User extends Authenticatable
         'role',
         'pix',
         'pix_type',
+        'notify_push',
+        'notify_sms',
+        'notify_whatsapp',
+        'notify_email',
     ];
 
     /**
@@ -55,6 +59,10 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'status' => 'boolean',
+        'notify_push' => 'boolean',
+        'notify_sms' => 'boolean',
+        'notify_whatsapp' => 'boolean',
+        'notify_email' => 'boolean',
     ];
 
     /**

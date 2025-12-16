@@ -84,7 +84,21 @@ class UserController extends Controller
             'email' => 'nullable|email',
             'phone' => 'nullable|string|max:50',
             'password' => 'required|string|min:6',
+            'notify_push' => 'nullable|boolean',
+            'notify_sms' => 'nullable|boolean',
+            'notify_whatsapp' => 'nullable|boolean',
+            'notify_email' => 'nullable|boolean',
         ]);
+
+        // Validação: garantir que pelo menos uma notificação está ativada
+        $hasNotification = ($data['notify_push'] ?? false) 
+            || ($data['notify_sms'] ?? false) 
+            || ($data['notify_whatsapp'] ?? false) 
+            || ($data['notify_email'] ?? false);
+
+        if (!$hasNotification) {
+            return back()->withErrors(['notify' => 'Você deve selecionar pelo menos uma forma de notificação.'])->withInput();
+        }
 
         // Verifica duplicatas antes de criar o usuário
         $emailUser = null;
@@ -157,6 +171,10 @@ class UserController extends Controller
             'password' => Hash::make($data['password']),
             'role' => 'user',
             'status' => 1,
+            'notify_push' => $data['notify_push'] ?? false,
+            'notify_sms' => $data['notify_sms'] ?? false,
+            'notify_whatsapp' => $data['notify_whatsapp'] ?? true,
+            'notify_email' => $data['notify_email'] ?? false,
         ]);
 
         // Se for requisição JSON, retorna os dados do usuário
@@ -192,13 +210,30 @@ class UserController extends Controller
             'email' => "required|email|unique:users,email,{$user->id}",
             'phone' => "nullable|string|max:50|unique:users,phone,{$user->id}",
             'password' => 'nullable|string|min:6|confirmed',
+            'notify_push' => 'nullable|boolean',
+            'notify_sms' => 'nullable|boolean',
+            'notify_whatsapp' => 'nullable|boolean',
+            'notify_email' => 'nullable|boolean',
         ]);
+
+        // Validação: garantir que pelo menos uma notificação está ativada
+        $hasNotification = ($data['notify_push'] ?? $user->notify_push) 
+            || ($data['notify_sms'] ?? $user->notify_sms) 
+            || ($data['notify_whatsapp'] ?? $user->notify_whatsapp) 
+            || ($data['notify_email'] ?? $user->notify_email);
+
+        if (!$hasNotification) {
+            return back()->withErrors(['notify' => 'Você deve selecionar pelo menos uma forma de notificação.'])->withInput();
+        }
 
         $user->first_name = $data['first_name'];
         $user->last_name = $data['last_name'] ?? null;
         $user->email = $data['email'];
         $user->phone = $data['phone'] ?? null;
-        // company_name is not used for now
+        $user->notify_push = $data['notify_push'] ?? false;
+        $user->notify_sms = $data['notify_sms'] ?? false;
+        $user->notify_whatsapp = $data['notify_whatsapp'] ?? false;
+        $user->notify_email = $data['notify_email'] ?? false;
 
         if (!empty($data['password'])) {
             $user->password = Hash::make($data['password']);

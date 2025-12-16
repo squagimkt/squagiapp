@@ -122,6 +122,10 @@ class CollaboratorController extends Controller
             'phone' => 'required|string|min:10|max:11|unique:users,phone,' . $user->id,
             'pix_type' => 'nullable|in:cpf,cnpj,email,phone,random',
             'pix' => 'nullable|string|max:255',
+            'notify_push' => 'nullable|boolean',
+            'notify_sms' => 'nullable|boolean',
+            'notify_whatsapp' => 'nullable|boolean',
+            'notify_email' => 'nullable|boolean',
         ];
 
         if ($request->filled('password')) {
@@ -130,11 +134,26 @@ class CollaboratorController extends Controller
 
         $validated = $request->validate($rules);
 
+        // Validação: garantir que pelo menos uma notificação está ativada
+        $hasNotification = ($validated['notify_push'] ?? $user->notify_push) 
+            || ($validated['notify_sms'] ?? $user->notify_sms) 
+            || ($validated['notify_whatsapp'] ?? $user->notify_whatsapp) 
+            || ($validated['notify_email'] ?? $user->notify_email);
+
+        if (!$hasNotification) {
+            return back()->withErrors(['notify' => 'Você deve selecionar pelo menos uma forma de notificação.'])->withInput();
+        }
+
         if (!$request->filled('password')) {
             unset($validated['password']);
         } else {
             $validated['password'] = bcrypt($validated['password']);
         }
+
+        $validated['notify_push'] = $validated['notify_push'] ?? false;
+        $validated['notify_sms'] = $validated['notify_sms'] ?? false;
+        $validated['notify_whatsapp'] = $validated['notify_whatsapp'] ?? false;
+        $validated['notify_email'] = $validated['notify_email'] ?? false;
 
         $user->update($validated);
 
@@ -154,9 +173,23 @@ class CollaboratorController extends Controller
             'phone' => 'nullable|string|min:10|max:11|unique:users,phone',
             'role' => 'required|in:colab,admin',
             'password' => 'nullable|min:6',
+            'notify_push' => 'nullable|boolean',
+            'notify_sms' => 'nullable|boolean',
+            'notify_whatsapp' => 'nullable|boolean',
+            'notify_email' => 'nullable|boolean',
         ];
 
         $validated = $request->validate($rules);
+
+        // Validação: garantir que pelo menos uma notificação está ativada
+        $hasNotification = ($validated['notify_push'] ?? false) 
+            || ($validated['notify_sms'] ?? false) 
+            || ($validated['notify_whatsapp'] ?? false) 
+            || ($validated['notify_email'] ?? false);
+
+        if (!$hasNotification) {
+            return back()->withErrors(['notify' => 'Você deve selecionar pelo menos uma forma de notificação.'])->withInput();
+        }
 
         if (empty($validated['password'])) {
             // Generate a random password if not provided (6 chars)
@@ -169,6 +202,10 @@ class CollaboratorController extends Controller
 
         $validated['password'] = bcrypt($validated['password']);
         $validated['status'] = 1;
+        $validated['notify_push'] = $validated['notify_push'] ?? false;
+        $validated['notify_sms'] = $validated['notify_sms'] ?? false;
+        $validated['notify_whatsapp'] = $validated['notify_whatsapp'] ?? true;
+        $validated['notify_email'] = $validated['notify_email'] ?? false;
 
         $user = User::create($validated);
 
