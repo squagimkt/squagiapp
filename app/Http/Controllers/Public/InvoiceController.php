@@ -15,7 +15,7 @@ class InvoiceController extends Controller
     // Show public invoice page by hash
     public function show($hash)
     {
-        $invoice = Invoice::where('hash', $hash)->with(['items','payments','company','clientCompany','asaas'])->firstOrFail();
+        $invoice = Invoice::where('hash', $hash)->with(['items','payments','company','lead','clientCompany','asaas'])->firstOrFail();
         
         // Add calculated status_label for partially paid invoices
         $paidValue = $invoice->payments ? $invoice->payments->sum('value') : 0;
