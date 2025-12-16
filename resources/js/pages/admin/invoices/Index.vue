@@ -140,7 +140,7 @@
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{
                     inv.type || '—' }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{
-                    inv.company?.name || '-' }}</td>
+                    getClientName(inv) }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-right font-semibold text-neutral-100">{{
                     formatCurrency(inv.total) }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-center">
@@ -476,5 +476,20 @@ function formatDateShort(date: string | null | undefined): string {
   } catch (e) {
     return '-'
   }
+}
+
+// Get client name: prefer company if exists, otherwise use lead name
+function getClientName(invoice: any): string {
+  // Se existe empresa vinculada, mostrar nome da empresa
+  if (invoice.company?.name) {
+    return invoice.company.name
+  }
+  // Caso contrário, mostrar nome do lead
+  if (invoice.lead?.first_name) {
+    const firstName = invoice.lead.first_name || ''
+    const lastName = invoice.lead.last_name || ''
+    return `${firstName} ${lastName}`.trim() || '-'
+  }
+  return '-'
 }
 </script>
