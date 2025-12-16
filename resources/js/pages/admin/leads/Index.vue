@@ -45,7 +45,7 @@
               <tr>
                 <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Nome</th>
                 <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Email</th>
-                <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">WhatsApp</th>
+                <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Telefone</th>
                 <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Etapa</th>
                 <th class="px-4 py-3 text-center text-sm font-semibold text-neutral-300">Ações</th>
               </tr>
@@ -54,7 +54,7 @@
               <tr v-for="l in leads.data" :key="l.id">
                 <td class="px-4 py-3 text-neutral-100">{{ l.first_name }} {{ l.last_name }}</td>
                 <td class="px-4 py-3 text-neutral-300">{{ l.email || '-' }}</td>
-                <td class="px-4 py-3 text-neutral-300">{{ l.whatsapp || '-' }}</td>
+                <td class="px-4 py-3 text-neutral-300">{{ l.phone || '-' }}</td>
                 <td class="px-4 py-3 text-neutral-300">{{ l.stage?.name }}</td>
                 <td class="px-4 py-3 text-center">
                   <button @click="editLead(l)" class="px-2 py-1 rounded bg-neutral-700 text-neutral-200 hover:bg-neutral-600">Editar</button>
