@@ -30,7 +30,7 @@ class LeadController extends Controller
                 $sub->where('first_name', 'like', "%{$q}%")
                     ->orWhere('last_name', 'like', "%{$q}%")
                     ->orWhere('email', 'like', "%{$q}%")
-                    ->orWhere('whatsapp', 'like', "%{$q}%");
+                    ->orWhere('phone', 'like', "%{$q}%");
             });
         }
 
@@ -105,9 +105,8 @@ class LeadController extends Controller
             'first_name' => 'sometimes|required|string|max:120',
             'last_name' => 'nullable|string|max:120',
             'email' => 'nullable|email|max:190',
-            'whatsapp' => 'nullable|string|max:50',
+            'phone' => 'nullable|string|max:50',
             'stage_id' => 'sometimes|required|exists:lead_stages,id',
-            'notes' => 'nullable|string',
         ]);
 
         $lead->update($data);

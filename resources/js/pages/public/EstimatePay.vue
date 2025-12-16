@@ -55,7 +55,8 @@
               <div>
                 <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Telefone</label>
                 <input
-                  v-model="formData.phone"
+                  :value="formData.phone"
+                  @input="(e: any) => formData.phone = e.target.value"
                   type="tel"
                   class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
                   placeholder="(11) 99999-9999"

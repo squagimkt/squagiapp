@@ -6,6 +6,7 @@ const email = ref('')
 const password = ref('')
 const remember = ref(false)
 const message = ref('')
+const page = usePage()
 
 // 🔹 Texto dinâmico baseado no parâmetro 'title' da URL
 const dynamicTitle = ref(
@@ -20,7 +21,6 @@ onMounted(() => {
   }
 
   // Redirect logged-in users away from auth pages
-  const page = usePage()
   if ((page.props as any).auth?.user) {
     router.visit('/dashboard')
   }
@@ -29,7 +29,7 @@ onMounted(() => {
 async function submit(e: Event) {
   e.preventDefault()
   message.value = ''
-  const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+  const token = (page.props as any).csrf_token || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
 
   // Converte o email para minúsculo antes de enviar
   const emailLower = email.value.toLowerCase()

@@ -23,10 +23,8 @@ class StoreLeadRequest extends FormRequest
             'first_name' => 'required|string|max:120',
             'last_name' => 'nullable|string|max:120',
             'email' => 'nullable|email|max:190',
-            'whatsapp' => 'nullable|string|max:50',
             'phone' => 'nullable|string|max:50',
             'stage_id' => 'required|exists:lead_stages,id',
-            'notes' => 'nullable|string',
         ];
     }
 
@@ -100,15 +98,15 @@ class StoreLeadRequest extends FormRequest
         }
 
         // ✅ VALIDAÇÃO 2: Verificar TELEFONE em 3 tabelas diferentes
-        if (!empty($this->whatsapp) || !empty($this->phone)) {
-            $phone = trim($this->whatsapp ?: $this->phone);
+        if (!empty($this->phone)) {
+            $phone = trim($this->phone);
             
             if (!empty($phone)) {
                 // 1️⃣ Check if phone exists in users table
                 if (User::where('phone', $phone)->exists()) {
                     $this->duplicateConflicts[] = [
-                        'field' => 'whatsapp',
-                        'label' => 'WhatsApp',
+                        'field' => 'phone',
+                        'label' => 'Telefone',
                         'source' => 'users',
                         'message' => 'Este telefone já está registrado em usuários'
                     ];
@@ -116,17 +114,17 @@ class StoreLeadRequest extends FormRequest
                 // 2️⃣ Check if phone exists in companies table (only if not in users)
                 elseif (Company::where('phone', $phone)->exists()) {
                     $this->duplicateConflicts[] = [
-                        'field' => 'whatsapp',
-                        'label' => 'WhatsApp',
+                        'field' => 'phone',
+                        'label' => 'Telefone',
                         'source' => 'companies',
                         'message' => 'Este telefone já está registrado em empresas'
                     ];
                 }
                 // 3️⃣ Check if phone exists in leads table (only if not in users or companies)
-                elseif (Lead::where('whatsapp', $phone)->orWhere('phone', $phone)->exists()) {
+                elseif (Lead::where('phone', $phone)->exists()) {
                     $this->duplicateConflicts[] = [
-                        'field' => 'whatsapp',
-                        'label' => 'WhatsApp',
+                        'field' => 'phone',
+                        'label' => 'Telefone',
                         'source' => 'leads',
                         'message' => 'Este telefone já está registrado em leads'
                     ];

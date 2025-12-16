@@ -111,8 +111,8 @@
             <p v-if="errors.email" class="text-xs text-red-400 mt-1">{{ Array.isArray(errors.email) ? errors.email[0] : errors.email }}</p>
           </div>
           <div class="md:col-span-2">
-            <input v-model="form.whatsapp" placeholder="WhatsApp" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border" :class="errors.whatsapp ? 'border-red-600' : 'border-neutral-700'" />
-            <p v-if="errors.whatsapp" class="text-xs text-red-400 mt-1">{{ Array.isArray(errors.whatsapp) ? errors.whatsapp[0] : errors.whatsapp }}</p>
+            <input v-model="form.phone" placeholder="Telefone" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border" :class="errors.phone ? 'border-red-600' : 'border-neutral-700'" />
+            <p v-if="errors.phone" class="text-xs text-red-400 mt-1">{{ Array.isArray(errors.phone) ? errors.phone[0] : errors.phone }}</p>
           </div>
           <div class="md:col-span-2">
             <select v-model="form.stage_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border" :class="errors.stage_id ? 'border-red-600' : 'border-neutral-700'">
@@ -122,12 +122,11 @@
           </div>
 
           <div class="md:col-span-2">
-            <select v-model="form.source_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+            <select v-model.number="form.source_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border" :class="errors.source_id ? 'border-red-600' : 'border-neutral-700'">
+              <option :value="null">Fonte do Lead</option>
               <option v-for="src in (props.sources || [])" :key="src.id" :value="src.id">{{ src.name }}</option>
             </select>
-          </div>
-          <div class="md:col-span-2">
-            <textarea v-model="form.notes" rows="3" placeholder="Notas" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"></textarea>
+            <p v-if="errors.source_id" class="text-xs text-red-400 mt-1">{{ Array.isArray(errors.source_id) ? errors.source_id[0] : errors.source_id }}</p>
           </div>
         </div>
         <div class="mt-4 flex justify-end gap-2">
@@ -174,10 +173,10 @@ const showModal = ref(false)
 const editing = ref(false)
 const currentId = ref<number | null>(null)
 const errors = ref<Record<string, string[]>>({})
-const form = ref({ first_name: '', last_name: '', email: '', whatsapp: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: (props.sources?.[0]?.id ?? null), notes: '' })
+const form = ref({ first_name: '', last_name: '', email: '', phone: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: null })
 
-function openCreate(){ editing.value=false; currentId.value=null; errors.value={}; form.value = { first_name: '', last_name: '', email: '', whatsapp: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: (props.sources?.[0]?.id ?? null), notes: '' }; showModal.value=true }
-function editLead(l:any){ editing.value=true; currentId.value=l.id; errors.value={}; form.value={ first_name: l.first_name||'', last_name: l.last_name||'', email: l.email||'', whatsapp: l.whatsapp||'', stage_id: l.stage_id, source_id: l.source_id || null, notes: l.notes||'' }; showModal.value=true }
+function openCreate(){ editing.value=false; currentId.value=null; errors.value={}; form.value = { first_name: '', last_name: '', email: '', phone: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: null }; showModal.value=true }
+function editLead(l:any){ editing.value=true; currentId.value=l.id; errors.value={}; form.value={ first_name: l.first_name||'', last_name: l.last_name||'', email: l.email||'', phone: l.phone||'', stage_id: l.stage_id, source_id: l.source_id || null }; showModal.value=true }
 function closeModal(){ showModal.value=false; errors.value={} }
 
 async function save(){

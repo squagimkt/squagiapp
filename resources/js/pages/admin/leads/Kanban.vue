@@ -26,7 +26,7 @@
             <div v-for="l in s.leads || []" :key="l.id" class="bg-neutral-900 border border-neutral-700 rounded p-3 cursor-move" draggable="true" @dragstart="onDrag(l)">
               <div class="text-neutral-100 font-medium">{{ l.first_name }} {{ l.last_name }}</div>
               <div class="text-neutral-400 text-sm">{{ l.email || '-' }}</div>
-              <div class="text-neutral-400 text-sm">{{ l.whatsapp || '-' }}</div>
+              <div class="text-neutral-400 text-sm">{{ l.phone || '-' }}</div>
               <div class="mt-2 flex justify-end">
                 <button @click="editLead(l)" class="px-2 py-1 text-xs rounded bg-neutral-700 text-neutral-200 hover:bg-neutral-600">Editar</button>
                 <button @click="removeLead(l)" class="ml-2 px-2 py-1 text-xs rounded bg-red-700 text-white hover:bg-red-600">Excluir</button>
@@ -67,11 +67,10 @@
           <input v-model="form.first_name" placeholder="Nome" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
           <input v-model="form.last_name" placeholder="Sobrenome" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
           <input v-model="form.email" placeholder="Email" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 md:col-span-2" :class="errors.email ? 'border-red-600' : 'border-neutral-700'" />
-          <input v-model="form.whatsapp" placeholder="WhatsApp" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 md:col-span-2" :class="errors.whatsapp ? 'border-red-600' : 'border-neutral-700'" />
+          <input v-model="form.phone" placeholder="Telefone" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 md:col-span-2" :class="errors.phone ? 'border-red-600' : 'border-neutral-700'" />
           <select v-model="form.stage_id" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 md:col-span-2">
             <option v-for="s in localStages" :key="s.id" :value="s.id">{{ s.name }}</option>
           </select>
-          <textarea v-model="form.notes" rows="3" placeholder="Notas" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 md:col-span-2"></textarea>
         </div>
         <div class="mt-4 flex justify-end gap-2">
           <button @click="showLeadModal=false" class="px-3 py-2 rounded bg-neutral-700 text-neutral-200 hover:bg-neutral-600">Cancelar</button>
@@ -159,9 +158,9 @@ const showLeadModal = ref(false)
 const editing = ref(false)
 const currentId = ref<number|null>(null)
 const errors = ref<Record<string, string[]>>({})
-const form = ref({ first_name:'', last_name:'', email:'', whatsapp:'', stage_id: (localStages.value?.[0]?.id ?? null), notes:'' })
-function openCreate(){ editing.value=false; currentId.value=null; errors.value={}; form.value={ first_name:'', last_name:'', email:'', whatsapp:'', stage_id: (localStages.value?.[0]?.id ?? null), notes:'' }; showLeadModal.value=true }
-function editLead(l:any){ editing.value=true; currentId.value=l.id; errors.value={}; form.value={ first_name:l.first_name||'', last_name:l.last_name||'', email:l.email||'', whatsapp:l.whatsapp||'', stage_id:l.stage_id, notes:l.notes||'' }; showLeadModal.value=true }
+const form = ref({ first_name:'', last_name:'', email:'', phone:'', stage_id: (localStages.value?.[0]?.id ?? null) })
+function openCreate(){ editing.value=false; currentId.value=null; errors.value={}; form.value={ first_name:'', last_name:'', email:'', phone:'', stage_id: (localStages.value?.[0]?.id ?? null) }; showLeadModal.value=true }
+function editLead(l:any){ editing.value=true; currentId.value=l.id; errors.value={}; form.value={ first_name:l.first_name||'', last_name:l.last_name||'', email:l.email||'', phone:l.phone||'', stage_id:l.stage_id }; showLeadModal.value=true }
 function saveLead(){ const payload = { ...form.value }; if (editing.value && currentId.value){ router.patch(`/admin/leads/${currentId.value}`, payload, { preserveScroll: true, onSuccess: ()=>{ showLeadModal.value=false; errors.value={}; toast.success('Lead atualizado com sucesso!') }, onError: (err)=>{ errors.value=err; const firstError = Object.values(err)[0]; if (firstError){ toast.error(Array.isArray(firstError) ? firstError[0] : firstError) } } }) } else { router.post('/admin/leads', payload, { preserveScroll: true, onSuccess: ()=>{ showLeadModal.value=false; errors.value={}; toast.success('Lead criado com sucesso!') }, onError: (err)=>{ errors.value=err; const firstError = Object.values(err)[0]; if (firstError){ toast.error(Array.isArray(firstError) ? firstError[0] : firstError) } } }) } }
 function removeLead(l:any){ if(confirm('Excluir este lead?')) router.delete(`/admin/leads/${l.id}`, { preserveScroll: true, onSuccess: () => toast.success('Lead excluído com sucesso!') }) }
 </script>

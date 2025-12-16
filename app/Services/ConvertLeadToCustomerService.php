@@ -34,7 +34,7 @@ class ConvertLeadToCustomerService
                     'first_name' => substr($lead->first_name, 0, 50), // Limitar a 50 caracteres
                     'last_name' => substr($lead->last_name ?? 'Cliente', 0, 50), // Limitar a 50 caracteres
                     'email' => $lead->email,
-                    'phone' => substr($lead->whatsapp ?? '00000000000', 0, 20), // Limitar e fornecer valor padrão
+                    'phone' => substr($lead->phone ?? '00000000000', 0, 20), // Limitar e fornecer valor padrão
                     'role' => 'user', // Usar 'user' em vez de 'owner'
                     'status' => true,
                     'password' => bcrypt(Str::random(16)), // Senha aleatória - usuário precisará resetar
@@ -44,7 +44,7 @@ class ConvertLeadToCustomerService
                 $company = Company::create([
                     'name' => $lead->company_name ?? "{$lead->first_name} " . ($lead->last_name ?? 'Cliente'),
                     'email' => $lead->company_email ?? $lead->email,
-                    'phone' => $lead->company_phone ?? $lead->whatsapp ?? '',
+                    'phone' => $lead->company_phone ?? $lead->phone ?? '',
                     'document' => $lead->company_document ?? '',
                     'niche' => $lead->company_niche ?? 'Não definido',
                     'country' => $lead->company_country ?? 'BR',

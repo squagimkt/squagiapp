@@ -16,7 +16,6 @@ class LeadFactory extends Factory
             'first_name' => $this->faker->firstName(),
             'last_name' => $this->faker->lastName(),
             'email' => $this->faker->unique()->safeEmail(),
-            'whatsapp' => $this->faker->phoneNumber(),
             'phone' => $this->faker->phoneNumber(),
             'stage_id' => LeadStage::first() ?? LeadStage::factory(),
             'company_name' => $this->faker->company(),
@@ -26,7 +25,6 @@ class LeadFactory extends Factory
             'company_niche' => $this->faker->word(),
             'company_state' => 'MG',
             'company_city' => $this->faker->city(),
-            'notes' => $this->faker->sentence(),
         ];
     }
 }
