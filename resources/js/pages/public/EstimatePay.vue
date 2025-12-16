@@ -277,7 +277,7 @@
           
           <div class="text-left lg:text-right">
             <div class="text-neutral-400 text-sm mb-2">Orçar para</div>
-            <div class="text-white font-semibold">{{ estimate.company?.name || 'SQUAGI' }}</div>
+            <div class="text-white font-semibold">{{ getClientName(estimate) }}</div>
             
             <div class="mt-4 space-y-1 text-sm">
               <div class="text-neutral-400">Data do Orçamento: <span class="text-white">{{ formatDate(estimate.date) }}</span></div>
@@ -680,6 +680,21 @@ function formatDate(date: string | Date): string {
   if (!date) return '—'
   const d = typeof date === 'string' ? new Date(date) : date
   return d.toLocaleDateString('pt-BR')
+}
+
+// Get client name: prefer company if exists, otherwise use lead name
+function getClientName(estimate: any): string {
+  // Se existe empresa vinculada, mostrar nome da empresa
+  if (estimate.company?.name) {
+    return estimate.company.name
+  }
+  // Caso contrário, mostrar nome do lead
+  if (estimate.lead?.first_name) {
+    const firstName = estimate.lead.first_name || ''
+    const lastName = estimate.lead.last_name || ''
+    return `${firstName} ${lastName}`.trim() || 'SQUAGI'
+  }
+  return 'SQUAGI'
 }
 
 function calculateSubtotal(): number {
