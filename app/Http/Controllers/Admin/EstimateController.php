@@ -20,6 +20,7 @@ class EstimateController extends Controller
             'q' => 'nullable|string|max:255',
             'status' => 'nullable|string|max:50',
             'type' => 'nullable|string|max:50',
+            'client_type' => 'nullable|string|in:lead,company',
             'dateStart' => 'nullable|date',
             'dateEnd' => 'nullable|date',
             'perPage' => 'nullable|integer|min:5|max:100'
@@ -29,6 +30,7 @@ class EstimateController extends Controller
             'q' => $request->input('q'),
             'status' => $request->input('status'),
             'type' => $request->input('type'),
+            'client_type' => $request->input('client_type'),
             'dateStart' => $request->input('dateStart'),
             'dateEnd' => $request->input('dateEnd'),
             'perPage' => $request->input('perPage', 10),
@@ -56,6 +58,15 @@ class EstimateController extends Controller
 
         if ($filters['type']) {
             $query->where('type', $filters['type']);
+        }
+
+        // Filtro de tipo de cliente (lead ou empresa)
+        if ($filters['client_type']) {
+            if ($filters['client_type'] === 'lead') {
+                $query->whereNotNull('lead_id');
+            } elseif ($filters['client_type'] === 'company') {
+                $query->whereNotNull('company_id');
+            }
         }
 
         // APLICAÇÃO DO FILTRO DE DATA (APENAS CRIADO_EM)
@@ -104,6 +115,15 @@ class EstimateController extends Controller
 
         if ($filters['type']) {
             $statisticsQuery->where('type', $filters['type']);
+        }
+
+        // Filtro de tipo de cliente (lead ou empresa)
+        if ($filters['client_type']) {
+            if ($filters['client_type'] === 'lead') {
+                $statisticsQuery->whereNotNull('lead_id');
+            } elseif ($filters['client_type'] === 'company') {
+                $statisticsQuery->whereNotNull('company_id');
+            }
         }
 
         // FILTRO DE DATA NA ESTATÍSTICA (APENAS CRIADO_EM)

@@ -91,6 +91,14 @@
             <option value="Recorrente">Recorrente</option>
           </select>
 
+          <select v-model="filters.client_type"
+            class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto"
+            style="background: #262626; color: #818081; border-color: #3a3a3a;" @change="search">
+            <option value="">Todos os clientes</option>
+            <option value="lead">Apenas Lead</option>
+            <option value="company">Apenas Empresa</option>
+          </select>
+
           <DateRangePicker v-model:model-date-start="filters.dateStart" v-model:model-date-end="filters.dateEnd"
             @apply="search(true)" />
         </div>
@@ -265,6 +273,7 @@ const getDefaultFilters = (serverFilters: any = {}) => {
     q: serverFilters.q || '',
     status: serverFilters.status || '',
     type: serverFilters.type || '',
+    client_type: serverFilters.client_type || '',
     dateStart: serverFilters.dateStart || '',
     dateEnd: serverFilters.dateEnd || '',
     perPage: parseInt(serverFilters.perPage) || 10
@@ -289,6 +298,7 @@ function buildQuery() {
   if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
   if (f.status && String(f.status).trim() !== '') data.status = String(f.status).trim()
   if (f.type && String(f.type).trim() !== '') data.type = String(f.type).trim()
+  if (f.client_type && String(f.client_type).trim() !== '') data.client_type = String(f.client_type).trim()
 
   // Envia datas, mesmo vazias, para o backend saber que o filtro está limpo
   data.dateStart = f.dateStart || ''
