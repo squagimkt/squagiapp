@@ -169,17 +169,6 @@
         </Link>
       </li>
 
-      <!-- Colaboradores - Não é submenu pois tem apenas um item -->
-      <li>
-        <Link 
-          href="/admin/collaborators" 
-          class="nav-btn"
-          :class="{ 'nav-btn--active': currentPath.startsWith('/admin/collaborators'), 'nav-btn--compact': collapsed }"
-        >
-          <span class="nav-text-sm">Colaboradores</span>
-        </Link>
-      </li>
-
       <!-- Configurações - Botão para abrir menu de configurações -->
       <li>
         <button 
@@ -439,6 +428,40 @@ const isConfigRoute = computed(() => {
 watch(isConfigRoute, (newValue) => {
   if (newValue) {
     showConfigMenu.value = true
+  }
+}, { immediate: true })
+
+// Computed para detectar se está em rota de Lead
+const isLeadConfigRoute = computed(() => {
+  const path = currentPath.value
+  return path.startsWith('/admin/leads/stages') || path.startsWith('/admin/leads/sources')
+})
+
+// Watch para auto-expandir submenu Lead
+watch(isLeadConfigRoute, (newValue) => {
+  if (newValue) {
+    showConfigMenu.value = true
+    configLeadOpen.value = true
+  }
+}, { immediate: true })
+
+// Computed para detectar se está em rota de Financeiro (config)
+const isFinanceiroConfigRoute = computed(() => {
+  const path = currentPath.value
+  return (
+    path.startsWith('/admin/taxa') ||
+    path.startsWith('/admin/coupons') ||
+    path.startsWith('/admin/items_categories') ||
+    path.startsWith('/admin/items') ||
+    path.startsWith('/admin/expenses/categories')
+  )
+})
+
+// Watch para auto-expandir submenu Financeiro
+watch(isFinanceiroConfigRoute, (newValue) => {
+  if (newValue) {
+    showConfigMenu.value = true
+    configFinanceiroOpen.value = true
   }
 }, { immediate: true })
 
