@@ -315,20 +315,6 @@ const page = usePage()
 
 const log = (page.props as any).log || {}
 
-// Debug: Log the structure
-console.log('=== ACTIVITY LOG DEBUG ===')
-console.log('Log object:', log)
-console.log('Model type:', log.model_type)
-console.log('Action:', log.action)
-console.log('Meta data:', log.meta)
-console.log('Meta array:', log.meta_array)
-console.log('Changes data:', log.changes)
-console.log('Changes array:', log.changes_array)
-if (log.meta) {
-  console.log('Meta items:', log.meta.map((m: any) => ({ key: m.key, value: m.value })))
-}
-console.log('=========================')
-
 // Computed properties para detectar tipo de operação
 const isUserOperation = computed(() => log.model_type === 'User' && (log.action === 'create' || log.action === 'update' || log.action === 'delete'))
 const isInvoiceOperation = computed(() => log.model_type === 'Invoice' && (log.action === 'create' || log.action === 'update' || log.action === 'delete'))
