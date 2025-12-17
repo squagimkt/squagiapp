@@ -47,7 +47,8 @@ class ActivityLog extends Model
 
     public function meta(): HasMany
     {
-        return $this->hasMany(ActivityLogMeta::class);
+        return $this->hasMany(ActivityLogMeta::class, 'activity_log_id');
+    }
     }
 
     // Scopes

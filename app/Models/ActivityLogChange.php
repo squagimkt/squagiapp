@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ActivityLogChange extends Model
 {
+    protected $table = 'activity_log_changes';
+    
     protected $fillable = [
         'activity_log_id',
         'field_name',
