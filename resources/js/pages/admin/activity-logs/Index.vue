@@ -84,14 +84,11 @@
                 <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300 hidden lg:table-cell">
                   Data
                 </th>
-                <th class="px-2 py-2 md:px-4 md:py-3 text-center text-xs md:text-sm font-semibold text-neutral-300">
-                  Ações
-                </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-neutral-700">
               <template v-if="logs.data && logs.data.length > 0">
-                <tr v-for="log in logs.data" :key="log.id" class="hover:bg-neutral-700">
+                <tr v-for="log in logs.data" :key="log.id" class="hover:bg-neutral-700 cursor-pointer" @click="goToDetail(log.id)">
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm">
                     <div class="flex flex-col">
                       <span class="text-neutral-100 font-medium">{{ getUserName(log) }}</span>
@@ -113,12 +110,6 @@
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-400 hidden lg:table-cell">
                     {{ formatDate(log.created_at) }}
-                  </td>
-                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-center">
-                    <button @click="goToDetail(log.id)"
-                      class="px-2 py-1 rounded hover:bg-neutral-600 focus:outline-none text-blue-400 hover:text-blue-300">
-                      Ver
-                    </button>
                   </td>
                 </tr>
               </template>
@@ -197,7 +188,7 @@ function search(...args: any[]) {
   if (searchTimer) window.clearTimeout(searchTimer)
   
   const run = () => {
-    router.get(route('admin.logs.index'), { ...buildQuery(), page: 1 }, { 
+    router.get('/admin/logs', { ...buildQuery(), page: 1 }, { 
       preserveState: false, 
       preserveScroll: true, 
       replace: true 
@@ -210,7 +201,7 @@ function search(...args: any[]) {
 
 // Mudar página
 function changePage(pageNum: number) {
-  router.get(route('admin.logs.index'), { ...buildQuery(), page: pageNum }, { 
+  router.get('/admin/logs', { ...buildQuery(), page: pageNum }, { 
     preserveState: false, 
     preserveScroll: true, 
     replace: true 
@@ -281,6 +272,6 @@ function formatDate(date: string): string {
 
 // Ir para detalhe
 function goToDetail(logId: number) {
-  router.visit(route('admin.logs.show', logId))
+  router.visit(`/admin/logs/${logId}/view`)
 }
 </script>

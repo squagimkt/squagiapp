@@ -284,8 +284,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::delete('/coupons/{coupon}', [\App\Http\Controllers\Admin\CouponController::class, 'destroy'])->name('coupons.destroy');
 
     // Activity Logs (Settings)
-    Route::get('/logs', [\App\Http\Controllers\Admin\ActivityLogController::class, 'index'])->name('logs.index');
-    Route::get('/logs/{id}', [\App\Http\Controllers\Admin\ActivityLogController::class, 'show'])->name('logs.show');
+    Route::get('/logs', [\App\Http\Controllers\Admin\ActivityLogController::class, 'index'])->name('admin.logs.index');
+    Route::get('/logs/{id}/view', [\App\Http\Controllers\Admin\ActivityLogController::class, 'show'])->name('admin.logs.show');
 });
 
 // Serve storage files (for development with php artisan serve on Windows)
