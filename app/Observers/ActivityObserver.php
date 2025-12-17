@@ -26,7 +26,7 @@ class ActivityObserver
         $user = auth()->user();
         $company = $user?->company;
 
-        ActivityLog::create([
+        $log = ActivityLog::create([
             'user_id' => $user?->id,
             'user_type' => $user ? 'user' : 'system',
             'company_id' => $company?->id,
@@ -38,6 +38,9 @@ class ActivityObserver
             'ip_address' => request()?->ip(),
             'user_agent' => request()?->userAgent(),
         ]);
+
+        // Store contextual metadata
+        $this->storeContextualMetadata($log, $model, 'create');
     }
 
     /**
@@ -97,6 +100,9 @@ class ActivityObserver
                 'new_value' => $newValue,
             ]);
         }
+
+        // Store contextual metadata
+        $this->storeContextualMetadata($log, $model, 'update');
     }
 
     /**
@@ -117,7 +123,7 @@ class ActivityObserver
         $user = auth()->user();
         $company = $user?->company;
 
-        ActivityLog::create([
+        $log = ActivityLog::create([
             'user_id' => $user?->id,
             'user_type' => $user ? 'user' : 'system',
             'company_id' => $company?->id,
@@ -129,6 +135,9 @@ class ActivityObserver
             'ip_address' => request()?->ip(),
             'user_agent' => request()?->userAgent(),
         ]);
+
+        // Store contextual metadata
+        $this->storeContextualMetadata($log, $model, 'delete');
     }
 
     /**
@@ -231,5 +240,131 @@ class ActivityObserver
             'deleted' => "{$label} deletado.",
             default => "Ação '{$action}' realizada.",
         };
+    }
+
+    /**
+     * Store contextual metadata for specific models and actions
+     */
+    private function storeContextualMetadata(ActivityLog $log, Model $model, string $action): void
+    {
+        $modelName = class_basename($model);
+
+        // Para create/delete/update de usuários
+        if ($modelName === 'User') {
+            $metadata = [
+                'user_id' => $model->id,
+                'user_name' => trim($model->first_name . ' ' . $model->last_name),
+                'user_email' => $model->email,
+                'user_phone' => $model->phone ?? 'Não informado',
+            ];
+
+            if ($action === 'delete') {
+                $metadata['deleted_id'] = $metadata['user_id'];
+                $metadata['deleted_name'] = $metadata['user_name'];
+                $metadata['deleted_email'] = $metadata['user_email'];
+                $metadata['deleted_phone'] = $metadata['user_phone'];
+            } elseif ($action === 'create') {
+                $metadata['created_user_id'] = $metadata['user_id'];
+                $metadata['created_user_name'] = $metadata['user_name'];
+                $metadata['created_email'] = $metadata['user_email'];
+                $metadata['created_phone'] = $metadata['user_phone'];
+            }
+
+            $this->storeMetadata($log, $metadata);
+            return;
+        }
+
+        // Para Invoices
+        if ($modelName === 'Invoice') {
+            $metadata = [
+                'invoice_value' => $model->value ? 'R$ ' . number_format($model->value, 2, ',', '.') : 'Não informado',
+                'invoice_duedate' => $model->duedate ? (new \DateTime($model->duedate))->format('d/m/Y') : 'Não informado',
+                'invoice_status' => $model->status ?? 'Não informado',
+            ];
+
+            if ($model->client_id) {
+                $metadata['client_id'] = $model->client_id;
+                try {
+                    $client = $model->client;
+                    if ($client) {
+                        $metadata['client_name'] = $client->name;
+                        $metadata['client_email'] = $client->email;
+                        $metadata['client_phone'] = $client->whatsapp ?? 'Não informado';
+                    }
+                } catch (\Exception $e) {
+                    //
+                }
+            }
+
+            $this->storeMetadata($log, $metadata);
+            return;
+        }
+
+        // Para Expenses
+        if ($modelName === 'Expense') {
+            $metadata = [
+                'expense_value' => $model->value ? 'R$ ' . number_format($model->value, 2, ',', '.') : 'Não informado',
+                'expense_date' => $model->date ? (new \DateTime($model->date))->format('d/m/Y') : 'Não informado',
+                'expense_category' => $model->category ?? 'Não informado',
+                'expense_description' => $model->description ?? 'Não informado',
+                'expense_payment_status' => $model->payment_status ?? 'Não informado',
+            ];
+
+            $this->storeMetadata($log, $metadata);
+            return;
+        }
+
+        // Para Leads
+        if ($modelName === 'Lead') {
+            $metadata = [
+                'lead_name' => $model->name ?? 'Não informado',
+                'lead_email' => $model->email ?? 'Não informado',
+                'lead_phone' => $model->whatsapp ?? 'Não informado',
+                'lead_stage' => $model->stage ?? 'Não informado',
+                'lead_source' => $model->source ?? 'Não informado',
+            ];
+
+            $this->storeMetadata($log, $metadata);
+            return;
+        }
+
+        // Para Estimates
+        if ($modelName === 'Estimate') {
+            $metadata = [
+                'estimate_value' => $model->total_value ? 'R$ ' . number_format($model->total_value, 2, ',', '.') : 'Não informado',
+                'estimate_validity' => $model->validity ?? 'Não informado',
+                'estimate_status' => $model->status ?? 'Não informado',
+            ];
+
+            if ($model->client_id) {
+                $metadata['client_id'] = $model->client_id;
+                try {
+                    $client = $model->client;
+                    if ($client) {
+                        $metadata['client_name'] = $client->name;
+                        $metadata['client_email'] = $client->email;
+                        $metadata['client_phone'] = $client->whatsapp ?? 'Não informado';
+                    }
+                } catch (\Exception $e) {
+                    //
+                }
+            }
+
+            $this->storeMetadata($log, $metadata);
+            return;
+        }
+    }
+
+    /**
+     * Helper function to store metadata
+     */
+    private function storeMetadata(ActivityLog $log, array $metadata): void
+    {
+        foreach ($metadata as $key => $value) {
+            $log->meta()->create([
+                'key' => $key,
+                'value' => $value,
+            ]);
+        }
     }
 }

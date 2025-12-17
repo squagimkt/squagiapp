@@ -260,7 +260,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-neutral-700">
-              <tr v-for="change in (log.changes_array || log.changes || [])" :key="change.id" class="hover:bg-neutral-700">
+              <tr v-for="change in (log.changes || [])" :key="change.id" class="hover:bg-neutral-700">
                 <td class="px-4 py-3 font-semibold text-sm text-neutral-100">{{ formatFieldName(change.field_name) }}</td>
                 <td class="px-4 py-3">
                   <span class="inline-block px-3 py-1 bg-red-500/20 text-red-300 rounded text-sm">
@@ -315,6 +315,20 @@ const page = usePage()
 
 const log = (page.props as any).log || {}
 
+// Debug: Log the structure
+console.log('=== ACTIVITY LOG DEBUG ===')
+console.log('Log object:', log)
+console.log('Model type:', log.model_type)
+console.log('Action:', log.action)
+console.log('Meta data:', log.meta)
+console.log('Meta array:', log.meta_array)
+console.log('Changes data:', log.changes)
+console.log('Changes array:', log.changes_array)
+if (log.meta) {
+  console.log('Meta items:', log.meta.map((m: any) => ({ key: m.key, value: m.value })))
+}
+console.log('=========================')
+
 // Computed properties para detectar tipo de operação
 const isUserOperation = computed(() => log.model_type === 'User' && (log.action === 'create' || log.action === 'update' || log.action === 'delete'))
 const isInvoiceOperation = computed(() => log.model_type === 'Invoice' && (log.action === 'create' || log.action === 'update' || log.action === 'delete'))
@@ -324,7 +338,7 @@ const hasContextualInfo = computed(() => isUserOperation.value || isInvoiceOpera
 
 // Obter valor de meta
 function getMetaValue(key: string): string {
-  const metaArray = log.meta_array || log.meta || []
+  const metaArray = log.meta || []
   if (!metaArray || metaArray.length === 0) return ''
   const meta = metaArray.find((m: any) => m.key === key)
   return meta ? meta.value : ''
@@ -332,7 +346,7 @@ function getMetaValue(key: string): string {
 
 // Obter valor de changes
 function getChangeValue(fieldName: string, fallbackKey: string): string {
-  const changesArray = log.changes_array || log.changes || []
+  const changesArray = log.changes || []
   if (!changesArray || changesArray.length === 0) return ''
   const change = changesArray.find((c: any) => c.field_name === fieldName)
   return change ? change.new_value : getMetaValue(fallbackKey)
