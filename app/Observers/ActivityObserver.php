@@ -283,10 +283,11 @@ class ActivityObserver
             ];
 
             if ($model->company_id) {
+                $metadata['invoice_company_id'] = $model->company_id;
                 try {
                     $company = $model->company;
                     if ($company) {
-                        $metadata['invoice_company'] = $company->name;
+                        $metadata['invoice_company_name'] = $company->name;
                     }
                 } catch (\Exception $e) {
                     //

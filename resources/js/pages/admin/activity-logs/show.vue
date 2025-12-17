@@ -673,11 +673,12 @@ function formatMetaKey(key: string): string {
     'invoice_value': 'Valor',
     'invoice_duedate': 'Vencimento',
     'invoice_status': 'Status',
+    'invoice_company_id': 'ID da Empresa',
+    'invoice_company_name': 'Empresa',
     'client_id': 'ID do Cliente',
     'client_name': 'Nome do Cliente',
     'client_email': 'Email do Cliente',
     'client_phone': 'Telefone do Cliente',
-    'invoice_company': 'Empresa',
     
     // Expense metadata
     'expense_value': 'Valor',
