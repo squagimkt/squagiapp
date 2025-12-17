@@ -4,7 +4,23 @@ namespace App\Providers;
 
 use App\Events\InvoicePaid;
 use App\Listeners\ConvertLeadToCustomerListener;
+use App\Observers\ActivityObserver;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
+
+// Models to be logged
+use App\Models\User;
+use App\Models\Invoice;
+use App\Models\Expense;
+use App\Models\Estimate;
+use App\Models\Lead;
+use App\Models\Item;
+use App\Models\LeadSource;
+use App\Models\LeadStage;
+use App\Models\Coupon;
+use App\Models\ExpenseCategory;
+use App\Models\Company;
+use App\Models\InvoicePayment;
+use App\Models\ExpensePayment;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -24,6 +40,34 @@ class EventServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Register activity observer for models
+        $observer = new ActivityObserver();
+
+        $modelsToObserve = [
+            User::class,
+            Invoice::class,
+            Expense::class,
+            Estimate::class,
+            Lead::class,
+            Item::class,
+            LeadSource::class,
+            LeadStage::class,
+            Coupon::class,
+            ExpenseCategory::class,
+            Company::class,
+            InvoicePayment::class,
+            ExpensePayment::class,
+        ];
+
+        foreach ($modelsToObserve as $model) {
+            try {
+                $model::observe($observer);
+            } catch (\Throwable $e) {
+                // Log errors silently in production
+                if (app()->environment('local')) {
+                    \Log::error("Failed to register observer for {$model}: " . $e->getMessage());
+                }
+            }
+        }
     }
 }

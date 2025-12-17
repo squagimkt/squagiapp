@@ -4,10 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\HasActivityLogging;
 
 class InvoicePayment extends Model
 {
-    use HasFactory;
+    use HasFactory, HasActivityLogging;
 
     protected $fillable = [
         'invoice_id','payer_company_id','payer_user_id','value','paymentmode','paymentmethod',

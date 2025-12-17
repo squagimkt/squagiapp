@@ -102,7 +102,14 @@ const menuItems = ref<MenuItemType[]>([
       { label: 'Relatórios', href: '/admin/reports' }
     ]
   },
-  { label: 'Leads', href: '/leads' }
+  { label: 'Leads', href: '/leads' },
+  {
+    label: 'Configurações',
+    isOpen: false,
+    submenu: [
+      { label: 'Registros de Atividade', href: '/admin/logs' }
+    ]
+  }
 ])
 
 // Função para alternar submenu

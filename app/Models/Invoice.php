@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\User;
 use App\Models\Lead;
 use App\Enums\StatusEnum;
+use App\Traits\HasActivityLogging;
 
 class Invoice extends Model
 {
-    use HasFactory;
+    use HasFactory, HasActivityLogging;
 
     protected $fillable = [
         'type',

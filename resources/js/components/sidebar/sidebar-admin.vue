@@ -304,6 +304,18 @@
           </li>
         </ul>
       </li>
+
+      <!-- Registros de Atividade -->
+      <li>
+        <Link 
+          href="/admin/logs"
+          class="nav-btn"
+          :class="{ 'nav-btn--active': currentPath.startsWith('/admin/logs'), 'nav-btn--compact': collapsed }"
+          @click="closeConfigMenu"
+        >
+          <span class="nav-text-sm">Registros de Atividade</span>
+        </Link>
+      </li>
     </template>
   </ul>
 </template>
@@ -452,7 +464,8 @@ const isConfigRoute = computed(() => {
     path.startsWith('/admin/taxa') ||
     path.startsWith('/admin/coupons') ||
     path.startsWith('/admin/items_categories') ||
-    path.startsWith('/admin/items')
+    path.startsWith('/admin/items') ||
+    path.startsWith('/admin/logs')
   )
 })
 
