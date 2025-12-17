@@ -282,6 +282,17 @@ class ActivityObserver
                 'invoice_status' => $model->status ?? 'Não informado',
             ];
 
+            if ($model->company_id) {
+                try {
+                    $company = $model->company;
+                    if ($company) {
+                        $metadata['invoice_company'] = $company->name;
+                    }
+                } catch (\Exception $e) {
+                    //
+                }
+            }
+
             if ($model->client_id) {
                 $metadata['client_id'] = $model->client_id;
                 try {

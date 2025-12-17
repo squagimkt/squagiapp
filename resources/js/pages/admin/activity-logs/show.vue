@@ -308,7 +308,7 @@
         <div class="p-6">
           <div v-for="meta in log.meta" :key="meta.id" class="flex justify-between py-3 border-b border-neutral-700 last:border-0">
             <span class="font-medium text-neutral-300">{{ formatMetaKey(meta.key) }}:</span>
-            <span class="text-neutral-400 font-mono text-sm">{{ meta.value }}</span>
+            <span class="text-neutral-400 font-mono text-sm">{{ formatMetaValue(meta.key, meta.value) }}</span>
           </div>
         </div>
       </div>
@@ -677,6 +677,7 @@ function formatMetaKey(key: string): string {
     'client_name': 'Nome do Cliente',
     'client_email': 'Email do Cliente',
     'client_phone': 'Telefone do Cliente',
+    'invoice_company': 'Empresa',
     
     // Expense metadata
     'expense_value': 'Valor',
@@ -699,5 +700,37 @@ function formatMetaKey(key: string): string {
   }
   
   return metaKeyLabels[key] || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+}
+
+function formatMetaValue(key: string, value: any): string {
+  if (value === null || value === undefined || value === '') {
+    return '(vazio)'
+  }
+
+  // Status fields - translate common status values
+  if (key.includes('status')) {
+    const statusMap: Record<string, string> = {
+      'pending': 'Pendente',
+      'paid': 'Pago',
+      'overdue': 'Vencido',
+      'cancelled': 'Cancelado',
+      'partially_paid': 'Pago Parcialmente',
+      'draft': 'Rascunho',
+      'sent': 'Enviado',
+      'approved': 'Aprovado',
+      'rejected': 'Rejeitado',
+      'completed': 'Completo',
+      'ativo': 'Ativo',
+      'desativo': 'Desativo',
+      'active': 'Ativo',
+      'inactive': 'Desativo'
+    }
+    
+    const stringValue = String(value).toLowerCase()
+    return statusMap[stringValue] || value
+  }
+
+  // Default: return as string
+  return String(value)
 }
 </script>
