@@ -75,9 +75,15 @@
         </div>
       </div>
 
-      <!-- Quem Fez a Ação -->
+      <!-- Description -->
+      <div class="bg-neutral-800 rounded-lg overflow-hidden mb-6 p-6 border-b border-neutral-700">
+        <p class="text-xs font-semibold text-neutral-400 uppercase mb-3">Descrição</p>
+        <p class="text-neutral-300 whitespace-pre-wrap">{{ log.description }}</p>
+      </div>
+
+      <!-- Quem Realizou a Operação -->
       <div class="bg-neutral-800 rounded-lg overflow-hidden mb-6 p-6 border border-blue-500/30">
-        <h2 class="text-lg font-bold text-blue-300 mb-4">👤 Quem Realizou a Operação</h2>
+        <h2 class="text-lg font-bold text-blue-300 mb-4">👤 Realizou a Operação</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-neutral-700/50 p-4 rounded">
             <p class="text-xs text-neutral-400 uppercase mb-2">Nome</p>
@@ -110,7 +116,7 @@
 
       <!-- O QUE FOI CRIADO/ATUALIZADO/DELETADO -->
       <div v-if="hasContextualInfo" class="bg-neutral-800 rounded-lg overflow-hidden mb-6 p-6 border border-purple-500/30">
-        <h2 class="text-lg font-bold text-purple-300 mb-4">📋 O Que Foi {{ formatAction(log.action).toUpperCase() }}</h2>
+        <h2 class="text-lg font-bold text-purple-300 mb-4">📋 O que foi {{ formatAction(log.action).toLowerCase() }}</h2>
         <div class="space-y-6">
           
           <!-- CREATE/UPDATE/DELETE de Usuário -->
@@ -261,16 +267,10 @@
         </div>
       </div>
 
-      <!-- Description -->
-      <div class="bg-neutral-800 rounded-lg overflow-hidden mb-6 p-6 border-b border-neutral-700">
-        <p class="text-xs font-semibold text-neutral-400 uppercase mb-3">Descrição Completa</p>
-        <p class="text-neutral-300 whitespace-pre-wrap">{{ log.description }}</p>
-      </div>
-
       <!-- Changes Section -->
       <div v-if="log.changes && log.changes.length > 0" class="bg-neutral-800 rounded-lg overflow-hidden mb-6">
         <div class="px-6 py-4 border-b border-neutral-700 bg-neutral-700">
-          <h2 class="text-lg font-bold text-neutral-100">🔄 Alterações de Campo</h2>
+          <h2 class="text-lg font-bold text-neutral-100">🔄 Alterações</h2>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full">
@@ -303,11 +303,11 @@
       <!-- Metadata Section -->
       <div v-if="log.meta && log.meta.length > 0" class="bg-neutral-800 rounded-lg overflow-hidden mb-6">
         <div class="px-6 py-4 border-b border-neutral-700 bg-neutral-700">
-          <h2 class="text-lg font-bold text-neutral-100">📦 Metadados Adicionais</h2>
+          <h2 class="text-lg font-bold text-neutral-100">📦 Metadados</h2>
         </div>
         <div class="p-6">
           <div v-for="meta in log.meta" :key="meta.id" class="flex justify-between py-3 border-b border-neutral-700 last:border-0">
-            <span class="font-medium text-neutral-300">{{ meta.key }}:</span>
+            <span class="font-medium text-neutral-300">{{ formatMetaKey(meta.key) }}:</span>
             <span class="text-neutral-400 font-mono text-sm">{{ meta.value }}</span>
           </div>
         </div>
@@ -651,5 +651,53 @@ function formatFieldValue(fieldName: string, value: any): string {
 
   // Default: return as string
   return String(value)
+}
+
+function formatMetaKey(key: string): string {
+  const metaKeyLabels: Record<string, string> = {
+    // User metadata
+    'user_id': 'ID do Usuário',
+    'user_name': 'Nome',
+    'user_email': 'Email',
+    'user_phone': 'WhatsApp',
+    'created_user_id': 'ID do Usuário',
+    'created_user_name': 'Nome',
+    'created_email': 'Email',
+    'created_phone': 'WhatsApp',
+    'deleted_id': 'ID do Usuário',
+    'deleted_name': 'Nome',
+    'deleted_email': 'Email',
+    'deleted_phone': 'WhatsApp',
+    
+    // Invoice metadata
+    'invoice_value': 'Valor',
+    'invoice_duedate': 'Vencimento',
+    'invoice_status': 'Status',
+    'client_id': 'ID do Cliente',
+    'client_name': 'Nome do Cliente',
+    'client_email': 'Email do Cliente',
+    'client_phone': 'Telefone do Cliente',
+    
+    // Expense metadata
+    'expense_value': 'Valor',
+    'expense_date': 'Data',
+    'expense_category': 'Categoria',
+    'expense_description': 'Descrição',
+    'expense_payment_status': 'Status do Pagamento',
+    
+    // Lead metadata
+    'lead_name': 'Nome',
+    'lead_email': 'Email',
+    'lead_phone': 'WhatsApp',
+    'lead_stage': 'Etapa',
+    'lead_source': 'Fonte',
+    
+    // Estimate metadata
+    'estimate_value': 'Valor',
+    'estimate_validity': 'Validade',
+    'estimate_status': 'Status',
+  }
+  
+  return metaKeyLabels[key] || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
 }
 </script>
