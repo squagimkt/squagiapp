@@ -39,7 +39,7 @@ class ActivityLogController
         }
 
         // Ordenação e paginação
-        $perPage = $request->get('perPage', 50);
+        $perPage = $request->get('perPage', 10);
         $logs = $query->with(['user', 'company', 'changes', 'meta'])
             ->orderBy('created_at', 'desc')
             ->paginate($perPage)
