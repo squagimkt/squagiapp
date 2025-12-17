@@ -260,7 +260,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-neutral-700">
-              <tr v-for="change in log.changes" :key="change.id" class="hover:bg-neutral-700">
+              <tr v-for="change in (log.changes_array || log.changes || [])" :key="change.id" class="hover:bg-neutral-700">
                 <td class="px-4 py-3 font-semibold text-sm text-neutral-100">{{ formatFieldName(change.field_name) }}</td>
                 <td class="px-4 py-3">
                   <span class="inline-block px-3 py-1 bg-red-500/20 text-red-300 rounded text-sm">
@@ -324,15 +324,17 @@ const hasContextualInfo = computed(() => isUserOperation.value || isInvoiceOpera
 
 // Obter valor de meta
 function getMetaValue(key: string): string {
-  if (!log.meta || log.meta.length === 0) return ''
-  const meta = log.meta.find((m: any) => m.key === key)
+  const metaArray = log.meta_array || log.meta || []
+  if (!metaArray || metaArray.length === 0) return ''
+  const meta = metaArray.find((m: any) => m.key === key)
   return meta ? meta.value : ''
 }
 
 // Obter valor de changes
 function getChangeValue(fieldName: string, fallbackKey: string): string {
-  if (!log.changes || log.changes.length === 0) return ''
-  const change = log.changes.find((c: any) => c.field_name === fieldName)
+  const changesArray = log.changes_array || log.changes || []
+  if (!changesArray || changesArray.length === 0) return ''
+  const change = changesArray.find((c: any) => c.field_name === fieldName)
   return change ? change.new_value : getMetaValue(fallbackKey)
 }
 

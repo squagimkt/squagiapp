@@ -26,6 +26,8 @@ class ActivityLog extends Model
         'related_model_id',
     ];
 
+    protected $appends = ['meta_array', 'changes_array'];
+
     // Disable updated_at since migration only has created_at
     const UPDATED_AT = null;
 
@@ -84,5 +86,16 @@ class ActivityLog extends Model
     public function scopeRecent($query, $days = 7)
     {
         return $query->where('created_at', '>=', now()->subDays($days));
+    }
+
+    // Accessors to ensure proper serialization for Inertia
+    public function getMetaArrayAttribute()
+    {
+        return $this->meta()->get()->toArray();
+    }
+
+    public function getChangesArrayAttribute()
+    {
+        return $this->changes()->get()->toArray();
     }
 }
