@@ -197,7 +197,7 @@ function search(...args: any[]) {
   if (searchTimer) window.clearTimeout(searchTimer)
   
   const run = () => {
-    router.get(route('logs.index'), { ...buildQuery(), page: 1 }, { 
+    router.get(route('admin.logs.index'), { ...buildQuery(), page: 1 }, { 
       preserveState: false, 
       preserveScroll: true, 
       replace: true 
@@ -210,7 +210,7 @@ function search(...args: any[]) {
 
 // Mudar página
 function changePage(pageNum: number) {
-  router.get(route('logs.index'), { ...buildQuery(), page: pageNum }, { 
+  router.get(route('admin.logs.index'), { ...buildQuery(), page: pageNum }, { 
     preserveState: false, 
     preserveScroll: true, 
     replace: true 
@@ -281,6 +281,6 @@ function formatDate(date: string): string {
 
 // Ir para detalhe
 function goToDetail(logId: number) {
-  router.visit(route('logs.show', logId))
+  router.visit(route('admin.logs.show', logId))
 }
 </script>

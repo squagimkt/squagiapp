@@ -6,6 +6,7 @@ const email = ref('')
 const password = ref('')
 const remember = ref(false)
 const message = ref('')
+const loading = ref(false)
 const page = usePage()
 
 // 🔹 Texto dinâmico baseado no parâmetro 'title' da URL
@@ -26,38 +27,41 @@ onMounted(() => {
   }
 });
 
-async function submit(e: Event) {
-  e.preventDefault()
+function submit() {
   message.value = ''
-  const token = (page.props as any).csrf_token || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+  loading.value = true
 
   // Converte o email para minúsculo antes de enviar
   const emailLower = email.value.toLowerCase()
 
-  const res = await fetch('/login', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRF-TOKEN': token,
-      'Accept': 'application/json'
+  // Usar o router do Inertia em vez de fetch direto
+  router.post('/login', 
+    { 
+      email: emailLower, 
+      password: password.value, 
+      remember: remember.value 
     },
-    credentials: 'same-origin',
-    body: JSON.stringify({ email: emailLower, password: password.value, remember: remember.value })
-  })
-
-  if (res.redirected) {
-    window.location.href = res.url
-    return
-  }
-
-  if (!res.ok) {
-    try {
-      const data = await res.json()
-      message.value = data.message || 'Erro ao tentar logar'
-    } catch {
-      message.value = 'Erro ao tentar logar'
+    {
+      preserveState: false,
+      preserveScroll: false,
+      onError: (errors) => {
+        loading.value = false
+        // Se houver erro de validação, pegar a primeira mensagem
+        if (errors.message) {
+          message.value = errors.message
+        } else if (errors.email) {
+          message.value = errors.email
+        } else if (errors.password) {
+          message.value = errors.password
+        } else {
+          message.value = 'Erro ao tentar logar'
+        }
+      },
+      onFinish: () => {
+        loading.value = false
+      }
     }
-  }
+  )
 }
 </script>
 
@@ -74,7 +78,7 @@ async function submit(e: Event) {
     <!-- Direita: formulário -->
     <div class="w-full md:w-1/3 flex justify-center px-4 md:px-0">
       <div class="bg-black/0 md:bg-black/40 p-8 rounded-xl shadow-lg w-full max-w-sm">
-        <form @submit="submit" class="flex flex-col gap-6">
+        <form @submit.prevent="submit" class="flex flex-col gap-6">
           <div class="grid gap-4">
             <!-- Campo E-mail -->
             <div class="grid gap-1">
@@ -122,9 +126,10 @@ async function submit(e: Event) {
             <!-- Botão entrar -->
             <button
               type="submit"
-              class="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-md py-2 mt-2 cursor-pointer"
+              :disabled="loading"
+              class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-md py-2 mt-2 cursor-pointer disabled:cursor-not-allowed"
             >
-              ENTRAR
+              {{ loading ? 'Entrando...' : 'ENTRAR' }}
             </button>
 
             <!-- Separador -->
