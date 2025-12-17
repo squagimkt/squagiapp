@@ -156,7 +156,7 @@ const filters = ref({
   user_type: serverQuery.user_type || '',
   category: serverQuery.category || '',
   action: serverQuery.action || '',
-  perPage: parseInt(serverQuery.perPage) || 50
+  perPage: parseInt(serverQuery.perPage) || 10
 })
 
 // Inicializar logs a partir dos dados do servidor
@@ -166,7 +166,7 @@ const logs = ref({
   current_page: serverLogs.current_page || 1,
   last_page: serverLogs.last_page || 1,
   total: serverLogs.total || 0,
-  per_page: serverLogs.per_page || 50,
+  per_page: serverLogs.per_page || 10,
   from: serverLogs.from || 0,
   to: serverLogs.to || 0
 })
@@ -174,7 +174,7 @@ const logs = ref({
 // Construir query
 function buildQuery() {
   const data: Record<string, any> = {}
-  data.perPage = filters.value.perPage || 50
+  data.perPage = filters.value.perPage || 10
   if (filters.value.search?.trim()) data.search = filters.value.search.trim()
   if (filters.value.user_type?.trim()) data.user_type = filters.value.user_type.trim()
   if (filters.value.category?.trim()) data.category = filters.value.category.trim()
