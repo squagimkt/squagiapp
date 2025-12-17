@@ -39,6 +39,28 @@
           <div>
             <p class="text-xs font-semibold text-neutral-400 uppercase mb-2">Modelo Afetado</p>
             <p class="text-neutral-100">{{ log.model_type }} <span class="text-neutral-400">(ID: {{ log.model_id }})</span></p>
+            
+            <!-- Se for operação de User, mostrar detalhes -->
+            <div v-if="isUserOperation" class="mt-3 pt-3 border-t border-neutral-700">
+              <div class="grid grid-cols-1 gap-2 text-xs">
+                <div>
+                  <span class="text-neutral-400">Nome:</span>
+                  <span class="text-neutral-100 ml-2 font-medium">{{ getMetaValue('user_name') || getMetaValue('created_user_name') || getMetaValue('deleted_name') || '—' }}</span>
+                </div>
+                <div>
+                  <span class="text-neutral-400">Email:</span>
+                  <span class="text-neutral-100 ml-2 font-mono">{{ getMetaValue('user_email') || getMetaValue('created_email') || getMetaValue('deleted_email') || '—' }}</span>
+                </div>
+                <div>
+                  <span class="text-neutral-400">WhatsApp:</span>
+                  <span class="text-neutral-100 ml-2 font-mono">{{ getMetaValue('user_phone') || getMetaValue('created_phone') || getMetaValue('deleted_phone') || '—' }}</span>
+                </div>
+                <div>
+                  <span class="text-neutral-400">ID:</span>
+                  <span class="text-neutral-100 ml-2 font-bold">{{ getMetaValue('user_id') || getMetaValue('created_user_id') || getMetaValue('deleted_id') || log.model_id }}</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div>
