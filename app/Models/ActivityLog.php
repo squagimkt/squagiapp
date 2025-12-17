@@ -49,7 +49,6 @@ class ActivityLog extends Model
     {
         return $this->hasMany(ActivityLogMeta::class, 'activity_log_id');
     }
-    }
 
     // Scopes
     public function scopeByUser($query, $userId)
