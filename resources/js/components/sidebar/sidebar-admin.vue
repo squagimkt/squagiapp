@@ -306,10 +306,10 @@
             <Link
               href="/admin/settings/payment-methods"
               class="nav-btn"
-              :class="{ 'nav-btn--active': currentPath.startsWith('/admin/settings/payment-methods'), 'nav-btn--compact': collapsed, 'ring-2 ring-blue-500': currentPath.startsWith('/admin/settings/payment-methods') }"
+              :class="{ 'nav-btn--active': currentPath.startsWith('/admin/settings/payment-methods'), 'nav-btn--compact': collapsed }"
               @click="closeConfigMenu"
             >
-              <span class="nav-text-sm font-semibold" :class="{ 'text-blue-400': currentPath.startsWith('/admin/settings/payment-methods') }">Meio de Pagamentos</span>
+              <span class="nav-text-sm">Meio de Pagamentos</span>
             </Link>
           </li>
         </ul>
@@ -475,7 +475,8 @@ const isConfigRoute = computed(() => {
     path.startsWith('/admin/coupons') ||
     path.startsWith('/admin/items_categories') ||
     path.startsWith('/admin/items') ||
-    path.startsWith('/admin/logs')
+    path.startsWith('/admin/logs') ||
+    path.startsWith('/admin/settings/payment-methods')
   )
 })
 
@@ -508,7 +509,8 @@ const isFinanceiroConfigRoute = computed(() => {
     path.startsWith('/admin/coupons') ||
     path.startsWith('/admin/items_categories') ||
     path.startsWith('/admin/items') ||
-    path.startsWith('/admin/expenses/categories')
+    path.startsWith('/admin/expenses/categories') ||
+    path.startsWith('/admin/settings/payment-methods')
   )
 })
 
