@@ -286,6 +286,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Activity Logs (Settings)
     Route::get('/logs', [\App\Http\Controllers\Admin\ActivityLogController::class, 'index'])->name('admin.logs.index');
     Route::get('/logs/{id}/view', [\App\Http\Controllers\Admin\ActivityLogController::class, 'show'])->name('admin.logs.show');
+
+    // Payment Methods Settings
+    Route::get('/settings/payment-methods', function () {
+        return \Inertia\Inertia::render('admin/settings/PaymentMethods');
+    })->name('admin.settings.payment-methods');
 });
 
 // Serve storage files (for development with php artisan serve on Windows)

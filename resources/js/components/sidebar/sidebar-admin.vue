@@ -302,6 +302,16 @@
               <span class="nav-text-sm">Categoria de Despesas</span>
             </Link>
           </li>
+          <li>
+            <Link 
+              href="/admin/settings/payment-methods"
+              class="nav-btn"
+              :class="{ 'nav-btn--active': currentPath.startsWith('/admin/settings/payment-methods'), 'nav-btn--compact': collapsed }"
+              @click="closeConfigMenu"
+            >
+              <span class="nav-text-sm">Meio de Pagamentos</span>
+            </Link>
+          </li>
         </ul>
       </li>
 
