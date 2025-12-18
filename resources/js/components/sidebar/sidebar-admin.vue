@@ -303,13 +303,13 @@
             </Link>
           </li>
           <li>
-            <Link 
+            <Link
               href="/admin/settings/payment-methods"
               class="nav-btn"
-              :class="{ 'nav-btn--active': currentPath.startsWith('/admin/settings/payment-methods'), 'nav-btn--compact': collapsed }"
+              :class="{ 'nav-btn--active': currentPath.startsWith('/admin/settings/payment-methods'), 'nav-btn--compact': collapsed, 'ring-2 ring-blue-500': currentPath.startsWith('/admin/settings/payment-methods') }"
               @click="closeConfigMenu"
             >
-              <span class="nav-text-sm">Meio de Pagamentos</span>
+              <span class="nav-text-sm font-semibold" :class="{ 'text-blue-400': currentPath.startsWith('/admin/settings/payment-methods') }">Meio de Pagamentos</span>
             </Link>
           </li>
         </ul>
@@ -344,10 +344,10 @@ defineProps<{
 // Menu state
 const arteDigitalOpen = ref(false)
 const logotipoOpen = ref(false)
-const financeiroOpenState = ref(false)
+const financeiroOpenState = ref(true)
 const showConfigMenu = ref(false)
 const configLeadOpen = ref(false)
-const configFinanceiroOpen = ref(false)
+const configFinanceiroOpen = ref(true)
 
 // Rastreia se o usuário fechou manualmente o menu
 let financeiroManuallyClosed = false

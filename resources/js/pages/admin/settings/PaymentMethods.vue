@@ -20,7 +20,7 @@
                   : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
               ]"
             >
-              ⚙️ Geral
+              Geral
             </button>
             <button
               @click="activeTab = 'mercadopago'"
@@ -31,7 +31,7 @@
                   : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
               ]"
             >
-              💳 Mercado Pago
+              Mercado Pago
             </button>
             <button
               @click="activeTab = 'asaas'"
@@ -42,7 +42,7 @@
                   : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
               ]"
             >
-              🏦 Asaas
+              Asaas
             </button>
           </nav>
         </aside>
@@ -98,7 +98,7 @@
                 <p class="text-sm text-neutral-300">
                   <strong>Status:</strong>
                   <span class="inline-block ml-2 px-2 py-1 bg-red-500/20 text-red-300 rounded text-xs">
-                    ❌ Não Configurado
+                    Não Configurado
                   </span>
                 </p>
               </div>
@@ -138,7 +138,7 @@
                     @click="copyWebhookUrl"
                     class="ml-2 text-blue-400 hover:text-blue-300 text-xs"
                   >
-                    📋 Copiar
+                    Copiar
                   </button>
                 </div>
               </div>
@@ -155,7 +155,7 @@
                 <p class="text-sm text-neutral-300">
                   <strong>Status:</strong>
                   <span class="inline-block ml-2 px-2 py-1 bg-red-500/20 text-red-300 rounded text-xs">
-                    ❌ Não Configurado
+                    Não Configurado
                   </span>
                 </p>
               </div>
