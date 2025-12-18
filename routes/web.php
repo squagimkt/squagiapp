@@ -287,6 +287,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/logs', [\App\Http\Controllers\Admin\ActivityLogController::class, 'index'])->name('admin.logs.index');
     Route::get('/logs/{id}/view', [\App\Http\Controllers\Admin\ActivityLogController::class, 'show'])->name('admin.logs.show');
 
+    // Webhooks
+    Route::get('/webhooks', [\App\Http\Controllers\Admin\WebhookController::class, 'index'])->name('admin.webhooks.index');
+    Route::post('/webhooks', [\App\Http\Controllers\Admin\WebhookController::class, 'store'])->name('admin.webhooks.store');
+    Route::post('/webhooks/{webhook}', [\App\Http\Controllers\Admin\WebhookController::class, 'update'])->name('admin.webhooks.update');
+    Route::post('/webhooks/{webhook}/test', [\App\Http\Controllers\Admin\WebhookController::class, 'test'])->name('admin.webhooks.test');
+    Route::delete('/webhooks/{webhook}', [\App\Http\Controllers\Admin\WebhookController::class, 'destroy'])->name('admin.webhooks.destroy');
+
     // Payment Methods Settings
     Route::get('/settings/payment-methods', function () {
         return \Inertia\Inertia::render('admin/settings/PaymentMethods');

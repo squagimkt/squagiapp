@@ -315,6 +315,18 @@
         </ul>
       </li>
 
+      <!-- Webhook -->
+      <li>
+        <Link 
+          href="/admin/webhooks"
+          class="nav-btn"
+          :class="{ 'nav-btn--active': isWebhookRoute, 'nav-btn--compact': collapsed }"
+          @click="closeConfigMenu"
+        >
+          <span class="nav-text-sm">Webhook</span>
+        </Link>
+      </li>
+
       <!-- Registros de Atividade -->
       <li>
         <Link 
@@ -347,7 +359,8 @@ const logotipoOpen = ref(false)
 const financeiroOpenState = ref(false)
 const showConfigMenu = ref(false)
 const configLeadOpen = ref(false)
-const configFinanceiroOpen = ref(true)
+const configFinanceiroOpen = ref(false)
+const configWebhookOpen = ref(false)
 
 // Rastreia se o usuário fechou manualmente o menu
 let financeiroManuallyClosed = false
@@ -397,17 +410,23 @@ const closeConfigMenu = () => {
 // Função para alternar submenus com comportamento de accordion
 // Se um submenu está fechado, abre e fecha o outro
 // Se um submenu está aberto, fecha (permitindo deixar todos fechados)
-const toggleConfigSubmenu = (submenuName: 'lead' | 'financeiro') => {
-  // Se o submenu que vamos clicar está fechado, fecha o outro
+const toggleConfigSubmenu = (submenuName: 'lead' | 'financeiro' | 'webhook') => {
+  // Se o submenu que vamos clicar está fechado, fecha os outros
   if (
     (submenuName === 'lead' && !configLeadOpen.value) ||
-    (submenuName === 'financeiro' && !configFinanceiroOpen.value)
+    (submenuName === 'financeiro' && !configFinanceiroOpen.value) ||
+    (submenuName === 'webhook' && !configWebhookOpen.value)
   ) {
-    // Fecha o outro submenu
+    // Fecha os outros submenus
     if (submenuName === 'lead') {
       configFinanceiroOpen.value = false
-    } else {
+      configWebhookOpen.value = false
+    } else if (submenuName === 'financeiro') {
       configLeadOpen.value = false
+      configWebhookOpen.value = false
+    } else if (submenuName === 'webhook') {
+      configLeadOpen.value = false
+      configFinanceiroOpen.value = false
     }
   }
   
@@ -418,6 +437,9 @@ const toggleConfigSubmenu = (submenuName: 'lead' | 'financeiro') => {
       break
     case 'financeiro':
       configFinanceiroOpen.value = !configFinanceiroOpen.value
+      break
+    case 'webhook':
+      configWebhookOpen.value = !configWebhookOpen.value
       break
   }
 }
@@ -476,6 +498,7 @@ const isConfigRoute = computed(() => {
     path.startsWith('/admin/items_categories') ||
     path.startsWith('/admin/items') ||
     path.startsWith('/admin/logs') ||
+    path.startsWith('/admin/webhooks') ||
     path.startsWith('/admin/settings/payment-methods')
   )
 })
@@ -519,6 +542,23 @@ watch(isFinanceiroConfigRoute, (newValue) => {
   if (newValue) {
     showConfigMenu.value = true
     configFinanceiroOpen.value = true
+  }
+}, { immediate: true })
+
+// Computed para detectar se está em rota de Webhook
+const isWebhookRoute = computed(() => {
+  const path = currentPath.value
+  return path.startsWith('/admin/webhooks')
+})
+
+// Watch para auto-abrir menu de Webhook quando estiver em rota de webhook
+watch(isWebhookRoute, (newValue) => {
+  if (newValue) {
+    showConfigMenu.value = true
+    configWebhookOpen.value = true
+    // Garante que os outros submenus não estejam abertos
+    configLeadOpen.value = false
+    configFinanceiroOpen.value = false
   }
 }, { immediate: true })
 

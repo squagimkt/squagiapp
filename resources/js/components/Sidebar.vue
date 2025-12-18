@@ -107,6 +107,7 @@ const menuItems = ref<MenuItemType[]>([
     label: 'Configurações',
     isOpen: false,
     submenu: [
+      { label: 'Webhook', href: '/admin/webhooks' },
       { label: 'Registros de Atividade', href: '/admin/logs' }
     ]
   }
