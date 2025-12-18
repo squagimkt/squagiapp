@@ -344,7 +344,7 @@ defineProps<{
 // Menu state
 const arteDigitalOpen = ref(false)
 const logotipoOpen = ref(false)
-const financeiroOpenState = ref(true)
+const financeiroOpenState = ref(false)
 const showConfigMenu = ref(false)
 const configLeadOpen = ref(false)
 const configFinanceiroOpen = ref(true)
