@@ -128,11 +128,12 @@ class ScheduledWebhookService
             }
 
             // Buscar orçamentos que:
-            // 1. JÁ EXPIRARAM (não importa há quanto tempo)
-            // 2. OU que expiram nos próximos 3 dias
-            $threeDaysLater = Carbon::now()->addDays(3)->endOfDay();
+            // 1. EXPIRAM HOJE
+            // 2. OU que expiram nos próximos 7 dias (futuro apenas)
+            $today = Carbon::now()->startOfDay();
+            $sevenDaysLater = Carbon::now()->addDays(7)->endOfDay();
 
-            $estimates = Estimate::where('expiration_date', '<=', $threeDaysLater)
+            $estimates = Estimate::whereBetween('expiration_date', [$today, $sevenDaysLater])
                 ->whereIn('status', ['pending', 'sent'])
                 ->with('client')
                 ->get();
