@@ -15,6 +15,11 @@ class Kernel extends ConsoleKernel
         $schedule->command('asaas:cancel-expired-links')->everyFifteenMinutes();
         // Update expired estimates status every 15 minutes
         $schedule->job(\App\Jobs\UpdateExpiredEstimates::class)->everyFifteenMinutes();
+        // Send expiring webhooks daily at 10 AM São Paulo time
+        $schedule->command('webhook:send-expiring')
+            ->dailyAt('10:00')
+            ->timezone('America/Sao_Paulo')
+            ->withoutOverlapping();
     }
 
     protected function commands(): void

@@ -4,7 +4,18 @@ namespace App\Providers;
 
 use App\Events\InvoicePaid;
 use App\Listeners\ConvertLeadToCustomerListener;
+use App\Events\Webhooks\InvoiceCreated;
+use App\Events\Webhooks\InvoiceUpdated;
+use App\Events\Webhooks\InvoiceDeleted;
+use App\Events\Webhooks\EstimateCreated;
+use App\Events\Webhooks\EstimateUpdated;
+use App\Events\Webhooks\EstimateDeleted;
+use App\Events\Webhooks\PaymentReceived;
+use App\Events\Webhooks\PaymentFailed;
+use App\Listeners\Webhooks\DispatchWebhook;
 use App\Observers\ActivityObserver;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 
 // Models to be logged
@@ -36,7 +47,7 @@ class EventServiceProvider extends ServiceProvider
     ];
 
     /**
-     * Register any events for your application.
+     * Bootstrap any events for your application.
      */
     public function boot(): void
     {

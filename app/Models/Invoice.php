@@ -8,10 +8,11 @@ use App\Models\User;
 use App\Models\Lead;
 use App\Enums\StatusEnum;
 use App\Traits\HasActivityLogging;
+use App\Traits\DispatchesWebhookEvents;
 
 class Invoice extends Model
 {
-    use HasFactory, HasActivityLogging;
+    use HasFactory, HasActivityLogging, DispatchesWebhookEvents;
 
     protected $fillable = [
         'type',

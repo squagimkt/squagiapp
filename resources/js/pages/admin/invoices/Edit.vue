@@ -25,6 +25,9 @@
                 <button @click.prevent="goToNewPayment()" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Registrar pagamento</button>
               </li>
               <li>
+                <button @click.prevent="resendWebhook()" :disabled="processing" class="w-full text-left px-4 py-2 hover:bg-neutral-100 disabled:opacity-50">Enviar fatura</button>
+              </li>
+              <li>
                 <button @click.prevent="goBack()" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Voltar</button>
               </li>
             </ul>
@@ -1268,6 +1271,34 @@ function viewInvoice() {
   }
   window.open(`/invoices/${invoice.hash}`, '_blank')
   updateDropdownOpen.value = false
+}
+
+async function resendWebhook() {
+  if (!invoice || !invoice.id) {
+    toast.error('Dados da fatura não encontrados')
+    return
+  }
+  
+  processing.value = true
+  try {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    const res = await fetch(`/admin/invoices/${invoice.id}/resend-webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+      body: JSON.stringify({})
+    })
+    const data = await res.json().catch(() => ({}))
+    if (res.ok && data.success) {
+      toast.success(data.message || 'Fatura enviada com sucesso')
+      updateDropdownOpen.value = false
+    } else {
+      toast.error(data.error || 'Erro ao reenviar webhook')
+    }
+  } catch (error) {
+    toast.error('Erro ao reenviar webhook: ' + (error instanceof Error ? error.message : 'Erro desconhecido'))
+  } finally {
+    processing.value = false
+  }
 }
 
 function goBack() { 

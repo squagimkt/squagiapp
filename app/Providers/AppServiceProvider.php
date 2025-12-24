@@ -5,8 +5,18 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Event;
 use App\Models\Expense;
 use App\Policies\ExpensePolicy;
+use App\Events\Webhooks\InvoiceCreated;
+use App\Events\Webhooks\InvoiceUpdated;
+use App\Events\Webhooks\InvoiceDeleted;
+use App\Events\Webhooks\EstimateCreated;
+use App\Events\Webhooks\EstimateUpdated;
+use App\Events\Webhooks\EstimateDeleted;
+use App\Events\Webhooks\PaymentReceived;
+use App\Events\Webhooks\PaymentFailed;
+use App\Listeners\Webhooks\DispatchWebhook;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,6 +33,33 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Register webhook event listeners using closures
+        // This ensures proper handler resolution in all contexts
+        Event::listen(InvoiceCreated::class, function (InvoiceCreated $event) {
+            app(DispatchWebhook::class)->handle($event);
+        });
+        Event::listen(InvoiceUpdated::class, function (InvoiceUpdated $event) {
+            app(DispatchWebhook::class)->handle($event);
+        });
+        Event::listen(InvoiceDeleted::class, function (InvoiceDeleted $event) {
+            app(DispatchWebhook::class)->handle($event);
+        });
+        Event::listen(EstimateCreated::class, function (EstimateCreated $event) {
+            app(DispatchWebhook::class)->handle($event);
+        });
+        Event::listen(EstimateUpdated::class, function (EstimateUpdated $event) {
+            app(DispatchWebhook::class)->handle($event);
+        });
+        Event::listen(EstimateDeleted::class, function (EstimateDeleted $event) {
+            app(DispatchWebhook::class)->handle($event);
+        });
+        Event::listen(PaymentReceived::class, function (PaymentReceived $event) {
+            app(DispatchWebhook::class)->handle($event);
+        });
+        Event::listen(PaymentFailed::class, function (PaymentFailed $event) {
+            app(DispatchWebhook::class)->handle($event);
+        });
+
         // Ensure PHP default timezone matches app timezone
         // (config('app.timezone') is set to 'America/Sao_Paulo')
         date_default_timezone_set(config('app.timezone'));

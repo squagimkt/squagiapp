@@ -86,4 +86,46 @@ class ActivityLog extends Model
         return $query->where('created_at', '>=', now()->subDays($days));
     }
 
+    /**
+     * Obter badge para ação (para UI)
+     */
+    public function getActionBadge(): string
+    {
+        return match($this->action) {
+            'created' => '✅ Criado',
+            'updated' => '✏️ Atualizado',
+            'deleted' => '❌ Deletado',
+            'sent' => '✉️ Enviado',
+            'failed' => '⚠️ Falhou',
+            'viewed' => '👁️ Visualizado',
+            'webhook' => '🔗 Webhook',
+            default => $this->action,
+        };
+    }
+
+    /**
+     * Obter informações extras de webhook se aplicável
+     */
+    public function getWebhookMetadata(): ?array
+    {
+        if ($this->user_type !== 'webhook' || !$this->meta) {
+            return null;
+        }
+
+        $metadata = [];
+        foreach ($this->meta as $m) {
+            $metadata[$m->key] = $m->value;
+        }
+
+        return empty($metadata) ? null : $metadata;
+    }
+
+    /**
+     * Obter status de entrega para logs de webhook
+     */
+    public function getDeliveryStatus(): ?string
+    {
+        $meta = $this->getWebhookMetadata();
+        return $meta['delivery_status'] ?? null;
+    }
 }

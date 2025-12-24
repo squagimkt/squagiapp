@@ -225,6 +225,7 @@ class InvoiceController extends Controller
                 'infinite_recurrence' => 'nullable|boolean',
                 'recurrence_period' => 'nullable|string|in:none,semanal,quinzenal,mensal,bimestral,trimestral,semestral,anual',
                 'total_cycles' => 'nullable|integer|min:1',
+                'send_webhook' => 'nullable|boolean',
                 'items' => 'nullable|array',
                 'items.*.name' => 'required_with:items|string',
                 'items.*.unit' => 'nullable|numeric',
@@ -263,7 +264,10 @@ class InvoiceController extends Controller
 
             \Log::info('InvoiceController@store - Create payload prepared', ['payload' => $createPayload]);
 
-            $invoice = Invoice::create($createPayload);
+            // Desabilita eventos para evitar webhook disparar antes dos items serem criados
+            $invoice = Invoice::withoutEvents(function () use ($createPayload) {
+                return Invoice::create($createPayload);
+            });
 
             // If items provided, persist and calculate totals
             if (!empty($data['items'])) {
@@ -328,6 +332,13 @@ class InvoiceController extends Controller
             // If the request is JSON (frontend fetch sends Content-Type: application/json),
             // return JSON so the client can show a toast and navigate explicitly.
             if ($request->isJson()) {
+                // Dispara o evento de criação APÓS tudo estar pronto (items inclusos)
+                // Apenas se o usuário optou por enviar webhook (padrão: true)
+                if ($data['send_webhook'] ?? true) {
+                    $invoice->load('items');
+                    event(new \App\Events\Webhooks\InvoiceCreated($invoice));
+                }
+
                 return response()->json([
                     'success' => true,
                     'message' => 'Fatura criada',
@@ -337,6 +348,13 @@ class InvoiceController extends Controller
             }
 
             // Non-JSON requests (regular browser form submit) follow the redirect flow
+            // Dispara o evento de criação APÓS tudo estar pronto (items inclusos)
+            // Apenas se o usuário optou por enviar webhook (padrão: true)
+            if ($data['send_webhook'] ?? true) {
+                $invoice->load('items');
+                event(new \App\Events\Webhooks\InvoiceCreated($invoice));
+            }
+
             return redirect()->route('admin.invoices.index')->with('success', 'Fatura criada.');
         } catch (\Throwable $e) {
             // Log full exception and payload for debugging
@@ -653,5 +671,29 @@ class InvoiceController extends Controller
         return response()->json([
             'payments' => $payments
         ]);
+    }
+
+    /**
+     * Reenviar webhook de uma fatura
+     */
+    public function resendWebhook(Invoice $invoice)
+    {
+        try {
+            // Carregar items para o payload
+            $invoice->load('items');
+
+            // Disparar evento de criação para reenviar webhook
+            event(new \App\Events\Webhooks\InvoiceCreated($invoice));
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Fatura enviada com sucesso',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Erro ao reenviar webhook: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 }

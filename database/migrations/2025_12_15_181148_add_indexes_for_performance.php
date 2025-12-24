@@ -95,35 +95,69 @@ return new class extends Migration
     {
         // Drop indexes
         Schema::table('invoices', function (Blueprint $table) {
-            $table->dropIndexIfExists('invoices_status_index');
-            $table->dropIndexIfExists('invoices_company_id_index');
-            $table->dropIndexIfExists('invoices_lead_id_index');
-            $table->dropIndexIfExists('invoices_created_at_index');
+            if (Schema::hasIndex('invoices', 'invoices_status_index')) {
+                $table->dropIndex('invoices_status_index');
+            }
+            if (Schema::hasIndex('invoices', 'invoices_company_id_index')) {
+                $table->dropIndex('invoices_company_id_index');
+            }
+            if (Schema::hasIndex('invoices', 'invoices_lead_id_index')) {
+                $table->dropIndex('invoices_lead_id_index');
+            }
+            if (Schema::hasIndex('invoices', 'invoices_created_at_index')) {
+                $table->dropIndex('invoices_created_at_index');
+            }
         });
 
         Schema::table('estimates', function (Blueprint $table) {
-            $table->dropIndexIfExists('estimates_status_index');
-            $table->dropIndexIfExists('estimates_company_id_index');
-            $table->dropIndexIfExists('estimates_lead_id_index');
-            $table->dropIndexIfExists('estimates_created_at_index');
+            if (Schema::hasIndex('estimates', 'estimates_status_index')) {
+                $table->dropIndex('estimates_status_index');
+            }
+            if (Schema::hasIndex('estimates', 'estimates_company_id_index')) {
+                $table->dropIndex('estimates_company_id_index');
+            }
+            if (Schema::hasIndex('estimates', 'estimates_lead_id_index')) {
+                $table->dropIndex('estimates_lead_id_index');
+            }
+            if (Schema::hasIndex('estimates', 'estimates_created_at_index')) {
+                $table->dropIndex('estimates_created_at_index');
+            }
         });
 
         Schema::table('expenses', function (Blueprint $table) {
-            $table->dropIndexIfExists('expenses_status_index');
-            $table->dropIndexIfExists('expenses_category_id_index');
-            $table->dropIndexIfExists('expenses_company_id_index');
+            if (Schema::hasIndex('expenses', 'expenses_status_index')) {
+                $table->dropIndex('expenses_status_index');
+            }
+            if (Schema::hasIndex('expenses', 'expenses_category_id_index')) {
+                $table->dropIndex('expenses_category_id_index');
+            }
+            if (Schema::hasIndex('expenses', 'expenses_company_id_index')) {
+                $table->dropIndex('expenses_company_id_index');
+            }
         });
 
         Schema::table('leads', function (Blueprint $table) {
-            $table->dropIndexIfExists('leads_stage_id_index');
-            $table->dropIndexIfExists('leads_source_id_index');
-            $table->dropIndexIfExists('leads_email_index');
-            $table->dropIndexIfExists('leads_company_id_index');
+            if (Schema::hasIndex('leads', 'leads_stage_id_index')) {
+                $table->dropIndex('leads_stage_id_index');
+            }
+            if (Schema::hasIndex('leads', 'leads_source_id_index')) {
+                $table->dropIndex('leads_source_id_index');
+            }
+            if (Schema::hasIndex('leads', 'leads_email_index')) {
+                $table->dropIndex('leads_email_index');
+            }
+            if (Schema::hasIndex('leads', 'leads_company_id_index')) {
+                $table->dropIndex('leads_company_id_index');
+            }
         });
 
         Schema::table('company_users', function (Blueprint $table) {
-            $table->dropIndexIfExists('company_users_user_id_index');
-            $table->dropIndexIfExists('company_users_company_id_index');
+            if (Schema::hasIndex('company_users', 'company_users_user_id_index')) {
+                $table->dropIndex('company_users_user_id_index');
+            }
+            if (Schema::hasIndex('company_users', 'company_users_company_id_index')) {
+                $table->dropIndex('company_users_company_id_index');
+            }
         });
     }
 };

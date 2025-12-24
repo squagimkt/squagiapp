@@ -545,6 +545,17 @@ watch(isFinanceiroConfigRoute, (newValue) => {
   }
 }, { immediate: true })
 
+// Watch para auto-abrir menu de Notificações quando estiver em rota de notificações
+watch(() => {}, (newValue) => {
+  if (newValue) {
+    showConfigMenu.value = true
+    // Garante que os outros submenus não estejam abertos
+    configLeadOpen.value = false
+    configFinanceiroOpen.value = false
+    configWebhookOpen.value = false
+  }
+}, { immediate: true })
+
 // Computed para detectar se está em rota de Webhook
 const isWebhookRoute = computed(() => {
   const path = currentPath.value

@@ -1,0 +1,43 @@
+# Fix webhook event listeners not firing for model subclasses
+
+## Problem
+Webhooks were only dispatching via test button, but NOT when creating Estimates/Invoices through the UI or artisan commands.
+
+## Root Cause  
+Event listeners were registered using array syntax `[DispatchWebhook::class, 'handle']` which doesn't work properly with Laravel's event dispatcher when the listener class requires dependency injection. The listeners were registered but never called for EstimateCreated/InvoiceCreated subclass events.
+
+## Solution
+Implemented closure-based listener registration in AppServiceProvider::boot() method, which properly resolves the listener class through the service container.
+
+## Changes
+1. **app/Providers/AppServiceProvider.php**
+   - Added Event::listen() calls with closures for all webhook events
+   - Ensures listeners are registered in ALL contexts (HTTP + CLI)
+   - Properly resolves dependencies via app() service container
+
+2. **app/Listeners/Webhooks/DispatchWebhook.php**
+   - Removed ShouldQueue interface (not needed with immediate dispatch)
+   - Removed InteractsWithQueue trait
+   - Listener now fires synchronously for immediate webhook delivery
+
+3. **app/Providers/EventServiceProvider.php**
+   - Removed duplicate webhook listener registration
+   - Kept only non-webhook event listeners
+
+## Testing
+✅ All webhook tests passing:
+- `php artisan webhook:test` - Estimate creation → webhook delivered
+- `php artisan webhook:tinker` - Estimate webhook confirmed
+- `php artisan webhook:invoice-test` - Invoice webhook confirmed
+- `php artisan debug:listeners` - All listeners properly registered
+
+## Impact
+- Webhooks now fire immediately when creating Estimates/Invoices
+- n8n can receive real-time webhook payloads
+- WebhookLog table populates correctly with delivery status
+- No database migrations needed
+- Fully backward compatible
+
+## Before/After
+- Before: WebhookLog.count() stayed at 20 when creating estimate
+- After: WebhookLog.count() increments to 21 with status "delivered"

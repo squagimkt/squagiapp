@@ -5,10 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasActivityLogging;
+use App\Traits\DispatchesWebhookEvents;
 
 class Estimate extends Model
 {
-    use HasFactory, HasActivityLogging;
+    use HasFactory, HasActivityLogging, DispatchesWebhookEvents;
 
     protected $fillable = [
         'type', 'company_id', 'lead_id', 'user_company_id', 'hash', 'date', 'duedate', 'taxa_id',

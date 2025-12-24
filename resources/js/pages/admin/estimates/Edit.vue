@@ -16,6 +16,9 @@
               <li>
                 <button @click.prevent="submit(true)" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Atualizar e gera fatura</button>
               </li>
+              <li>
+                <button @click.prevent="resendWebhook()" :disabled="processing" class="w-full text-left px-4 py-2 hover:bg-neutral-100 disabled:opacity-50">Enviar orçamento</button>
+              </li>
             </ul>
           </div>
         </div>
@@ -706,5 +709,28 @@ async function submit(registerPayment: boolean = false) {
   } catch (e) {
     toast.error('Erro ao atualizar orçamento')
   } finally { processing.value = false }
+}
+
+async function resendWebhook() {
+  processing.value = true
+  try {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    const res = await fetch(`/admin/estimates/${estimate.id}/resend-webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+      body: JSON.stringify({})
+    })
+    const data = await res.json().catch(() => ({}))
+    if (res.ok && data.success) {
+      toast.success(data.message || 'Orçamento enviado com sucesso')
+      createDropdownOpen.value = false
+    } else {
+      toast.error(data.error || 'Erro ao reenviar webhook')
+    }
+  } catch (error) {
+    toast.error('Erro ao reenviar webhook: ' + (error instanceof Error ? error.message : 'Erro desconhecido'))
+  } finally {
+    processing.value = false
+  }
 }
 </script>

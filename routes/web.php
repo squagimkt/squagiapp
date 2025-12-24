@@ -222,6 +222,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::delete('/invoices/{invoice}', [\App\Http\Controllers\Admin\InvoiceController::class, 'destroy'])->name('invoices.destroy');
     Route::get('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoiceController::class, 'payments'])->name('invoices.payments');
     Route::post('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'store'])->name('invoices.payments.store');
+    // Reenviar webhooks
+    Route::post('/invoices/{invoice}/resend-webhook', [\App\Http\Controllers\Admin\InvoiceController::class, 'resendWebhook'])->name('invoices.resend-webhook');
+    Route::post('/estimates/{estimate}/resend-webhook', [\App\Http\Controllers\Admin\EstimateController::class, 'resendWebhook'])->name('estimates.resend-webhook');
     // Asaas payment link creation for invoice
     // Route::post('/invoices/{invoice}/pay/link', [\App\Http\Controllers\Admin\InvoiceAsaasController::class, 'createLink'])->name('invoices.pay.link');
     // Route::post('/invoices/{invoice}/pay/link', [\App\Http\Controllers\Admin\InvoiceAsaasController::class, 'createLink'])
@@ -290,8 +293,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Webhooks
     Route::get('/webhooks', [\App\Http\Controllers\Admin\WebhookController::class, 'index'])->name('admin.webhooks.index');
     Route::post('/webhooks', [\App\Http\Controllers\Admin\WebhookController::class, 'store'])->name('admin.webhooks.store');
-    Route::post('/webhooks/{webhook}', [\App\Http\Controllers\Admin\WebhookController::class, 'update'])->name('admin.webhooks.update');
+    Route::get('/webhooks/{webhook}', [\App\Http\Controllers\Admin\WebhookController::class, 'show'])->name('admin.webhooks.show');
+    Route::patch('/webhooks/{webhook}', [\App\Http\Controllers\Admin\WebhookController::class, 'update'])->name('admin.webhooks.update');
     Route::post('/webhooks/{webhook}/test', [\App\Http\Controllers\Admin\WebhookController::class, 'test'])->name('admin.webhooks.test');
+    Route::post('/webhooks/{webhook}/regenerate-secret', [\App\Http\Controllers\Admin\WebhookController::class, 'regenerateSecret'])->name('admin.webhooks.regenerate-secret');
+    Route::post('/webhooks/{webhook}/reactivate', [\App\Http\Controllers\Admin\WebhookController::class, 'reactivate'])->name('admin.webhooks.reactivate');
+    Route::get('/webhooks/{webhook}/logs', [\App\Http\Controllers\Admin\WebhookController::class, 'logs'])->name('admin.webhooks.logs');
+    Route::post('/webhooks/logs/{log}/retry', [\App\Http\Controllers\Admin\WebhookController::class, 'retryLog'])->name('admin.webhook-logs.retry');
     Route::delete('/webhooks/{webhook}', [\App\Http\Controllers\Admin\WebhookController::class, 'destroy'])->name('admin.webhooks.destroy');
 
     // Payment Methods Settings

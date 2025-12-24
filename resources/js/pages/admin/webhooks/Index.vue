@@ -1,137 +1,237 @@
 <template>
   <AppLayout>
-    <Head title="Webhook" />
+    <Head title="Webhook do Sistema" />
 
     <section class="p-4 md:p-6">
-      <div class="mb-6">
-        <h1 class="text-2xl font-bold text-neutral-100 mb-2">Configuração de Webhook</h1>
-        <p class="text-neutral-400 text-sm">Configure um único webhook para receber todas as notificações do sistema</p>
+      <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-bold text-neutral-100">⚡ Webhook do Sistema</h1>
+        <p class="text-sm text-neutral-400">Configuração única para todas as notificações globais</p>
       </div>
 
-      <!-- Card de Configuração -->
-      <div class="bg-neutral-800 rounded-lg p-6 max-w-2xl">
-        <form @submit.prevent="saveWebhook" class="space-y-6">
-          <!-- Status do Webhook -->
-          <div class="bg-neutral-700/30 border border-neutral-700 rounded-lg p-4 mb-6">
-            <div class="flex items-center justify-between">
+      <!-- Alert de Status -->
+      <div v-if="webhook.status === 'inactive'" class="mb-6 p-4 rounded-lg bg-orange-500/10 border border-orange-500/30 flex items-start gap-3">
+        <span class="text-orange-400 text-lg">⚠️</span>
+        <div>
+          <h3 class="text-orange-300 font-semibold">Webhook Inativo</h3>
+          <p class="text-sm text-orange-200">Configure a URL e ative o webhook para começar a receber notificações.</p>
+        </div>
+      </div>
+
+      <div v-if="webhook.status === 'active'" class="mb-6 p-4 rounded-lg bg-green-500/10 border border-green-500/30 flex items-start gap-3">
+        <span class="text-green-400 text-lg">✅</span>
+        <div>
+          <h3 class="text-green-300 font-semibold">Webhook Ativo</h3>
+          <p class="text-sm text-green-200">Seu webhook está recebendo notificações do sistema.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Main Form -->
+        <div class="lg:col-span-2">
+          <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
+            <form @submit.prevent="submitForm" class="space-y-6">
+              <!-- URL do Webhook -->
               <div>
-                <h3 class="text-neutral-100 font-medium">Status do Webhook</h3>
-                <p class="text-neutral-400 text-sm mt-1">
-                  {{ webhook.id ? 'Webhook configurado' : 'Nenhum webhook configurado' }}
+                <label class="block text-sm font-semibold text-neutral-100 mb-2">
+                  🔗 URL do Webhook
+                </label>
+                <input
+                  v-model="form.url"
+                  type="url"
+                  placeholder="https://seu-dominio.com/webhook"
+                  class="w-full px-4 py-2 rounded-lg border bg-neutral-900 text-neutral-100 border-neutral-700 focus:border-blue-500 focus:outline-none"
+                  :disabled="isSubmitting"
+                />
+                <p class="text-xs text-neutral-400 mt-2">
+                  ℹ️ Esta URL receberá todas as notificações do sistema em formato JSON via POST
                 </p>
               </div>
-              <div v-if="webhook.id" class="flex items-center gap-2">
-                <span class="px-3 py-1 rounded text-xs font-medium" :class="getStatusBadgeClass(webhook.status)">
-                  {{ formatStatus(webhook.status) }}
-                </span>
-              </div>
-            </div>
-            <div v-if="webhook.last_triggered_at" class="mt-3 text-xs text-neutral-400">
-              Última ativação: {{ formatDate(webhook.last_triggered_at) }}
-            </div>
-          </div>
 
-          <!-- URL do Webhook -->
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">URL do Webhook</label>
-            <input 
-              v-model="webhookForm.url"
-              type="url"
-              class="w-full px-4 py-2 bg-neutral-700 border border-neutral-600 rounded-lg text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-blue-500 transition-colors"
-              placeholder="https://seu-servidor.com/webhook/notificacoes"
-              required
-            />
-            <p class="text-xs text-neutral-400 mt-2">
-              Esta URL receberá todas as notificações do sistema (pagamentos, leads, faturas, etc)
-            </p>
-          </div>
-
-          <!-- Eventos que serão enviados -->
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-3">Eventos que serão notificados</label>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div v-for="event in availableEvents" :key="event.value" class="flex items-center">
-                <input 
-                  :id="`event-${event.value}`"
-                  type="checkbox"
-                  :value="event.value"
-                  v-model="webhookForm.events"
-                  class="w-4 h-4 rounded border-neutral-600 text-blue-600 focus:ring-blue-500"
-                />
-                <label :for="`event-${event.value}`" class="ml-2 text-sm text-neutral-300 cursor-pointer">
-                  {{ event.label }}
+              <!-- Status -->
+              <div>
+                <label class="block text-sm font-semibold text-neutral-100 mb-2">
+                  📊 Status
                 </label>
+                <select
+                  v-model="form.status"
+                  class="w-full px-4 py-2 rounded-lg border bg-neutral-900 text-neutral-100 border-neutral-700 focus:border-blue-500 focus:outline-none"
+                  :disabled="isSubmitting"
+                >
+                  <option value="active">✅ Ativo</option>
+                  <option value="inactive">❌ Inativo</option>
+                </select>
+              </div>
+
+              <!-- Eventos Disponíveis -->
+              <div>
+                <label class="block text-sm font-semibold text-neutral-100 mb-3">
+                  📬 Eventos a Notificar
+                </label>
+                <p class="text-xs text-neutral-400 mb-4">
+                  Selecione quais eventos o sistema deve enviar para o webhook
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <label
+                    v-for="event in events"
+                    :key="event.id"
+                    class="flex items-start gap-3 p-3 rounded-lg border border-neutral-700 hover:border-neutral-600 cursor-pointer transition"
+                    :class="form.events.includes(event.key) ? 'bg-blue-500/10 border-blue-500' : 'bg-neutral-900'"
+                  >
+                    <input
+                      type="checkbox"
+                      :value="event.key"
+                      v-model="form.events"
+                      class="mt-1 rounded accent-blue-500"
+                      :disabled="isSubmitting"
+                    />
+                    <div class="flex-1">
+                      <span class="text-sm font-medium text-neutral-100 block">{{ event.name }}</span>
+                      <span class="text-xs text-neutral-400">{{ event.description }}</span>
+                    </div>
+                  </label>
+                </div>
+                <p v-if="form.events.length === 0" class="text-xs text-orange-400 mt-2">
+                  ⚠️ Selecione pelo menos um evento
+                </p>
+              </div>
+
+              <!-- Configurações Avançadas -->
+              <details class="group">
+                <summary class="cursor-pointer font-semibold text-neutral-300 hover:text-neutral-100 transition">
+                  ⚙️ Configurações Avançadas
+                </summary>
+                <div class="mt-4 space-y-4 p-4 rounded-lg bg-neutral-900">
+                  <!-- Max Retries -->
+                  <div>
+                    <label class="block text-sm font-medium text-neutral-100 mb-2">
+                      Tentativas de Reenvio (máx)
+                    </label>
+                    <input
+                      v-model.number="form.max_retries"
+                      type="number"
+                      min="1"
+                      max="10"
+                      class="w-full px-4 py-2 rounded-lg border bg-neutral-800 text-neutral-100 border-neutral-700 focus:border-blue-500 focus:outline-none"
+                      :disabled="isSubmitting"
+                    />
+                  </div>
+
+                  <!-- Retry Delay -->
+                  <div>
+                    <label class="block text-sm font-medium text-neutral-100 mb-2">
+                      Intervalo entre Tentativas (segundos)
+                    </label>
+                    <input
+                      v-model.number="form.retry_delay"
+                      type="number"
+                      min="60"
+                      max="3600"
+                      step="60"
+                      class="w-full px-4 py-2 rounded-lg border bg-neutral-800 text-neutral-100 border-neutral-700 focus:border-blue-500 focus:outline-none"
+                      :disabled="isSubmitting"
+                    />
+                  </div>
+
+                  <!-- Custom Headers -->
+                  <div>
+                    <label class="block text-sm font-medium text-neutral-100 mb-2">
+                      Headers Customizados (JSON)
+                    </label>
+                    <textarea
+                      v-model="headersInput"
+                      rows="4"
+                      placeholder='{"Authorization": "Bearer token", "X-Custom": "value"}'
+                      class="w-full px-4 py-2 rounded-lg border bg-neutral-800 text-neutral-100 border-neutral-700 focus:border-blue-500 focus:outline-none font-mono text-xs"
+                      :disabled="isSubmitting"
+                    />
+                    <p v-if="headersError" class="text-xs text-red-400 mt-1">{{ headersError }}</p>
+                  </div>
+                </div>
+              </details>
+
+              <!-- Botão de Envio -->
+              <div class="flex gap-3">
+                <button
+                  type="submit"
+                  :disabled="isSubmitting || form.events.length === 0"
+                  class="flex-1 px-6 py-2 rounded-lg font-semibold transition bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {{ isSubmitting ? '💾 Salvando...' : '💾 Salvar Configurações' }}
+                </button>
+              </div>
+
+              <!-- Mensagens -->
+              <div v-if="successMessage" class="p-4 rounded-lg bg-green-500/10 border border-green-500/30 text-green-300 text-sm">
+                ✅ {{ successMessage }}
+              </div>
+              <div v-if="errorMessage" class="p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-sm">
+                ❌ {{ errorMessage }}
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Sidebar com Actions -->
+        <div class="lg:col-span-1">
+          <!-- Card de Informações -->
+          <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700 mb-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">ℹ️ Informações</h3>
+            
+            <!-- Estatísticas -->
+            <div class="space-y-2 text-sm">
+              <div class="flex justify-between">
+                <span class="text-neutral-400">Total Entregue:</span>
+                <span class="text-neutral-100 font-medium">{{ webhook?.total_delivered || 0 }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-neutral-400">Total Falhas:</span>
+                <span class="text-neutral-100 font-medium">{{ webhook?.total_failed || 0 }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-neutral-400">Última Atividade:</span>
+                <span class="text-neutral-100 font-medium">{{ webhook?.updated_at ? formatDate(webhook.updated_at) : 'N/A' }}</span>
               </div>
             </div>
           </div>
 
-          <!-- Status -->
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">Status</label>
-            <select 
-              v-model="webhookForm.status"
-              class="w-full px-4 py-2 bg-neutral-700 border border-neutral-600 rounded-lg text-neutral-100 focus:outline-none focus:border-blue-500 transition-colors"
-              required
-            >
-              <option value="active">Ativo</option>
-              <option value="inactive">Inativo</option>
-            </select>
-          </div>
-
-          <!-- Informações adicionais -->
-          <div class="bg-blue-500/10 border border-blue-500/30 rounded-lg p-4">
-            <h4 class="text-blue-300 font-medium text-sm mb-2">💡 Informações úteis</h4>
-            <ul class="text-xs text-blue-200 space-y-1">
-              <li>• A URL deve estar acessível publicamente</li>
-              <li>• Os dados serão enviados em formato JSON via POST</li>
-              <li>• Cada notificação inclui timestamp e tipo de evento</li>
-              <li>• O webhook deve responder com status 200 OK</li>
-            </ul>
-          </div>
-
-          <!-- Botões de Ação -->
-          <div class="flex gap-3 pt-4 border-t border-neutral-700">
-            <button 
-              type="button"
-              v-if="webhook.id"
+          <!-- Ações -->
+          <div class="space-y-3">
+            <button
               @click="testWebhook"
-              class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors"
+              :disabled="!webhook.url || isSubmitting"
+              class="w-full px-4 py-2 rounded-lg font-semibold transition bg-orange-600 hover:bg-orange-700 text-white disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              Testar Webhook
+              🧪 {{ testingWebhook ? 'Testando...' : 'Teste Rápido' }}
             </button>
-            <button 
-              type="submit"
-              class="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
-            >
-              {{ webhook.id ? 'Atualizar' : 'Criar' }} Webhook
-            </button>
-            <button 
-              type="button"
-              v-if="webhook.id"
-              @click="deleteWebhook"
-              class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors"
-            >
-              Deletar
-            </button>
-          </div>
-        </form>
-      </div>
 
-      <!-- Histórico de Disparos -->
-      <div v-if="webhook.id" class="mt-8 bg-neutral-800 rounded-lg p-6">
-        <h3 class="text-lg font-bold text-neutral-100 mb-4">Histórico de Disparos</h3>
-        <div class="space-y-2 text-sm text-neutral-400">
-          <div v-if="webhook.last_triggered_at" class="flex items-center justify-between p-3 bg-neutral-700/30 rounded">
-            <span>Última ativação:</span>
-            <span class="text-neutral-200">{{ formatDate(webhook.last_triggered_at) }}</span>
+            <button
+              v-if="logs.length > 0"
+              @click="showLogs = !showLogs"
+              class="w-full px-4 py-2 rounded-lg font-semibold transition bg-neutral-700 hover:bg-neutral-600 text-white flex items-center justify-center gap-2"
+            >
+              📜 {{ showLogs ? 'Ocultar Logs' : 'Ver Últimos Logs' }}
+            </button>
           </div>
-          <div class="flex items-center justify-between p-3 bg-neutral-700/30 rounded">
-            <span>Tentativas de Retry:</span>
-            <span class="text-neutral-200">{{ webhook.retry_count || 0 }}</span>
+
+          <!-- Logs Recentes -->
+          <div v-if="showLogs && logs.length > 0" class="mt-6 bg-neutral-800 rounded-lg p-4 border border-neutral-700">
+            <h4 class="font-semibold text-neutral-100 mb-3">📋 Últimas Entregas</h4>
+            <div class="space-y-2 max-h-64 overflow-y-auto">
+              <div
+                v-for="log in logs"
+                :key="log.id"
+                class="text-xs p-2 rounded bg-neutral-900 border"
+                :class="log.status === 'success' ? 'border-green-500/30 text-green-300' : 'border-red-500/30 text-red-300'"
+              >
+                <div class="flex justify-between">
+                  <span>{{ log.event_type }}</span>
+                  <span>{{ formatDate(log.created_at) }}</span>
+                </div>
+                <span v-if="log.status === 'success'">✅ Sucesso</span>
+                <span v-else>❌ {{ log.error_message }}</span>
+              </div>
+            </div>
           </div>
-          <p class="text-xs text-neutral-500 mt-4">
-            Os logs detalhados de disparo estão disponíveis em "Registros de Atividade"
-          </p>
         </div>
       </div>
     </section>
@@ -139,122 +239,129 @@
 </template>
 
 <script setup lang="ts">
-import { ref, defineAsyncComponent, onMounted } from 'vue'
-import { Head, router, usePage } from '@inertiajs/vue3'
+import { ref, computed, defineAsyncComponent, onMounted } from 'vue'
+import { Head, usePage, router } from '@inertiajs/vue3'
 
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 
 const page = usePage()
+const webhook = ref((page.props as any).webhook || {})
+const events = ref((page.props as any).events || [])
+const logs = ref((page.props as any).logs || [])
 
-// Webhook atual
-const webhook = ref({
-  id: null as number | null,
-  url: '',
-  status: 'active',
-  last_triggered_at: null as string | null,
-  retry_count: 0,
-  events: [] as string[]
-})
-
-// Formulário
-const webhookForm = ref({
-  url: '',
-  status: 'active',
-  events: [] as string[]
-})
-
-// Eventos disponíveis
-const availableEvents = [
-  { value: 'payment.created', label: 'Pagamento Criado' },
-  { value: 'payment.updated', label: 'Pagamento Atualizado' },
-  { value: 'payment.deleted', label: 'Pagamento Deletado' },
-  { value: 'invoice.created', label: 'Fatura Criada' },
-  { value: 'invoice.updated', label: 'Fatura Atualizada' },
-  { value: 'lead.created', label: 'Lead Criado' },
-  { value: 'lead.updated', label: 'Lead Atualizado' },
-  { value: 'expense.created', label: 'Despesa Criada' },
-  { value: 'expense.updated', label: 'Despesa Atualizada' }
-]
-
-// Carregar webhook ao inicializar
+// Debug logging
 onMounted(() => {
-  const serverWebhook = (page.props as any).webhook
-  if (serverWebhook) {
-    webhook.value = serverWebhook
-    webhookForm.value = {
-      url: serverWebhook.url,
-      status: serverWebhook.status,
-      events: serverWebhook.events || []
-    }
-  }
+  console.log('=== Webhook Page Loaded ===')
+  console.log('Webhook:', webhook.value)
+  console.log('Events:', events.value)
+  console.log('Logs:', logs.value)
+  console.log('Page props:', (page.props as any))
 })
 
-// Salvar webhook
-function saveWebhook() {
-  const url = webhook.value.id 
-    ? `/admin/webhooks/${webhook.value.id}` 
-    : '/admin/webhooks'
-  
-  router.post(url, webhookForm.value, {
-    preserveScroll: true,
-    onSuccess: () => {
-      location.reload()
+const form = ref({
+  url: webhook.value.url || '',
+  status: webhook.value.status || 'inactive',
+  events: Array.isArray(webhook.value.events) ? webhook.value.events : [],
+  max_retries: webhook.value.max_retries || 3,
+  retry_delay: webhook.value.retry_delay || 300,
+  headers: webhook.value.headers || {},
+})
+
+const headersInput = ref(JSON.stringify(form.value.headers, null, 2))
+const headersError = ref('')
+const isSubmitting = ref(false)
+const testingWebhook = ref(false)
+const showLogs = ref(false)
+const successMessage = ref('')
+const errorMessage = ref('')
+
+// Validar JSON dos headers
+function validateHeaders() {
+  if (!headersInput.value.trim()) {
+    form.value.headers = {}
+    return true
+  }
+  try {
+    form.value.headers = JSON.parse(headersInput.value)
+    headersError.value = ''
+    return true
+  } catch (e) {
+    headersError.value = 'JSON inválido'
+    return false
+  }
+}
+
+// Submeter formulário
+async function submitForm() {
+  if (!validateHeaders()) return
+  if (form.value.events.length === 0) {
+    errorMessage.value = 'Selecione pelo menos um evento'
+    return
+  }
+
+  isSubmitting.value = true
+  successMessage.value = ''
+  errorMessage.value = ''
+
+  try {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement
+    const response = await fetch(`/admin/webhooks/${webhook.value.id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': csrfToken?.content || '',
+      },
+      body: JSON.stringify(form.value),
+    })
+
+    if (!response.ok) {
+      const data = await response.json()
+      throw new Error(data.message || 'Erro ao salvar')
     }
-  })
+
+    successMessage.value = 'Webhook configurado com sucesso!'
+    setTimeout(() => window.location.reload(), 1000)
+  } catch (error: any) {
+    errorMessage.value = error.message || 'Erro ao salvar configurações'
+  } finally {
+    isSubmitting.value = false
+  }
 }
 
 // Testar webhook
-function testWebhook() {
-  if (!webhook.value.id) return
-  
-  router.post(`/admin/webhooks/${webhook.value.id}/test`, {}, {
-    preserveScroll: true,
-    onSuccess: () => {
-      alert('Teste enviado! Verifique sua URL para confirmar o recebimento.')
-    }
-  })
-}
+async function testWebhook() {
+  if (!webhook.value.url) return
 
-// Deletar webhook
-function deleteWebhook() {
-  if (!webhook.value.id) return
-  
-  if (confirm('Tem certeza que deseja deletar este webhook? Você deixará de receber notificações.')) {
-    router.delete(`/admin/webhooks/${webhook.value.id}`, {
-      preserveScroll: true,
-      onSuccess: () => {
-        location.reload()
-      }
+  testingWebhook.value = true
+  try {
+    const response = await fetch(`/admin/webhooks/${webhook.value.id}/test`, {
+      method: 'POST',
+      headers: {
+        'X-CSRF-TOKEN': (document.querySelector('[name="csrf-token"]') as HTMLMetaElement)?.content || '',
+      },
     })
+
+    const data = await response.json()
+    if (data.success) {
+      successMessage.value = data.message
+    } else {
+      errorMessage.value = data.message
+    }
+  } catch (error: any) {
+    errorMessage.value = 'Erro ao testar webhook: ' + error.message
+  } finally {
+    testingWebhook.value = false
   }
 }
 
-// Formatadores
-function formatStatus(status: string): string {
-  const statuses: Record<string, string> = {
-    'active': 'Ativo',
-    'inactive': 'Inativo',
-    'failed': 'Falha'
-  }
-  return statuses[status] || status
-}
-
-function getStatusBadgeClass(status: string): string {
-  const classes: Record<string, string> = {
-    'active': 'bg-green-500/20 text-green-300',
-    'inactive': 'bg-gray-500/20 text-gray-300',
-    'failed': 'bg-red-500/20 text-red-300'
-  }
-  return classes[status] || 'bg-gray-500/20 text-gray-300'
-}
-
+// Formatar data
 function formatDate(date: string): string {
   return new Date(date).toLocaleString('pt-BR', {
     day: '2-digit',
     month: '2-digit',
-    year: 'numeric',
+    year: '2-digit',
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
   })
 }
 </script>

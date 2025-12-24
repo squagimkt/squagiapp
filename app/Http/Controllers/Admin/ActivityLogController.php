@@ -47,8 +47,8 @@ class ActivityLogController
 
         // Obter opções para filtros
         $userTypes = ['user', 'system', 'webhook'];
-        $actions = ActivityLog::distinct('action')->pluck('action')->toArray();
-        $categories = ActivityLog::distinct('category')->pluck('category')->toArray();
+        $actions = ActivityLog::distinct('action')->pluck('action')->filter()->toArray();
+        $categories = ActivityLog::distinct('category')->pluck('category')->filter()->toArray();
 
         return Inertia::render('admin/activity-logs/Index', [
             'logs' => $logs,

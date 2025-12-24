@@ -219,6 +219,7 @@ class EstimateController extends Controller
                 'total' => 'nullable|numeric',
                 'client_note' => 'nullable|string',
                 'admin_note' => 'nullable|string',
+                'send_webhook' => 'nullable|boolean',
                 'items' => 'nullable|array',
                 'items.*.name' => 'required_with:items|string',
                 'items.*.unit' => 'nullable|numeric',
@@ -268,8 +269,10 @@ class EstimateController extends Controller
 
             $data['hash'] = bin2hex(random_bytes(12));
 
-            // Cria o Orçamento no Banco (agora com o company_id garantido)
-            $estimate = \App\Models\Estimate::create($data);
+            // Desabilita eventos para evitar webhook disparar antes dos items serem criados
+            \App\Models\Estimate::withoutEvents(function () use (&$estimate, $data) {
+                $estimate = \App\Models\Estimate::create($data);
+            });
 
             // Processa os Itens
             if (!empty($itemsData) && is_array($itemsData)) {
@@ -342,6 +345,13 @@ class EstimateController extends Controller
 
             // 🌟 NOVO CÓDIGO AQUI: Confirma a Transação!
             DB::commit();
+
+            // Dispara o evento de criação APÓS tudo estar pronto (items inclusos)
+            // Apenas se o usuário optou por enviar webhook (padrão: true)
+            if ($data['send_webhook'] ?? true) {
+                $estimate->load('estimateItems');
+                event(new \App\Events\Webhooks\EstimateCreated($estimate));
+            }
 
             if ($request->isJson()) {
                 return response()->json(['success' => true, 'id' => $estimate->id, 'redirect' => route('admin.estimates.index')], 201);
@@ -673,6 +683,30 @@ class EstimateController extends Controller
             }
 
             return redirect()->route('admin.estimates.show', $estimate->id)->with('error', 'Erro ao gerar fatura: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Reenviar webhook de um orçamento
+     */
+    public function resendWebhook(Estimate $estimate)
+    {
+        try {
+            // Carregar items para o payload
+            $estimate->load('estimateItems');
+
+            // Disparar evento de criação para reenviar webhook
+            event(new \App\Events\Webhooks\EstimateCreated($estimate));
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Orçamento enviado com sucesso',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Erro ao reenviar webhook: ' . $e->getMessage(),
+            ], 500);
         }
     }
 }
