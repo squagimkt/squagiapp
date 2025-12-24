@@ -48,12 +48,11 @@ class ScheduledWebhookService
             }
 
             // Buscar faturas que:
-            // 1. Venceram até 7 dias atrás (passado)
-            // 2. OU que vencerão nos próximos 7 dias (futuro)
-            $sevenDaysAgo = Carbon::now()->subDays(7)->startOfDay();
+            // 1. JÁ VENCERAM (não importa há quanto tempo)
+            // 2. OU que vencerão nos próximos 7 dias
             $sevenDaysLater = Carbon::now()->addDays(7)->endOfDay();
 
-            $invoices = Invoice::whereBetween('due_date', [$sevenDaysAgo, $sevenDaysLater])
+            $invoices = Invoice::where('due_date', '<=', $sevenDaysLater)
                 ->where('status', '!=', 'paid')
                 ->with('client')
                 ->get();
@@ -129,12 +128,11 @@ class ScheduledWebhookService
             }
 
             // Buscar orçamentos que:
-            // 1. Expiraram até 3 dias atrás (passado)
-            // 2. OU que expiram nos próximos 3 dias (futuro)
-            $threeDaysAgo = Carbon::now()->subDays(3)->startOfDay();
+            // 1. JÁ EXPIRARAM (não importa há quanto tempo)
+            // 2. OU que expiram nos próximos 3 dias
             $threeDaysLater = Carbon::now()->addDays(3)->endOfDay();
 
-            $estimates = Estimate::whereBetween('expiration_date', [$threeDaysAgo, $threeDaysLater])
+            $estimates = Estimate::where('expiration_date', '<=', $threeDaysLater)
                 ->whereIn('status', ['pending', 'sent'])
                 ->with('client')
                 ->get();
