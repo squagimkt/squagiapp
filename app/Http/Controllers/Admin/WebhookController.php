@@ -122,7 +122,7 @@ class WebhookController extends Controller
             $validated = $request->validate([
                 'url' => 'required|url|max:2048',
                 'status' => 'required|in:active,inactive',
-                'events' => 'required|array|min:1',
+                'events' => 'nullable|array',
                 'events.*' => 'string',
                 'max_retries' => 'nullable|integer|min:1|max:10',
                 'retry_delay' => 'nullable|integer|min:60|max:3600',

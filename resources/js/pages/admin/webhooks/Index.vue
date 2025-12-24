@@ -62,47 +62,6 @@
                 </select>
               </div>
 
-              <!-- Eventos Disponíveis -->
-              <div>
-                <label class="block text-sm font-semibold text-neutral-100 mb-3">
-                  📬 Eventos a Notificar
-                </label>
-                <p class="text-xs text-neutral-400 mb-4">
-                  Selecione quais eventos o sistema deve enviar para o webhook
-                </p>
-                
-                <!-- Debug: Mostrar aviso se não há eventos -->
-                <div v-if="!events || events.length === 0" class="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30">
-                  <p class="text-xs text-red-300">❌ Nenhum evento disponível encontrado. Verifique a configuração.</p>
-                  <p class="text-xs text-red-200 mt-1">Eventos carregados: {{ events ? events.length : 'nenhum' }}</p>
-                </div>
-
-                <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <label
-                    v-for="event in events"
-                    :key="event.id"
-                    class="flex items-start gap-3 p-3 rounded-lg border border-neutral-700 hover:border-neutral-600 cursor-pointer transition"
-                    :class="form.events.includes(event.key) ? 'bg-blue-500/10 border-blue-500' : 'bg-neutral-900'"
-                  >
-                    <input
-                      type="checkbox"
-                      :value="event.key"
-                      v-model="form.events"
-                      class="mt-1 rounded accent-blue-500"
-                      :disabled="isSubmitting"
-                    />
-                    <div class="flex-1">
-                      <span class="text-sm font-medium text-neutral-100 block">{{ event.name }}</span>
-                      <span class="text-xs text-neutral-400">{{ event.description }}</span>
-                    </div>
-                  </label>
-                </div>
-
-                <p v-if="events && events.length > 0 && form.events.length === 0" class="text-xs text-orange-400 mt-2">
-                  ⚠️ Selecione pelo menos um evento
-                </p>
-              </div>
-
               <!-- Configurações Avançadas -->
               <details class="group">
                 <summary class="cursor-pointer font-semibold text-neutral-300 hover:text-neutral-100 transition">
@@ -161,7 +120,7 @@
               <div class="flex gap-3">
                 <button
                   type="submit"
-                  :disabled="isSubmitting || form.events.length === 0"
+                  :disabled="isSubmitting || !form.url"
                   class="flex-1 px-6 py-2 rounded-lg font-semibold transition bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {{ isSubmitting ? '💾 Salvando...' : '💾 Salvar Configurações' }}
@@ -365,7 +324,6 @@ function validateHeaders() {
   }
 }
 
-// Submeter formulário
 async function submitForm() {
   // Validar URL
   if (!form.value.url || !form.value.url.trim()) {
@@ -374,10 +332,6 @@ async function submitForm() {
   }
 
   if (!validateHeaders()) return
-  if (form.value.events.length === 0) {
-    errorMessage.value = 'Selecione pelo menos um evento'
-    return
-  }
 
   isSubmitting.value = true
   successMessage.value = ''
@@ -394,7 +348,7 @@ async function submitForm() {
       body: JSON.stringify({
         url: form.value.url,
         status: form.value.status,
-        events: form.value.events,
+        events: [], // Array vazio já que não temos seleção de eventos
         max_retries: form.value.max_retries,
         retry_delay: form.value.retry_delay,
         headers: form.value.headers,
