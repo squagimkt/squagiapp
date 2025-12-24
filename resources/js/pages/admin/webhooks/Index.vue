@@ -36,7 +36,7 @@
                   🔗 URL do Webhook
                 </label>
                 <input
-                  v-model="form.url"
+                  v-model.trim="form.url"
                   type="url"
                   placeholder="https://seu-dominio.com/webhook"
                   class="w-full px-4 py-2 rounded-lg border bg-neutral-900 text-neutral-100 border-neutral-700 focus:border-blue-500 focus:outline-none"
@@ -256,18 +256,26 @@ onMounted(() => {
   console.log('Events:', events.value)
   console.log('Logs:', logs.value)
   console.log('Page props:', (page.props as any))
+  console.log('Form state:', form.value)
+  console.log('Headers Input:', headersInput.value)
 })
 
 const form = ref({
   url: webhook.value.url || '',
   status: webhook.value.status || 'inactive',
-  events: Array.isArray(webhook.value.events) ? webhook.value.events : [],
+  events: Array.isArray(webhook.value.events) ? webhook.value.events : (typeof webhook.value.events === 'string' ? JSON.parse(webhook.value.events || '[]') : []),
   max_retries: webhook.value.max_retries || 3,
   retry_delay: webhook.value.retry_delay || 300,
-  headers: webhook.value.headers || {},
+  headers: (typeof webhook.value.headers === 'string' ? JSON.parse(webhook.value.headers || '{}') : (webhook.value.headers || {})),
 })
 
-const headersInput = ref(JSON.stringify(form.value.headers, null, 2))
+const parseHeaders = (h) => {
+  if (!h) return {}
+  if (typeof h === 'string') return JSON.parse(h)
+  return h
+}
+
+const headersInput = ref(JSON.stringify(parseHeaders(webhook.value.headers), null, 2))
 const headersError = ref('')
 const isSubmitting = ref(false)
 const testingWebhook = ref(false)
@@ -293,6 +301,12 @@ function validateHeaders() {
 
 // Submeter formulário
 async function submitForm() {
+  // Validar URL
+  if (!form.value.url || !form.value.url.trim()) {
+    errorMessage.value = 'Configure a URL do webhook'
+    return
+  }
+
   if (!validateHeaders()) return
   if (form.value.events.length === 0) {
     errorMessage.value = 'Selecione pelo menos um evento'
@@ -311,16 +325,24 @@ async function submitForm() {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': csrfToken?.content || '',
       },
-      body: JSON.stringify(form.value),
+      body: JSON.stringify({
+        url: form.value.url,
+        status: form.value.status,
+        events: form.value.events,
+        max_retries: form.value.max_retries,
+        retry_delay: form.value.retry_delay,
+        headers: form.value.headers,
+      }),
     })
 
+    const data = await response.json()
+
     if (!response.ok) {
-      const data = await response.json()
-      throw new Error(data.message || 'Erro ao salvar')
+      throw new Error(data.message || data.errors ? JSON.stringify(data.errors) : 'Erro ao salvar')
     }
 
     successMessage.value = 'Webhook configurado com sucesso!'
-    setTimeout(() => window.location.reload(), 1000)
+    setTimeout(() => window.location.reload(), 1500)
   } catch (error: any) {
     errorMessage.value = error.message || 'Erro ao salvar configurações'
   } finally {
@@ -333,6 +355,9 @@ async function testWebhook() {
   if (!webhook.value.url) return
 
   testingWebhook.value = true
+  successMessage.value = ''
+  errorMessage.value = ''
+  
   try {
     const response = await fetch(`/admin/webhooks/${webhook.value.id}/test`, {
       method: 'POST',
@@ -342,10 +367,10 @@ async function testWebhook() {
     })
 
     const data = await response.json()
-    if (data.success) {
-      successMessage.value = data.message
+    if (response.ok && data.success) {
+      successMessage.value = data.message || 'Webhook testado com sucesso!'
     } else {
-      errorMessage.value = data.message
+      errorMessage.value = data.message || 'Erro ao testar webhook'
     }
   } catch (error: any) {
     errorMessage.value = 'Erro ao testar webhook: ' + error.message
