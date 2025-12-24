@@ -15,11 +15,30 @@ class Kernel extends ConsoleKernel
         $schedule->command('asaas:cancel-expired-links')->everyFifteenMinutes();
         // Update expired estimates status every 15 minutes
         $schedule->job(\App\Jobs\UpdateExpiredEstimates::class)->everyFifteenMinutes();
-        // Send expiring webhooks daily at 10 AM São Paulo time
-        $schedule->command('webhook:send-expiring')
+        
+        // Send expiring invoices webhook daily at 10 AM São Paulo time
+        $schedule->command('webhook:send-expiring-invoices')
             ->dailyAt('10:00')
             ->timezone('America/Sao_Paulo')
-            ->withoutOverlapping();
+            ->withoutOverlapping()
+            ->onSuccess(function () {
+                \Illuminate\Support\Facades\Log::info('✅ Webhook de faturas vencendo enviado com sucesso');
+            })
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::error('❌ Erro ao enviar webhook de faturas vencendo');
+            });
+        
+        // Send expiring estimates webhook daily at 10 AM São Paulo time
+        $schedule->command('webhook:send-expiring-estimates')
+            ->dailyAt('10:00')
+            ->timezone('America/Sao_Paulo')
+            ->withoutOverlapping()
+            ->onSuccess(function () {
+                \Illuminate\Support\Facades\Log::info('✅ Webhook de orçamentos expirando enviado com sucesso');
+            })
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::error('❌ Erro ao enviar webhook de orçamentos expirando');
+            });
     }
 
     protected function commands(): void

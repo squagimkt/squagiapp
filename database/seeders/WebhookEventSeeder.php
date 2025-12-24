@@ -51,6 +51,22 @@ class WebhookEventSeeder extends Seeder
                 'action' => 'expiring',
                 'is_active' => true,
             ],
+            [
+                'key' => 'invoice.sent_manual',
+                'name' => 'Fatura Enviada Manualmente',
+                'description' => 'Disparado quando uma fatura é enviada manualmente para o cliente',
+                'entity_type' => 'Invoice',
+                'action' => 'sent_manual',
+                'is_active' => true,
+            ],
+            [
+                'key' => 'invoices.expiring',
+                'name' => 'Faturas Vencendo (Agregado)',
+                'description' => 'Disparado diariamente às 10h com lista de faturas vencendo ou vencidas',
+                'entity_type' => 'Invoice',
+                'action' => 'expiring_aggregate',
+                'is_active' => true,
+            ],
             // Estimate Events
             [
                 'key' => 'estimate.created',
@@ -98,6 +114,22 @@ class WebhookEventSeeder extends Seeder
                 'description' => 'Disparado diariamente às 10h para orçamentos que vencerão hoje ou nos próximos 7 dias',
                 'entity_type' => 'Estimate',
                 'action' => 'expiring',
+                'is_active' => true,
+            ],
+            [
+                'key' => 'estimate.sent_manual',
+                'name' => 'Orçamento Enviado Manualmente',
+                'description' => 'Disparado quando um orçamento é enviado manualmente para o cliente',
+                'entity_type' => 'Estimate',
+                'action' => 'sent_manual',
+                'is_active' => true,
+            ],
+            [
+                'key' => 'estimates.expiring',
+                'name' => 'Orçamentos Expirando (Agregado)',
+                'description' => 'Disparado diariamente às 10h com lista de orçamentos expirando ou expirados',
+                'entity_type' => 'Estimate',
+                'action' => 'expiring_aggregate',
                 'is_active' => true,
             ],
             // Payment Events

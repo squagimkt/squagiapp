@@ -312,5 +312,71 @@ class WebhookController extends Controller
         return redirect()->back()
             ->with('success', 'Log enfileirado para retry!');
     }
+
+    /**
+     * Enviar webhook de faturas vencendo manualmente
+     */
+    public function sendExpiringInvoicesManually(Request $request)
+    {
+        try {
+            $service = app(\App\Services\Webhooks\ScheduledWebhookService::class);
+            $result = $service->sendExpiringInvoices();
+
+            if ($result['success']) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $result['message'],
+                    'data' => $result,
+                ]);
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'],
+            ], 422);
+        } catch (\Exception $e) {
+            \Log::error('Erro ao enviar webhook de faturas vencendo', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Erro: ' . $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
+     * Enviar webhook de orçamentos expirando manualmente
+     */
+    public function sendExpiringEstimatesManually(Request $request)
+    {
+        try {
+            $service = app(\App\Services\Webhooks\ScheduledWebhookService::class);
+            $result = $service->sendExpiringEstimates();
+
+            if ($result['success']) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $result['message'],
+                    'data' => $result,
+                ]);
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'],
+            ], 422);
+        } catch (\Exception $e) {
+            \Log::error('Erro ao enviar webhook de orçamentos expirando', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Erro: ' . $e->getMessage(),
+            ], 422);
+        }
+    }
 }
 

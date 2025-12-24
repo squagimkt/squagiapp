@@ -301,6 +301,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/webhooks/{webhook}/logs', [\App\Http\Controllers\Admin\WebhookController::class, 'logs'])->name('admin.webhooks.logs');
     Route::post('/webhooks/logs/{log}/retry', [\App\Http\Controllers\Admin\WebhookController::class, 'retryLog'])->name('admin.webhook-logs.retry');
     Route::delete('/webhooks/{webhook}', [\App\Http\Controllers\Admin\WebhookController::class, 'destroy'])->name('admin.webhooks.destroy');
+    
+    // Manual webhook triggers
+    Route::post('/webhooks/send-expiring-invoices', [\App\Http\Controllers\Admin\WebhookController::class, 'sendExpiringInvoicesManually'])->name('admin.webhooks.send-expiring-invoices');
+    Route::post('/webhooks/send-expiring-estimates', [\App\Http\Controllers\Admin\WebhookController::class, 'sendExpiringEstimatesManually'])->name('admin.webhooks.send-expiring-estimates');
 
     // Payment Methods Settings
     Route::get('/settings/payment-methods', function () {

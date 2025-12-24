@@ -212,31 +212,74 @@
               🧪 {{ testingWebhook ? 'Testando...' : 'Teste Rápido' }}
             </button>
 
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                @click="sendExpiringInvoices"
+                :disabled="isSubmitting"
+                class="px-3 py-2 rounded-lg font-semibold transition bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1"
+                title="Enviar webhook com faturas vencendo em 7 dias ou vencidas"
+              >
+                📋 {{ sendingInvoices ? 'Enviando...' : 'Faturas' }}
+              </button>
+
+              <button
+                @click="sendExpiringEstimates"
+                :disabled="isSubmitting"
+                class="px-3 py-2 rounded-lg font-semibold transition bg-purple-600 hover:bg-purple-700 text-white disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1"
+                title="Enviar webhook com orçamentos vencendo em 3 dias ou vencidos"
+              >
+                📊 {{ sendingEstimates ? 'Enviando...' : 'Orçamentos' }}
+              </button>
+            </div>
+
             <button
               v-if="logs.length > 0"
               @click="showLogs = !showLogs"
               class="w-full px-4 py-2 rounded-lg font-semibold transition bg-neutral-700 hover:bg-neutral-600 text-white flex items-center justify-center gap-2"
             >
-              📜 {{ showLogs ? 'Ocultar Logs' : 'Ver Últimos Logs' }}
+              📜 {{ showLogs ? 'Ocultar Logs' : `Ver Últimos Logs (${logs.length})` }}
             </button>
+
+            <!-- Teste Response -->
+            <div v-if="testResponse" class="mt-3 p-3 rounded-lg bg-neutral-900 border border-neutral-700">
+              <p class="text-xs font-semibold text-neutral-300 mb-2">Resposta do Teste:</p>
+              <pre class="text-xs text-neutral-400 overflow-auto max-h-32">{{ JSON.stringify(testResponse, null, 2) }}</pre>
+            </div>
           </div>
 
           <!-- Logs Recentes -->
           <div v-if="showLogs && logs.length > 0" class="mt-6 bg-neutral-800 rounded-lg p-4 border border-neutral-700">
-            <h4 class="font-semibold text-neutral-100 mb-3">📋 Últimas Entregas</h4>
-            <div class="space-y-2 max-h-64 overflow-y-auto">
+            <h4 class="font-semibold text-neutral-100 mb-3">📋 Últimas Entregas ({{ logs.length }})</h4>
+            <div class="space-y-2 max-h-96 overflow-y-auto">
               <div
                 v-for="log in logs"
                 :key="log.id"
-                class="text-xs p-2 rounded bg-neutral-900 border"
-                :class="log.status === 'success' ? 'border-green-500/30 text-green-300' : 'border-red-500/30 text-red-300'"
+                class="text-xs p-3 rounded bg-neutral-900 border cursor-pointer hover:border-neutral-500 transition"
+                :class="log.status === 'delivered' ? 'border-green-500/30 text-green-300' : 'border-red-500/30 text-red-300'"
+                @click="selectedLog = selectedLog?.id === log.id ? null : log"
               >
-                <div class="flex justify-between">
-                  <span>{{ log.event_type }}</span>
-                  <span>{{ formatDate(log.created_at) }}</span>
+                <div class="flex justify-between items-start">
+                  <div class="flex-1">
+                    <div class="font-medium">{{ log.event_type }}</div>
+                    <div class="text-neutral-500 text-xs mt-1">{{ formatDate(log.created_at) }}</div>
+                  </div>
+                  <span v-if="log.status === 'delivered'" class="text-green-400 font-semibold">✅ OK</span>
+                  <span v-else class="text-red-400 font-semibold">❌ ERRO</span>
                 </div>
-                <span v-if="log.status === 'success'">✅ Sucesso</span>
-                <span v-else>❌ {{ log.error_message }}</span>
+
+                <!-- Detalhes expandidos -->
+                <div v-if="selectedLog?.id === log.id" class="mt-2 pt-2 border-t border-neutral-700">
+                  <div class="space-y-1 text-xs">
+                    <div><strong>Status:</strong> {{ log.status }}</div>
+                    <div v-if="log.http_code"><strong>HTTP Code:</strong> {{ log.http_code }}</div>
+                    <div v-if="log.attempt"><strong>Tentativa:</strong> {{ log.attempt }}</div>
+                    <div v-if="log.error_message" class="text-red-300"><strong>Erro:</strong> {{ log.error_message }}</div>
+                    <div v-if="log.response" class="mt-2">
+                      <strong>Resposta:</strong>
+                      <pre class="bg-neutral-950 p-2 rounded mt-1 overflow-auto max-h-24 text-neutral-400">{{ typeof log.response === 'string' ? log.response : JSON.stringify(log.response, null, 2) }}</pre>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -298,9 +341,13 @@ const headersInput = ref(JSON.stringify(parseHeaders(webhook.value.headers), nul
 const headersError = ref('')
 const isSubmitting = ref(false)
 const testingWebhook = ref(false)
+const sendingInvoices = ref(false)
+const sendingEstimates = ref(false)
 const showLogs = ref(false)
 const successMessage = ref('')
 const errorMessage = ref('')
+const testResponse = ref(null)
+const selectedLog = ref(null)
 
 // Validar JSON dos headers
 function validateHeaders() {
@@ -376,6 +423,7 @@ async function testWebhook() {
   testingWebhook.value = true
   successMessage.value = ''
   errorMessage.value = ''
+  testResponse.value = null
   
   try {
     const response = await fetch(`/admin/webhooks/${webhook.value.id}/test`, {
@@ -386,6 +434,8 @@ async function testWebhook() {
     })
 
     const data = await response.json()
+    testResponse.value = data.response || data
+    
     if (response.ok && data.success) {
       successMessage.value = data.message || 'Webhook testado com sucesso!'
     } else {
@@ -393,6 +443,7 @@ async function testWebhook() {
     }
   } catch (error: any) {
     errorMessage.value = 'Erro ao testar webhook: ' + error.message
+    testResponse.value = { error: error.message }
   } finally {
     testingWebhook.value = false
   }
@@ -407,6 +458,66 @@ function formatDate(date: string): string {
     hour: '2-digit',
     minute: '2-digit',
   })
+}
+
+// Enviar webhook de faturas vencendo
+async function sendExpiringInvoices() {
+  sendingInvoices.value = true
+  successMessage.value = ''
+  errorMessage.value = ''
+
+  try {
+    const response = await fetch('/admin/webhooks/send-expiring-invoices', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': (document.querySelector('[name="csrf-token"]') as HTMLMetaElement)?.content || '',
+      },
+    })
+
+    const data = await response.json()
+
+    if (response.ok) {
+      successMessage.value = `✅ ${data.message || 'Faturas enviadas com sucesso!'} (${data.count || 0} faturas)`
+      setTimeout(() => window.location.reload(), 2000)
+    } else {
+      errorMessage.value = data.message || 'Erro ao enviar faturas'
+    }
+  } catch (error: any) {
+    errorMessage.value = 'Erro ao enviar faturas: ' + error.message
+  } finally {
+    sendingInvoices.value = false
+  }
+}
+
+// Enviar webhook de orçamentos vencendo
+async function sendExpiringEstimates() {
+  sendingEstimates.value = true
+  successMessage.value = ''
+  errorMessage.value = ''
+
+  try {
+    const response = await fetch('/admin/webhooks/send-expiring-estimates', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': (document.querySelector('[name="csrf-token"]') as HTMLMetaElement)?.content || '',
+      },
+    })
+
+    const data = await response.json()
+
+    if (response.ok) {
+      successMessage.value = `✅ ${data.message || 'Orçamentos enviados com sucesso!'} (${data.count || 0} orçamentos)`
+      setTimeout(() => window.location.reload(), 2000)
+    } else {
+      errorMessage.value = data.message || 'Erro ao enviar orçamentos'
+    }
+  } catch (error: any) {
+    errorMessage.value = 'Erro ao enviar orçamentos: ' + error.message
+  } finally {
+    sendingEstimates.value = false
+  }
 }
 </script>
 
