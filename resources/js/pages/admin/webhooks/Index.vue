@@ -70,7 +70,14 @@
                 <p class="text-xs text-neutral-400 mb-4">
                   Selecione quais eventos o sistema deve enviar para o webhook
                 </p>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                
+                <!-- Debug: Mostrar aviso se não há eventos -->
+                <div v-if="!events || events.length === 0" class="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30">
+                  <p class="text-xs text-red-300">❌ Nenhum evento disponível encontrado. Verifique a configuração.</p>
+                  <p class="text-xs text-red-200 mt-1">Eventos carregados: {{ events ? events.length : 'nenhum' }}</p>
+                </div>
+
+                <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <label
                     v-for="event in events"
                     :key="event.id"
@@ -90,7 +97,8 @@
                     </div>
                   </label>
                 </div>
-                <p v-if="form.events.length === 0" class="text-xs text-orange-400 mt-2">
+
+                <p v-if="events && events.length > 0 && form.events.length === 0" class="text-xs text-orange-400 mt-2">
                   ⚠️ Selecione pelo menos um evento
                 </p>
               </div>
@@ -252,12 +260,23 @@ const logs = ref((page.props as any).logs || [])
 // Debug logging
 onMounted(() => {
   console.log('=== Webhook Page Loaded ===')
-  console.log('Webhook:', webhook.value)
-  console.log('Events:', events.value)
+  console.log('Webhook data:', webhook.value)
+  console.log('Events data:', events.value)
+  console.log('Events count:', events.value ? events.value.length : 0)
+  console.log('Events is array:', Array.isArray(events.value))
   console.log('Logs:', logs.value)
   console.log('Page props:', (page.props as any))
   console.log('Form state:', form.value)
   console.log('Headers Input:', headersInput.value)
+  
+  // Log de cada evento
+  if (events.value && events.value.length > 0) {
+    events.value.forEach((e: any, idx: number) => {
+      console.log(`Event ${idx}:`, e)
+    })
+  } else {
+    console.warn('⚠️ Events array is empty or undefined!')
+  }
 })
 
 const form = ref({

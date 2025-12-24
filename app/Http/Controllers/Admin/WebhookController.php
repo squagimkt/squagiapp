@@ -37,6 +37,18 @@ class WebhookController extends Controller
                 $events = WebhookEvent::all();
             }
             
+            // Transformar eventos para formato esperado pelo frontend
+            $eventsFormatted = $events->map(function ($event) {
+                return [
+                    'id' => $event->id,
+                    'key' => $event->key,
+                    'name' => $event->name,
+                    'description' => $event->description,
+                    'entity_type' => $event->entity_type,
+                    'action' => $event->action,
+                ];
+            })->values();
+            
             $logs = WebhookLog::where('webhook_id', $webhook->id)
                 ->latest()
                 ->limit(50)
@@ -63,7 +75,7 @@ class WebhookController extends Controller
 
             return Inertia::render('admin/webhooks/Index', [
                 'webhook' => $webhook,
-                'events' => $events,
+                'events' => $eventsFormatted,
                 'logs' => $logs,
             ]);
         } catch (\Exception $e) {
