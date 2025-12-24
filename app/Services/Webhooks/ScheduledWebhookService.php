@@ -66,18 +66,22 @@ class ScheduledWebhookService
                 ];
             }
 
-            // Construir payload com lista de faturas
-            $payload = $this->buildExpiringInvoicesPayload($invoices);
+            // Enviar um webhook por fatura
+            $payloads = $this->buildExpiringInvoicesPayload($invoices);
+            
+            foreach ($invoices as $index => $invoice) {
+                $payload = $payloads[$index];
+                
+                // Disparar evento individual para cada fatura
+                $this->dispatcher->dispatch(
+                    'invoices.expiring',
+                    'Invoice',
+                    $invoice->id,
+                    $payload
+                );
+            }
 
-            // Disparar evento
-            $this->dispatcher->dispatch(
-                'invoices.expiring',
-                'Invoice',
-                0, // ID agregado
-                $payload
-            );
-
-            Log::info('Webhook de faturas vencendo enviado', [
+            Log::info('Webhooks de faturas vencendo enviados', [
                 'webhook_id' => $webhook->id,
                 'invoices_count' => $invoices->count(),
                 'total_amount' => $invoices->sum('total'),
@@ -85,7 +89,7 @@ class ScheduledWebhookService
 
             return [
                 'success' => true,
-                'message' => 'Webhook de faturas vencendo enviado com sucesso!',
+                'message' => 'Webhooks de faturas vencendo enviados com sucesso!',
                 'invoices_count' => $invoices->count(),
                 'total_amount' => (float) $invoices->sum('total'),
             ];
@@ -147,18 +151,22 @@ class ScheduledWebhookService
                 ];
             }
 
-            // Construir payload com lista de orçamentos
-            $payload = $this->buildExpiringEstimatesPayload($estimates);
+            // Enviar um webhook por orçamento
+            $payloads = $this->buildExpiringEstimatesPayload($estimates);
+            
+            foreach ($estimates as $index => $estimate) {
+                $payload = $payloads[$index];
+                
+                // Disparar evento individual para cada orçamento
+                $this->dispatcher->dispatch(
+                    'estimates.expiring',
+                    'Estimate',
+                    $estimate->id,
+                    $payload
+                );
+            }
 
-            // Disparar evento
-            $this->dispatcher->dispatch(
-                'estimates.expiring',
-                'Estimate',
-                0, // ID agregado
-                $payload
-            );
-
-            Log::info('Webhook de orçamentos expirando enviado', [
+            Log::info('Webhooks de orçamentos expirando enviados', [
                 'webhook_id' => $webhook->id,
                 'estimates_count' => $estimates->count(),
                 'total_amount' => $estimates->sum('total'),
@@ -166,7 +174,7 @@ class ScheduledWebhookService
 
             return [
                 'success' => true,
-                'message' => 'Webhook de orçamentos expirando enviado com sucesso!',
+                'message' => 'Webhooks de orçamentos expirando enviados com sucesso!',
                 'estimates_count' => $estimates->count(),
                 'total_amount' => (float) $estimates->sum('total'),
             ];
@@ -185,65 +193,33 @@ class ScheduledWebhookService
 
     /**
      * Construir payload de faturas vencendo
+     * Retorna array com um payload completo para cada fatura
      */
     protected function buildExpiringInvoicesPayload($invoices): array
     {
         $today = Carbon::now()->startOfDay();
         
-        return [
-            'invoices' => $invoices->map(function ($invoice) use ($today) {
-                $daysUntilExpiry = $invoice->due_date->diffInDays($today);
-                
-                return [
-                    'invoice_id' => $invoice->id,
-                    'number' => $invoice->number,
-                    'total' => (float) $invoice->total,
-                    'due_date' => $invoice->due_date->format('Y-m-d'),
-                    'days_until_expiry' => $daysUntilExpiry,
-                    'is_expired' => $daysUntilExpiry > 0,
-                    'client' => [
-                        'id' => $invoice->client?->id,
-                        'name' => $invoice->client?->name,
-                        'email' => $invoice->client?->email,
-                    ],
-                    'invoice_url' => route('invoices.show', $invoice->id),
-                ];
-            })->toArray(),
-            'total_count' => $invoices->count(),
-            'total_amount' => (float) $invoices->sum('total'),
-            'sent_at' => now()->toIso8601String(),
-        ];
+        return $invoices->map(function ($invoice) use ($today) {
+            $daysUntilExpiry = $invoice->due_date->diffInDays($today);
+            
+            // Usar WebhookDispatcher para construir payload completo com todos os dados
+            return WebhookDispatcher::buildInvoiceExpiringPayload($invoice, $daysUntilExpiry);
+        })->toArray();
     }
 
     /**
      * Construir payload de orçamentos expirando
+     * Retorna array com um payload completo para cada orçamento
      */
     protected function buildExpiringEstimatesPayload($estimates): array
     {
         $today = Carbon::now()->startOfDay();
         
-        return [
-            'estimates' => $estimates->map(function ($estimate) use ($today) {
-                $daysUntilExpiry = $estimate->expiration_date->diffInDays($today);
-                
-                return [
-                    'estimate_id' => $estimate->id,
-                    'number' => $estimate->number,
-                    'total' => (float) $estimate->total,
-                    'expiration_date' => $estimate->expiration_date->format('Y-m-d'),
-                    'days_until_expiry' => $daysUntilExpiry,
-                    'is_expired' => $daysUntilExpiry > 0,
-                    'client' => [
-                        'id' => $estimate->client?->id,
-                        'name' => $estimate->client?->name,
-                        'email' => $estimate->client?->email,
-                    ],
-                    'estimate_url' => route('estimates.show', $estimate->id),
-                ];
-            })->toArray(),
-            'total_count' => $estimates->count(),
-            'total_amount' => (float) $estimates->sum('total'),
-            'sent_at' => now()->toIso8601String(),
-        ];
+        return $estimates->map(function ($estimate) use ($today) {
+            $daysUntilExpiry = $estimate->expiration_date->diffInDays($today);
+            
+            // Usar WebhookDispatcher para construir payload completo com todos os dados
+            return WebhookDispatcher::buildEstimateExpiringPayload($estimate, $daysUntilExpiry);
+        })->toArray();
     }
 }
