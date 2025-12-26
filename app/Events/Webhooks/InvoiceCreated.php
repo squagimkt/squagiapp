@@ -6,16 +6,13 @@ class InvoiceCreated extends WebhookEvent
 {
     public function __construct($invoice)
     {
-        // Eager-load items before building payload
-        $invoice->load('items');
-        
-        $dispatcher = app(\App\Services\Webhooks\WebhookDispatcher::class);
-        
+        // This event is disabled and not dispatched
+        // See: app/Traits/DispatchesWebhookEvents.php
         parent::__construct(
             eventKey: 'invoice.created',
             entityType: 'Invoice',
             entityId: $invoice->id,
-            payload: $dispatcher::buildInvoicePayload($invoice)
+            payload: []
         );
     }
 }

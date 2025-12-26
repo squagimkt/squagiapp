@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Webhook;
 use App\Models\WebhookLog;
-use App\Models\WebhookEvent;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -24,31 +23,18 @@ class WebhookController extends Controller
                 [
                     'description' => 'Webhook único do sistema para notificações globais',
                     'url' => '',
+                    'secret' => \Illuminate\Support\Str::random(32),
                     'status' => 'inactive',
-                    'events' => [],
                     'max_retries' => 3,
                     'retry_delay' => 300,
                 ]
             );
 
-            // Buscar eventos ativos, caso nenhum ativo encontrado, retorna todos
-            $events = WebhookEvent::active()->get();
-            if ($events->isEmpty()) {
-                $events = WebhookEvent::all();
+            if (!$webhook || !$webhook->id) {
+                throw new \Exception('Webhook não foi criado ou não possui ID');
             }
-            
-            // Transformar eventos para formato esperado pelo frontend
-            $eventsFormatted = $events->map(function ($event) {
-                return [
-                    'id' => $event->id,
-                    'key' => $event->key,
-                    'name' => $event->name,
-                    'description' => $event->description,
-                    'entity_type' => $event->entity_type,
-                    'action' => $event->action,
-                ];
-            })->values();
-            
+
+
             $logs = WebhookLog::where('webhook_id', $webhook->id)
                 ->latest()
                 ->limit(50)
@@ -69,22 +55,26 @@ class WebhookController extends Controller
 
             \Log::debug('Webhook page loaded', [
                 'webhook_id' => $webhook->id,
-                'events_count' => $events->count(),
+                'webhook_name' => $webhook->name,
                 'logs_count' => $logs->count(),
             ]);
 
             return Inertia::render('admin/webhooks/Index', [
-                'webhook' => $webhook,
-                'events' => $eventsFormatted,
+                'webhook' => $webhook->toArray(),
                 'logs' => $logs,
             ]);
         } catch (\Exception $e) {
-            \Log::error('Webhook index error: ' . $e->getMessage());
+            $errorMsg = 'Erro ao carregar webhook: ' . $e->getMessage();
+            \Log::error('Webhook index error', [
+                'error' => $errorMsg,
+                'trace' => $e->getTraceAsString(),
+            ]);
+            
+            // Retornar dados vazios para que o frontend saiba que há um erro
             return Inertia::render('admin/webhooks/Index', [
-                'webhook' => null,
-                'events' => [],
+                'webhook' => [],
                 'logs' => [],
-                'error' => 'Erro ao carregar webhook: ' . $e->getMessage(),
+                'error' => $errorMsg,
             ]);
         }
     }
@@ -122,8 +112,6 @@ class WebhookController extends Controller
             $validated = $request->validate([
                 'url' => 'required|url|max:2048',
                 'status' => 'required|in:active,inactive',
-                'events' => 'nullable|array',
-                'events.*' => 'string',
                 'max_retries' => 'nullable|integer|min:1|max:10',
                 'retry_delay' => 'nullable|integer|min:60|max:3600',
                 'headers' => 'nullable|array',
@@ -319,13 +307,26 @@ class WebhookController extends Controller
     public function sendExpiringInvoicesManually(Request $request)
     {
         try {
+            \Log::info('sendExpiringInvoicesManually called', [
+                'method' => $request->method(),
+                'path' => $request->path(),
+            ]);
+            
             $service = app(\App\Services\Webhooks\ScheduledWebhookService::class);
+            // Use default behavior (bypassEventSubscription = true)
             $result = $service->sendExpiringInvoices();
+
+            \Log::info('sendExpiringInvoicesManually result', [
+                'success' => $result['success'],
+                'message' => $result['message'],
+                'invoices_count' => $result['invoices_count'] ?? 0,
+            ]);
 
             if ($result['success']) {
                 return response()->json([
                     'success' => true,
                     'message' => $result['message'],
+                    'count' => $result['invoices_count'],
                     'data' => $result,
                 ]);
             }
@@ -337,12 +338,13 @@ class WebhookController extends Controller
         } catch (\Exception $e) {
             \Log::error('Erro ao enviar webhook de faturas vencendo', [
                 'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return response()->json([
                 'success' => false,
                 'message' => 'Erro: ' . $e->getMessage(),
-            ], 422);
+            ], 500);
         }
     }
 
@@ -352,13 +354,26 @@ class WebhookController extends Controller
     public function sendExpiringEstimatesManually(Request $request)
     {
         try {
+            \Log::info('sendExpiringEstimatesManually called', [
+                'method' => $request->method(),
+                'path' => $request->path(),
+            ]);
+            
             $service = app(\App\Services\Webhooks\ScheduledWebhookService::class);
+            // Use default behavior (bypassEventSubscription = true)
             $result = $service->sendExpiringEstimates();
+
+            \Log::info('sendExpiringEstimatesManually result', [
+                'success' => $result['success'],
+                'message' => $result['message'],
+                'estimates_count' => $result['estimates_count'] ?? 0,
+            ]);
 
             if ($result['success']) {
                 return response()->json([
                     'success' => true,
                     'message' => $result['message'],
+                    'count' => $result['estimates_count'],
                     'data' => $result,
                 ]);
             }
@@ -370,12 +385,13 @@ class WebhookController extends Controller
         } catch (\Exception $e) {
             \Log::error('Erro ao enviar webhook de orçamentos expirando', [
                 'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return response()->json([
                 'success' => false,
                 'message' => 'Erro: ' . $e->getMessage(),
-            ], 422);
+            ], 500);
         }
     }
 }

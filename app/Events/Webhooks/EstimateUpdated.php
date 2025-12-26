@@ -6,13 +6,13 @@ class EstimateUpdated extends WebhookEvent
 {
     public function __construct($estimate)
     {
-        $dispatcher = app(\App\Services\Webhooks\WebhookDispatcher::class);
-        
+        // This event is disabled and not dispatched
+        // See: app/Traits/DispatchesWebhookEvents.php
         parent::__construct(
             eventKey: 'estimate.updated',
             entityType: 'Estimate',
             entityId: $estimate->id,
-            payload: $dispatcher::buildEstimatePayload($estimate)
+            payload: []
         );
     }
 }

@@ -33,17 +33,21 @@ trait DispatchesWebhookEvents
 
     /**
      * Dispatch webhook event based on model and action
+     * Note: All Invoice and Estimate webhook events are disabled as per user request.
+     * Only payment.created webhook is sent automatically.
      */
     protected function dispatchWebhookEvent($action)
     {
         $class = class_basename($this);
         $event = match ($class . '::' . $action) {
-            'Invoice::created' => InvoiceCreated::class,
-            'Invoice::updated' => InvoiceUpdated::class,
-            'Invoice::deleted' => InvoiceDeleted::class,
-            'Estimate::created' => EstimateCreated::class,
-            'Estimate::updated' => EstimateUpdated::class,
-            'Estimate::deleted' => EstimateDeleted::class,
+            // Webhooks desabilitados para Invoice (create/update/delete)
+            // 'Invoice::created' => InvoiceCreated::class,
+            // 'Invoice::updated' => InvoiceUpdated::class,
+            // 'Invoice::deleted' => InvoiceDeleted::class,
+            // Webhooks desabilitados para Estimate (create/update/delete)
+            // 'Estimate::created' => EstimateCreated::class,
+            // 'Estimate::updated' => EstimateUpdated::class,
+            // 'Estimate::deleted' => EstimateDeleted::class,
             default => null,
         };
 

@@ -35,20 +35,13 @@ class ManualWebhookService
                 ];
             }
 
-            if (!$webhook->events || !in_array('invoice.sent_manual', $webhook->events)) {
-                return [
-                    'success' => false,
-                    'message' => 'Webhook não está subscrito ao evento invoice.sent_manual',
-                ];
-            }
-
             // Preparar payload da fatura
             $payload = $this->buildInvoicePayload($invoice, $recipientEmail);
 
             // Disparar evento
             $this->dispatcher->dispatch(
-                'invoice.sent_manual',
-                'Invoice',
+                'single',
+                'invoice',
                 $invoice->id,
                 $payload
             );
@@ -90,20 +83,13 @@ class ManualWebhookService
                 ];
             }
 
-            if (!$webhook->events || !in_array('estimate.sent_manual', $webhook->events)) {
-                return [
-                    'success' => false,
-                    'message' => 'Webhook não está subscrito ao evento estimate.sent_manual',
-                ];
-            }
-
             // Preparar payload do orçamento
             $payload = $this->buildEstimatePayload($estimate, $recipientEmail);
 
             // Disparar evento
             $this->dispatcher->dispatch(
-                'estimate.sent_manual',
-                'Estimate',
+                'single',
+                'estimate',
                 $estimate->id,
                 $payload
             );

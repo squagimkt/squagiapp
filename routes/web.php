@@ -196,10 +196,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::delete('/expenses/{expense}/payments/{payment}', [\App\Http\Controllers\Admin\ExpensePaymentController::class, 'destroy'])
         ->withoutMiddleware('admin')->middleware('admin_or_colab')->name('expenses.payments.destroy');
 
-    // Reports
-    Route::get('/reports', function () {
-        return \Inertia\Inertia::render('admin/reports/index');
-    })->name('reports.index');
+    // Financial Reports
+    Route::get('/reports', [\App\Http\Controllers\Admin\ReportsController::class, 'index'])->name('reports.index');
 
     // Admin Invoices
     Route::get('/invoices', [\App\Http\Controllers\Admin\InvoiceController::class, 'index'])->name('invoices.index');

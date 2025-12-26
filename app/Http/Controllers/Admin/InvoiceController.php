@@ -332,13 +332,7 @@ class InvoiceController extends Controller
             // If the request is JSON (frontend fetch sends Content-Type: application/json),
             // return JSON so the client can show a toast and navigate explicitly.
             if ($request->isJson()) {
-                // Dispara o evento de criação APÓS tudo estar pronto (items inclusos)
-                // Apenas se o usuário optou por enviar webhook (padrão: true)
-                if ($data['send_webhook'] ?? true) {
-                    $invoice->load('items');
-                    event(new \App\Events\Webhooks\InvoiceCreated($invoice));
-                }
-
+                // Webhooks para invoice.created foram desabilitados
                 return response()->json([
                     'success' => true,
                     'message' => 'Fatura criada',
@@ -348,13 +342,6 @@ class InvoiceController extends Controller
             }
 
             // Non-JSON requests (regular browser form submit) follow the redirect flow
-            // Dispara o evento de criação APÓS tudo estar pronto (items inclusos)
-            // Apenas se o usuário optou por enviar webhook (padrão: true)
-            if ($data['send_webhook'] ?? true) {
-                $invoice->load('items');
-                event(new \App\Events\Webhooks\InvoiceCreated($invoice));
-            }
-
             return redirect()->route('admin.invoices.index')->with('success', 'Fatura criada.');
         } catch (\Throwable $e) {
             // Log full exception and payload for debugging
@@ -679,11 +666,19 @@ class InvoiceController extends Controller
     public function resendWebhook(Invoice $invoice)
     {
         try {
-            // Carregar items para o payload
-            $invoice->load('items');
+            $invoice->load('items', 'company', 'company.users.user');
 
-            // Disparar evento de criação para reenviar webhook
-            event(new \App\Events\Webhooks\InvoiceCreated($invoice));
+            // Disparar webhook manualmente (permitido por ação do usuário)
+            $dispatcher = app(\App\Services\Webhooks\WebhookDispatcher::class);
+            
+            $payload = \App\Services\Webhooks\WebhookDispatcher::buildInvoicePayload($invoice);
+            
+            $dispatcher->dispatch(
+                eventKey: 'invoice.created',
+                entityType: 'invoice',
+                entityId: $invoice->id,
+                payload: $payload
+            );
 
             return response()->json([
                 'success' => true,

@@ -6,13 +6,13 @@ class InvoiceUpdated extends WebhookEvent
 {
     public function __construct($invoice)
     {
-        $dispatcher = app(\App\Services\Webhooks\WebhookDispatcher::class);
-        
+        // This event is disabled and not dispatched
+        // See: app/Traits/DispatchesWebhookEvents.php
         parent::__construct(
             eventKey: 'invoice.updated',
             entityType: 'Invoice',
             entityId: $invoice->id,
-            payload: $dispatcher::buildInvoicePayload($invoice)
+            payload: []
         );
     }
 }

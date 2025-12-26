@@ -1,0 +1,450 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Invoice;
+use App\Models\Expense;
+use App\Models\Lead;
+use App\Models\EstimateItem;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Illuminate\Support\Facades\DB;
+
+class ReportsController extends Controller
+{
+    /**
+     * Exibe a página de relatórios financeiros
+     */
+    public function index(Request $request)
+    {
+        $user = auth()->user();
+        $companyId = $user->company_id;
+        $isAdmin = $user->role === 'admin';
+        $isSystemReport = $isAdmin && !$companyId;
+        
+        // Se for admin sem empresa associada, gera relatório do SISTEMA (todas as empresas)
+        // Se tiver company_id, gera relatório específico da empresa
+        // Se for user/colab sem company_id, retorna erro
+        
+        // Período padrão: últimos 12 meses
+        $startDate = $request->get('start_date') 
+            ? Carbon::parse($request->get('start_date'))->startOfDay()
+            : now()->subMonths(12)->startOfMonth();
+        $endDate = $request->get('end_date') 
+            ? Carbon::parse($request->get('end_date'))->endOfDay()
+            : now()->endOfMonth();
+
+        // Dados para comparativo mensal
+        $monthlyComparison = $this->getMonthlyComparison($companyId, $startDate, $endDate);
+        
+        // Tendência de receita vs despesa
+        $revenueTrend = $this->getRevenueTrend($companyId, $startDate, $endDate);
+        
+        // Distribuição por categoria
+        $expenseDistribution = $this->getExpenseDistribution($companyId, $startDate, $endDate);
+        
+        // Top clientes (maiores faturamentos)
+        $topClients = $this->getTopClients($companyId, $startDate, $endDate);
+        
+        // Top despesas
+        $topExpenses = $this->getTopExpenses($companyId, $startDate, $endDate);
+        
+        // KPIs principais
+        $kpis = $this->calculateKPIs($companyId, $startDate, $endDate);
+        
+        // Faturas e despesas recentes
+        $recentInvoices = $this->getRecentInvoices($companyId, $startDate, $endDate, 5);
+        $recentExpenses = $this->getRecentExpenses($companyId, $startDate, $endDate, 5);
+        
+        // Faturas pendentes
+        $pendingInvoices = $this->getPendingInvoices($companyId);
+        
+        // Análise de leads convertidos
+        $leadConversion = $this->getLeadConversion($companyId, $startDate, $endDate);
+        
+        // Fluxo de caixa mensal
+        $cashFlow = $this->getCashFlow($companyId, $startDate, $endDate);
+
+        return Inertia::render('admin/reports/FinancialReports', [
+            'monthlyComparison' => $monthlyComparison,
+            'revenueTrend' => $revenueTrend,
+            'expenseDistribution' => $expenseDistribution,
+            'topClients' => $topClients,
+            'topExpenses' => $topExpenses,
+            'kpis' => $kpis,
+            'recentInvoices' => $recentInvoices,
+            'recentExpenses' => $recentExpenses,
+            'pendingInvoices' => $pendingInvoices,
+            'leadConversion' => $leadConversion,
+            'cashFlow' => $cashFlow,
+            'isSystemReport' => $isSystemReport,
+            'companyId' => $companyId,
+            'filters' => [
+                'start_date' => $startDate->format('Y-m-d'),
+                'end_date' => $endDate->format('Y-m-d'),
+            ]
+        ]);
+    }
+
+    /**
+     * Helper: Aplica filtro de company_id se fornecido
+     * Retorna query sem modificação se $companyId for null (relatório do sistema)
+     */
+    private function applyCompanyFilter($query, $companyId)
+    {
+        if ($companyId !== null) {
+            return $query->where('company_id', $companyId);
+        }
+        return $query;
+    }
+
+    /**
+     * Comparativo mensal: Receita, Despesa e Margem
+     */
+    private function getMonthlyComparison($companyId, $startDate, $endDate)
+    {
+        $invoices = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, SUM(total) as revenue")
+            ->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m')"))
+            ->orderBy('month')
+            ->get()
+            ->keyBy('month');
+
+        $expenses = $this->applyCompanyFilter(Expense::query(), $companyId)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, SUM(value) as total")
+            ->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m')"))
+            ->orderBy('month')
+            ->get()
+            ->keyBy('month');
+
+        // Gerar todos os meses no período
+        $months = [];
+        $current = $startDate->copy()->startOfMonth();
+        
+        while ($current <= $endDate) {
+            $monthKey = $current->format('Y-m');
+            $months[] = [
+                'month' => $current->format('M/Y'),
+                'fullMonth' => $current->format('Y-m-d'),
+                'revenue' => (float)($invoices[$monthKey]->revenue ?? 0),
+                'expense' => (float)($expenses[$monthKey]->total ?? 0),
+                'margin' => (float)($invoices[$monthKey]->revenue ?? 0) - (float)($expenses[$monthKey]->total ?? 0),
+            ];
+            $current->addMonth();
+        }
+
+        return $months;
+    }
+
+    /**
+     * Tendência de receita vs despesa (diária ou semanal)
+     */
+    private function getRevenueTrend($companyId, $startDate, $endDate)
+    {
+        $daysDiff = $startDate->diffInDays($endDate);
+        $groupByDays = $daysDiff > 90 ? 7 : 1; // Semanal se > 90 dias
+
+        // Abordagem simplificada: iterar pelos dias/semanas
+        $trend = [];
+        $current = $startDate->copy();
+        
+        while ($current <= $endDate) {
+            $periodStart = $current->copy();
+            $periodEnd = $groupByDays === 7 
+                ? $current->copy()->addDays(6) 
+                : $current->copy();
+
+            // Garantir que não ultrapasse a data final
+            if ($periodEnd > $endDate) {
+                $periodEnd = $endDate->copy();
+            }
+
+            $totalRevenue = $this->applyCompanyFilter(Invoice::query(), $companyId)
+                ->whereBetween('created_at', [$periodStart->startOfDay(), $periodEnd->endOfDay()])
+                ->sum('total');
+                
+            $totalExpense = $this->applyCompanyFilter(Expense::query(), $companyId)
+                ->whereBetween('created_at', [$periodStart->startOfDay(), $periodEnd->endOfDay()])
+                ->sum('value');
+
+            $trend[] = [
+                'date' => $groupByDays === 7 
+                    ? $periodStart->format('d/m') . ' - ' . $periodEnd->format('d/m')
+                    : $current->format('d/m'),
+                'revenue' => (float)$totalRevenue,
+                'expense' => (float)$totalExpense,
+                'profit' => (float)$totalRevenue - (float)$totalExpense,
+            ];
+
+            if ($groupByDays === 7) {
+                $current->addDays(7);
+            } else {
+                $current->addDay();
+            }
+        }
+
+        return $trend;
+    }
+
+    /**
+     * Distribuição de despesas por categoria
+     */
+    private function getExpenseDistribution($companyId, $startDate, $endDate)
+    {
+        $distribution = $this->applyCompanyFilter(Expense::query(), $companyId)
+            ->whereDate('expenses.created_at', '>=', $startDate)
+            ->whereDate('expenses.created_at', '<=', $endDate)
+            ->join('expense_categories', 'expenses.category_id', '=', 'expense_categories.id')
+            ->selectRaw('expense_categories.name, SUM(expenses.value) as total')
+            ->groupBy('expense_categories.id', 'expense_categories.name')
+            ->orderBy('total', 'DESC')
+            ->get()
+            ->map(fn($item) => [
+                'name' => $item->name,
+                'value' => (float)$item->total,
+            ])
+            ->toArray();
+
+        return $distribution;
+    }
+
+    /**
+     * Top clientes por faturamento
+     */
+    private function getTopClients($companyId, $startDate, $endDate)
+    {
+        return $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->with('lead')
+            ->selectRaw('lead_id, SUM(total) as total, COUNT(*) as count')
+            ->groupBy('lead_id')
+            ->orderBy('total', 'DESC')
+            ->limit(10)
+            ->get()
+            ->map(fn($invoice) => [
+                'client' => $invoice->lead?->name ?? 'Sem cliente',
+                'email' => $invoice->lead?->email ?? '-',
+                'invoices' => $invoice->count,
+                'total' => (float)$invoice->total,
+            ])
+            ->toArray();
+    }
+
+    /**
+     * Top despesas
+     */
+    private function getTopExpenses($companyId, $startDate, $endDate)
+    {
+        return $this->applyCompanyFilter(Expense::query(), $companyId)
+            ->whereDate('expenses.created_at', '>=', $startDate)
+            ->whereDate('expenses.created_at', '<=', $endDate)
+            ->join('expense_categories', 'expenses.category_id', '=', 'expense_categories.id')
+            ->selectRaw('expense_categories.name, expenses.name as expense_name, expenses.value, expenses.created_at')
+            ->orderBy('expenses.value', 'DESC')
+            ->limit(10)
+            ->get()
+            ->map(fn($expense) => [
+                'category' => $expense->name,
+                'description' => $expense->expense_name ?? '-',
+                'value' => (float)$expense->value,
+                'date' => $expense->created_at->format('d/m/Y'),
+            ])
+            ->toArray();
+    }
+
+    /**
+     * KPIs principais
+     */
+    private function calculateKPIs($companyId, $startDate, $endDate)
+    {
+        $totalRevenue = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->sum('total');
+
+        $totalExpense = $this->applyCompanyFilter(Expense::query(), $companyId)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->sum('value');
+
+        $invoiceCount = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->count();
+
+        $paidInvoices = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->where('status', 'paid')
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->sum('total');
+
+        $estimateValue = EstimateItem::whereHas('estimate', function ($query) use ($companyId, $startDate, $endDate) {
+            $baseQuery = $query->where('status', 'approved')
+                ->whereDate('created_at', '>=', $startDate)
+                ->whereDate('created_at', '<=', $endDate);
+            
+            if ($companyId !== null) {
+                $baseQuery->where('company_id', $companyId);
+            }
+            
+            return $baseQuery;
+        })
+        ->selectRaw('SUM(value) as total')
+        ->first()?->total ?? 0;
+
+        $profit = $totalRevenue - $totalExpense;
+        $margin = $totalRevenue > 0 ? ($profit / $totalRevenue) * 100 : 0;
+
+        return [
+            'totalRevenue' => (float)$totalRevenue,
+            'totalExpense' => (float)$totalExpense,
+            'profit' => (float)$profit,
+            'margin' => round($margin, 2),
+            'invoiceCount' => $invoiceCount,
+            'averageInvoice' => $invoiceCount > 0 ? (float)($totalRevenue / $invoiceCount) : 0,
+            'paidInvoices' => (float)$paidInvoices,
+            'pendingValue' => (float)($totalRevenue - $paidInvoices),
+            'approvedEstimates' => (float)$estimateValue,
+            'profitMarginPercent' => round($margin, 2),
+        ];
+    }
+
+    /**
+     * Faturas recentes
+     */
+    private function getRecentInvoices($companyId, $startDate, $endDate, $limit = 5)
+    {
+        return $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->with('lead', 'payments')
+            ->orderBy('created_at', 'DESC')
+            ->limit($limit)
+            ->get()
+            ->map(fn($invoice) => [
+                'id' => $invoice->id,
+                'hash' => $invoice->hash,
+                'client' => $invoice->lead?->name ?? 'Sem cliente',
+                'status' => $invoice->status,
+                'total' => (float)$invoice->total,
+                'paid' => (float)$invoice->payments->sum('value'),
+                'created_at' => $invoice->created_at->format('d/m/Y'),
+            ])
+            ->toArray();
+    }
+
+    /**
+     * Despesas recentes
+     */
+    private function getRecentExpenses($companyId, $startDate, $endDate, $limit = 5)
+    {
+        return $this->applyCompanyFilter(Expense::query(), $companyId)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->with('category')
+            ->orderBy('created_at', 'DESC')
+            ->limit($limit)
+            ->get()
+            ->map(fn($expense) => [
+                'id' => $expense->id,
+                'category' => $expense->category?->name ?? 'Sem categoria',
+                'description' => $expense->description ?? '-',
+                'status' => $expense->status,
+                'value' => (float)$expense->value,
+                'created_at' => $expense->created_at->format('d/m/Y'),
+            ])
+            ->toArray();
+    }
+
+    /**
+     * Faturas pendentes de pagamento
+     */
+    private function getPendingInvoices($companyId)
+    {
+        return $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->whereIn('status', ['pending', 'partially_paid'])
+            ->with('lead', 'payments')
+            ->orderBy('duedate', 'ASC')
+            ->limit(10)
+            ->get()
+            ->map(fn($invoice) => [
+                'id' => $invoice->id,
+                'hash' => $invoice->hash,
+                'client' => $invoice->lead?->name ?? 'Sem cliente',
+                'total' => (float)$invoice->total,
+                'paid' => (float)$invoice->payments->sum('value'),
+                'pending' => (float)($invoice->total - $invoice->payments->sum('value')),
+                'due_date' => $invoice->duedate ? $invoice->duedate->format('d/m/Y') : '-',
+                'days_overdue' => $invoice->duedate && $invoice->duedate < now() ? (int)now()->diffInDays($invoice->duedate) : 0,
+            ])
+            ->toArray();
+    }
+
+    /**
+     * Taxa de conversão de leads
+     */
+    private function getLeadConversion($companyId, $startDate, $endDate)
+    {
+        $totalLeads = $this->applyCompanyFilter(Lead::query(), $companyId)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->count();
+
+        $convertedLeads = $this->applyCompanyFilter(Lead::query(), $companyId)
+            ->where('stage_id', '!=', null)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->distinct('id')
+            ->count();
+
+        $conversioRate = $totalLeads > 0 ? ($convertedLeads / $totalLeads) * 100 : 0;
+
+        return [
+            'totalLeads' => $totalLeads,
+            'convertedLeads' => $convertedLeads,
+            'conversionRate' => round($conversioRate, 2),
+        ];
+    }
+
+    /**
+     * Fluxo de caixa mensal (Receita - Despesa)
+     */
+    private function getCashFlow($companyId, $startDate, $endDate)
+    {
+        $months = [];
+        $current = $startDate->copy()->startOfMonth();
+        
+        while ($current <= $endDate) {
+            $monthStart = $current->copy()->startOfMonth();
+            $monthEnd = $current->copy()->endOfMonth();
+
+            $revenue = $this->applyCompanyFilter(Invoice::query(), $companyId)
+                ->whereDate('created_at', '>=', $monthStart)
+                ->whereDate('created_at', '<=', $monthEnd)
+                ->sum('total');
+
+            $expense = $this->applyCompanyFilter(Expense::query(), $companyId)
+                ->whereDate('created_at', '>=', $monthStart)
+                ->whereDate('created_at', '<=', $monthEnd)
+                ->sum('value');
+
+            $months[] = [
+                'month' => $current->format('M/Y'),
+                'revenue' => (float)$revenue,
+                'expense' => (float)$expense,
+                'balance' => (float)($revenue - $expense),
+            ];
+
+            $current->addMonth();
+        }
+
+        return $months;
+    }
+}

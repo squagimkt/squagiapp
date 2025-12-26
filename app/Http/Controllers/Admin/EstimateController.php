@@ -346,13 +346,7 @@ class EstimateController extends Controller
             // 🌟 NOVO CÓDIGO AQUI: Confirma a Transação!
             DB::commit();
 
-            // Dispara o evento de criação APÓS tudo estar pronto (items inclusos)
-            // Apenas se o usuário optou por enviar webhook (padrão: true)
-            if ($data['send_webhook'] ?? true) {
-                $estimate->load('estimateItems');
-                event(new \App\Events\Webhooks\EstimateCreated($estimate));
-            }
-
+            // Webhooks para estimate.created foram desabilitados
             if ($request->isJson()) {
                 return response()->json(['success' => true, 'id' => $estimate->id, 'redirect' => route('admin.estimates.index')], 201);
             }
@@ -692,11 +686,19 @@ class EstimateController extends Controller
     public function resendWebhook(Estimate $estimate)
     {
         try {
-            // Carregar items para o payload
-            $estimate->load('estimateItems');
+            $estimate->load('estimateItems', 'company', 'company.users.user', 'lead');
 
-            // Disparar evento de criação para reenviar webhook
-            event(new \App\Events\Webhooks\EstimateCreated($estimate));
+            // Disparar webhook manualmente (permitido por ação do usuário)
+            $dispatcher = app(\App\Services\Webhooks\WebhookDispatcher::class);
+            
+            $payload = \App\Services\Webhooks\WebhookDispatcher::buildEstimatePayload($estimate);
+            
+            $dispatcher->dispatch(
+                eventKey: 'estimate.created',
+                entityType: 'estimate',
+                entityId: $estimate->id,
+                payload: $payload
+            );
 
             return response()->json([
                 'success' => true,

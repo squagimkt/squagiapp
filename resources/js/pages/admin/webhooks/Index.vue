@@ -156,7 +156,10 @@
               </div>
               <div class="flex justify-between">
                 <span class="text-neutral-400">Última Atividade:</span>
-                <span class="text-neutral-100 font-medium">{{ webhook?.updated_at ? formatDate(webhook.updated_at) : 'N/A' }}</span>
+                <span class="text-                <?php
+                $invoices = Invoice::where('duedate', '<=', $sevenDaysLater)
+                    ->where('status', '!=', 'Pago')
+                    ->get();neutral-100 font-medium">{{ webhook?.updated_at ? formatDate(webhook.updated_at) : 'N/A' }}</span>
               </div>
             </div>
           </div>
@@ -249,45 +252,27 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, defineAsyncComponent, onMounted } from 'vue'
+import { ref, computed, defineAsyncComponent, onMounted, watchEffect } from 'vue'
 import { Head, usePage, router } from '@inertiajs/vue3'
 
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 
 const page = usePage()
-const webhook = ref((page.props as any).webhook || {})
-const events = ref((page.props as any).events || [])
-const logs = ref((page.props as any).logs || [])
 
-// Debug logging
-onMounted(() => {
-  console.log('=== Webhook Page Loaded ===')
-  console.log('Webhook data:', webhook.value)
-  console.log('Events data:', events.value)
-  console.log('Events count:', events.value ? events.value.length : 0)
-  console.log('Events is array:', Array.isArray(events.value))
-  console.log('Logs:', logs.value)
-  console.log('Page props:', (page.props as any))
-  console.log('Form state:', form.value)
-  console.log('Headers Input:', headersInput.value)
-  
-  // Log de cada evento
-  if (events.value && events.value.length > 0) {
-    events.value.forEach((e: any, idx: number) => {
-      console.log(`Event ${idx}:`, e)
-    })
-  } else {
-    console.warn('⚠️ Events array is empty or undefined!')
-  }
+// Initialize from props - use computed getter to always get current props
+const webhook = computed(() => {
+  const wh = (page.props as any).webhook
+  return wh && typeof wh === 'object' && Object.keys(wh).length > 0 ? wh : {}
 })
+const logs = computed(() => (page.props as any).logs || [])
 
+// Initialize form with safe defaults
 const form = ref({
-  url: webhook.value.url || '',
-  status: webhook.value.status || 'inactive',
-  events: Array.isArray(webhook.value.events) ? webhook.value.events : (typeof webhook.value.events === 'string' ? JSON.parse(webhook.value.events || '[]') : []),
-  max_retries: webhook.value.max_retries || 3,
-  retry_delay: webhook.value.retry_delay || 300,
-  headers: (typeof webhook.value.headers === 'string' ? JSON.parse(webhook.value.headers || '{}') : (webhook.value.headers || {})),
+  url: '',
+  status: 'inactive',
+  max_retries: 3,
+  retry_delay: 300,
+  headers: {},
 })
 
 const parseHeaders = (h) => {
@@ -296,7 +281,7 @@ const parseHeaders = (h) => {
   return h
 }
 
-const headersInput = ref(JSON.stringify(parseHeaders(webhook.value.headers), null, 2))
+const headersInput = ref('{}')
 const headersError = ref('')
 const isSubmitting = ref(false)
 const testingWebhook = ref(false)
@@ -304,9 +289,51 @@ const sendingInvoices = ref(false)
 const sendingEstimates = ref(false)
 const showLogs = ref(false)
 const successMessage = ref('')
-const errorMessage = ref('')
+const errorMessage = ref((page.props as any).error || '')
 const testResponse = ref(null)
 const selectedLog = ref(null)
+
+// Watch for webhook changes and update form
+watchEffect(() => {
+  const wh = webhook.value
+  if (wh?.id) {
+    form.value = {
+      url: wh.url || '',
+      status: wh.status || 'inactive',
+      max_retries: wh.max_retries || 3,
+      retry_delay: wh.retry_delay || 300,
+      headers: (typeof wh.headers === 'string' ? JSON.parse(wh.headers || '{}') : (wh.headers || {})),
+    }
+    
+    // Update headers input
+    headersInput.value = JSON.stringify(form.value.headers, null, 2)
+  }
+})
+
+// Debug logging
+onMounted(() => {
+  console.log('=== Webhook Page Loaded ===')
+  console.log('Webhook object:', webhook.value)
+  console.log('Webhook ID:', webhook.value?.id)
+  console.log('Webhook name:', webhook.value?.name)
+  console.log('Webhook url:', webhook.value?.url)
+  console.log('Page props:', (page.props as any))
+  console.log('Page props keys:', Object.keys((page.props as any)))
+  if ((page.props as any).error) {
+    console.error('❌ ERRO DO SERVIDOR:', (page.props as any).error)
+  }
+  
+  if (!webhook.value?.id) {
+    console.warn('⚠️ Webhook ID não encontrado. Webhook object vazio ou nulo.')
+    console.warn('Webhook props completo:', JSON.stringify((page.props as any).webhook, null, 2))
+    
+    if (errorMessage.value) {
+      console.error('Mensagem de erro do backend:', errorMessage.value)
+    }
+  } else {
+    console.log('✅ Webhook carregado com sucesso!', webhook.value.id)
+  }
+})
 
 // Validar JSON dos headers
 function validateHeaders() {
@@ -333,37 +360,64 @@ async function submitForm() {
 
   if (!validateHeaders()) return
 
+  // Validar webhook ID
+  if (!webhook.value?.id) {
+    errorMessage.value = 'Erro: Webhook não foi carregado corretamente. Recarregue a página.'
+    console.error('❌ Webhook ID inválido:', webhook.value)
+    return
+  }
+
   isSubmitting.value = true
   successMessage.value = ''
   errorMessage.value = ''
 
   try {
     const csrfToken = document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement
-    const response = await fetch(`/admin/webhooks/${webhook.value.id}`, {
+    const webhookId = webhook.value.id
+    const url = `/admin/webhooks/${webhookId}`
+    
+    console.log('🔧 Enviando PATCH para:', url)
+    console.log('📦 Webhook ID:', webhookId)
+
+    const response = await fetch(url, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': csrfToken?.content || '',
+        'Accept': 'application/json',
       },
       body: JSON.stringify({
         url: form.value.url,
         status: form.value.status,
-        events: [], // Array vazio já que não temos seleção de eventos
         max_retries: form.value.max_retries,
         retry_delay: form.value.retry_delay,
         headers: form.value.headers,
       }),
     })
 
-    const data = await response.json()
+    console.log('📡 Response status:', response.status)
+    console.log('📡 Response headers:', response.headers)
+
+    const text = await response.text()
+    console.log('📡 Response text:', text.substring(0, 200))
+
+    let data
+    try {
+      data = JSON.parse(text)
+    } catch (e) {
+      console.error('❌ Erro ao parsear JSON:', e)
+      console.error('Resposta recebida:', text)
+      throw new Error(`Erro ao parsear resposta: ${text.substring(0, 100)}`)
+    }
 
     if (!response.ok) {
-      throw new Error(data.message || data.errors ? JSON.stringify(data.errors) : 'Erro ao salvar')
+      throw new Error(data.message || data.errors ? JSON.stringify(data.errors) : `Erro HTTP ${response.status}`)
     }
 
     successMessage.value = 'Webhook configurado com sucesso!'
     setTimeout(() => window.location.reload(), 1500)
   } catch (error: any) {
+    console.error('❌ Erro completo:', error)
     errorMessage.value = error.message || 'Erro ao salvar configurações'
   } finally {
     isSubmitting.value = false
@@ -421,23 +475,45 @@ async function sendExpiringInvoices() {
   errorMessage.value = ''
 
   try {
+    const csrfToken = (document.querySelector('[name="csrf-token"]') as HTMLMetaElement)?.content || ''
+    
+    console.log('🔧 Enviando para:', '/admin/webhooks/send-expiring-invoices')
+    console.log('🔐 CSRF Token:', csrfToken ? 'presente' : 'ausente')
+    
     const response = await fetch('/admin/webhooks/send-expiring-invoices', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': (document.querySelector('[name="csrf-token"]') as HTMLMetaElement)?.content || '',
+        'X-CSRF-TOKEN': csrfToken,
+        'Accept': 'application/json',
       },
     })
 
-    const data = await response.json()
+    console.log('📊 Response status:', response.status)
+    console.log('📊 Response statusText:', response.statusText)
+    
+    const text = await response.text()
+    console.log('📊 Response text:', text)
+    
+    let data
+    try {
+      data = JSON.parse(text)
+    } catch (e) {
+      console.error('❌ Erro ao parsear resposta como JSON:', e)
+      errorMessage.value = `Erro ao parsear resposta: ${text.substring(0, 200)}`
+      return
+    }
+
+    console.log('📊 Response data:', data)
 
     if (response.ok) {
       successMessage.value = `✅ ${data.message || 'Faturas enviadas com sucesso!'} (${data.count || 0} faturas)`
       setTimeout(() => window.location.reload(), 2000)
     } else {
-      errorMessage.value = data.message || 'Erro ao enviar faturas'
+      errorMessage.value = data.message || data.error || 'Erro ao enviar faturas'
     }
   } catch (error: any) {
+    console.error('❌ Erro na requisição:', error)
     errorMessage.value = 'Erro ao enviar faturas: ' + error.message
   } finally {
     sendingInvoices.value = false
@@ -451,23 +527,45 @@ async function sendExpiringEstimates() {
   errorMessage.value = ''
 
   try {
+    const csrfToken = (document.querySelector('[name="csrf-token"]') as HTMLMetaElement)?.content || ''
+    
+    console.log('🔧 Enviando para:', '/admin/webhooks/send-expiring-estimates')
+    console.log('🔐 CSRF Token:', csrfToken ? 'presente' : 'ausente')
+    
     const response = await fetch('/admin/webhooks/send-expiring-estimates', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': (document.querySelector('[name="csrf-token"]') as HTMLMetaElement)?.content || '',
+        'X-CSRF-TOKEN': csrfToken,
+        'Accept': 'application/json',
       },
     })
 
-    const data = await response.json()
+    console.log('📊 Response status:', response.status)
+    console.log('📊 Response statusText:', response.statusText)
+    
+    const text = await response.text()
+    console.log('📊 Response text:', text)
+    
+    let data
+    try {
+      data = JSON.parse(text)
+    } catch (e) {
+      console.error('❌ Erro ao parsear resposta como JSON:', e)
+      errorMessage.value = `Erro ao parsear resposta: ${text.substring(0, 200)}`
+      return
+    }
+
+    console.log('📊 Response data:', data)
 
     if (response.ok) {
       successMessage.value = `✅ ${data.message || 'Orçamentos enviados com sucesso!'} (${data.count || 0} orçamentos)`
       setTimeout(() => window.location.reload(), 2000)
     } else {
-      errorMessage.value = data.message || 'Erro ao enviar orçamentos'
+      errorMessage.value = data.message || data.error || 'Erro ao enviar orçamentos'
     }
   } catch (error: any) {
+    console.error('❌ Erro na requisição:', error)
     errorMessage.value = 'Erro ao enviar orçamentos: ' + error.message
   } finally {
     sendingEstimates.value = false

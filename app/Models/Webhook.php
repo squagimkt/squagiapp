@@ -18,7 +18,6 @@ class Webhook extends Model
         'url',
         'secret',
         'status',
-        'events',
         'max_retries',
         'retry_delay',
         'last_triggered_at',
@@ -31,7 +30,6 @@ class Webhook extends Model
     ];
 
     protected $casts = [
-        'events' => 'array',
         'headers' => 'array',
         'metadata' => 'array',
         'last_triggered_at' => 'datetime',
@@ -70,46 +68,39 @@ class Webhook extends Model
 
     /**
      * Scope para webhooks de um evento específico
+     * DEPRECATED: Webhook agora é global, não precisa de eventos específicos
      */
     public function scopeForEvent($query, $eventKey)
     {
-        return $query->active()
-            ->whereJsonContains('events', $eventKey);
+        // Retorna webhooks ativos (sem filtrar por evento)
+        return $query->active();
     }
 
     /**
      * Verificar se está inscrito em um evento
+     * DEPRECATED: Webhook agora é global
      */
     public function isSubscribedTo(string $eventKey): bool
     {
-        return collect($this->events ?? [])->contains($eventKey);
+        return true; // Webhook global sempre está subscrito
     }
 
     /**
      * Inscrever em um evento
+     * DEPRECATED: Webhook agora é global
      */
     public function subscribeTo(string $eventKey): self
     {
-        $events = $this->events ?? [];
-        if (!in_array($eventKey, $events)) {
-            $events[] = $eventKey;
-            $this->update(['events' => $events]);
-        }
-        return $this;
+        return $this; // Nada a fazer, webhook é global
     }
 
     /**
      * Desinscrever de um evento
+     * DEPRECATED: Webhook agora é global
      */
     public function unsubscribeFrom(string $eventKey): self
     {
-        $events = collect($this->events ?? [])
-            ->reject(fn($event) => $event === $eventKey)
-            ->values()
-            ->toArray();
-        
-        $this->update(['events' => $events]);
-        return $this;
+        return $this; // Nada a fazer, webhook é global
     }
 
     /**

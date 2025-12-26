@@ -192,12 +192,8 @@ class InvoicePaymentController extends Controller
 
         $payment = InvoicePayment::create($data);
 
-        // Update invoice status if applicable
-        $invoiceModel = Invoice::find($data['invoice_id']);
-        if ($invoiceModel) {
-            $service = new InvoiceService();
-            $service->updateInvoiceStatus($invoiceModel);
-        }
+        // Invoice status update is now handled silently by SendInvoicePaymentWebhook listener
+        // No need to call updateInvoiceStatus here to avoid duplicate webhooks
 
         if ($request->isJson()) {
             return response()->json([

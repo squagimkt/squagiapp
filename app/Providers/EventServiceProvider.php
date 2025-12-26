@@ -13,6 +13,8 @@ use App\Events\Webhooks\EstimateDeleted;
 use App\Events\Webhooks\PaymentReceived;
 use App\Events\Webhooks\PaymentFailed;
 use App\Listeners\Webhooks\DispatchWebhook;
+use App\Events\InvoicePaymentCreated;
+use App\Listeners\SendInvoicePaymentWebhook;
 use App\Observers\ActivityObserver;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
@@ -43,6 +45,9 @@ class EventServiceProvider extends ServiceProvider
     protected $listen = [
         InvoicePaid::class => [
             ConvertLeadToCustomerListener::class,
+        ],
+        InvoicePaymentCreated::class => [
+            SendInvoicePaymentWebhook::class,
         ],
     ];
 
