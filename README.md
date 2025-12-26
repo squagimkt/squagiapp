@@ -334,122 +334,893 @@ npm run format    # Prettier
 ## 🆕 Funcionalidades Principais (Resumo Técnico)
 
 ### 💰 **Sistema de Faturamento**
-- **Faturas**: CRUD completo com status inteligente (Pendente/Pago/Cancelado)
-  - **Dashboard de Faturas Avançado**
-    - Página empresarial com filtros avançados em tempo real
-    - **Novo**: Filtro de tipo de cliente (Todos/Apenas Lead/Apenas Empresa)
-    - Busca por número de fatura, cliente, empresa ou descrição
-    - Filtros por status (Pendente, Pago, Cancelado, Parcial, Atrasado)
-    - Filtros por tipo de fatura (Avulso, Recorrente)
-    - Seletor de período com DateRangePicker
-    - Seletor de quantidade de itens por página (5-100 itens)
-    - Estatísticas em 7 cards com responsividade adaptativa:
-      - Total de faturas | Pendentes | Pagas | Atrasadas
-      - Valor total | Valor pendente | Valor pago
-    - Tabela com múltiplas colunas: ID, Data, Vencimento, Status, Tipo, Total, Ações
-    - **Novo**: Nome do cliente exibido inteligentemente (empresa → lead)
-    - Menu de contexto com 4 ações: Ver, Editar, Pagamento, Deletar
-    - Paginação inteligente com seleção de página
-    - Layout responsivo para mobile/tablet/desktop
-    - Prevenção automática de acesso a páginas inexistentes
-    
-  - **Orçamentos**: Gestão de orçamentos com aceite e expiração
-    - **Novo**: Filtro de tipo de cliente (Todos/Apenas Lead/Apenas Empresa)
-    - Status automático: Pendente → Aceito → Expirado
-    - Página pública com link hash para aceite
-    - **Novo**: Exibição correta do nome do cliente no aceite
-    - Data de expiração com validação automática
-    
-  - **Itens**: Biblioteca de itens de serviço com categorias
-  - **Recorrência**: Faturas recorrentes com lógica de assinatura
-  - **Desconto**: Sistema avançado com recuperação automática
-  - **Taxas**: Configuração flexível (percentual/fixo) com cálculo automático
-  - **Pagamentos Públicos**: Interface para clientes pagarem faturas via hash
-    - **Novo**: Nome do cliente corretamente identificado na página de pagamento
+
+#### **Gestão de Faturas** (`/admin/invoices`)
+- **CRUD Completo**: Criar, ler, atualizar e deletar faturas
+- **Status Inteligente**: Pendente → Pago → Cancelado (com Parcial e Atrasado)
+
+**Dashboard Avançado de Faturas** (`/admin/invoices`)
+- **Filtros em Tempo Real**:
+  - 🔍 Busca por número, cliente, empresa ou descrição
+  - 📊 Status: Pendente, Pago, Cancelado, Parcial, Atrasado
+  - 📅 Período: Seletor de data com DateRangePicker
+  - 👥 Tipo de Cliente: Todos / Apenas Lead / Apenas Empresa
+  - 📋 Tipo: Avulso ou Recorrente
+
+- **Estatísticas de 7 Cards**:
+  - Total de faturas (quantidade)
+  - Faturas pendentes (quantidade)
+  - Faturas pagas (quantidade)
+  - Faturas atrasadas (quantidade)
+  - Valor total de todas as faturas
+  - Valor pendente (não pago)
+  - Valor pago (recebido)
+
+- **Paginação Inteligente**:
+  - Seletor de itens por página (5, 10, 25, 50, 100)
+  - Navegação de páginas com números
+  - Ir para página específica
+  - Prevenção de acesso a páginas inexistentes
+
+- **Tabela de Faturas** com colunas:
+  - ID da fatura
+  - Data de criação
+  - Data de vencimento (duedate)
+  - Status (com badge colorido)
+  - Tipo (Avulso/Recorrente)
+  - Total (em R$)
+  - Menu de ações (Ver, Editar, Pagamento, Deletar)
+
+- **Exibição Inteligente de Cliente**:
+  - Prioriza nome da empresa
+  - Fallback para nome do lead (first_name + last_name)
+  - Padrão 'SQUAGI' se nenhum dado disponível
+
+- **Ações Disponíveis**:
+  - 👁️ Ver: Visualizar detalhes completos
+  - ✏️ Editar: Modificar dados da fatura
+  - 💳 Pagamento: Registrar novo pagamento
+  - 🗑️ Deletar: Remover fatura (com confirmação)
+
+- **Responsividade Adaptativa**:
+  - Cards com 7 colunas em desktop
+  - 2-3 colunas em tablet
+  - Coluna única em mobile
+  - Tabela com scroll horizontal em mobile
+
+**Detalhes de Fatura**
+- Número único
+- Clientes: Lead ou Empresa
+- Múltiplos itens com:
+  - Descrição do serviço/produto
+  - Quantidade
+  - Valor unitário
+  - Subtotal
+- Descontos (valor fixo ou percentual)
+- Taxas (valor fixo ou percentual)
+- Total calculado automaticamente
+- Histórico de pagamentos
+- Data de criação e vencimento
+- Links públicos para aceite/pagamento
+
+#### **Gestão de Orçamentos** (`/admin/estimates`)
+
+**Dashboard de Orçamentos**
+- **Filtros Avançados**:
+  - 🔍 Busca por número e cliente
+  - 📊 Status: Pendente, Aceito, Expirado
+  - 📅 Período customizável
+  - 👥 Tipo de Cliente: Todos / Apenas Lead / Apenas Empresa
+
+- **Estatísticas**:
+  - Total de orçamentos
+  - Orçamentos aceitos
+  - Orçamentos expirados
+  - Valor total de propostas
+
+- **Gerenciamento de Orçamento**:
+  - Criar novo orçamento com itens
+  - Editar dados e itens
+  - Visualizar detalhes completos
+  - Deletar orçamentos não aceitos
+
+**Status Automático de Orçamento**
+1. **Pendente**: Novo orçamento criado
+2. **Aceito**: Cliente aceita via link público
+3. **Expirado**: Automático após data de expiração
+
+**Página Pública de Aceite** (`/estimates/{hash}`)
+- Visualização anônima do orçamento
+- Exibição do cliente (empresa ou lead)
+- Botão para aceitar
+- Link compartilhável seguro
+- Sem autenticação necessária
+
+**Recurrence em Orçamentos**
+- Conversão automática para faturas
+- Período configurável (mensal, trimestral, etc)
+- Valores atualizados conforme itens
+
+#### **Gerenciamento de Itens** (`/admin/settings/items`)
+
+**Biblioteca de Itens**
+- Criar itens reutilizáveis
+- Organizar por categorias/grupos
+- Nome do item
+- Descrição
+- Valor padrão
+- Ativar/desativar item
+
+**Categorias de Itens**
+- Grupos hierárquicos
+- Subcategorias
+- Organização visual
+- Filtro por categoria
+
+#### **Sistema de Recorrência**
+
+**Faturas Recorrentes**
+- Tipo de fatura: Avulso ou Recorrente
+- Período de repetição
+- Data de início e fim
+- Criação automática de novas faturas
+- Mesmo cliente e itens
+
+**Gestão de Recorrência**
+- Pausar/retomar faturas recorrentes
+- Alterar período
+- Adicionar/remover itens
+- Histórico de gerações
+
+#### **Descontos e Taxas**
+
+**Sistema de Descontos**
+- Cupons com código único
+- Tipo: Percentual ou Valor fixo
+- Validade com data início/fim
+- Limite de uso global
+- Limite por cliente
+- Aplicação automática em faturas
+
+**Configuração de Taxas** (`/admin/settings/taxa`)
+- Criar taxas personalizadas
+- Tipo: Percentual ou Valor fixo
+- Descrição da taxa
+- Ativar/desativar
+- Aplicação em faturas específicas
+- Cálculo automático no total
+
+#### **Pagamentos de Faturas**
+
+**Registro de Pagamentos**
+- Múltiplos pagamentos por fatura
+- Tipo de pagamento (PIX, TED, Boleto, Cartão, Dinheiro)
+- Data do pagamento
+- Valor recebido
+- Número de comprovante
+- Observações
+
+**Pagamento Público** (`/invoices/{hash}/pay`)
+- Link único com hash seguro
+- Visualização da fatura
+- Integração com Asaas
+- Métodos de pagamento disponíveis:
+  - 💳 Cartão de crédito
+  - 🔲 PIX com QR Code
+  - 📋 Boleto bancário
+  - 🏦 TED/Transferência
+  - 💵 Dinheiro (presencial)
+- Confirmação de pagamento
+- Recebimento de link para comprovante
+
+**Integração Asaas**
+- Criação automática de clientes
+- Geração de links de pagamento
+- Rastreamento de status
+- Webhooks para confirmar recebimento
+- Sincronização automática
+
+**Status de Pagamento**
+- Pendente: Aguardando pagamento
+- Parcial: Parte do valor recebido
+- Pago: Valor integral recebido
+- Cancelado: Fatura cancelada
+- Atrasado: Vencimento passou
 
 ### 💸 **Gestão Financeira**
-- **Despesas**: Sistema completo com categorias hierárquicas
-  - Criação, edição e exclusão de despesas
-  - Categorias com subcategorias (auto-referenciadas)
-  - Parcelamento automático de despesas
-  - Múltiplos métodos de pagamento
-  - Upload de comprovantes
-  - Workflow de aprovação com usuário aprovador
-  
-- **Pagamentos**: Múltiplos métodos com aprovação e comprovantes
-  - PIX, TED, Boleto, Cartão de Crédito, Dinheiro
-  - Rastreamento de status
-  - Integração com Asaas (gateway de pagamento)
-  
-- **Recorrência**: Despesas recorrentes configuráveis
-  - Mensal, trimestral, semestral, anual
+
+#### **Despesas** (`/admin/expenses`)
+
+**Dashboard de Despesas**
+- **Filtros Avançados**:
+  - 🔍 Busca por descrição e fornecedor
+  - 📊 Categoria de despesa
+  - 🏢 Empresa (para admin)
+  - 👤 Colaborador responsável
+  - 📅 Período customizável
+  - ✔️ Status (Pendente, Pago, Parcial, Cancelado)
+
+- **Estatísticas de Despesas** (4 cards):
+  - Total de despesas (quantidade)
+  - Valor total de despesas
+  - Valor pendente (não pago)
+  - Valor pago (já desembolsado)
+
+- **Paginação Inteligente**:
+  - Seletor de 5 a 100 itens por página
+  - Navegação eficiente
+  - Ir para página específica
+  - Contagem total de registros
+
+- **Tabela de Despesas** com colunas:
+  - Data da despesa
+  - Descrição
+  - Categoria
+  - Valor total
+  - Status (badge colorido)
+  - Ações (Ver, Editar, Deletar)
+
+**Criação e Edição de Despesa**
+- **Dados Básicos**:
+  - Descrição do gasto
+  - Data do gasto
+  - Valor total
+  - Empresa (se multi-empresa)
+  - Categoria (com subcategorias)
+  - Fornecedor/Origem
+
+- **Colaborador e Aprovação**:
+  - Atribuir a colaborador
+  - Definir aprovador
+  - Status de aprovação
+
+- **Parcelamento**:
+  - Número de parcelas (1-12+)
+  - Data de início
   - Criação automática de parcelas
-  
-- **Estatísticas**: Dashboards em tempo real com filtros avançados
-  - Valores por período
-  - Totalizadores de gasto por categoria
-  - Gráficos de tendências
-  
-- **Colaboradores**: Gestão de ganhos e vínculos com despesas
-  - Rastreamento de pagamentos a colaboradores
-  - Vinculação com despesas específicas
+  - Data de vencimento calculada
+
+- **Upload de Comprovante**:
+  - Recibo/Nota fiscal
+  - Validação de tipo de arquivo
+  - Armazenamento seguro
+
+- **Método de Pagamento**:
+  - PIX
+  - TED/Transferência bancária
+  - Boleto
+  - Cartão de crédito
+  - Dinheiro
+
+**Categorias de Despesas** (`/admin/expenses/categories`)
+
+**Estrutura Hierárquica**
+- Categorias principais (Pai)
+- Subcategorias (Filhos)
+- Auto-relacionadas (recursividade)
+- Sem limite de profundidade
+
+**Exemplos de Categorias**
+- **Infraestrutura**
+  - Servidor/Hosting
+  - Domínio
+  - CDN
+- **Pessoal**
+  - Salários
+  - Encargos
+  - Benefícios
+- **Operacional**
+  - Suprimentos
+  - Aluguel
+  - Serviços
+
+**Gestão de Categorias**
+- Criar nova categoria
+- Editar nome e pai
+- Deletar (com verificação de uso)
+- Reordenação visual
+- Ativar/desativar
+
+#### **Pagamentos de Despesas**
+
+**Sistema de Registro de Pagamento**
+- Múltiplos pagamentos por despesa
+- Parcela por parcela ou em lote
+- Data do pagamento
+- Valor da parcela/total
+- Tipo de pagamento
+- Número de comprovante
+- Observações
+
+**Status de Pagamento**
+- ⏳ Pendente: Não iniciado
+- 🔄 Parcial: Parte paga
+- ✅ Pago: Integral pago
+- ❌ Cancelado: Despesa cancelada
+
+**Fluxo de Aprovação** (Opcional)
+- Submissão de despesa
+- Espera aprovação
+- Aprovador valida comprovante
+- Marcação como aprovado
+- Liberação para pagamento
+
+#### **Colaboradores e Pagamentos** (`/admin/collaborators`)
+
+**Gestão de Colaboradores**
+- **Dados Pessoais**:
+  - Nome
+  - Email
+  - Telefone
+  - Documento (CPF)
+  - Data de nascimento
+
+- **Vinculação Profissional**:
+  - Papel (Collaborator)
+  - Status (Ativo/Inativo)
+  - Empresa(s) associada(s)
+  - Data de admissão
+  - Salário/Taxa
+
+- **Informações Bancárias**:
+  - Banco
+  - Agência
+  - Conta
+  - Tipo de conta
+  - PIX (chave)
+
+**Dashboard de Colaborador**
+- Total de horas/projetos
+- Ganhos (valor a receber)
+- Despesas vinculadas
+- Histórico de pagamentos
+- Documentos anexados
+
+**Pagamento de Colaboradores**
+- Cálculo automático de ganhos
+- Múltiplos pagamentos
+- Integração com despesas
+- Comprovante de depósito
+- Histórico de pagamentos
+
+#### **Recorrência de Despesas**
+
+**Despesas Recorrentes**
+- Criar despesa que repete automaticamente
+- Período de repetição:
+  - Mensal
+  - Trimestral
+  - Semestral
+  - Anual
+
+- **Gerenciamento**:
+  - Pausar/retomar recorrência
+  - Alterar valor ou categoria
+  - Definir data de término
+  - Histórico de gerações automáticas
+
+- **Exemplos**:
+  - Aluguel (mensal)
+  - Licenças de software (anual)
+  - Manutenção (trimestral)
+  - Assinaturas (mensal)
+
+#### **Estatísticas Financeiras**
+
+**Dashboard Financeiro** (`/admin/dashboard`)
+- Gráficos de receita e despesa
+- Comparação período vs período anterior
+- Evolução ao longo do ano
+- Categorias com maior impacto
+- Previsão de caixa
+
+**Relatórios Avançados** (`/admin/reports`)
+- Veja seção **Relatórios e Analytics** acima
+- 11 diferentes relatórios específicos
+- Análise temporal e categórica
+- KPIs e métricas principais
 
 ### 👥 **Gestão de Leads e Conversão**
-- **Leads**: Sistema completo de prospecção de clientes
-  - Criação e gestão de leads com formulário estruturado
-  - **Novo**: Campo telefone unificado (whatsapp removido)
-  - Estágios de lead customizáveis (Novo, Prospecção, Qualificado, etc)
-  - Origem de lead customizável (Site, Indicação, Rede Social, etc)
-  - Conversão de lead para cliente (empresa)
-  - Histórico de interações
-  
-- **Estágios**: Pipeline visual de leads
-- **Origem**: Rastreamento de fonte de leads
-- **Conversão**: Transformar lead em cliente/empresa
+
+#### **Leads** (`/admin/leads`)
+
+**Sistema Completo de Prospecção**
+- **Criação de Lead**:
+  - Primeiro nome
+  - Último nome
+  - Email
+  - Telefone (campo unificado)
+  - Empresa de origem
+  - Origem do lead (customizável)
+  - Estágio atual (customizável)
+  - Observações
+
+- **Estágios de Lead**:
+  - Novo: Recém criado
+  - Prospecção: Em contato
+  - Qualificado: Pronto para venda
+  - Proposta: Orçamento enviado
+  - Ganho: Convertido para cliente
+  - Perdido: Não convertido
+  - Customizável: Criar estágios próprios
+
+- **Origem de Lead**:
+  - Site
+  - Indicação
+  - Rede social
+  - Publicidade
+  - Contato direto
+  - Customizável: Adicionar outras origens
+
+- **Dashboard de Leads**:
+  - Filtro por estágio (visual Kanban)
+  - Filtro por origem
+  - Busca por nome/email
+  - Período de criação
+  - Estatísticas de conversão
+
+- **Ações em Lead**:
+  - Visualizar completo
+  - Editar dados
+  - Alterar estágio
+  - Converter para cliente (empresa)
+  - Deletar
+  - Histórico de alterações
+
+#### **Conversão de Lead para Cliente**
+
+**Fluxo de Conversão**
+1. Lead qualificado está em estágio "Proposta"
+2. Cliente aceita proposta
+3. Converter lead clicando em "Converter para Empresa"
+4. Sistema cria automaticamente:
+   - Nova empresa
+   - Vinculação com lead original
+   - Cópia de dados (nome, email, telefone)
+5. Lead muda de estágio para "Ganho"
+6. Empresa fica ativa e pronta para usar
+
+**Dados Transferidos**
+- Nome (lead completo → nome da empresa)
+- Email
+- Telefone
+- Documento (se disponível)
+- Endereço (se preenchido)
+
+**Gerenciamento Pós-Conversão**
+- Lead continua no histórico
+- Empresa novo acesso
+- Faturas vinculadas à empresa
+- Despesas compartilhadas
+
+#### **Histórico e Relacionamentos**
+
+**Rastreamento de Lead**
+- Data de criação
+- Data de primeira ação
+- Data de última ação
+- Histórico de estágios
+- Tempo em cada estágio
+
+**Integração com Faturas**
+- Fatura pode ser de lead não convertido
+- Conversão automática de lead ao criar fatura
+- Rastreamento de receita por lead original
+
+### 📋 **Tarefas** (`/admin/tasks`)
+
+**Sistema de Gestão de Tarefas**
+- Criar tarefas para projetos
+- Atribuir a colaboradores
+- Definir prazos
+- Definir prioridade (Baixa, Média, Alta, Crítica)
+- Descrever detalhes
+
+- **Status de Tarefa**:
+  - À fazer (To Do)
+  - Em progresso (In Progress)
+  - Concluída (Done)
+  - Cancelada (Cancelled)
+
+- **Rastreamento**:
+  - Responsável da tarefa
+  - Data de criação
+  - Data de prazo
+  - Data de conclusão
+  - Porcentagem de progresso
+
+- **Relacionamentos**:
+  - Vincular a projeto (se existe)
+  - Vincular a despesa
+  - Vincular a estimativa
+  - Anexar documentos
+
+- **Dashboard de Tarefas**:
+  - Visão Kanban (colunas por status)
+  - Filtro por responsável
+  - Filtro por prioridade
+  - Filtro por período
+  - Busca por título/descrição
 
 ### 🏢 **Gestão Empresarial**
-- **Multi-tenancy**: Múltiplas empresas por usuário
-  - Isolamento completo de dados por empresa
-  - Dashboard por empresa
-  - Configurações por empresa
-  
-- **Equipes**: Gestão de membros com roles
-  - Owner - Acesso total à empresa
-  - Member - Acesso restrito
-  - Convites para novos membros
-  
-- **Tarefas**: Sistema de tarefas vinculadas a projetos
-  - Assignação de tarefas
-  - Status de progresso
-  - Integração com despesas e pagamentos
-  
-- **PIX**: Configuração de chaves PIX por usuário/empresa
-  - Validação por tipo (CPF, CNPJ, E-mail, Telefone, Aleatória)
-  - Integração com gateway de pagamentos
+
+#### **Multi-tenancy (Múltiplas Empresas)**
+
+**Estrutura Multi-Empresa**
+- Um usuário pode possuir múltiplas empresas
+- Dados completamente isolados por empresa
+- Colaboradores específicos por empresa
+- Faturas, despesas e tarefas vinculadas à empresa
+
+**Isolamento de Dados**
+- Usuário só vê sua(s) empresa(s)
+- Admin vê todas as empresas
+- Consultas automáticas filtradas por empresa
+- Segurança em nível de autorização
+
+**Switching Entre Empresas**
+- Menu seletor de empresa no header
+- Mudança rápida de contexto
+- Dashboard atualiza conforme seleção
+- Todas as tabelas refletem empresa ativa
+
+#### **Empresas** (`/admin/companies`)
+
+**Cadastro Completo de Empresa**
+- **Identificação**:
+  - Nome oficial
+  - CNPJ (documento)
+  - Apelido/Nome fantasia
+  - Email corporativo
+  - Telefone comercial
+
+- **Endereço**:
+  - Rua, número, complemento
+  - Bairro
+  - Cidade
+  - Estado (UF)
+  - CEP
+  - País
+
+- **Dados Financeiros**:
+  - Ramo de atividade
+  - Data de fundação
+  - Responsável (usuário)
+  - Status (Ativo/Inativo)
+
+- **Integração Asaas**:
+  - ID do cliente Asaas
+  - Sincronização automática
+  - Atualização de dados
+
+**Dashboard de Empresa**
+- Informações gerais
+- Estatísticas financeiras
+- Membros da equipe
+- Histórico de atividades
+- Configurações específicas
+
+**Equipe da Empresa**
+- Membros com roles:
+  - **Owner**: Acesso total
+  - **Member**: Acesso restrito
+- Convites para novos membros
+- Ativação/desativação de membros
+- Histórico de permissões
+
+#### **Usuários e Roles** (`/admin/users`)
+
+**Gestão de Usuários**
+- **Roles Disponíveis**:
+  - **Admin**: Acesso total ao sistema
+  - **User**: Acesso a dashboard e módulos básicos
+  - **Collaborator**: Acesso limitado (colaborador externo)
+
+- **Informações de Usuário**:
+  - Nome completo
+  - Email (login único)
+  - Telefone
+  - Data de cadastro
+  - Status (Ativo/Inativo)
+
+- **Permissões**:
+  - Granulares por recurso
+  - Controladas por Policies
+  - Inheritance de role
+  - Overrides customizados
+
+- **Dashboard do Usuário**:
+  - Empresas onde é membro
+  - Tarefas atribuídas
+  - Últimas atividades
+  - Notificações
+
+#### **Configurações de PIX** (`/settings/pix`)
+
+**Chaves PIX**
+- Múltiplas chaves por usuário
+- Tipos de chave:
+  - **CPF**: Pessoa física
+  - **CNPJ**: Pessoa jurídica
+  - **Email**: Endereço de email
+  - **Telefone**: Número whatsapp/telegram
+  - **Aleatória**: Gerada pelo banco
+
+- **Validação de Chave**:
+  - Formato automático
+  - Validação no banco
+  - Teste de chave
+
+- **Uso**:
+  - Receber via PIX
+  - QR Code estático
+  - Compartilhamento com clientes
+  - Integração com Asaas
 
 ### 🔧 **Sistema de Configurações**
-- **Categorias**: Hierárquicas para despesas e itens
-  - Estrutura de árvore (pai → filhos)
-  - Reutilização em múltiplos contextos
-  
-- **Cupons**: Sistema de descontos com controle de uso
-  - Tipos: Percentual ou Valor fixo
-  - Controle de uso global e por empresa
-  - Validação de período de validade
-  - Limite de uso por cupom
-  
-- **Taxas**: Configuração global de impostos
-  - Tipos: Percentual ou Valor fixo
-  - Aplicável a faturas específicas
-  - Cálculo automático em totalizadores
-  
-- **Usuários**: Gestão completa com roles e permissões
-  - Admin - Acesso total
-  - User - Acesso ao dashboard
-  - Collaborator - Acesso limitado (colaborador)
-  - Status ativo/inativo
+
+#### **Categorias** (`/admin/settings/categories`)
+
+**Hierarquia de Categorias**
+- Estrutura árvore (pai → filhos)
+- Reutilização em múltiplos contextos
+- Sem limite de profundidade
+- Reordenação visual
+
+**Contextos de Uso**
+- Categorias de Despesa
+- Categorias de Item/Serviço
+- Customizável para novos tipos
+
+#### **Cupons** (`/admin/settings/coupons`)
+
+**Sistema de Descontos**
+- **Criação de Cupom**:
+  - Código único (ex: "SUMMER20")
+  - Descrição
+  - Tipo de desconto:
+    - Percentual (ex: 20%)
+    - Valor fixo (ex: R$ 50)
+  - Data de início e fim
+  - Limite de uso global
+  - Limite por cliente
+
+- **Aplicação**:
+  - Automática ao inserir código em fatura
+  - Validação de validade
+  - Verificação de limite
+  - Cálculo no total da fatura
+
+- **Relatórios de Cupom**:
+  - Quantas vezes usado
+  - Total economizado por cliente
+  - ROI do cupom
+
+#### **Taxas** (`/admin/settings/taxa`)
+
+**Configuração de Taxas/Impostos**
+- **Tipos de Taxa**:
+  - Percentual (ex: 5%)
+  - Valor fixo (ex: R$ 10)
+  - Variável por faixa de valor
+
+- **Aplicação**:
+  - Manual em faturas específicas
+  - Automática por categoria de item
+  - Customizável por cliente
+
+- **Cálculo**:
+  - Sobre subtotal
+  - Sobre total com desconto
+  - Múltiplas taxas cumulativas
+
+- **Exemplos de Uso**:
+  - ISS (Imposto sobre serviços)
+  - PIS/COFINS
+  - Taxa administrativas
+  - Juros por atraso
+
+#### **Itens de Serviço** (`/admin/settings/items`)
+
+**Biblioteca de Itens**
+- **Dados do Item**:
+  - Nome/Descrição
+  - Valor padrão
+  - Categoria/Grupo
+  - Unidade (Hora, Quantidade, Projeto, etc)
+  - Ativar/desativar
+
+- **Reutilização**:
+  - Usar em faturas rapidamente
+  - Autocomplete em formulários
+  - Cópia e adaptação
+  - Histórico de valores
+
+- **Gestão**:
+  - Atualizar preço
+  - Desativar sem deletar
+  - Importar de planilha (se futuro)
+  - Exportar para backup
 
 ### 📊 **Relatórios e Analytics**
+
+#### **Dashboard Financeiro Completo** (`/admin/reports`)
+Sistema avançado de análise financeira com 11 métodos de relatório diferentes:
+
+**📈 Indicadores Chave (KPIs)**
+- **Total de Receita**: Soma de todas as faturas pagas
+- **Receita Pendente**: Soma de faturas não pagas
+- **Total de Despesa**: Soma de todas as despesas
+- **Despesa Pendente**: Soma de despesas não pagas
+- **Saldo Líquido**: Receita total menos despesa total
+- **Faturamento Médio**: Média do valor das faturas
+
+**📊 Relatórios por Métrica**
+
+1. **Visão Geral Financeira** (`getFinancialOverview()`)
+   - Resumo gráfico com 4 gráficos ECharts
+   - Gráfico de barras: Receita vs Despesa por mês
+   - Gráfico de pizza: Distribuição por status de fatura
+   - Gráfico de linha: Tendência de receita
+   - Gráfico de radar: Categorias de despesa
+
+2. **Despesas por Categoria** (`getExpensesByCategory()`)
+   - Tabela com 3 colunas: Categoria, Total, Percentual
+   - Tabulação de despesas por categoria principal
+   - Cálculo de percentual do total
+   - Ordenação por valor decrescente
+   - Gráfico de pizza com cores visuais
+
+3. **Despesas por Mês** (`getMonthlyExpenses()`)
+   - Tabela temporal: Mês, Total, Variação
+   - Cálculo automático de variação percentual mês-a-mês
+   - Gráfico de barras com linha de tendência
+   - Identificação de picos e vales
+   - Dados dos últimos 12 meses
+
+4. **Faturas por Status** (`getInvoicesByStatus()`)
+   - Tabela com contagem por status: Pendente, Pago, Cancelado, Parcial, Atrasado
+   - Somas de valor por status
+   - Percentual de conclusão
+   - Indicadores visuais com cores (verde=pago, amarelo=pendente, vermelho=atrasado)
+   - Gráfico de pizza mostrando distribuição
+
+5. **Faturamento por Mês** (`getMonthlyInvoicing()`)
+   - Tabela temporal: Mês, Total, Recebido, Pendente
+   - Cálculo de receita por período
+   - Rastreamento de recebimento
+   - Gráfico de barras empilhadas
+   - Tendência de faturamento
+
+6. **Faturas Próximas do Vencimento** (`getUpcomingInvoices()`)
+   - Lista de faturas com vencimento nos próximos 7 dias
+   - Tabela: ID, Cliente, Valor, Data Vencimento, Dias Restantes
+   - Alertas visuais para vencimentos imediatos
+   - Ordenação por proximidade do vencimento
+   - Ação rápida para cobrar cliente
+
+7. **Despesas Próximas do Vencimento** (`getUpcomingExpenses()`)
+   - Lista de despesas com vencimento nos próximos 7 dias
+   - Tabela: ID, Descrição, Valor, Data Vencimento, Dias Restantes
+   - Alertas para pagamentos urgentes
+   - Rastreamento de obrigações financeiras
+   - Integração com sistema de pagamentos
+
+8. **Faturas Atrasadas** (`getOverdueInvoices()`)
+   - Relatório de cobranças em atraso
+   - Tabela: ID, Cliente, Valor, Data Vencimento, Dias em Atraso
+   - Cálculo de dias acumulados em atraso
+   - Destaque visual para cobranças críticas
+   - Ação rápida para contato
+
+9. **Despesas Atrasadas** (`getOverdueExpenses()`)
+   - Relatório de pagamentos em atraso
+   - Tabela: ID, Descrição, Valor, Data Vencimento, Dias em Atraso
+   - Identificação de obrigações vencidas
+   - Impacto no fluxo de caixa
+   - Priorização de pagamentos
+
+10. **Clientes Mais Lucrativos** (`getTopClients()`)
+    - Ranking de clientes por valor gerado
+    - Tabela: Ranking, Cliente, Total Faturado, Nº de Faturas, Ticket Médio
+    - Cálculo de ticket médio por cliente
+    - Identificação de clientes estratégicos
+    - Análise de receita concentrada
+
+11. **Despesas Mais Frequentes** (`getTopExpenses()`)
+    - Ranking de despesas com maior volume
+    - Tabela: Ranking, Categoria, Descrição, Total, Nº de Registros
+    - Análise de padrões de gasto
+    - Identificação de oportunidades de redução
+    - Controle de custos recorrentes
+
+**🎨 Visualização e Interação**
+
+- **Tema Escuro**: Interface dark theme consistente com resto do sistema
+- **DateRangePicker**: Seletor de período com calendário
+- **Filtro "Filtrar"**: Aplicar filtros com atualização automática
+- **Cards KPI**: 6 indicadores principais com ícones coloridos
+- **Gráficos ECharts**: 5 visualizações diferentes e interativas
+- **Tabelas Responsivas**: Dados bem formatados com paginação
+- **Ícones Visuais**: Status com cores e ícones
+- **Formatação Monetária**: Valores em R$ com 2 casas decimais
+
+**🔧 Características Técnicas**
+
+- **Dual-mode Reporting**: 
+  - Admin: Visualiza todas as empresas do sistema
+  - Usuário: Visualiza apenas sua empresa
+  - Colaborador: Acesso restrito (se implementado)
+
+- **Filtros Inteligentes**:
+  - Período customizável via DateRangePicker
+  - Filtro por empresa (somente admin)
+  - Filtro por status de fatura
+  - Filtro por categoria de despesa
+
+- **Performance Otimizado**:
+  - Queries otimizadas com eager loading
+  - Aggregations no banco de dados
+  - Cache de resultados
+  - Sem N+1 queries
+
+- **Segurança**:
+  - Autorização granular por empresa
+  - Validação de período
+  - Proteção contra acesso não autorizado
+  - CSRF protection
+
+**📱 Responsividade**
+
+- Desktop: Layout com cards lado a lado, tabelas expandidas
+- Tablet: Ajuste de colunas, cards em 2 colunas
+- Mobile: Cards em coluna única, tabelas com scroll horizontal
+
+**🔌 API Backend** (`ReportsController.php`)
+
+```php
+// Exemplo de uso
+Route::get('/admin/reports', [ReportsController::class, 'index']);
+
+// Métodos disponíveis
+- getFinancialOverview()      // Visão geral com 4 gráficos
+- getExpensesByCategory()     // Breakdown por categoria
+- getMonthlyExpenses()        // Série temporal de despesas
+- getInvoicesByStatus()       // Distribuição por status
+- getMonthlyInvoicing()       // Série temporal de receita
+- getUpcomingInvoices()       // Próximas cobranças
+- getUpcomingExpenses()       // Próximos pagamentos
+- getOverdueInvoices()        // Cobranças em atraso
+- getOverdueExpenses()        // Pagamentos em atraso
+- getTopClients()             // Clientes mais lucrativos
+- getTopExpenses()            // Despesas mais frequentes
+```
+
+**📊 Estrutura de Dados Retornada**
+
+```json
+{
+  "kpis": {
+    "total_revenue": 15000.50,
+    "pending_revenue": 3000.00,
+    "total_expense": 5000.00,
+    "pending_expense": 1000.00,
+    "net_balance": 10000.50,
+    "average_invoice": 500.00
+  },
+  "charts": {
+    "overview": [...],
+    "expenses_category": [...],
+    "monthly_expenses": [...]
+  },
+  "tables": {
+    "upcoming_invoices": [...],
+    "overdue_expenses": [...],
+    "top_clients": [...]
+  }
+}
+```
+
 - Estatísticas financeiras em tempo real
 - Filtros por período, status, categoria, tipo de cliente
 - Métricas de despesas e receitas
@@ -458,25 +1229,415 @@ npm run format    # Prettier
 - Exportação de dados
 
 ### 🎨 **UX/UI Modernas**
-- Interface dark/neutral consistente
-- Responsivo (mobile-first)
-- **Novo**: Filtros sincronizados entre módulos
-- **Novo**: Dropdowns inteligentes para tipo de cliente
-- Notificações toast elegantes
-- Modais de confirmação personalizados
-- Drag-and-drop para itens
-- Máscaras automáticas (telefone, moeda, CPF/CNPJ)
-- Validação em tempo real
-- **Novo**: Exibição correta de nomes de clientes em todos os contextos
 
-### 🔒 **Segurança e Qualidade**
-- Autorização granular (Laravel Policies)
-- Validação dupla (client + server)
-- Form Requests tipados
-- Testes automatizados (Pest)
-- TypeScript em 100% do frontend
-- Composables reutilizáveis
-- **Novo**: Validação de client_type em todos os endpoints
+#### **Design System**
+- **Tema Escuro/Neutral**: Consistente em toda aplicação
+  - Cores principais: `#262626` (bg), `#3a3a3a` (secondary)
+  - Texto: `text-neutral-100` (primário), `#818081` (secundário)
+  - Foco em legibilidade e redução de fadiga ocular
+
+- **Responsividade Mobile-First**:
+  - Desktop: Layouts expandidos com múltiplas colunas
+  - Tablet: Ajuste de cards 2-3 colunas
+  - Mobile: Coluna única com scroll horizontal em tabelas
+
+#### **Componentes e Padrões**
+
+**DataTable.vue** - Tabelas reutilizáveis
+- Paginação inteligente
+- Filtros integrados
+- Seleção de itens por página
+- Ordenação de colunas
+- Menu de ações contextual
+
+**DateRangePicker.vue** - Seletor de período
+- Calendário com navegação mensal
+- Seleção de intervalo visual
+- Botão "Filtrar" para aplicar
+- Integração em todos os dashboards
+- Formato visual claro
+
+**Modal.vue** - Diálogos customizados
+- Confirmação de ações destrutivas
+- Formulários em modal
+- Overlay com foco
+- Animações suaves
+
+**Toast Notifications** - Feedback visual
+- Sucesso (verde)
+- Erro (vermelho)
+- Aviso (amarelo)
+- Informação (azul)
+- Auto-dismissible
+
+#### **Indicadores Visuais**
+
+**Status Badges**
+- ✅ **Pago**: Verde
+- ⏳ **Pendente**: Amarelo
+- ❌ **Atrasado**: Vermelho
+- 🔄 **Parcial**: Azul
+- 🚫 **Cancelado**: Cinza
+
+**Ícones Coloridos**
+- Cada KPI com ícone único
+- Cores consistentes com status
+- Fácil identificação visual
+
+**Cards com Destaques**
+- Sombras sutis
+- Hover effects
+- Transições suaves
+- Ícones descritivos
+
+#### **Padrões de Interação**
+
+**Formulários**
+- Validação em tempo real
+- Mensagens de erro claras
+- Sugestões automáticas (autocomplete)
+- Máscaras de entrada (telefone, moeda)
+
+**Filtros**
+- Sincronizados entre módulos
+- Persistem na sessão
+- Reset rápido
+- Filtro por intervalo de datas
+- Filtro por múltiplas seleções
+
+**Busca**
+- Busca por múltiplos campos
+- Resultados em tempo real
+- Destaque de termos encontrados
+- Histórico de buscas recentes
+
+**Paginação**
+- Números de página
+- Ir para página específica
+- Seletor de itens por página
+- Informação de total
+- Próxima/Anterior
+
+**Menu de Contexto**
+- Botão com 3 pontos ou seta
+- 3-4 ações mais comuns
+- Ícones e texto
+- Confirmação em ações destrutivas
+
+#### **Navegação**
+
+**Sidebar**
+- Compacta em mobile
+- Expansível em desktop
+- Menu hierárquico
+- Ícones com labels
+- Indicador de página atual
+- Links rápidos por role
+
+**Header**
+- Logo/branding
+- Seletor de empresa (multi-tenant)
+- Notificações
+- Menu de usuário (perfil, logout)
+- Busca global (futuro)
+
+**Breadcrumbs**
+- Navegação por caminho
+- Links clicáveis
+- Identifica página atual
+- Facilita navegação reversa
+
+#### **Acessibilidade**
+
+- **WCAG 2.1 Level AA**:
+  - Contraste adequado de cores
+  - Navegação por teclado
+  - Labels em inputs
+  - ARIA labels
+  - Ordem de tab lógica
+
+- **Leitura de Tela**:
+  - Textos alternativos em ícones
+  - Estrutura semântica HTML
+  - Anúncios de regiões vivas (toast)
+  - Descrições de formulários
+
+- **Internacionalização**:
+  - Formatação de moeda brasileira (R$)
+  - Máscaras de telefone BR
+  - Validação de CPF/CNPJ
+  - Datas no formato dd/mm/aaaa
+  - PIX com validação específica
+
+### 🔒 **Segurança e Validação**
+
+#### **Autorização e Controle de Acesso**
+
+**Laravel Policies**
+- Políticas granulares por modelo
+- Verificação de propriedade
+- Autorização multi-tenant
+- Ações customizadas
+
+**Middleware Customizado**
+- AdminMiddleware: Proteger rotas admin
+- AuthMiddleware: Autenticação obrigatória
+- RoleMiddleware: Verificação de role
+- CompanyMiddleware: Isolamento de empresa
+
+**Roles e Permissões**
+- **Admin**: Acesso total ao sistema e todas as empresas
+- **User**: Acesso ao dashboard e módulos de sua(s) empresa(s)
+- **Collaborator**: Acesso limitado (tarefas, despesas específicas)
+
+**Multi-tenancy**
+- Isolamento de dados por empresa
+- Queries automáticas filtradas
+- Verificação de propriedade em updates
+- Proteção contra acesso cruzado
+
+#### **Validação de Dados**
+
+**Form Requests (Lado Servidor)**
+- Validação centralizada
+- Mensagens customizadas
+- Regras complexas
+- Autorização em formulários
+
+**Validação em Tempo Real (Lado Cliente)**
+- Mensagens de erro imediatas
+- Indicadores visuais
+- Máscaras automáticas
+- Sugestões de correção
+
+**Regras de Validação**
+- Emails únicos e válidos
+- Documentos (CPF/CNPJ) com dígitos verificadores
+- Telefones com formato brasileiro
+- Valores monetários com precisão
+- Datas com range válido
+- URLs válidas
+
+#### **Proteção contra Vulnerabilidades**
+
+**CSRF Protection**
+- Token CSRF em formulários
+- Verificação em requisições POST/PUT/DELETE
+- Automático em Inertia.js
+
+**XSS Prevention**
+- Escape automático em Vue.js
+- Sanitização de inputs
+- Content Security Policy (CSP)
+- Validação de tipos
+
+**SQL Injection**
+- Queries com prepared statements
+- Eloquent ORM (nunca raw queries)
+- Parâmetros tipados
+- Query builder seguro
+
+**Rate Limiting**
+- Limite de requisições por IP
+- Proteção contra brute force
+- Limites customizados por rota
+- Bloqueio temporário de IPs
+
+#### **Autenticação e Senhas**
+
+**Autenticação Segura**
+- Passwords hasheados com bcrypt
+- Geração de tokens únicos
+- Session seguras em HTTPS
+- Logout limpa de session
+
+**Recuperação de Senha**
+- Email com link temporário (1 hora)
+- Token aleatório de 32 caracteres
+- Validação de CSRF
+- Redirect após reset
+
+**Geração de Senha**
+- Caracteres aleatórios (A-Z, a-z, 0-9, especiais)
+- Mínimo 12 caracteres
+- Compartilhada apenas 1 vez
+- Usuário força mudança na próxima sessão
+
+#### **Gestão de Dados**
+
+**Criptografia**
+- Senhas: bcrypt hash
+- Tokens: SHA-256 hash
+- Dados sensíveis: encriptação (futuro)
+- Certificados SSL/TLS
+
+**Backup e Recuperação**
+- Backups automáticos diários
+- Retenção de 30 dias
+- Testes de restauração
+- Procedimento de desastre
+
+**LGPD e Privacidade**
+- Consentimento de dados
+- Direito ao esquecimento
+- Exportação de dados pessoais
+- Auditoria de acesso
+
+#### **Auditoria e Logs**
+
+**Activity Logging**
+- Registro de todas as ações importantes
+- IP do usuário
+- Timestamp preciso
+- Tipo de ação (create, update, delete)
+- Dados antes/depois
+
+**Tipos de Log**
+- Autenticação (login/logout)
+- CRUD em modelos críticos
+- Alteração de configurações
+- Acesso a dados sensíveis
+- Erros e exceções
+
+**Monitoramento**
+- Alertas para atividades suspeitas
+- Análise de logs por período
+- Relatório de segurança
+- Dashboard de atividades
+
+#### **Integração com Gateway Seguro**
+
+**Asaas API**
+- Token API armazenado em `.env`
+- Comunicação HTTPS/TLS
+- Validação de certificados
+- Rate limiting respeitado
+- Tratamento de erros seguro
+
+**PIX**
+- Chaves validadas
+- QR Codes seguros
+- Sem exposição de dados sensíveis
+- Integração com Asaas
+
+### 🔌 **Webhooks e Sistema de Eventos**
+
+#### **Webhooks Asaas**
+
+**Tipos de Eventos**
+- `payment.created` - Pagamento criado
+- `payment.updated` - Pagamento atualizado
+- `payment.confirmed` - Pagamento confirmado/recebido
+- `payment.failed` - Pagamento falhado
+- `payment.deleted` - Pagamento deletado
+- `payment.received` - PIX recebido (específico)
+- `customer.created` - Cliente criado
+- `customer.updated` - Cliente atualizado
+
+**Fluxo de Webhook**
+1. Cliente realiza ação (ex: PIX recebido)
+2. Asaas envia POST para URL webhook
+3. Sistema valida signature (HMAC-SHA256)
+4. Sistema processa evento
+5. Responde 200 OK
+6. Atualiza status localmente
+7. Notifica usuário
+
+**Configuração Webhook**
+- URL: `/webhooks/asaas`
+- Método: POST
+- Retry: Automático 3x com backoff
+- Timeout: 30 segundos
+
+#### **Estrutura de Evento**
+
+```json
+{
+  "event": "payment.confirmed",
+  "timestamp": 1703568000,
+  "data": {
+    "object": "payment",
+    "id": "pay_12345",
+    "status": "confirmed",
+    "value": 1000.00,
+    "netValue": 950.00,
+    "customer": {
+      "id": "cus_12345",
+      "name": "SQUAGI LTDA",
+      "document": "12345678000190"
+    }
+  }
+}
+```
+
+#### **Processamento de Webhook**
+
+**Validação**
+1. Verificar signature HMAC-SHA256
+2. Validar timestamp (tolerância 5 min)
+3. Verificar evento conhecido
+4. Validar dados requeridos
+
+**Armazenamento**
+- Guardar payload completo
+- Registrar timestamp recebimento
+- Marcar status (pending, processed, failed)
+- Permitir retry manual
+
+**Processamento**
+- Atualizar status de pagamento
+- Criar comprovante
+- Notificar usuário
+- Atualizar dashboard
+- Triggerar ações (ex: gerar próxima fatura recorrente)
+
+**Tratamento de Erro**
+- Log detalhado de falhas
+- Retry automático
+- Notificação ao admin
+- Ficar como `pending` para retry manual
+
+#### **Activity Logging** (Auditoria de Atividades)
+
+**O Que é Registrado**
+- Criação de qualquer modelo
+- Atualização de dados importantes
+- Exclusão de registros
+- Mudança de status
+- Ações administrativas
+- Login/logout
+- Alteração de permissões
+
+**Estrutura de Log**
+```php
+[
+  'user_id' => 1,
+  'model' => 'Invoice',
+  'model_id' => 123,
+  'action' => 'create', // create, update, delete
+  'description' => 'Fatura criada',
+  'old_values' => [],
+  'new_values' => ['number' => 'FAT-001', 'total' => 1000.00],
+  'ip_address' => '192.168.1.1',
+  'user_agent' => 'Mozilla/5.0...',
+  'timestamp' => '2024-12-28 10:30:00'
+]
+```
+
+**Dashboard de Atividades**
+- Timeline de eventos
+- Filtro por usuário
+- Filtro por modelo
+- Filtro por data
+- Busca por descrição
+- Visualização de mudanças antes/depois
+
+**Relatórios**
+- Atividades por usuário
+- Atividades por modelo
+- Alterações recentes
+- Operações por período
+- Exportação de logs
 
 ---
 
