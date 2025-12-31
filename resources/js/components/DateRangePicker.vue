@@ -1,46 +1,5 @@
 <template>
   <div class="relative" ref="pickerRef">
-    
-    <!-- Seção de presets -->
-    <div class="flex items-center gap-2 w-full mb-3 flex-wrap">
-      <button 
-        @click="setPreset('today')"
-        :class="isPresetActive('today') ? 'bg-blue-600 text-white' : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'"
-        class="px-3 py-1.5 rounded text-xs font-medium transition-colors">
-        Hoje
-      </button>
-      <button 
-        @click="setPreset('week')"
-        :class="isPresetActive('week') ? 'bg-blue-600 text-white' : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'"
-        class="px-3 py-1.5 rounded text-xs font-medium transition-colors">
-        Esta Semana
-      </button>
-      <button 
-        @click="setPreset('month')"
-        :class="isPresetActive('month') ? 'bg-blue-600 text-white' : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'"
-        class="px-3 py-1.5 rounded text-xs font-medium transition-colors">
-        Este Mês
-      </button>
-      <button 
-        @click="setPreset('year')"
-        :class="isPresetActive('year') ? 'bg-blue-600 text-white' : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'"
-        class="px-3 py-1.5 rounded text-xs font-medium transition-colors">
-        Este Ano
-      </button>
-      <button 
-        @click="setPreset('last30days')"
-        :class="isPresetActive('last30days') ? 'bg-blue-600 text-white' : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'"
-        class="px-3 py-1.5 rounded text-xs font-medium transition-colors">
-        Últimos 30 dias
-      </button>
-      <button 
-        @click="setPreset('custom')"
-        :class="isPresetActive('custom') ? 'bg-blue-600 text-white' : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'"
-        class="px-3 py-1.5 rounded text-xs font-medium transition-colors">
-        Personalizado
-      </button>
-    </div>
-    
     <div class="flex items-center gap-2 w-full">
       
       <div class="relative w-full sm:w-auto flex-1">
@@ -292,11 +251,13 @@ function selectDate(day: CalendarDay) {
   if (!day.isCurrentMonth) return
 
   const dateStr = formatDate(day.date)
+  console.log('📅 [DateRangePicker] selectDate chamado:', { dateStr, localDateStart: localDateStart.value, localDateEnd: localDateEnd.value })
 
   // Se não há data inicial ou já existem ambas, começa nova seleção
   if (!localDateStart.value || (localDateStart.value && localDateEnd.value)) {
     localDateStart.value = dateStr
     localDateEnd.value = ''
+    console.log('📍 [DateRangePicker] Data inicial definida:', localDateStart.value)
   }
   // Se há apenas data inicial, define a final
   else if (localDateStart.value && !localDateEnd.value) {
@@ -309,6 +270,17 @@ function selectDate(day: CalendarDay) {
     } else {
       localDateEnd.value = dateStr
     }
+
+    console.log('✅ [DateRangePicker] Ambas as datas definidas:', { start: localDateStart.value, end: localDateEnd.value })
+    
+    // Emitir eventos quando ambas as datas estiverem definidas
+    nextTick(() => {
+      console.log('🚀 [DateRangePicker] Emitindo eventos:', { start: localDateStart.value, end: localDateEnd.value })
+      emit('update:modelDateStart', localDateStart.value)
+      emit('update:modelDateEnd', localDateEnd.value)
+      emit('apply')
+      console.log('✨ [DateRangePicker] Eventos emitidos com sucesso')
+    })
   }
 }
 

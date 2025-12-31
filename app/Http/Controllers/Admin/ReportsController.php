@@ -342,26 +342,39 @@ class ReportsController extends Controller
 
     /**
      * KPIs principais - baseados em Pagamentos Recebidos
+     * IMPORTANTE: Sempre usar invoice_payments.date para recebimentos
+     * e invoices.date para emissões de faturas
      */
     private function calculateKPIs($companyId, $startDate, $endDate)
     {
+        // Total de receita (pagamentos recebidos) - usa invoice_payments.date
         $totalRevenue = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
             ->whereDate('date', '>=', $startDate)
             ->whereDate('date', '<=', $endDate)
             ->sum('value');
 
+        // Total de despesas
         $totalExpense = $this->applyCompanyFilter(Expense::query(), $companyId)
             ->whereDate('created_at', '>=', $startDate)
             ->whereDate('created_at', '<=', $endDate)
             ->sum('value');
 
+        // Quantidade de faturas pagas
         $invoiceCount = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
             ->whereDate('date', '>=', $startDate)
             ->whereDate('date', '<=', $endDate)
             ->count();
 
-        $paidInvoices = $totalRevenue;
+        // Total faturado (todas as faturas emitidas no período)
+        $totalFaturado = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->sum('total');
 
+        // Total recebido (pagamentos)
+        $totalRecebido = $totalRevenue;
+
+        // Orçamentos aprovados
         $estimateValue = EstimateItem::whereHas('estimate', function ($query) use ($companyId, $startDate, $endDate) {
             $baseQuery = $query->where('status', 'approved')
                 ->whereDate('created_at', '>=', $startDate)
@@ -376,6 +389,11 @@ class ReportsController extends Controller
         ->selectRaw('SUM(value) as total')
         ->first()?->total ?? 0;
 
+        // Leads totais no período - por enquanto retornar 0 pois não há campo status
+        $totalLeads = 0;
+        $convertedLeads = 0;
+        $conversionRate = 0;
+
         $profit = $totalRevenue - $totalExpense;
         $margin = $totalRevenue > 0 ? ($profit / $totalRevenue) * 100 : 0;
 
@@ -385,11 +403,18 @@ class ReportsController extends Controller
             'profit' => (float)$profit,
             'margin' => round($margin, 2),
             'invoiceCount' => $invoiceCount,
+            'expenseCount' => 0,
             'averageInvoice' => $invoiceCount > 0 ? (float)($totalRevenue / $invoiceCount) : 0,
-            'paidInvoices' => (float)$paidInvoices,
-            'pendingValue' => 0,
+            'paidInvoices' => (float)$totalRecebido,
+            'pendingValue' => $totalFaturado - $totalRecebido,
             'approvedEstimates' => (float)$estimateValue,
             'profitMarginPercent' => round($margin, 2),
+            'faturado' => (float)$totalFaturado,
+            'recebido' => (float)$totalRecebido,
+            'totalLeads' => $totalLeads,
+            'convertidosLeads' => $convertedLeads,
+            'taxaConversao' => $conversionRate,
+            'orcamentosAprovados' => (float)$estimateValue,
         ];
     }
 
@@ -401,14 +426,14 @@ class ReportsController extends Controller
         return $this->applyCompanyFilter(Invoice::query(), $companyId)
             ->whereDate('created_at', '>=', $startDate)
             ->whereDate('created_at', '<=', $endDate)
-            ->with('lead', 'payments')
+            ->with('company', 'clientCompany', 'lead', 'payments')
             ->orderBy('created_at', 'DESC')
             ->limit($limit)
             ->get()
             ->map(fn($invoice) => [
                 'id' => $invoice->id,
                 'hash' => $invoice->hash,
-                'client' => $invoice->lead?->name ?? 'Sem cliente',
+                'client' => $invoice->clientCompany?->name ?? $invoice->company?->name ?? $invoice->lead?->name ?? 'Sem cliente',
                 'status' => $invoice->status,
                 'total' => (float)$invoice->total,
                 'paid' => (float)$invoice->payments->sum('value'),
@@ -431,8 +456,8 @@ class ReportsController extends Controller
             ->get()
             ->map(fn($expense) => [
                 'id' => $expense->id,
-                'category' => $expense->category?->name ?? 'Sem categoria',
-                'description' => $expense->description ?? '-',
+                'category_name' => $expense->category?->name ?? 'Sem categoria',
+                'description' => $expense->name ?? '-',
                 'status' => $expense->status,
                 'value' => (float)$expense->value,
                 'created_at' => $expense->created_at->format('d/m/Y'),

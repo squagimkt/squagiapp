@@ -1,382 +1,233 @@
 <template>
   <AppLayout>
     <Head title="Relatórios Financeiros" />
+    
     <section class="p-4 md:p-6">
-      <!-- Error Message -->
-      <div v-if="error" class="bg-red-900 border-l-4 border-red-600 p-4 mb-6 rounded">
-        <div class="flex">
-          <div class="flex-shrink-0">
-            <svg class="h-5 w-5 text-red-400" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
-            </svg>
-          </div>
-          <div class="ml-3">
-            <p class="text-sm text-red-200">{{ error }}</p>
-          </div>
-        </div>
-      </div>
-
       <!-- Header -->
-      <div v-if="!error" class="mb-6">
-        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+      <div class="mb-8">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div>
             <h1 class="text-3xl font-bold text-neutral-100">Relatórios Financeiros</h1>
-            <p class="mt-1 text-sm text-neutral-400">Análise completa de receitas, despesas e performance</p>
-          </div>
-          <div class="w-full md:w-auto">
-            <DateRangePicker 
-              :model-date-start="filters.start_date" 
-              :model-date-end="filters.end_date"
-              @update:model-date-start="filters.start_date = $event"
-              @update:model-date-end="filters.end_date = $event"
-              @apply="applyFilters"
-            />
-          </div>
-        </div>
-      </div>
-
-      <!-- KPIs Cards -->
-      <div v-if="!error" class="mb-6">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <!-- Receita Total -->
-          <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-neutral-400 text-sm font-medium">Receita Total</p>
-                <p class="text-3xl font-bold text-green-500 mt-2">
-                  {{ formatCurrency(kpis.totalRevenue) }}
-                </p>
-              </div>
-              <div class="bg-green-900 bg-opacity-50 rounded-full p-3">
-                <svg class="w-6 h-6 text-green-500" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                </svg>
-              </div>
-            </div>
-            <p class="text-xs text-neutral-500 mt-4">Período selecionado</p>
-          </div>
-
-          <!-- Despesa Total -->
-          <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-neutral-400 text-sm font-medium">Despesa Total</p>
-                <p class="text-3xl font-bold text-red-500 mt-2">
-                  {{ formatCurrency(kpis.totalExpense) }}
-                </p>
-              </div>
-              <div class="bg-red-900 bg-opacity-50 rounded-full p-3">
-                <svg class="w-6 h-6 text-red-500" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
-                </svg>
-              </div>
-            </div>
-            <p class="text-xs text-neutral-500 mt-4">Período selecionado</p>
-          </div>
-
-          <!-- Lucro Líquido -->
-          <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-neutral-400 text-sm font-medium">Lucro Líquido</p>
-                <p class="text-3xl font-bold" :class="kpis.profit >= 0 ? 'text-green-500' : 'text-red-500'" >
-                  {{ formatCurrency(kpis.profit) }}
-                </p>
-              </div>
-              <div :class="kpis.profit >= 0 ? 'bg-green-900 bg-opacity-50' : 'bg-red-900 bg-opacity-50'" class="rounded-full p-3">
-                <svg :class="kpis.profit >= 0 ? 'text-green-500' : 'text-red-500'" class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
-                </svg>
-              </div>
-            </div>
-            <p class="text-xs text-neutral-500 mt-4">
-              <span :class="kpis.profitMarginPercent >= 0 ? 'text-green-500' : 'text-red-500'" class="font-semibold">
-                {{ kpis.profitMarginPercent }}%
-              </span>
-              de margem
-            </p>
-          </div>
-
-          <!-- Ticket Médio -->
-          <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-neutral-400 text-sm font-medium">Ticket Médio</p>
-                <p class="text-3xl font-bold text-blue-500 mt-2">
-                  {{ formatCurrency(kpis.averageInvoice) }}
-                </p>
-              </div>
-              <div class="bg-blue-900 bg-opacity-50 rounded-full p-3">
-                <svg class="w-6 h-6 text-blue-500" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"/>
-                </svg>
-              </div>
-            </div>
-            <p class="text-xs text-neutral-500 mt-4">{{ kpis.invoiceCount }} faturas</p>
-          </div>
-        </div>
-
-        <!-- Mais KPIs -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-          <!-- Faturado vs Recebido -->
-          <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
-            <h3 class="text-sm font-medium text-neutral-100">Faturado vs Recebido</h3>
-            <div class="mt-4 space-y-2">
-              <div>
-                <p class="text-xs text-neutral-400">Faturado</p>
-                <p class="text-lg font-semibold text-neutral-100">{{ formatCurrency(kpis.totalRevenue) }}</p>
-              </div>
-              <div>
-                <p class="text-xs text-neutral-400">Recebido</p>
-                <p class="text-lg font-semibold text-green-500">{{ formatCurrency(kpis.paidInvoices) }}</p>
-              </div>
-              <div class="border-t border-neutral-700 pt-2">
-                <p class="text-xs text-neutral-400">Pendente</p>
-                <p class="text-lg font-semibold text-yellow-500">{{ formatCurrency(kpis.pendingValue) }}</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Taxa de Conversão -->
-          <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
-            <h3 class="text-sm font-medium text-neutral-100">Taxa de Conversão</h3>
-            <div class="mt-4 space-y-2">
-              <div class="flex items-center justify-between">
-                <p class="text-xs text-neutral-400">Total de Leads</p>
-                <p class="text-lg font-semibold text-neutral-100">{{ leadConversion.totalLeads }}</p>
-              </div>
-              <div class="flex items-center justify-between">
-                <p class="text-xs text-neutral-400">Convertidos</p>
-                <p class="text-lg font-semibold text-green-500">{{ leadConversion.convertedLeads }}</p>
-              </div>
-              <div class="border-t border-neutral-700 pt-2">
-                <p class="text-xs text-neutral-400">Taxa</p>
-                <p class="text-lg font-semibold text-blue-500">{{ leadConversion.conversionRate }}%</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Orçamentos Aprovados -->
-          <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
-            <h3 class="text-sm font-medium text-neutral-100">Orçamentos Aprovados</h3>
-            <div class="mt-4 space-y-2">
-              <p class="text-2xl font-bold text-indigo-500">{{ formatCurrency(kpis.approvedEstimates) }}</p>
-              <p class="text-xs text-neutral-400">Potencial de receita futura</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Gráficos -->
-      <div v-if="!error" class="mb-6">
-        <!-- Comparativo Mensal: Receita vs Despesa vs Margem -->
-        <div class="bg-neutral-800 rounded-lg p-6 mb-6 border border-neutral-700">
-          <h3 class="text-lg font-semibold text-neutral-100 mb-4">Comparativo Mensal: Receita, Despesa e Margem</h3>
-          <div class="h-96">
-            <ECharts 
-              ref="monthlyChart"
-              :option="monthlyChartOption"
-              :autoresize="true"
-            />
-          </div>
-        </div>
-
-        <!-- Fluxo de Caixa -->
-        <div class="bg-neutral-800 rounded-lg p-6 mb-6 border border-neutral-700">
-          <h3 class="text-lg font-semibold text-neutral-100 mb-4">Fluxo de Caixa Mensal</h3>
-          <div class="h-80">
-            <ECharts 
-              ref="cashFlowChart"
-              :option="cashFlowChartOption"
-              :autoresize="true"
-            />
-          </div>
-        </div>
-
-        <!-- Comparação Anual: Receita, Despesa e Ganho -->
-        <div v-if="yearComparison && yearComparison.length > 0" class="bg-neutral-800 rounded-lg p-6 mb-6 border border-neutral-700">
-          <h3 class="text-lg font-semibold text-neutral-100 mb-4">Comparação Anual: Receita, Despesa e Ganho</h3>
-          <div class="h-96">
-            <ECharts 
-              ref="yearComparisonChart"
-              :option="yearComparisonChartOption"
-              :autoresize="true"
-            />
+            <p class="mt-1 text-sm text-neutral-400">Análise de receitas e despesas por período</p>
           </div>
           
-          <!-- Tabela de Comparação Anual -->
-          <div class="mt-6 overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead class="bg-neutral-900 border-b border-neutral-700">
-                <tr>
-                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Ano</th>
-                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Receita</th>
-                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Despesa</th>
-                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Ganho Líquido</th>
-                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Margem</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-neutral-700">
-                <tr v-for="year in yearComparison" :key="year.year" class="hover:bg-neutral-700">
-                  <td class="px-6 py-4 font-semibold text-neutral-100">{{ year.year }}</td>
-                  <td class="px-6 py-4">
-                    <span class="text-green-500 font-medium">{{ formatCurrency(year.revenue) }}</span>
-                  </td>
-                  <td class="px-6 py-4">
-                    <span class="text-red-500 font-medium">{{ formatCurrency(year.expense) }}</span>
-                  </td>
-                  <td class="px-6 py-4">
-                    <span :class="year.profit >= 0 ? 'text-green-500' : 'text-red-500'" class="font-medium">
-                      {{ formatCurrency(year.profit) }}
-                    </span>
-                  </td>
-                  <td class="px-6 py-4">
-                    <span :class="year.revenue > 0 && (year.profit / year.revenue) * 100 >= 20 ? 'text-green-500' : 'text-yellow-500'" class="font-medium">
-                      {{ year.revenue > 0 ? ((year.profit / year.revenue) * 100).toFixed(2) : 0 }}%
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <!-- Distribuição de Despesas -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
-            <h3 class="text-lg font-semibold text-neutral-100 mb-4">Distribuição de Despesas por Categoria</h3>
-            <div class="h-80">
-              <ECharts 
-                ref="expenseChart"
-                :option="expenseChartOption"
-                :autoresize="true"
+          <!-- Seletor de Período -->
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div>
+              <label class="block text-xs font-medium text-neutral-400 mb-1">Data Inicial</label>
+              <input 
+                v-model="startDate"
+                type="date"
+                class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700"
               />
             </div>
-          </div>
-
-          <!-- Top Clientes -->
-          <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
-            <h3 class="text-lg font-semibold text-neutral-100 mb-4">Top 10 Clientes</h3>
-            <div class="h-80">
-              <ECharts 
-                ref="topClientsChart"
-                :option="topClientsChartOption"
-                :autoresize="true"
+            <div>
+              <label class="block text-xs font-medium text-neutral-400 mb-1">Data Final</label>
+              <input 
+                v-model="endDate"
+                type="date"
+                class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700"
               />
+            </div>
+            <div class="flex items-end">
+              <button
+                @click="aplicarFiltro"
+                :disabled="isLoading"
+                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 text-white rounded font-semibold transition-colors"
+              >
+                {{ isLoading ? 'Carregando...' : 'Filtrar' }}
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Tabelas -->
-      <div v-if="!error" class="space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- Faturas Recentes -->
-          <div class="bg-neutral-800 rounded-lg overflow-hidden border border-neutral-700">
-            <div class="p-6 border-b border-neutral-700">
-              <h3 class="text-lg font-semibold text-neutral-100">Faturas Recentes</h3>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-neutral-900 border-b border-neutral-700">
-                  <tr>
-                    <th class="px-6 py-3 text-left font-medium text-neutral-100">Cliente</th>
-                    <th class="px-6 py-3 text-left font-medium text-neutral-100">Total</th>
-                    <th class="px-6 py-3 text-left font-medium text-neutral-100">Status</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-neutral-700">
-                  <tr v-for="invoice in recentInvoices" :key="invoice.id" class="hover:bg-neutral-700">
-                    <td class="px-6 py-4">
-                      <a :href="`/admin/invoices/${invoice.hash}/edit`" class="text-blue-500 hover:text-blue-400 font-medium">
-                        {{ invoice.client }}
-                      </a>
-                    </td>
-                    <td class="px-6 py-4 font-semibold text-neutral-100">{{ formatCurrency(invoice.total) }}</td>
-                    <td class="px-6 py-4">
-                      <span :class="getStatusColor(invoice.status)" class="px-2 py-1 rounded-full text-xs font-medium">
-                        {{ formatStatus(invoice.status) }}
-                      </span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
+      <!-- Erro -->
+      <div v-if="error" class="bg-red-900 border-l-4 border-red-600 p-4 mb-6 rounded">
+        <p class="text-red-200">{{ error }}</p>
+      </div>
 
-          <!-- Despesas Recentes -->
-          <div class="bg-neutral-800 rounded-lg overflow-hidden border border-neutral-700">
-            <div class="p-6 border-b border-neutral-700">
-              <h3 class="text-lg font-semibold text-neutral-100">Despesas Recentes</h3>
+      <!-- Cards KPIs -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <!-- Receita Total -->
+        <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
+          <p class="text-neutral-400 text-sm font-medium">Receita Total</p>
+          <p class="text-3xl font-bold text-green-500 mt-2">
+            {{ formatCurrency(dados.totalReceita) }}
+          </p>
+          <p class="text-xs text-neutral-500 mt-4">{{ dados.invoicesCount }} faturas</p>
+        </div>
+
+        <!-- Despesa Total -->
+        <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
+          <p class="text-neutral-400 text-sm font-medium">Despesa Total</p>
+          <p class="text-3xl font-bold text-red-500 mt-2">
+            {{ formatCurrency(dados.totalDespesa) }}
+          </p>
+          <p class="text-xs text-neutral-500 mt-4">{{ dados.expensesCount }} despesas</p>
+        </div>
+
+        <!-- Lucro Líquido -->
+        <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
+          <p class="text-neutral-400 text-sm font-medium">Lucro Líquido</p>
+          <p :class="dados.lucroLiquido >= 0 ? 'text-green-500' : 'text-red-500'" class="text-3xl font-bold mt-2">
+            {{ formatCurrency(dados.lucroLiquido) }}
+          </p>
+          <p class="text-xs text-neutral-500 mt-4">{{ dados.margemLucro }}% de margem</p>
+        </div>
+
+        <!-- Ticket Médio -->
+        <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
+          <p class="text-neutral-400 text-sm font-medium">Ticket Médio</p>
+          <p class="text-3xl font-bold text-blue-500 mt-2">
+            {{ formatCurrency(dados.ticketMedio) }}
+          </p>
+          <p class="text-xs text-neutral-500 mt-4">Valor por fatura</p>
+        </div>
+      </div>
+
+      <!-- Segunda linha de Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+        <!-- Faturado vs Recebido -->
+        <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
+          <p class="text-neutral-400 text-sm font-medium mb-4">Faturado vs Recebido</p>
+          <div class="space-y-2">
+            <div>
+              <p class="text-neutral-500 text-xs">Faturado</p>
+              <p class="text-2xl font-bold text-green-500">{{ formatCurrency(dados.faturado) }}</p>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-neutral-900 border-b border-neutral-700">
-                  <tr>
-                    <th class="px-6 py-3 text-left font-medium text-neutral-100">Categoria</th>
-                    <th class="px-6 py-3 text-left font-medium text-neutral-100">Valor</th>
-                    <th class="px-6 py-3 text-left font-medium text-neutral-100">Status</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-neutral-700">
-                  <tr v-for="expense in recentExpenses" :key="expense.id" class="hover:bg-neutral-700">
-                    <td class="px-6 py-4">
-                      <div>
-                        <p class="font-medium text-neutral-100">{{ expense.category }}</p>
-                        <p class="text-neutral-400 text-xs">{{ expense.description }}</p>
-                      </div>
-                    </td>
-                    <td class="px-6 py-4 font-semibold text-neutral-100">{{ formatCurrency(expense.value) }}</td>
-                    <td class="px-6 py-4">
-                      <span :class="getStatusColor(expense.status)" class="px-2 py-1 rounded-full text-xs font-medium">
-                        {{ formatStatus(expense.status) }}
-                      </span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            <div>
+              <p class="text-neutral-500 text-xs">Recebido</p>
+              <p class="text-2xl font-bold text-green-400">{{ formatCurrency(dados.recebido) }}</p>
+            </div>
+            <div class="pt-2 border-t border-neutral-700">
+              <p class="text-neutral-500 text-xs">Pendente</p>
+              <p class="text-xl font-bold text-yellow-500">{{ formatCurrency(dados.faturado - dados.recebido) }}</p>
             </div>
           </div>
         </div>
 
-        <!-- Faturas Pendentes -->
+        <!-- Taxa de Conversão -->
+        <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
+          <p class="text-neutral-400 text-sm font-medium mb-4">Taxa de Conversão</p>
+          <div class="space-y-2">
+            <div>
+              <p class="text-neutral-500 text-xs">Total de Leads</p>
+              <p class="text-2xl font-bold text-neutral-100">{{ dados.totalLeads }}</p>
+            </div>
+            <div>
+              <p class="text-neutral-500 text-xs">Convertidos</p>
+              <p class="text-2xl font-bold text-green-500">{{ dados.convertidosLeads }}</p>
+            </div>
+            <div class="pt-2 border-t border-neutral-700">
+              <p class="text-neutral-500 text-xs">Taxa</p>
+              <p class="text-2xl font-bold text-blue-500">{{ dados.taxaConversao }}%</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Orçamentos Aprovados -->
+        <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
+          <p class="text-neutral-400 text-sm font-medium mb-4">Orçamentos Aprovados</p>
+          <div class="space-y-2">
+            <div>
+              <p class="text-neutral-500 text-xs">Potencial de receita futura</p>
+              <p class="text-3xl font-bold text-blue-500">{{ formatCurrency(dados.orcamentosAprovados) }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gráfico Comparativo com Filtros de Período -->
+      <div class="bg-neutral-800 rounded-lg overflow-hidden border border-neutral-700 mb-8">
+        <div class="p-6 border-b border-neutral-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <h3 class="text-lg font-semibold text-neutral-100">Comparativo: Receita, Despesa e Líquido</h3>
+          
+          <!-- Seletor de Granularidade -->
+          <div class="flex gap-2">
+            <button
+              v-for="option in periodOptions"
+              :key="option.value"
+              @click="selectedPeriod = option.value"
+              :class="[
+                'px-3 py-2 rounded text-sm font-medium transition-colors',
+                selectedPeriod === option.value
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
+              ]"
+            >
+              {{ option.label }}
+            </button>
+          </div>
+        </div>
+        <div class="p-6">
+          <v-chart 
+            v-if="chartData.series && chartData.series.length > 0"
+            :option="chartOptions" 
+            class="w-full h-96"
+          />
+          <div v-else class="flex items-center justify-center h-96 text-neutral-400">
+            Sem dados para exibir
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabelas Adicionais -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- Faturas Recentes -->
         <div class="bg-neutral-800 rounded-lg overflow-hidden border border-neutral-700">
           <div class="p-6 border-b border-neutral-700">
-            <h3 class="text-lg font-semibold text-neutral-100">
-              Faturas Pendentes de Pagamento
-              <span v-if="pendingInvoices.length > 0" class="ml-2 text-red-500 text-lg font-bold">
-                ({{ pendingInvoices.length }})
-              </span>
-            </h3>
+            <h3 class="text-lg font-semibold text-neutral-100">Faturas Recentes</h3>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm">
               <thead class="bg-neutral-900 border-b border-neutral-700">
                 <tr>
                   <th class="px-6 py-3 text-left font-medium text-neutral-100">Cliente</th>
-                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Total</th>
-                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Pago</th>
-                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Pendente</th>
-                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Vencimento</th>
+                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Valor</th>
+                  <th class="px-6 py-3 text-center font-medium text-neutral-100">Status</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-neutral-700">
-                <tr v-for="invoice in pendingInvoices" :key="invoice.id" class="hover:bg-neutral-700" :class="invoice.days_overdue > 0 ? 'bg-red-900 bg-opacity-20' : ''">
-                  <td class="px-6 py-4">
-                    <a :href="`/admin/invoices/${invoice.hash}/edit`" class="text-blue-500 hover:text-blue-400 font-medium">
-                      {{ invoice.client }}
-                    </a>
-                  </td>
+                <tr v-for="invoice in dados.faturas" :key="invoice.id" class="hover:bg-neutral-700">
+                  <td class="px-6 py-4 text-neutral-100">{{ invoice.client }}</td>
                   <td class="px-6 py-4 font-semibold text-neutral-100">{{ formatCurrency(invoice.total) }}</td>
-                  <td class="px-6 py-4 text-green-500 font-semibold">{{ formatCurrency(invoice.paid) }}</td>
-                  <td class="px-6 py-4 text-red-500 font-semibold">{{ formatCurrency(invoice.pending) }}</td>
-                  <td class="px-6 py-4">
-                    <div>
-                      <p class="font-medium text-neutral-100">{{ invoice.due_date }}</p>
-                      <p v-if="invoice.days_overdue > 0" class="text-red-500 text-xs font-semibold">
-                        Atrasado {{ invoice.days_overdue }}d
-                      </p>
-                    </div>
+                  <td class="px-6 py-4 text-center">
+                    <span :class="getStatusColor(invoice.status)" class="px-2 py-1 rounded-full text-xs font-medium">
+                      {{ formatStatus(invoice.status) }}
+                    </span>
                   </td>
+                </tr>
+                <tr v-if="dados.faturas.length === 0">
+                  <td colspan="3" class="px-6 py-8 text-center text-neutral-400">Nenhuma fatura encontrada</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Despesas Recentes -->
+        <div class="bg-neutral-800 rounded-lg overflow-hidden border border-neutral-700">
+          <div class="p-6 border-b border-neutral-700">
+            <h3 class="text-lg font-semibold text-neutral-100">Despesas Recentes</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-neutral-900 border-b border-neutral-700">
+                <tr>
+                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Descrição</th>
+                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Valor</th>
+                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Categoria</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-neutral-700">
+                <tr v-for="expense in dados.despesas" :key="expense.id" class="hover:bg-neutral-700">
+                  <td class="px-6 py-4 text-neutral-100">{{ expense.description }}</td>
+                  <td class="px-6 py-4 font-semibold text-red-500">{{ formatCurrency(expense.value) }}</td>
+                  <td class="px-6 py-4 text-neutral-400">{{ expense.category_name }}</td>
+                </tr>
+                <tr v-if="dados.despesas.length === 0">
+                  <td colspan="3" class="px-6 py-8 text-center text-neutral-400">Nenhuma despesa encontrada</td>
                 </tr>
               </tbody>
             </table>
@@ -388,275 +239,191 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from 'vue';
-import { router, Head } from '@inertiajs/vue3';
-import AppLayout from '@/layouts/AppLayout.vue';
-import ECharts from '@/Components/ECharts.vue';
-import DateRangePicker from '@/components/DateRangePicker.vue';
+import { ref, onMounted, computed, watch } from 'vue'
+import { router, Head, usePage } from '@inertiajs/vue3'
+import AppLayout from '@/layouts/AppLayout.vue'
+import { index as reportsRoute } from '@/routes/admin/reports'
+import VChart from 'vue-echarts'
+import { use } from 'echarts/core'
+import { CanvasRenderer } from 'echarts/renderers'
+import { BarChart } from 'echarts/charts'
+import {
+  TitleComponent,
+  TooltipComponent,
+  GridComponent,
+  LegendComponent,
+} from 'echarts/components'
 
-const props = defineProps({
-  error: String,
-  monthlyComparison: Array,
-  revenueTrend: Array,
-  expenseDistribution: Array,
-  topClients: Array,
-  topExpenses: Array,
-  kpis: Object,
-  recentInvoices: Array,
-  recentExpenses: Array,
-  pendingInvoices: Array,
-  leadConversion: Object,
-  cashFlow: Array,
-  yearComparison: Array,
-  filters: Object,
-});
+use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent])
 
-const filters = ref({
-  start_date: props.filters?.start_date || '',
-  end_date: props.filters?.end_date || '',
-});
+// State
+const startDate = ref('')
+const endDate = ref('')
+const isLoading = ref(false)
+const error = ref('')
+const selectedPeriod = ref('month')
 
-// Sincronizar filtros quando os props mudam (resposta do servidor)
-watch(() => props.filters, (newFilters) => {
-  if (newFilters) {
-    filters.value.start_date = newFilters.start_date;
-    filters.value.end_date = newFilters.end_date;
-    console.log('✅ Filtros atualizados:', filters.value);
-  }
-}, { deep: true });
+const periodOptions = [
+  { label: 'Dia', value: 'day' },
+  { label: 'Semana', value: 'week' },
+  { label: 'Mês', value: 'month' },
+  { label: 'Ano', value: 'year' }
+]
 
-const monthlyChart = ref(null);
-const cashFlowChart = ref(null);
-const expenseChart = ref(null);
-const topClientsChart = ref(null);
-const yearComparisonChart = ref(null);
+const chartData = ref({
+  categories: [],
+  receita: [],
+  despesa: [],
+  liquido: [],
+  series: []
+})
 
-// Monitorar mudanças em TODOS os dados (incluindo KPIs) e atualizar automaticamente
-watch(
-  () => [
-    props.kpis,
-    props.monthlyComparison,
-    props.cashFlow,
-    props.expenseDistribution,
-    props.topClients,
-    props.yearComparison,
-    props.recentInvoices,
-    props.recentExpenses,
-    props.leadConversion,
-  ],
-  () => {
-    console.log('📊 Dados atualizados! KPIs:', props.kpis);
-    // Aguarda a renderização do DOM antes de atualizar gráficos
-    nextTick(() => {
-      setTimeout(() => {
-        if (monthlyChart.value?.chart) {
-          monthlyChart.value.chart.setOption(monthlyChartOption.value);
-          monthlyChart.value.chart.resize();
-        }
-        if (cashFlowChart.value?.chart) {
-          cashFlowChart.value.chart.setOption(cashFlowChartOption.value);
-          cashFlowChart.value.chart.resize();
-        }
-        if (expenseChart.value?.chart) {
-          expenseChart.value.chart.setOption(expenseChartOption.value);
-          expenseChart.value.chart.resize();
-        }
-        if (topClientsChart.value?.chart) {
-          topClientsChart.value.chart.setOption(topClientsChartOption.value);
-          topClientsChart.value.chart.resize();
-        }
-        if (yearComparisonChart.value?.chart) {
-          yearComparisonChart.value.chart.setOption(yearComparisonChartOption.value);
-          yearComparisonChart.value.chart.resize();
-        }
-      }, 100);
-    });
-  },
-  { deep: true }
-);
+const dados = ref({
+  totalReceita: 0,
+  totalDespesa: 0,
+  invoicesCount: 0,
+  expensesCount: 0,
+  lucroLiquido: 0,
+  margemLucro: 0,
+  ticketMedio: 0,
+  faturas: [],
+  despesas: [],
+  faturado: 0,
+  recebido: 0,
+  totalLeads: 0,
+  convertidosLeads: 0,
+  taxaConversao: 0,
+  orcamentosAprovados: 0,
+  revenueTrend: []
+})
 
-// Opções dos gráficos
-const monthlyChartOption = computed(() => ({
-  color: ['#10B981', '#EF4444', '#3B82F6'],
+// Computed para opções do gráfico
+const chartOptions = computed(() => ({
+  color: ['#10b981', '#ef4444', '#3b82f6'],
   tooltip: {
     trigger: 'axis',
-    axisPointer: { type: 'cross' },
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    borderColor: '#4b5563',
+    textStyle: {
+      color: '#fff'
+    },
+    formatter: (params) => {
+      if (!Array.isArray(params)) return ''
+      let result = `<div style="font-weight: bold;">${params[0]?.axisValue || ''}</div>`
+      params.forEach(param => {
+        result += `<div style="color: ${param.color};">${param.seriesName}: ${formatCurrency(param.value)}</div>`
+      })
+      return result
+    }
   },
-  grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+  legend: {
+    data: ['Receita', 'Despesa', 'Líquido'],
+    textStyle: {
+      color: '#9ca3af'
+    },
+    top: 'bottom'
+  },
+  grid: {
+    left: '3%',
+    right: '4%',
+    bottom: '15%',
+    top: '10%',
+    containLabel: true,
+    backgroundColor: 'transparent',
+    borderColor: '#4b5563'
+  },
   xAxis: {
     type: 'category',
-    data: props.monthlyComparison.map(m => m.month),
-    boundaryGap: false,
+    data: chartData.value.categories,
+    axisLine: {
+      lineStyle: {
+        color: '#4b5563'
+      }
+    },
+    axisLabel: {
+      color: '#9ca3af',
+      fontSize: 12
+    }
   },
-  yAxis: { type: 'value' },
-  series: [
-    {
-      name: 'Receita',
-      data: props.monthlyComparison.map(m => m.revenue),
-      type: 'bar',
-      itemStyle: { color: '#10B981' },
-    },
-    {
-      name: 'Despesa',
-      data: props.monthlyComparison.map(m => m.expense),
-      type: 'bar',
-      itemStyle: { color: '#EF4444' },
-    },
-    {
-      name: 'Margem',
-      data: props.monthlyComparison.map(m => m.margin),
-      type: 'line',
-      itemStyle: { color: '#3B82F6' },
-      smooth: true,
-    },
-  ],
-}));
-
-const cashFlowChartOption = computed(() => ({
-  color: ['#10B981', '#EF4444'],
-  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-  grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-  xAxis: {
-    type: 'category',
-    data: props.cashFlow.map(c => c.month),
-  },
-  yAxis: { type: 'value' },
-  series: [
-    {
-      name: 'Receita',
-      data: props.cashFlow.map(c => c.revenue),
-      type: 'bar',
-      itemStyle: { color: '#10B981' },
-    },
-    {
-      name: 'Despesa',
-      data: props.cashFlow.map(c => c.expense),
-      type: 'bar',
-      itemStyle: { color: '#EF4444' },
-    },
-  ],
-}));
-
-const expenseChartOption = computed(() => {
-  const data = props.expenseDistribution;
-  return {
-    color: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899'],
-    tooltip: { trigger: 'item' },
-    series: [
-      {
-        type: 'pie',
-        radius: '75%',
-        data: data.map(d => ({ name: d.name, value: d.value })),
-        emphasis: {
-          itemStyle: {
-            shadowBlur: 10,
-            shadowOffsetX: 0,
-            shadowColor: 'rgba(0, 0, 0, 0.5)',
-          },
-        },
-      },
-    ],
-  };
-});
-
-const topClientsChartOption = computed(() => ({
-  color: ['#3B82F6'],
-  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-  grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-  xAxis: { type: 'value' },
   yAxis: {
-    type: 'category',
-    data: props.topClients.map(c => c.client.substring(0, 15)),
+    type: 'value',
+    axisLine: {
+      lineStyle: {
+        color: '#4b5563'
+      }
+    },
+    splitLine: {
+      lineStyle: {
+        color: '#374151'
+      }
+    },
+    axisLabel: {
+      color: '#9ca3af',
+      formatter: (value) => {
+        if (value >= 1000) {
+          return `R$ ${(value / 1000).toFixed(0)}k`
+        }
+        return `R$ ${value}`
+      }
+    }
   },
   series: [
     {
-      name: 'Faturamento',
-      data: props.topClients.map(c => c.total),
+      name: 'Receita',
+      data: chartData.value.receita,
       type: 'bar',
-      itemStyle: { color: '#3B82F6' },
+      itemStyle: {
+        color: '#10b981'
+      }
     },
-  ],
-}));
-
-const yearComparisonChartOption = computed(() => {
-  if (!props.yearComparison || props.yearComparison.length === 0) {
-    return {};
-  }
-
-  return {
-    color: ['#10B981', '#EF4444', '#3B82F6'],
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
+    {
+      name: 'Despesa',
+      data: chartData.value.despesa,
+      type: 'bar',
+      itemStyle: {
+        color: '#ef4444'
+      }
     },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-    xAxis: {
-      type: 'category',
-      data: props.yearComparison.map(y => y.year.toString()),
-      boundaryGap: true,
-    },
-    yAxis: { type: 'value' },
-    series: [
-      {
-        name: 'Receita',
-        data: props.yearComparison.map(y => y.revenue),
-        type: 'bar',
-        itemStyle: { color: '#10B981' },
-      },
-      {
-        name: 'Despesa',
-        data: props.yearComparison.map(y => y.expense),
-        type: 'bar',
-        itemStyle: { color: '#EF4444' },
-      },
-      {
-        name: 'Ganho Líquido',
-        data: props.yearComparison.map(y => y.profit),
-        type: 'line',
-        smooth: true,
-        itemStyle: { color: '#3B82F6' },
-        yAxisIndex: 0,
-      },
-    ],
-  };
-});
+    {
+      name: 'Líquido',
+      data: chartData.value.liquido,
+      type: 'bar',
+      itemStyle: {
+        color: '#3b82f6'
+      }
+    }
+  ]
+}))
 
-const applyFilters = () => {
-  console.log('🔥 applyFilters chamado');
-  console.log('📅 Filtros:', filters.value);
+// Watcher para período selecionado
+watch(selectedPeriod, () => {
+  aplicarFiltroComPeriodo()
+})
+
+// Inicializar com período padrão (01/01 até hoje do ano atual)
+onMounted(() => {
+  const agora = new Date()
+  const primeiroDoAno = new Date(agora.getFullYear(), 0, 1)
   
-  // Validar se as datas foram selecionadas
-  if (!filters.value.start_date || !filters.value.end_date) {
-    console.warn('❌ Datas inválidas');
-    return;
-  }
-
-  console.log('✅ Datas válidas, fazendo requisição...');
+  startDate.value = primeiroDoAno.toISOString().split('T')[0]
+  endDate.value = agora.toISOString().split('T')[0]
   
-  // Construir URL com query params
-  const url = route('reports.index') + '?start_date=' + filters.value.start_date + '&end_date=' + filters.value.end_date;
-  console.log('🌐 URL:', url);
+  console.log('📅 Datas padrão:', { startDate: startDate.value, endDate: endDate.value })
   
-  // Fazer requisição GET com Inertia
-  router.get(url, {}, {
-    preserveScroll: true,
-    onSuccess: () => {
-      console.log('✅ Sucesso! Dados atualizados');
-      // Os gráficos serão atualizados automaticamente via watchers
-    },
-    onError: (errors) => {
-      console.error('❌ Erro:', errors);
-    },
-  });
-};
+  // Carregar dados iniciais com as datas padrão
+  setTimeout(() => {
+    aplicarFiltro()
+  }, 100)
+})
 
+// Funções
 const formatCurrency = (value) => {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL',
     minimumFractionDigits: 2,
-  }).format(value || 0);
-};
+  }).format(value || 0)
+}
 
 const formatStatus = (status) => {
   const statuses = {
@@ -665,22 +432,200 @@ const formatStatus = (status) => {
     paid: 'Paga',
     overdue: 'Vencida',
     rejected: 'Rejeitada',
-    approved: 'Aprovado',
-    pending_approval: 'Aguardando Aprovação',
-  };
-  return statuses[status] || status;
-};
+  }
+  return statuses[status] || status
+}
 
 const getStatusColor = (status) => {
   const colors = {
-    pending: 'bg-yellow-100 text-yellow-800',
-    partially_paid: 'bg-blue-100 text-blue-800',
-    paid: 'bg-green-100 text-green-800',
-    overdue: 'bg-red-100 text-red-800',
-    rejected: 'bg-red-100 text-red-800',
-    approved: 'bg-green-100 text-green-800',
-    pending_approval: 'bg-yellow-100 text-yellow-800',
-  };
-  return colors[status] || 'bg-gray-100 text-gray-800';
-};
+    pending: 'bg-yellow-900 text-yellow-200',
+    partially_paid: 'bg-blue-900 text-blue-200',
+    paid: 'bg-green-900 text-green-200',
+    overdue: 'bg-red-900 text-red-200',
+    rejected: 'bg-red-900 text-red-200',
+  }
+  return colors[status] || 'bg-gray-900 text-gray-200'
+}
+
+// Função para calcular datas baseado no período
+const calculateDateRange = (period) => {
+  const hoje = new Date()
+  let inicio = new Date()
+  
+  switch(period) {
+    case 'day':
+      // Apenas hoje
+      inicio = new Date(hoje)
+      inicio.setHours(0, 0, 0, 0)
+      return {
+        start: inicio.toISOString().split('T')[0],
+        end: hoje.toISOString().split('T')[0]
+      }
+    case 'week':
+      // Últimos 7 dias
+      inicio = new Date(hoje)
+      inicio.setDate(hoje.getDate() - 7)
+      return {
+        start: inicio.toISOString().split('T')[0],
+        end: hoje.toISOString().split('T')[0]
+      }
+    case 'month':
+      // Este mês
+      inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1)
+      return {
+        start: inicio.toISOString().split('T')[0],
+        end: hoje.toISOString().split('T')[0]
+      }
+    case 'year':
+      // Este ano
+      inicio = new Date(hoje.getFullYear(), 0, 1)
+      return {
+        start: inicio.toISOString().split('T')[0],
+        end: hoje.toISOString().split('T')[0]
+      }
+    default:
+      return {
+        start: startDate.value,
+        end: endDate.value
+      }
+  }
+}
+
+// Aplicar filtro com período
+const aplicarFiltroComPeriodo = () => {
+  const dateRange = calculateDateRange(selectedPeriod.value)
+  startDate.value = dateRange.start
+  endDate.value = dateRange.end
+  aplicarFiltro()
+}
+
+const processarDadosGrafico = (monthlyData) => {
+  if (!monthlyData || monthlyData.length === 0) {
+    chartData.value = {
+      categories: [],
+      receita: [],
+      despesa: [],
+      liquido: [],
+      series: []
+    }
+    return
+  }
+
+  const categories = []
+  const receita = []
+  const despesa = []
+  const liquido = []
+
+  monthlyData.forEach(item => {
+    // Formatar label baseado no período
+    let label = ''
+    const period = item.fullMonth || item.period || item.month
+    
+    if (selectedPeriod.value === 'day') {
+      const date = new Date(period)
+      label = date.toLocaleDateString('pt-BR', { month: '2-digit', day: '2-digit' })
+    } else if (selectedPeriod.value === 'week') {
+      const date = new Date(period)
+      label = `Sem ${Math.ceil(date.getDate() / 7)}`
+    } else if (selectedPeriod.value === 'month') {
+      // Se é período mensal, pode vir como "M/Y" ou "Y-m-d"
+      if (item.month && item.month.includes('/')) {
+        label = item.month
+      } else {
+        const date = new Date(period)
+        label = date.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' })
+      }
+    } else if (selectedPeriod.value === 'year') {
+      const date = new Date(period)
+      label = date.getFullYear().toString()
+    }
+
+    categories.push(label)
+    receita.push(parseFloat(item.revenue || 0))
+    despesa.push(parseFloat(item.expense || 0))
+    const liquid = parseFloat(item.revenue || 0) - parseFloat(item.expense || 0)
+    liquido.push(liquid)
+  })
+
+  chartData.value = {
+    categories,
+    receita,
+    despesa,
+    liquido,
+    series: [
+      { name: 'Receita', data: receita },
+      { name: 'Despesa', data: despesa },
+      { name: 'Líquido', data: liquido }
+    ]
+  }
+}
+
+const aplicarFiltro = async () => {
+  if (!startDate.value || !endDate.value) {
+    error.value = 'Por favor, selecione ambas as datas'
+    return
+  }
+
+  isLoading.value = true
+  error.value = ''
+
+  try {
+    console.log('🔄 Aplicando filtro:', { startDate: startDate.value, endDate: endDate.value, period: selectedPeriod.value })
+    
+    router.get(
+      reportsRoute.url({ query: { 
+        start_date: startDate.value, 
+        end_date: endDate.value,
+        granularity: selectedPeriod.value
+      } }),
+      {},
+      {
+        preserveState: true,
+        onSuccess: (page) => {
+          console.log('✅ Dados recebidos:', page.props)
+          
+          // Processar dados recebidos
+          const props = page.props
+          
+          dados.value = {
+            totalReceita: props.kpis?.totalRevenue || 0,
+            totalDespesa: props.kpis?.totalExpense || 0,
+            invoicesCount: props.kpis?.invoiceCount || 0,
+            expensesCount: props.kpis?.expenseCount || 0,
+            lucroLiquido: (props.kpis?.totalRevenue || 0) - (props.kpis?.totalExpense || 0),
+            margemLucro: props.kpis?.profitMarginPercent || 0,
+            ticketMedio: props.kpis?.averageInvoice || 0,
+            faturas: props.recentInvoices || [],
+            despesas: props.recentExpenses || [],
+            faturado: props.kpis?.faturado || 0,
+            recebido: props.kpis?.recebido || 0,
+            totalLeads: props.kpis?.totalLeads || 0,
+            convertidosLeads: props.kpis?.convertidosLeads || 0,
+            taxaConversao: props.kpis?.taxaConversao || 0,
+            orcamentosAprovados: props.kpis?.orcamentosAprovados || 0
+          }
+          
+          // Processar dados do gráfico
+          if (props.monthlyComparison) {
+            processarDadosGrafico(props.monthlyComparison)
+          }
+          
+          console.log('📊 Dados processados:', dados.value)
+          console.log('📈 Dados gráfico:', chartData.value)
+        },
+        onError: (errors) => {
+          console.error('❌ Erro ao buscar dados:', errors)
+          error.value = 'Erro ao carregar dados. Tente novamente.'
+        },
+        onFinish: () => {
+          isLoading.value = false
+        }
+      }
+    )
+  } catch (err) {
+    console.error('❌ Erro:', err)
+    error.value = err.message
+    isLoading.value = false
+  }
+}
 </script>
