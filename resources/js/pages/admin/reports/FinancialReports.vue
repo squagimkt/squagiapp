@@ -491,8 +491,9 @@ const calculateDateRange = (period) => {
         end: hoje.toISOString().split('T')[0]
       }
     case 'year':
-      // Este ano
-      inicio = new Date(hoje.getFullYear(), 0, 1)
+      // Últimos 5 anos (para comparativo anual)
+      // Se estamos em 2025, mostra 2021, 2022, 2023, 2024, 2025
+      inicio = new Date(hoje.getFullYear() - 4, 0, 1)
       return {
         start: inicio.toISOString().split('T')[0],
         end: hoje.toISOString().split('T')[0]
@@ -580,7 +581,8 @@ const processarDadosGrafico = async (monthlyData) => {
         label = date.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '')
       }
     } else if (selectedPeriod.value === 'year') {
-      // Formato: "2025"
+      // Formato: "2025", "2024", "2023", etc.
+      // Extrai o ano de cada período
       const date = new Date(period)
       label = date.getFullYear().toString()
     }

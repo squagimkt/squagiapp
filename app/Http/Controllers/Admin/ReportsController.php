@@ -141,7 +141,8 @@ class ReportsController extends Controller
     /**
      * Comparativo mensal: Pagamentos Recebidos, Despesa e Margem
      * Para períodos curtos (< 35 dias), agrupa por dia
-     * Para períodos longos (>= 35 dias), agrupa por mês
+     * Para períodos longos (35-500 dias), agrupa por mês
+     * Para períodos muito longos (> 500 dias), agrupa por ano
      */
     private function getMonthlyComparison($companyId, $startDate, $endDate)
     {
@@ -152,7 +153,12 @@ class ReportsController extends Controller
             return $this->getDailyComparison($companyId, $startDate, $endDate);
         }
 
-        // Para períodos longos, agrupar por mês
+        // Se o período é muito longo (mais de 500 dias), agrupar por ano
+        if ($daysDiff > 500) {
+            return $this->getYearlyComparison($companyId, $startDate, $endDate);
+        }
+
+        // Para períodos médios, agrupar por mês
         $payments = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
             ->whereDate('date', '>=', $startDate)
             ->whereDate('date', '<=', $endDate)
@@ -221,6 +227,49 @@ class ReportsController extends Controller
         }
 
         return $days;
+    }
+
+    /**
+     * Comparativo anual: para períodos muito longos (> 500 dias)
+     * Agrupa dados por ano
+     */
+    private function getYearlyComparison($companyId, $startDate, $endDate)
+    {
+        $payments = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->selectRaw("DATE_FORMAT(date, '%Y') as year, SUM(value) as revenue")
+            ->groupBy(DB::raw("DATE_FORMAT(date, '%Y')"))
+            ->orderBy('year')
+            ->get()
+            ->keyBy('year');
+
+        $expenses = $this->applyCompanyFilter(Expense::query(), $companyId)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->selectRaw("DATE_FORMAT(created_at, '%Y') as year, SUM(value) as total")
+            ->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y')"))
+            ->orderBy('year')
+            ->get()
+            ->keyBy('year');
+
+        // Gerar todos os anos no período
+        $years = [];
+        $current = $startDate->copy()->startOfYear();
+        
+        while ($current <= $endDate) {
+            $yearKey = $current->format('Y');
+            $years[] = [
+                'month' => $yearKey,
+                'fullMonth' => $current->format('Y-01-01'),
+                'revenue' => (float)($payments[$yearKey]->revenue ?? 0),
+                'expense' => (float)($expenses[$yearKey]->total ?? 0),
+                'margin' => (float)($payments[$yearKey]->revenue ?? 0) - (float)($expenses[$yearKey]->total ?? 0),
+            ];
+            $current->addYear();
+        }
+
+        return $years;
     }
 
     /**
