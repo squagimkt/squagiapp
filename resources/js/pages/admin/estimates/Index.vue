@@ -300,8 +300,10 @@ function buildQuery() {
   const data: Record<string, any> = {}
   const f = filters.value as Record<string, any>
 
-  // Converter perPage para número e sempre incluir, garantindo valor padrão
-  const perPageNum = parseInt(f.perPage) || 25
+  // Converter perPage para número - usar ?? em vez de || para permitir 0
+  const perPageNum = f.perPage !== undefined && f.perPage !== null && f.perPage !== '' 
+    ? parseInt(f.perPage) 
+    : 25
   data.perPage = perPageNum
   if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
   if (f.status && String(f.status).trim() !== '') data.status = String(f.status).trim()
