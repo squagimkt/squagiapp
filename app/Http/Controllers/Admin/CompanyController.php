@@ -133,13 +133,31 @@ class CompanyController extends Controller
      */
     public function expenses(Request $request, Company $company)
     {
-        $q = trim($request->input('q', ''));
-        $status = $request->input('status', '');
-        $type = $request->input('type', '');
-        $dateStart = $request->input('dateStart', '');
-        $dateEnd = $request->input('dateEnd', '');
+        $request->validate([
+            'q' => 'nullable|string|max:255',
+            'status' => 'nullable|string',
+            'type' => 'nullable|string',
+            'dateStart' => 'nullable|date',
+            'dateEnd' => 'nullable|date',
+            'perPage' => 'nullable|integer|in:0,10,25,50,100',
+        ]);
+
+        $filters = [
+            'q' => $request->input('q'),
+            'status' => $request->input('status'),
+            'type' => $request->input('type'),
+            'dateStart' => $request->input('dateStart'),
+            'dateEnd' => $request->input('dateEnd'),
+            'perPage' => (int) $request->input('perPage', 25),
+        ];
+
+        $q = $filters['q'];
+        $status = $filters['status'];
+        $type = $filters['type'];
+        $dateStart = $filters['dateStart'];
+        $dateEnd = $filters['dateEnd'];
         $page = max(1, (int) $request->input('page', 1));
-        $perPage = max(1, (int) $request->input('perPage', 10));
+        $perPage = $filters['perPage'];
 
         $query = $company->expenses()->with(['category', 'user', 'company', 'payments']);
 
@@ -195,9 +213,99 @@ class CompanyController extends Controller
         // Clone query AFTER filters for statistics
         $statsQuery = clone $query;
 
-        $query->orderBy('payment_limit_date', 'desc');
+        $orderedQuery = $query->orderBy('payment_limit_date', 'desc');
 
-        $expenses = $query->paginate($perPage, ['*'], 'page', $page);
+        // Se perPage é 0 ou negativo, retorna todos os registros sem paginação
+        if ($filters['perPage'] <= 0) {
+            $expensesCollection = $orderedQuery->get();
+
+            $expensesData = [
+                'data' => collect($expensesCollection)->map(function ($expense) {
+                    $paidValue = $expense->payments->sum('value');
+                    
+                    // Determine status_label: calculates 'partial' if partially paid
+                    $statusLabel = $expense->status;
+                    if ($statusLabel === StatusEnum::EXPENSE_PENDING && $paidValue > 0.01 && $paidValue < $expense->value) {
+                        $statusLabel = 'partial';
+                    }
+                    
+                    return [
+                        'id' => $expense->id,
+                        'name' => $expense->name,
+                        'type' => $expense->type,
+                        'status' => $expense->status,
+                        'status_label' => $statusLabel,
+                        'payment_limit_date' => $expense->payment_limit_date,
+                        'payment_limit_date_formatted' => $expense->payment_limit_date 
+                            ? \Carbon\Carbon::parse($expense->payment_limit_date)->format('d/m/Y') 
+                            : null,
+                        'value' => $expense->value,
+                        'value_formatted' => 'R$ ' . number_format($expense->value, 2, ',', '.'),
+                        'is_overdue' => $expense->status === StatusEnum::EXPENSE_PENDING && $expense->payment_limit_date < now(),
+                        'category' => $expense->category ? [
+                            'id' => $expense->category->id,
+                            'name' => $expense->category->name,
+                        ] : null,
+                        'user' => $expense->user,
+                        'company' => $expense->company,
+                        'file_url' => $expense->file_path ? asset('storage/' . $expense->file_path) : null,
+                    ];
+                })->toArray(),
+                'meta' => [
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => $expensesCollection->count(),
+                    'total' => $expensesCollection->count(),
+                    'from' => 1,
+                    'to' => $expensesCollection->count(),
+                ],
+            ];
+        } else {
+            $expenses = $orderedQuery->paginate($perPage, ['*'], 'page', $page);
+
+            // Format expenses data
+            $expensesData = [
+                'data' => collect($expenses->items())->map(function ($expense) {
+                    $paidValue = $expense->payments->sum('value');
+                    
+                    // Determine status_label: calculates 'partial' if partially paid
+                    $statusLabel = $expense->status;
+                    if ($statusLabel === StatusEnum::EXPENSE_PENDING && $paidValue > 0.01 && $paidValue < $expense->value) {
+                        $statusLabel = 'partial';
+                    }
+                    
+                    return [
+                        'id' => $expense->id,
+                        'name' => $expense->name,
+                        'type' => $expense->type,
+                        'status' => $expense->status,
+                        'status_label' => $statusLabel,
+                        'payment_limit_date' => $expense->payment_limit_date,
+                        'payment_limit_date_formatted' => $expense->payment_limit_date 
+                            ? \Carbon\Carbon::parse($expense->payment_limit_date)->format('d/m/Y') 
+                            : null,
+                        'value' => $expense->value,
+                        'value_formatted' => 'R$ ' . number_format($expense->value, 2, ',', '.'),
+                        'is_overdue' => $expense->status === StatusEnum::EXPENSE_PENDING && $expense->payment_limit_date < now(),
+                        'category' => $expense->category ? [
+                            'id' => $expense->category->id,
+                            'name' => $expense->category->name,
+                        ] : null,
+                        'user' => $expense->user,
+                        'company' => $expense->company,
+                        'file_url' => $expense->file_path ? asset('storage/' . $expense->file_path) : null,
+                    ];
+                })->toArray(),
+                'meta' => [
+                    'current_page' => $expenses->currentPage(),
+                    'last_page' => $expenses->lastPage(),
+                    'per_page' => $expenses->perPage(),
+                    'total' => $expenses->total(),
+                    'from' => $expenses->firstItem() ?? 0,
+                    'to' => $expenses->lastItem() ?? 0,
+                ],
+            ];
+        }
 
         // Calculate statistics based on filters
         $allExpenses = $statsQuery->get();
@@ -211,61 +319,11 @@ class CompanyController extends Controller
             'paid_value' => $allExpenses->where('status', StatusEnum::EXPENSE_PAID)->sum('value'),
         ];
 
-        // Format expenses data
-        $expensesData = [
-            'data' => collect($expenses->items())->map(function ($expense) {
-                $paidValue = $expense->payments->sum('value');
-                
-                // Determine status_label: calculates 'partial' if partially paid
-                $statusLabel = $expense->status;
-                if ($statusLabel === StatusEnum::EXPENSE_PENDING && $paidValue > 0.01 && $paidValue < $expense->value) {
-                    $statusLabel = 'partial';
-                }
-                
-                return [
-                    'id' => $expense->id,
-                    'name' => $expense->name,
-                    'type' => $expense->type,
-                    'status' => $expense->status,
-                    'status_label' => $statusLabel,
-                    'payment_limit_date' => $expense->payment_limit_date,
-                    'payment_limit_date_formatted' => $expense->payment_limit_date 
-                        ? \Carbon\Carbon::parse($expense->payment_limit_date)->format('d/m/Y') 
-                        : null,
-                    'value' => $expense->value,
-                    'value_formatted' => 'R$ ' . number_format($expense->value, 2, ',', '.'),
-                    'is_overdue' => $expense->status === StatusEnum::EXPENSE_PENDING && $expense->payment_limit_date < now(),
-                    'category' => $expense->category ? [
-                        'id' => $expense->category->id,
-                        'name' => $expense->category->name,
-                    ] : null,
-                    'user' => $expense->user,
-                    'company' => $expense->company,
-                    'file_url' => $expense->file_path ? asset('storage/' . $expense->file_path) : null,
-                ];
-            }),
-            'meta' => [
-                'current_page' => $expenses->currentPage(),
-                'last_page' => $expenses->lastPage(),
-                'per_page' => $expenses->perPage(),
-                'total' => $expenses->total(),
-                'from' => $expenses->firstItem() ?? 0,
-                'to' => $expenses->lastItem() ?? 0,
-            ],
-        ];
-
         return Inertia::render('admin/company/expenses', [
             'company' => $company,
             'expenses' => $expensesData,
             'statistics' => $statistics,
-            'filters' => [
-                'q' => $q,
-                'status' => $status,
-                'type' => $type,
-                'dateStart' => $dateStart,
-                'dateEnd' => $dateEnd,
-                'perPage' => $perPage,
-            ],
+            'filters' => $filters,
         ]);
     }
 

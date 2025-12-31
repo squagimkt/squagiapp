@@ -79,15 +79,17 @@
               :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }"
             >
               <option value="10">10</option>
-              <option value="25">25</option>
+              <option value="25" selected>25</option>
               <option value="50">50</option>
               <option value="100">100</option>
+              <option value="0">Todos</option>
             </select>
 
             <div class="relative w-full sm:flex-1 hidden sm:block">
               <input 
                 v-model="filters.q"
-                @input="search"
+                @keyup.enter="handleSearchEnter"
+                @blur="handleSearchBlur"
                 placeholder="Pesquisar" 
                 class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border" 
                 :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }"
@@ -203,8 +205,8 @@
           </div>
         </div>
 
-        <!-- Paginação (fora da tabela) -->
-        <div v-if="expenses.meta.last_page > 1" class="mt-4 flex justify-center">
+        <!-- Paginação (fora da tabela) - Desabilitada quando perPage é 0 (Todos) -->
+        <div v-if="expenses.meta.last_page > 1 && parseInt(filters.perPage) > 0" class="mt-4 flex justify-center">
           <div class="flex flex-col items-center gap-3">
             <!-- Controles de navegação -->
             <div class="flex items-center gap-2">
@@ -302,18 +304,24 @@ const filters = ref({
   type: initFilters.type || '',
   dateStart: initFilters.dateStart || '',
   dateEnd: initFilters.dateEnd || '',
-  perPage: initFilters.perPage || 10,
+  perPage: initFilters.perPage !== undefined && initFilters.perPage !== null 
+    ? String(initFilters.perPage)
+    : '25'
 })
 
-// Sincroniza filtros quando props.filters mudar (após navegação)
-watch(() => (page.props as any).filters, (newFilters) => {
+watch(() => (page.props as any).filters, (newFilters: any) => {
   if (newFilters) {
-    filters.value.q = newFilters.q || ''
-    filters.value.status = newFilters.status || ''
-    filters.value.type = newFilters.type || ''
-    filters.value.dateStart = newFilters.dateStart || ''
-    filters.value.dateEnd = newFilters.dateEnd || ''
-    filters.value.perPage = newFilters.perPage || 10
+    const perPageValue = newFilters.perPage !== undefined && newFilters.perPage !== null 
+      ? String(newFilters.perPage)
+      : '25'
+    filters.value = {
+      q: newFilters.q || '',
+      status: newFilters.status || '',
+      type: newFilters.type || '',
+      dateStart: newFilters.dateStart || '',
+      dateEnd: newFilters.dateEnd || '',
+      perPage: perPageValue
+    }
   }
 }, { immediate: true })
 
@@ -339,11 +347,17 @@ const paginationPages = computed(() => {
 })
 
 let searchTimer: number | undefined
+let enterPressed = false
 
 function buildQuery() {
   const data: Record<string, any> = {}
   const f = filters.value as Record<string, any>
-  if (f.perPage) data.perPage = f.perPage
+
+  // Converter perPage para número - usar ?? em vez de || para permitir 0
+  const perPageNum = f.perPage !== undefined && f.perPage !== null && f.perPage !== '' 
+    ? parseInt(f.perPage) 
+    : 25
+  data.perPage = perPageNum
   if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
   if (f.status && String(f.status).trim() !== '') data.status = String(f.status).trim()
   if (f.type && String(f.type).trim() !== '') data.type = String(f.type).trim()
@@ -364,7 +378,35 @@ function search(...args: any[]) {
     })
   }
   if (immediate) return run()
-  searchTimer = window.setTimeout(run, 200)
+  searchTimer = window.setTimeout(run, 150)
+}
+
+// Handler para ENTER: executa a busca imediatamente
+function handleSearchEnter() {
+  enterPressed = true
+  if (searchTimer) window.clearTimeout(searchTimer)
+  router.get(`/admin/companies/${company.value.id}/expenses`, { ...buildQuery(), page: 1 }, {
+    preserveState: false,
+    preserveScroll: true,
+    replace: true,
+    only: ['expenses', 'statistics', 'filters']
+  })
+}
+
+// Handler para BLUR: executa a busca apenas se ENTER não foi pressionado
+function handleSearchBlur() {
+  if (enterPressed) {
+    enterPressed = false
+    return
+  }
+  
+  if (searchTimer) window.clearTimeout(searchTimer)
+  router.get(`/admin/companies/${company.value.id}/expenses`, { ...buildQuery(), page: 1 }, {
+    preserveState: false,
+    preserveScroll: true,
+    replace: true,
+    only: ['expenses', 'statistics', 'filters']
+  })
 }
 
 function changePage(page: number) {
