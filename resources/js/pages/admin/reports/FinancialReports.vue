@@ -487,9 +487,8 @@ const calculateDateRange = (period) => {
       }
     case 'year':
       // Últimos 5 anos (para comparativo anual)
-      // O backend será responsável por retornar os últimos 5 anos
-      // Enviamos um período que garanta capturas todos os anos necessários
-      inicio = new Date(1900, 0, 1) // Data bem antiga para não filtrar no backend
+      // Enviar de 2021 até hoje - backend retorna últimos 5 anos
+      inicio = new Date(2021, 0, 1)
       return {
         start: inicio.toISOString().split('T')[0],
         end: hoje.toISOString().split('T')[0]
@@ -542,8 +541,6 @@ const processarDadosGrafico = async (monthlyData) => {
     let label = ''
     const period = item.fullMonth || item.period || item.month
     
-    console.log(`Item ${index}:`, { period, item })
-    
     if (selectedPeriod.value === 'day') {
       // Formato: "30/12"
       const date = new Date(period)
@@ -568,9 +565,8 @@ const processarDadosGrafico = async (monthlyData) => {
       }
     } else if (selectedPeriod.value === 'year') {
       // Formato: "2025", "2024", "2023", etc.
-      // Extrai o ano de cada período
-      const date = new Date(period)
-      label = date.getFullYear().toString()
+      // O backend fornece o ano diretamente em item.month
+      label = item.month
     }
 
     categories.push(label)
@@ -579,8 +575,6 @@ const processarDadosGrafico = async (monthlyData) => {
     const liquid = parseFloat(item.revenue || 0) - parseFloat(item.expense || 0)
     liquido.push(liquid)
   })
-
-  console.log('✅ Dados processados:', { categories, receita, despesa, liquido })
 
   chartData.value = {
     categories,
@@ -594,11 +588,8 @@ const processarDadosGrafico = async (monthlyData) => {
     ]
   }
   
-  console.log('📈 chartData.value atualizado:', chartData.value)
-  
   // Aguardar a próxima atualização do DOM
   await nextTick()
-  console.log('✨ nextTick concluído')
 }
 
 const aplicarFiltro = async () => {
@@ -648,12 +639,8 @@ const aplicarFiltro = async () => {
           
           // Processar dados do gráfico
           if (props.monthlyComparison) {
-            console.log('📊 monthlyComparison do backend:', props.monthlyComparison)
             await processarDadosGrafico(props.monthlyComparison)
           }
-          
-          console.log('📊 Dados processados:', dados.value)
-          console.log('📈 Dados gráfico:', chartData.value)
         },
         onError: (errors) => {
           console.error('❌ Erro ao buscar dados:', errors)
