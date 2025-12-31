@@ -17,7 +17,7 @@ class CouponController extends Controller
     public function listJson()
     {
         $q = request()->query('q');
-        $pageSize = (int) request()->query('page_size', 10);
+        $pageSize = (int) request()->query('page_size', 25);
         $page = (int) request()->query('page', 1);
         $start = request()->query('start');
         $end = request()->query('end');
@@ -65,7 +65,7 @@ class CouponController extends Controller
             $count = $collection->count();
             $meta = [
                 'total' => $count,
-                'per_page' => $count,
+                'per_page' => 0,
                 'current_page' => 1,
                 'from' => $count ? 1 : null,
                 'to' => $count ? $count : null,

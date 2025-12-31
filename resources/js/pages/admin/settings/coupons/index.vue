@@ -63,22 +63,30 @@
         </div>
       </form>
 
-      <div class="mt-4 mb-2 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <select v-model="pageSize" aria-label="Mostrar" class="p-2 h-10 rounded bg-neutral-800 text-neutral-100 w-16">
-            <option :value="10">10</option>
-            <option :value="25">25</option>
-            <option :value="50">50</option>
-            <option :value="100">100</option>
-            <option :value="0">Todos</option>
+      <div class="mt-4 mb-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="w-full sm:flex sm:items-center gap-3 sm:flex-1">
+          <!-- Seletor de página size -->
+          <select v-model="filters.perPage" @change="handlePerPageChange"
+            class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto"
+            :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }">
+            <option value="10">10</option>
+            <option value="25" selected>25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="0">Todos</option>
           </select>
 
-          <input v-model="search" placeholder="Pesquisar" aria-label="Pesquisar cupom" class="w-48 p-2 h-10 rounded bg-neutral-800 text-neutral-100" />
+          <!-- Input de pesquisa -->
+          <div class="relative w-full sm:flex-1">
+            <input v-model="filters.q" @keyup.enter="handleSearchEnter" @blur="handleSearchBlur" placeholder="Pesquisar"
+              class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border"
+              :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
+          </div>
         </div>
 
         <div class="flex items-center gap-2">
-          <input v-model="filterStart" type="date" placeholder="Início" aria-label="Data início" class="p-2 h-10 rounded bg-neutral-800 text-neutral-100 date-white-icon" />
-          <input v-model="filterEnd" :min="filterStart || today" type="date" placeholder="Fim" aria-label="Data fim" class="p-2 h-10 rounded bg-neutral-800 text-neutral-100 date-white-icon" />
+          <input v-model="filters.filterStart" type="date" placeholder="Início" aria-label="Data início" class="p-2 h-10 rounded bg-neutral-800 text-neutral-100 date-white-icon" />
+          <input v-model="filters.filterEnd" :min="filters.filterStart || today" type="date" placeholder="Fim" aria-label="Data fim" class="p-2 h-10 rounded bg-neutral-800 text-neutral-100 date-white-icon" />
         </div>
       </div>
 
@@ -137,8 +145,8 @@
         </table>
       </div>
 
-      <!-- Pagination -->
-      <div class="mt-4 flex flex-col items-center">
+      <!-- Pagination - Desabilitada quando perPage é 0 (Todos) -->
+      <div v-if="totalPages() > 1 && filterPerPageValue > 0" class="mt-4 flex flex-col items-center">
         <div class="inline-flex items-center gap-2 mb-2">
           <button @click.prevent="prevPage" :disabled="currentPage === 1" class="px-3 py-1 bg-neutral-800 rounded text-neutral-200 hover:bg-neutral-700">«</button>
           <template v-for="n in Math.min(5, totalPages())" :key="n">
@@ -171,10 +179,11 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Head } from '@inertiajs/vue3'
-import { ref, reactive, onMounted, watch } from 'vue'
+import { ref, reactive, onMounted, watch, computed } from 'vue'
 import { useToast } from 'vue-toastification'
 
 const toast = useToast()
+
 // helper: today's date in YYYY-MM-DD for input[type=date] defaults/mins
 function todayISO() {
   const d = new Date()
@@ -183,13 +192,27 @@ function todayISO() {
   const day = String(d.getDate()).padStart(2, '0')
   return `${y}-${m}-${day}`
 }
+
 const today = todayISO()
+
+// Filters object
+const filters = reactive({
+  q: '',
+  perPage: '25',
+  filterStart: today,
+  filterEnd: null as string | null
+})
+
+// Computed para obter o valor numérico de perPage com tratamento correto de 0
+const filterPerPageValue = computed(() => {
+  const val = filters.perPage
+  return val !== undefined && val !== null && val !== ''
+    ? parseInt(String(val))
+    : 25
+})
+
 const items = ref<any[]>([])
 const form = reactive<any>({ code: '', type: 'percent', value: null, max_uses: null, max_uses_per_company: null, start_date: today, end_date: null, active: true })
-const pageSize = ref(10)
-const search = ref('')
-const filterStart = ref<string | null>(today)
-const filterEnd = ref<string | null>(null)
 const currentPage = ref(1)
 const total = ref(0)
 const perPage = ref(0)
@@ -201,16 +224,47 @@ const updating = ref<any>({})
 
 function resetForm() { form.code = ''; form.type = 'percent'; form.value = null; form.max_uses = null; form.max_uses_per_company = null; form.start_date = today; form.end_date = null; form.active = true }
 
+// Build query params
+function buildQuery() {
+  const params = new URLSearchParams()
+  if (filters.q) params.set('q', filters.q)
+  const perPageNum = filterPerPageValue.value >= 0 ? filterPerPageValue.value : 25
+  params.set('page_size', String(perPageNum))
+  if (filters.filterStart) params.set('start', filters.filterStart)
+  if (filters.filterEnd) params.set('end', filters.filterEnd)
+  params.set('page', String(currentPage.value))
+  return params.toString()
+}
+
+// Search handlers
+let searchTimer: number | undefined
+let lastSearchTime = 0
+
+function handleSearchEnter() {
+  if (searchTimer) window.clearTimeout(searchTimer)
+  lastSearchTime = Date.now()
+  currentPage.value = 1
+  reload()
+}
+
+function handleSearchBlur() {
+  const timeSinceLastSearch = Date.now() - lastSearchTime
+  if (timeSinceLastSearch > 300) {
+    if (searchTimer) window.clearTimeout(searchTimer)
+    currentPage.value = 1
+    reload()
+  }
+}
+
+function handlePerPageChange() {
+  const perPageNum = filterPerPageValue.value >= 0 ? filterPerPageValue.value : 25
+  currentPage.value = 1
+  reload()
+}
+
 async function reload() {
   try {
-    const params = new URLSearchParams()
-    if (search.value) params.set('q', search.value)
-    if (pageSize.value !== null) params.set('page_size', String(pageSize.value))
-    if (filterStart.value) params.set('start', filterStart.value)
-    if (filterEnd.value) params.set('end', filterEnd.value)
-    if (currentPage.value) params.set('page', String(currentPage.value))
-
-    const url = '/admin/coupons/json' + (params.toString() ? ('?' + params.toString()) : '')
+    const url = '/admin/coupons/json' + (buildQuery() ? ('?' + buildQuery()) : '')
     const res = await fetch(url, { headers: { Accept: 'application/json' } })
     const json = await res.json().catch(() => null)
     if (!json) { items.value = []; return }
@@ -219,7 +273,7 @@ async function reload() {
       // legacy: returned array
       items.value = json
       total.value = json.length
-      perPage.value = pageSize.value === 0 ? json.length : pageSize.value
+      perPage.value = filterPerPageValue.value === 0 ? json.length : filterPerPageValue.value
       fromIndex.value = json.length ? 1 : null
       toIndex.value = json.length ? json.length : null
       currentPage.value = 1
@@ -227,7 +281,7 @@ async function reload() {
       items.value = json.data || []
       const m = json.meta || {}
       total.value = m.total || items.value.length
-      perPage.value = m.per_page || (pageSize.value === 0 ? total.value : pageSize.value)
+      perPage.value = m.per_page || (filterPerPageValue.value === 0 ? total.value : filterPerPageValue.value)
       fromIndex.value = m.from || (items.value.length ? 1 : null)
       toIndex.value = m.to || (items.value.length ? items.value.length : null)
       currentPage.value = m.current_page || currentPage.value
@@ -315,6 +369,7 @@ function formatDate(dateStr: string | null) {
     return String(dateStr)
   }
 }
+
 function cancelEdit() {
   editingId.value = null
   resetForm()
@@ -412,14 +467,9 @@ async function toggleActive(c: any) {
   }
 }
 
-watch(search, () => {
-  // debounce
-  setTimeout(() => { currentPage.value = 1; reload() }, 400)
-})
-
-watch(pageSize, () => { currentPage.value = 1; reload() })
-watch(filterStart, () => { currentPage.value = 1; reload() })
-watch(filterEnd, () => { currentPage.value = 1; reload() })
+// Watch filters for date changes
+watch(() => filters.filterStart, () => { currentPage.value = 1; reload() })
+watch(() => filters.filterEnd, () => { currentPage.value = 1; reload() })
 
 // Keep max uses fields mutually exclusive: when one is set, clear the other
 watch(() => form.max_uses, (v) => {
