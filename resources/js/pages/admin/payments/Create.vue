@@ -358,7 +358,10 @@ function onUserSearch() {
 
 // Load company users for select dropdown
 async function loadCompanyUsersForSelect(companyId: number) {
-  if (!companyId) return
+  if (!companyId) {
+    companyUsers.value = []
+    return
+  }
   
   try {
     const url = `/admin/companies/${companyId}/users/json?perPage=100`
@@ -370,10 +373,23 @@ async function loadCompanyUsersForSelect(companyId: number) {
     if (response.ok) {
       const data = await response.json()
       // Atualizar a lista de usuários da empresa no select
-      companyUsers.value = data.data || []
+      const users = data.data || []
+      
+      // Transformar para o formato esperado pelo select se necessário
+      companyUsers.value = users.map((u: any) => ({
+        id: u.user?.id || u.id,
+        name: u.user?.name || u.name,
+        email: u.user?.email || u.email
+      }))
+      
+      console.log('Company users loaded:', companyUsers.value)
+    } else {
+      console.error('Failed to load company users. Status:', response.status)
+      companyUsers.value = []
     }
   } catch (error) {
     console.error('Error loading company users for select:', error)
+    companyUsers.value = []
   }
 }
 
@@ -617,6 +633,11 @@ async function initializeFromInvoice() {
   
   // Carregar pagamentos existentes primeiro
   await loadInvoicePayments(invoice.id)
+  
+  // Carregar usuários da empresa da fatura
+  if (invoice.company?.id) {
+    await loadCompanyUsersForSelect(invoice.company.id)
+  }
   
   // Set payment value to remaining balance
   const maxValue = getMaxPaymentValue()
