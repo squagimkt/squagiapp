@@ -71,7 +71,7 @@
           </select>
 
           <div class="relative w-full sm:flex-1">
-            <input v-model="filters.q" @keyup.enter="search" @blur="search" placeholder="Pesquisar"
+            <input v-model="filters.q" @keyup.enter="handleSearchEnter" @blur="handleSearchBlur" placeholder="Pesquisar"
               class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border"
               :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
           </div>
@@ -175,7 +175,7 @@
       </div>
 
       <!-- Paginação - Desabilitada quando perPage é 0 (Todos) -->
-      <div v-if="invoices.meta.last_page > 1 && filters.perPage >= 0" class="mt-4 flex justify-center">
+      <div v-if="invoices.meta.last_page > 1 && parseInt(filters.perPage) > 0" class="mt-4 flex justify-center">
         <PaginationControl 
           :meta="{ current_page: metaSafe.current_page, last_page: metaSafe.last_page, total: metaSafe.total, per_page: metaSafe.per_page, from: metaSafe.from, to: metaSafe.to }" 
           @pagechange="changePage"
@@ -321,6 +321,8 @@ watch(() => (page.props as any).filters, (newFilters) => {
 }, { immediate: true });
 
 let searchTimer: number | undefined
+let lastSearchTime = 0
+
 function buildQuery() {
   const data: Record<string, any> = {}
   const f = filters.value as Record<string, any>
@@ -344,10 +346,27 @@ function search(...args: any[]) {
   const immediate = args[0] === true
   if (searchTimer) window.clearTimeout(searchTimer)
   const run = () => {
+    lastSearchTime = Date.now()
     router.get('/admin/invoices', { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
   }
   if (immediate) return run()
   searchTimer = window.setTimeout(run, 200)
+}
+
+// Handler para ENTER: executa a busca imediatamente
+function handleSearchEnter() {
+  if (searchTimer) window.clearTimeout(searchTimer)
+  lastSearchTime = Date.now()
+  router.get('/admin/invoices', { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
+}
+
+// Handler para BLUR: executa a busca apenas se não foi feita nos últimos 300ms (ENTER)
+function handleSearchBlur() {
+  const timeSinceLastSearch = Date.now() - lastSearchTime
+  if (timeSinceLastSearch > 300) {
+    if (searchTimer) window.clearTimeout(searchTimer)
+    router.get('/admin/invoices', { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
+  }
 }
 
 function changePage(pageNum: number) {

@@ -68,7 +68,7 @@
           </select>
 
           <div class="relative w-full sm:flex-1">
-            <input v-model="filters.q" @keyup.enter="search" @blur="search" placeholder="Pesquisar"
+            <input v-model="filters.q" @keyup.enter="handleSearchEnter" @blur="handleSearchBlur" placeholder="Pesquisar"
               class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border"
               :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
           </div>
@@ -326,6 +326,30 @@ function search(...args: any[]) {
     replace: true
   });
   if (immediate) return run(); searchTimer = window.setTimeout(run, 200)
+}
+
+let lastSearchTime = 0
+
+function handleSearchEnter() {
+  if (searchTimer) window.clearTimeout(searchTimer)
+  lastSearchTime = Date.now()
+  router.get('/admin/estimates', { ...buildQuery(), page: 1 }, {
+    preserveState: false,
+    preserveScroll: true,
+    replace: true
+  });
+}
+
+function handleSearchBlur() {
+  const timeSinceLastSearch = Date.now() - lastSearchTime
+  if (timeSinceLastSearch > 300) {
+    if (searchTimer) window.clearTimeout(searchTimer)
+    router.get('/admin/estimates', { ...buildQuery(), page: 1 }, {
+      preserveState: false,
+      preserveScroll: true,
+      replace: true
+    });
+  }
 }
 
 function changePage(pageNum: number) {

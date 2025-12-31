@@ -22,7 +22,7 @@ class InvoiceController extends Controller
             'client_type' => 'nullable|string|in:lead,company',
             'dateStart' => 'nullable|date',
             'dateEnd' => 'nullable|date',
-            'perPage' => 'nullable|integer|min:5|max:100'
+            'perPage' => 'nullable|integer|in:0,10,25,50,100'
         ]);
 
         $filters = [
