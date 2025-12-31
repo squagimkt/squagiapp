@@ -378,23 +378,38 @@ async function loadCompanyUsersForSelect(companyId: number) {
     
     if (response.ok) {
       const data = await response.json()
-      console.log('Raw response data:', data)
+      console.log('Raw API response:', JSON.stringify(data, null, 2))
       
       // Atualizar a lista de usuários da empresa no select
-      const users = data.data || []
+      const users = data.data || data || []
       console.log('Users array:', users)
+      console.log('Users array length:', users.length)
+      
+      if (!Array.isArray(users)) {
+        console.error('Users is not an array:', users)
+        companyUsers.value = []
+        return
+      }
       
       // Mapear dados do endpoint para formato do select
       companyUsers.value = users.map((item: any) => {
-        const user = item.user || item
+        console.log('Processing item:', item)
+        
+        // Tentar pegar dados do user nested ou do item direto
+        const userData = item.user || item
+        const userId = userData.id
+        const userName = userData.name || `${userData.first_name || ''} ${userData.last_name || ''}`.trim() || userData.email
+        
+        console.log(`Mapped user: id=${userId}, name=${userName}`)
+        
         return {
-          id: user.id,
-          name: user.name || `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.email,
-          email: user.email
+          id: userId,
+          name: userName,
+          email: userData.email
         }
       })
       
-      console.log('Mapped company users:', companyUsers.value)
+      console.log('Final company users:', companyUsers.value)
     } else {
       console.error('Failed to load company users. Status:', response.status)
       const errorText = await response.text()
