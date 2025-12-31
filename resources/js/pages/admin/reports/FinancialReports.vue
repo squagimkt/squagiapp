@@ -386,6 +386,14 @@ watch(() => props.filters, (newFilters) => {
   filters.value.end_date = newFilters.end_date;
 }, { deep: true });
 
+// Recarregar gráficos quando os dados principais mudam
+watch(() => [props.monthlyComparison, props.revenueTrend, props.cashFlow], () => {
+  // Forçar recálculo dos gráficos
+  if (monthlyChart.value) monthlyChart.value.resizeObserver?.checkSize();
+  if (trendChart.value) trendChart.value.resizeObserver?.checkSize();
+  if (cashFlowChart.value) cashFlowChart.value.resizeObserver?.checkSize();
+}, { deep: true });
+
 const monthlyChart = ref(null);
 const trendChart = ref(null);
 const cashFlowChart = ref(null);
@@ -533,7 +541,7 @@ const topClientsChartOption = computed(() => ({
 }));
 
 const applyFilters = () => {
-  console.log('Filtros antes de enviar:', {
+  console.log('Aplicando filtros:', {
     start_date: filters.value.start_date,
     end_date: filters.value.end_date,
   });
@@ -542,7 +550,8 @@ const applyFilters = () => {
     start_date: filters.value.start_date,
     end_date: filters.value.end_date,
   }, {
-    preserveScroll: true,
+    preserveScroll: false,
+    replace: false,
   });
 };
 
