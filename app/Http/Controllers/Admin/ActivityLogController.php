@@ -21,10 +21,6 @@ class ActivityLogController
             $query->where('action', $request->action);
         }
 
-        if ($request->filled('category')) {
-            $query->where('category', $request->category);
-        }
-
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
@@ -69,14 +65,12 @@ class ActivityLogController
         // Obter opções para filtros
         $userTypes = ['user', 'system', 'webhook'];
         $actions = ActivityLog::distinct('action')->pluck('action')->filter()->toArray();
-        $categories = ActivityLog::distinct('category')->pluck('category')->filter()->toArray();
 
         return Inertia::render('admin/activity-logs/Index', [
             'logs' => $logs,
             'filters' => [
                 'userTypes' => $userTypes,
                 'actions' => $actions,
-                'categories' => $categories,
             ],
             'query' => $request->all(),
         ]);

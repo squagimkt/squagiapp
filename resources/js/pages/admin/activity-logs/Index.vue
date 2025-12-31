@@ -37,20 +37,6 @@
             <option value="webhook">Webhook</option>
           </select>
 
-          <select v-model="filters.category" @change="search"
-            class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto"
-            style="background: #262626; color: #818081; border-color: #3a3a3a;">
-            <option value="">Categoria</option>
-            <option value="financial">Financeiro</option>
-            <option value="lead">Lead</option>
-            <option value="system">Sistema</option>
-            <option value="notification">Notificação</option>
-            <option value="user">Usuário</option>
-            <option value="company">Empresa</option>
-            <option value="security">Segurança</option>
-            <option value="integration">Integração</option>
-          </select>
-
           <select v-model="filters.action" @change="search"
             class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto"
             style="background: #262626; color: #818081; border-color: #3a3a3a;">
@@ -156,7 +142,6 @@ const serverQuery = (page.props as any).query || {}
 const filters = ref({
   search: serverQuery.search || '',
   user_type: serverQuery.user_type || '',
-  category: serverQuery.category || '',
   action: serverQuery.action || '',
   perPage: String(serverQuery.perPage !== undefined && serverQuery.perPage !== null ? serverQuery.perPage : '25')
 })
@@ -188,7 +173,6 @@ function buildQuery() {
   data.perPage = perPageNum
   if (filters.value.search?.trim()) data.search = filters.value.search.trim()
   if (filters.value.user_type?.trim()) data.user_type = filters.value.user_type.trim()
-  if (filters.value.category?.trim()) data.category = filters.value.category.trim()
   if (filters.value.action?.trim()) data.action = filters.value.action.trim()
   return data
 }
