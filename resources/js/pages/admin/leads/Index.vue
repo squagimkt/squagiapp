@@ -17,13 +17,15 @@
 
       <div class="flex flex-col sm:flex-row gap-3 mb-4 items-stretch sm:items-center">
         <div class="flex items-center gap-3 flex-1">
-          <select v-model.number="filters.perPage" @change="search(true)" class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
-            <option :value="10">10</option>
-            <option :value="25">25</option>
-            <option :value="50">50</option>
+          <select v-model="filters.perPage" @change="search" class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }">
+            <option value="10">10</option>
+            <option value="25" selected>25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="0">Todos</option>
           </select>
 
-          <input v-model="filters.q" @input="debouncedSearch" placeholder="Pesquisar" class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
+          <input v-model="filters.q" @keyup.enter="handleSearchEnter" @blur="handleSearchBlur" placeholder="Pesquisar" class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
         </div>
 
         <div class="flex items-center gap-3">
@@ -71,13 +73,14 @@
 
       <!-- Paginação -->
       <PaginationControl 
+        v-if="parseInt(filters.perPage) > 0"
         :meta="{ 
           current_page: leads.current_page,
           last_page: leads.last_page,
           total: leads.total,
-          per_page: filters.perPage,
-          from: (leads.current_page - 1) * filters.perPage + 1,
-          to: Math.min(leads.current_page * filters.perPage, leads.total)
+          per_page: parseInt(filters.perPage),
+          from: (leads.current_page - 1) * parseInt(filters.perPage) + 1,
+          to: Math.min(leads.current_page * parseInt(filters.perPage), leads.total)
         }" 
         @pagechange="changePage"
       />
@@ -149,21 +152,65 @@ const page = usePage()
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 
 const props = defineProps<{ leads: any, stages: any[], sources?: any[], filters: any }>()
-const filters = ref({ q: props.filters?.q || '', stage_id: props.filters?.stage_id || '', source_id: props.filters?.source_id || '', perPage: props.filters?.perPage || 10 })
+const filters = ref({ 
+  q: props.filters?.q || '', 
+  stage_id: props.filters?.stage_id || '', 
+  source_id: props.filters?.source_id || '', 
+  perPage: props.filters?.perPage !== undefined && props.filters?.perPage !== null 
+    ? String(props.filters.perPage)
+    : '25'
+})
 
 let timer: number | undefined
+let enterPressed = false
+
+function buildQuery() {
+  const data: Record<string, any> = {}
+  const f = filters.value as Record<string, any>
+  
+  // Converter perPage para número - usar ?? em vez de || para permitir 0
+  const perPageNum = f.perPage !== undefined && f.perPage !== null && f.perPage !== '' 
+    ? parseInt(f.perPage) 
+    : 25
+  data.perPage = perPageNum
+  if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
+  if (f.stage_id && String(f.stage_id).trim() !== '') data.stage_id = String(f.stage_id).trim()
+  if (f.source_id && String(f.source_id).trim() !== '') data.source_id = String(f.source_id).trim()
+  return data
+}
+
 function debouncedSearch() { if (timer) clearTimeout(timer); timer = window.setTimeout(() => search(true), 200) }
 function search(immediate = false) {
-  const query = { q: filters.value.q || undefined, stage_id: filters.value.stage_id || undefined, source_id: filters.value.source_id || undefined, perPage: filters.value.perPage || 10 }
-  router.get('/admin/leads', query, { preserveState: false, preserveScroll: true, replace: true })
+  if (timer && !immediate) clearTimeout(timer)
+  const run = () => {
+    router.get('/admin/leads', { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
+  }
+  if (immediate) return run()
+  timer = window.setTimeout(run, 150)
 }
+
+// Handler para ENTER: executa a busca imediatamente
+function handleSearchEnter() {
+  enterPressed = true
+  if (timer) clearTimeout(timer)
+  router.get('/admin/leads', { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
+}
+
+// Handler para BLUR: executa a busca apenas se ENTER não foi pressionado
+function handleSearchBlur() {
+  if (enterPressed) {
+    enterPressed = false
+    return
+  }
+  
+  if (timer) clearTimeout(timer)
+  router.get('/admin/leads', { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
+}
+
 function changePage(p: number){ 
   if (p >= 1 && p <= props.leads.last_page) {
     router.get('/admin/leads', { 
-      q: filters.value.q || undefined, 
-      stage_id: filters.value.stage_id || undefined, 
-      source_id: filters.value.source_id || undefined, 
-      perPage: filters.value.perPage || 10, 
+      ...buildQuery(),
       page: p 
     }, { preserveState: false, preserveScroll: true, replace: true }) 
   }

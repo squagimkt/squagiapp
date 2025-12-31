@@ -17,17 +17,17 @@ class LeadController extends Controller
             'q' => 'nullable|string|max:255',
             'stage_id' => 'nullable|integer|exists:lead_stages,id',
             'source_id' => 'nullable|integer|exists:lead_sources,id',
-            // 🚨 AUMENTADO DE 100 PARA 2000 PARA PERMITIR DROPDOWNS GRANDES
-            'perPage' => 'nullable|integer|min:1|max:2000',
+            'perPage' => 'nullable|integer|in:0,10,25,50,100',
         ]);
-        $perPage = $filters['perPage'] ?? 10;
+        $perPage = (int) ($filters['perPage'] ?? 25);
 
         $query = Lead::with(['stage', 'source']);
 
         if (!empty($filters['q'])) {
             $q = $filters['q'];
             $query->where(function ($sub) use ($q) {
-                $sub->where('first_name', 'like', "%{$q}%")
+                $sub->where('id', 'like', "%{$q}%")
+                    ->orWhere('first_name', 'like', "%{$q}%")
                     ->orWhere('last_name', 'like', "%{$q}%")
                     ->orWhere('email', 'like', "%{$q}%")
                     ->orWhere('phone', 'like', "%{$q}%");
@@ -42,16 +42,44 @@ class LeadController extends Controller
             $query->where('source_id', $filters['source_id']);
         }
 
-        $leads = $query->orderBy('created_at', 'desc')->paginate($perPage)->withQueryString();
+        $orderedQuery = $query->orderBy('created_at', 'desc');
+
+        // Se perPage é 0 ou negativo, retorna todos os registros sem paginação
+        if ($perPage <= 0) {
+            $leadsCollection = $orderedQuery->get();
+            
+            $leadsData = [
+                'data' => $leadsCollection->toArray(),
+                'current_page' => 1,
+                'last_page' => 1,
+                'per_page' => $leadsCollection->count(),
+                'total' => $leadsCollection->count(),
+                'from' => 1,
+                'to' => $leadsCollection->count(),
+            ];
+        } else {
+            $page = max(1, (int) $request->input('page', 1));
+            $leads = $orderedQuery->paginate($perPage, ['*'], 'page', $page)->withQueryString();
+            
+            $leadsData = [
+                'data' => $leads->items(),
+                'current_page' => $leads->currentPage(),
+                'last_page' => $leads->lastPage(),
+                'per_page' => $leads->perPage(),
+                'total' => $leads->total(),
+                'from' => $leads->firstItem() ?? 0,
+                'to' => $leads->lastItem() ?? 0,
+            ];
+        }
 
         // 🚨 BLOCO JSON CRÍTICO PARA O DROPDOWN DO ORÇAMENTO
         if ($request->expectsJson() || $request->wantsJson()) {
             return response()->json([
-                'data' => $leads->items(),
+                'data' => $leadsData['data'],
                 'meta' => [
-                    'current_page' => $leads->currentPage(),
-                    'last_page' => $leads->lastPage(),
-                    'total' => $leads->total(),
+                    'current_page' => $leadsData['current_page'],
+                    'last_page' => $leadsData['last_page'],
+                    'total' => $leadsData['total'],
                 ],
             ]);
         }
@@ -61,7 +89,7 @@ class LeadController extends Controller
         $sources = \App\Models\LeadSource::orderBy('position')->get();
 
         return Inertia::render('admin/leads/Index', [
-            'leads' => $leads,
+            'leads' => $leadsData,
             'stages' => $stages,
             'sources' => $sources,
             'filters' => [
