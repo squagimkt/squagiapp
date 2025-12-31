@@ -430,10 +430,10 @@ watch(() => [props.monthlyComparison, props.cashFlow], () => {
 }, { deep: true });
 
 const monthlyChart = ref(null);
-const trendChart = ref(null);
 const cashFlowChart = ref(null);
 const expenseChart = ref(null);
 const topClientsChart = ref(null);
+const yearComparisonChart = ref(null);
 
 // Opções dos gráficos
 const monthlyChartOption = computed(() => ({
@@ -590,7 +590,6 @@ const applyFilters = () => {
   console.log('Aplicando filtros:', {
     start_date: filters.value.start_date,
     end_date: filters.value.end_date,
-    activeFilter: activeFilter.value,
   });
   
   router.get(route('admin.reports.index'), {
@@ -603,10 +602,10 @@ const applyFilters = () => {
       // Aguarda um pouco para os componentes atualizarem
       setTimeout(() => {
         if (monthlyChart.value?.chart) monthlyChart.value.chart.resize();
-        if (trendChart.value?.chart) trendChart.value.chart.resize();
         if (cashFlowChart.value?.chart) cashFlowChart.value.chart.resize();
         if (expenseChart.value?.chart) expenseChart.value.chart.resize();
         if (topClientsChart.value?.chart) topClientsChart.value.chart.resize();
+        if (yearComparisonChart.value?.chart) yearComparisonChart.value.chart.resize();
       }, 100);
     },
   });
