@@ -409,11 +409,6 @@ watch(selectedPeriod, () => {
   aplicarFiltroComPeriodo()
 })
 
-// Watcher para chartData
-watch(() => chartData.value, (newVal) => {
-  console.log('👁️ chartData alterado:', newVal)
-}, { deep: true })
-
 // Inicializar com período padrão (01/01 até hoje do ano atual)
 onMounted(() => {
   const agora = new Date()
@@ -626,7 +621,7 @@ const aplicarFiltro = async () => {
       } }),
       {},
       {
-        preserveState: false,
+        preserveState: true,
         onSuccess: async (page) => {
           console.log('✅ Dados recebidos:', page.props)
           
