@@ -365,26 +365,37 @@ async function loadCompanyUsersForSelect(companyId: number) {
   
   try {
     const url = `/admin/companies/${companyId}/users/json?perPage=100`
+    console.log('Fetching company users from:', url)
     
     const response = await fetch(url, {
       headers: { Accept: 'application/json' }
     })
     
+    console.log('Response status:', response.status)
+    
     if (response.ok) {
       const data = await response.json()
+      console.log('Raw response data:', data)
+      
       // Atualizar a lista de usuários da empresa no select
       const users = data.data || []
+      console.log('Users array:', users)
       
-      // Transformar para o formato esperado pelo select se necessário
-      companyUsers.value = users.map((u: any) => ({
-        id: u.user?.id || u.id,
-        name: u.user?.name || u.name,
-        email: u.user?.email || u.email
-      }))
+      // Mapear dados do endpoint para formato do select
+      companyUsers.value = users.map((item: any) => {
+        const user = item.user || item
+        return {
+          id: user.id,
+          name: user.name || `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.email,
+          email: user.email
+        }
+      })
       
-      console.log('Company users loaded:', companyUsers.value)
+      console.log('Mapped company users:', companyUsers.value)
     } else {
       console.error('Failed to load company users. Status:', response.status)
+      const errorText = await response.text()
+      console.error('Error response:', errorText)
       companyUsers.value = []
     }
   } catch (error) {
