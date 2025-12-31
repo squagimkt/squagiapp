@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
+use App\Models\InvoicePayment;
 use App\Models\Expense;
 use App\Models\Lead;
 use App\Models\EstimateItem;
@@ -101,15 +102,27 @@ class ReportsController extends Controller
     }
 
     /**
-     * Comparativo mensal: Receita, Despesa e Margem
+     * Helper: Aplica filtro de company_id em InvoicePayment
+     * Para pagamentos, precisa usar payer_company_id
+     */
+    private function applyCompanyFilterPayments($query, $companyId)
+    {
+        if ($companyId !== null) {
+            return $query->where('payer_company_id', $companyId);
+        }
+        return $query;
+    }
+
+    /**
+     * Comparativo mensal: Pagamentos Recebidos, Despesa e Margem
      */
     private function getMonthlyComparison($companyId, $startDate, $endDate)
     {
-        $invoices = $this->applyCompanyFilter(Invoice::query(), $companyId)
-            ->whereDate('created_at', '>=', $startDate)
-            ->whereDate('created_at', '<=', $endDate)
-            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, SUM(total) as revenue")
-            ->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m')"))
+        $payments = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->selectRaw("DATE_FORMAT(date, '%Y-%m') as month, SUM(value) as revenue")
+            ->groupBy(DB::raw("DATE_FORMAT(date, '%Y-%m')"))
             ->orderBy('month')
             ->get()
             ->keyBy('month');
@@ -132,9 +145,9 @@ class ReportsController extends Controller
             $months[] = [
                 'month' => $current->format('M/Y'),
                 'fullMonth' => $current->format('Y-m-d'),
-                'revenue' => (float)($invoices[$monthKey]->revenue ?? 0),
+                'revenue' => (float)($payments[$monthKey]->revenue ?? 0),
                 'expense' => (float)($expenses[$monthKey]->total ?? 0),
-                'margin' => (float)($invoices[$monthKey]->revenue ?? 0) - (float)($expenses[$monthKey]->total ?? 0),
+                'margin' => (float)($payments[$monthKey]->revenue ?? 0) - (float)($expenses[$monthKey]->total ?? 0),
             ];
             $current->addMonth();
         }
@@ -143,7 +156,7 @@ class ReportsController extends Controller
     }
 
     /**
-     * Tendência de receita vs despesa (diária ou semanal)
+     * Tendência de pagamentos recebidos vs despesa (diária ou semanal)
      */
     private function getRevenueTrend($companyId, $startDate, $endDate)
     {
@@ -165,9 +178,9 @@ class ReportsController extends Controller
                 $periodEnd = $endDate->copy();
             }
 
-            $totalRevenue = $this->applyCompanyFilter(Invoice::query(), $companyId)
-                ->whereBetween('created_at', [$periodStart->startOfDay(), $periodEnd->endOfDay()])
-                ->sum('total');
+            $totalRevenue = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
+                ->whereBetween('date', [$periodStart->startOfDay(), $periodEnd->endOfDay()])
+                ->sum('value');
                 
             $totalExpense = $this->applyCompanyFilter(Expense::query(), $companyId)
                 ->whereBetween('created_at', [$periodStart->startOfDay(), $periodEnd->endOfDay()])
@@ -260,30 +273,26 @@ class ReportsController extends Controller
     }
 
     /**
-     * KPIs principais
+     * KPIs principais - baseados em Pagamentos Recebidos
      */
     private function calculateKPIs($companyId, $startDate, $endDate)
     {
-        $totalRevenue = $this->applyCompanyFilter(Invoice::query(), $companyId)
-            ->whereDate('created_at', '>=', $startDate)
-            ->whereDate('created_at', '<=', $endDate)
-            ->sum('total');
+        $totalRevenue = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->sum('value');
 
         $totalExpense = $this->applyCompanyFilter(Expense::query(), $companyId)
             ->whereDate('created_at', '>=', $startDate)
             ->whereDate('created_at', '<=', $endDate)
             ->sum('value');
 
-        $invoiceCount = $this->applyCompanyFilter(Invoice::query(), $companyId)
-            ->whereDate('created_at', '>=', $startDate)
-            ->whereDate('created_at', '<=', $endDate)
+        $invoiceCount = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
             ->count();
 
-        $paidInvoices = $this->applyCompanyFilter(Invoice::query(), $companyId)
-            ->where('status', 'paid')
-            ->whereDate('created_at', '>=', $startDate)
-            ->whereDate('created_at', '<=', $endDate)
-            ->sum('total');
+        $paidInvoices = $totalRevenue;
 
         $estimateValue = EstimateItem::whereHas('estimate', function ($query) use ($companyId, $startDate, $endDate) {
             $baseQuery = $query->where('status', 'approved')
@@ -310,7 +319,7 @@ class ReportsController extends Controller
             'invoiceCount' => $invoiceCount,
             'averageInvoice' => $invoiceCount > 0 ? (float)($totalRevenue / $invoiceCount) : 0,
             'paidInvoices' => (float)$paidInvoices,
-            'pendingValue' => (float)($totalRevenue - $paidInvoices),
+            'pendingValue' => 0,
             'approvedEstimates' => (float)$estimateValue,
             'profitMarginPercent' => round($margin, 2),
         ];
@@ -414,7 +423,7 @@ class ReportsController extends Controller
     }
 
     /**
-     * Fluxo de caixa mensal (Receita - Despesa)
+     * Fluxo de caixa mensal (Pagamentos Recebidos - Despesa)
      */
     private function getCashFlow($companyId, $startDate, $endDate)
     {
@@ -425,10 +434,10 @@ class ReportsController extends Controller
             $monthStart = $current->copy()->startOfMonth();
             $monthEnd = $current->copy()->endOfMonth();
 
-            $revenue = $this->applyCompanyFilter(Invoice::query(), $companyId)
-                ->whereDate('created_at', '>=', $monthStart)
-                ->whereDate('created_at', '<=', $monthEnd)
-                ->sum('total');
+            $revenue = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
+                ->whereDate('date', '>=', $monthStart)
+                ->whereDate('date', '<=', $monthEnd)
+                ->sum('value');
 
             $expense = $this->applyCompanyFilter(Expense::query(), $companyId)
                 ->whereDate('created_at', '>=', $monthStart)
