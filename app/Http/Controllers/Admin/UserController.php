@@ -13,10 +13,10 @@ class UserController extends Controller
     public function index(Request $request)
     {
         $q = trim($request->input('q', ''));
-        // $page = max(1, (int) $request->input('page', 1));
-        $perPage = max(1, (int) $request->input('perPage', 10));
+        $page = max(1, (int) $request->input('page', 1));
+        $perPage = (int) $request->input('perPage', 25);
 
-        $query = User::where('role', 'user');
+        $query = User::where('role', 'user')->select(['id', 'first_name', 'last_name', 'email', 'phone', 'status', 'created_at']);
 
         if ($q) {
             $query->where(function ($q2) use ($q) {
@@ -39,34 +39,39 @@ class UserController extends Controller
 
         $query->orderBy('created_at', 'desc');
 
-        // dd(
-        //     $query->toSql(),
-        //     $query->getBindings()
-        // );
-        // $users = $query->paginate($perPage, ['*'], 'page', $page);
-        $users = $query->paginate($perPage) // Use apenas o $perPage
-            ->withQueryString();
-        $users->withQueryString();
-
-        // Retorna dados em formato { data, meta: { ... } } para o frontend
-        $usersData = [
-            'data' => $users->items(),
-            'meta' => [
-                'current_page' => $users->currentPage(),
-                'last_page' => $users->lastPage(),
-                'per_page' => $users->perPage(),
-                'total' => $users->total(),
-                'from' => $users->firstItem() ?? 0,
-                'to' => $users->lastItem() ?? 0,
-            ],
-        ];
+        // Se perPage é 0, retorna todos os registros sem paginação
+        if ($perPage <= 0) {
+            $users = $query->get();
+            $usersData = [
+                'data' => $users->toArray(),
+                'meta' => [
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => $users->count(),
+                    'total' => $users->count(),
+                    'from' => 1,
+                    'to' => $users->count(),
+                ],
+            ];
+        } else {
+            $users = $query->paginate($perPage, ['*'], 'page', $page);
+            $usersData = [
+                'data' => $users->items(),
+                'meta' => [
+                    'current_page' => $users->currentPage(),
+                    'last_page' => $users->lastPage(),
+                    'per_page' => $users->perPage(),
+                    'total' => $users->total(),
+                    'from' => $users->firstItem() ?? 0,
+                    'to' => $users->lastItem() ?? 0,
+                ],
+            ];
+        }
 
         return Inertia::render('admin/users/index', [
             'users' => $usersData,
-            'filters' => [
-                'q' => $q,
-                'perPage' => $perPage,
-            ],
+            'q' => $q,
+            'perPage' => $perPage,
         ]);
     }
 

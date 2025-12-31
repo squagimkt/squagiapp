@@ -36,21 +36,22 @@ const page = usePage()
 const pageProps = page.props as any
 
 // Reactive state
-const users = ref(pageProps.users || { data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 10 } })
+const users = ref(pageProps.users || { data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 25 } })
 const query = ref(pageProps.q || '')
-const perPage = ref(Number(pageProps.perPage) || 10)
+const perPage = ref(Number(pageProps.perPage) >= 0 ? Number(pageProps.perPage) : 25)
 const currentPage = ref(users.value.meta.current_page)
+let isLoadingUsers = false
 
 // Computed props for AdminDataTable
 const usersData = computed(() => users.value.data || [])
-const usersMeta = computed(() => ({
-  current_page: users.value.meta.current_page || 1,
-  last_page: users.value.meta.last_page || 1,
-  total: users.value.meta.total || 0,
-  per_page: users.value.meta.per_page || 10,
-  from: users.value.meta.from || 0,
-  to: users.value.meta.to || 0,
-}))
+const usersMeta = computed(() => users.value.meta || {
+  current_page: 1,
+  last_page: 1,
+  total: 0,
+  per_page: 10,
+  from: 0,
+  to: 0,
+})
 
 // Keep local users in sync when Inertia updates page props
 watch(() => (page.props as any).users, (newUsers) => {
@@ -108,6 +109,9 @@ function onRowClick(payload: any) {
 
 // Fetch users via GET with query params
 function loadUsers() {
+  if (isLoadingUsers) return
+  isLoadingUsers = true
+  
   router.get(
     '/admin/users',
     {
@@ -118,7 +122,8 @@ function loadUsers() {
     {
       preserveState: false,
       preserveScroll: true,
-      replace: true
+      replace: true,
+      onFinish: () => { isLoadingUsers = false }
     }
   )
 }
@@ -132,24 +137,19 @@ function onSearch(payload: any) {
 }
 
 function onPerPageChange(n: number) {
-  perPage.value = Number(n) || 10
+  const numValue = Number(n)
+  perPage.value = numValue >= 0 ? numValue : 25
   currentPage.value = 1
   loadUsers()
 }
 
 
 // Update page when AdminDataTable emits pagechange
-// function onPageChange(newPage: number) {
-//   changePage(newPage)
-// }
 function onPageChange(payload: any) { 
-  // 1. Atualiza as variáveis com os valores do payload (q, perPage, page)
-  currentPage.value = payload.page;
-  query.value = payload.q; 
-  perPage.value = payload.perPage;
-  
-  // 2. Chama a busca Inertia
-  loadUsers(); 
+  // Se perPage é 0 (Todos), não permite mudança de página
+  if (perPage.value === 0) return
+  currentPage.value = payload
+  loadUsers()
 }
 </script>
 

@@ -30,16 +30,17 @@
         <select 
           v-model="localPerPage" 
           @change="changePerPage" 
-          class="form-select filter-control rounded px-3 py-2"
+          class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto"
           :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }"
         >
-          <option v-for="opt in perPageOptions" :key="opt" :value="opt">{{ opt }}</option>
+          <option v-for="opt in perPageOptions" :key="opt" :value="opt">{{ opt === 0 ? 'Todos' : opt }}</option>
         </select>
 
         <div class="relative flex-1">
           <input 
             v-model="localQuery" 
-            @input="onSearch"
+            @keydown.enter="onSearch"
+            @blur="onSearch"
             placeholder="Pesquisar" 
             class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50" 
             :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }"
@@ -205,24 +206,24 @@ const props = defineProps({
   meta: { 
     type: Object as () => any, 
     default: () => ({ 
-      current_page: 1, last_page: 1, from: 0, to: 0, total: 0, per_page: 10
+      current_page: 1, last_page: 1, from: 0, to: 0, total: 0, per_page: 25
     })
   },
-  perPageOptions: { type: Array as () => number[], default: () => [10,25,50] },
+  perPageOptions: { type: Array as () => number[], default: () => [10, 25, 50, 100, 0] },
   initialQuery: { type: String, default: '' },
-  initialPerPage: { type: Number, default: 10 },
+  initialPerPage: { type: Number, default: 25 },
   showRole: { type: Boolean, default: false }, // nova prop para mostrar cargo ao invés de empresa
 })
 
 const emit = defineEmits(['new','companies','toggle','rowclick','search','perpage','pagechange'])
 
 const localQuery = ref(props.initialQuery ?? '')
-const localPerPage = ref(Number(props.initialPerPage) || 10)
-const searchTimeout = ref<ReturnType<typeof setTimeout> | null>(null)
+const localPerPage = ref(Number(props.initialPerPage) >= 0 ? Number(props.initialPerPage) : 25)
 const isSearching = ref(false)
 const toggledStates = reactive<Record<string, number>>({})
 const showMobileMenu = ref(false)
 const openCompanyDropdown = ref<number | null>(null)
+let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null
 
 // toast state for copy feedback
 const toast = ref({ show: false, msg: '', progressWidth: '100%', duration: 1500 })
@@ -230,14 +231,17 @@ let toastTimeout: ReturnType<typeof setTimeout> | null = null
 
 
 const items = computed(() => props.items || [])
-const meta = computed(() => ({
-  current_page: props.meta?.current_page ?? props.meta?.meta?.current_page ?? 1,
-  last_page: props.meta?.last_page ?? props.meta?.meta?.last_page ?? 1,
-  total: props.meta?.total ?? props.meta?.meta?.total ?? 0,
-  from: props.meta?.from ?? props.meta?.meta?.from ?? 0,
-  to: props.meta?.to ?? props.meta?.meta?.to ?? 0,
-  per_page: props.meta?.per_page ?? props.meta?.meta?.per_page ?? 10
-}))
+const meta = computed(() => {
+  const m = props.meta || {}
+  return {
+    current_page: m.current_page ?? 1,
+    last_page: m.last_page ?? 1,
+    total: m.total ?? 0,
+    from: m.from ?? 0,
+    to: m.to ?? 0,
+    per_page: m.per_page ?? 10
+  }
+})
 
 watch(() => props.initialQuery, (newValue) => {
   if (newValue !== localQuery.value) localQuery.value = newValue ?? ''
@@ -245,7 +249,7 @@ watch(() => props.initialQuery, (newValue) => {
 
 watch(() => props.initialPerPage, (newValue) => {
   const numValue = Number(newValue)
-  if (numValue !== localPerPage.value) localPerPage.value = numValue || 10
+  if (numValue !== localPerPage.value) localPerPage.value = numValue >= 0 ? numValue : 25
 })
 
 function copyToClipboard(value: string) {
@@ -292,11 +296,9 @@ function hideToast() {
 
 // Emit events instead of performing navigation here. Page component will fetch data.
 function onSearch() {
-  if (searchTimeout.value) clearTimeout(searchTimeout.value)
-  searchTimeout.value = setTimeout(() => {
-    // inform parent to search (reset to page 1)
-    emit('search', { q: localQuery.value })
-  }, 300)
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  emit('search', { q: localQuery.value })
+  searchDebounceTimer = null
 }
 
 function gotoPage(page: number) {
@@ -311,8 +313,8 @@ function gotoPage(page: number) {
 }
 
 function changePerPage() {
-  const n = Number(localPerPage.value) || 10
-  emit('perpage', n)
+  const n = Number(localPerPage.value)
+  emit('perpage', n >= 0 ? n : 25)
 }
 
 function displayedStatus(item:any) { return toggledStates[item.id] ?? item.status }
@@ -384,7 +386,10 @@ function goToCompany(id: number | null) {
 }
 
 onMounted(() => document.addEventListener('click', onDocumentClick, true))
-onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick, true))
+onBeforeUnmount(() => {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  document.removeEventListener('click', onDocumentClick, true)
+})
 </script>
 
 <style scoped>
