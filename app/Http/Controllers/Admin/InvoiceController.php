@@ -18,7 +18,7 @@ class InvoiceController extends Controller
         $request->validate([
             'q' => 'nullable|string|max:255',
             'status' => 'nullable|string|max:255', // Allow comma-separated values like "pending,partial"
-            'type' => 'nullable|string|in:Avulso,Recorrente',
+            'type' => 'nullable|string|in:Avulso,Assinatura',
             'client_type' => 'nullable|string|in:lead,company',
             'dateStart' => 'nullable|date',
             'dateEnd' => 'nullable|date',
