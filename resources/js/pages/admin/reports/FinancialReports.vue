@@ -529,12 +529,19 @@ const processarDadosGrafico = async (monthlyData) => {
     return
   }
 
+  // Reverter dados para garantir ordem cronológica (do mais antigo para o mais recente)
+  const sortedData = [...monthlyData].sort((a, b) => {
+    const dateA = new Date(a.fullMonth || a.period || a.month)
+    const dateB = new Date(b.fullMonth || b.period || b.month)
+    return dateA - dateB
+  })
+
   const categories = []
   const receita = []
   const despesa = []
   const liquido = []
 
-  monthlyData.forEach((item, index) => {
+  sortedData.forEach((item, index) => {
     // Formatar label baseado no período
     let label = ''
     const period = item.fullMonth || item.period || item.month
