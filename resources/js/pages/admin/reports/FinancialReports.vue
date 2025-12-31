@@ -553,24 +553,8 @@ const processarDadosGrafico = async (monthlyData) => {
       const date = new Date(period)
       label = date.toLocaleDateString('pt-BR', { month: '2-digit', day: '2-digit' })
     } else if (selectedPeriod.value === 'week') {
-      // Formato: "21/12/25 - 27/12/25" (semana começando de domingo)
-      // Leitura esquerda para direita do 1º ao último dia da semana
-      const date = new Date(period)
-      
-      // Encontrar o domingo da semana (começo da semana)
-      const dayOfWeek = date.getDay() // 0 = domingo, 6 = sábado
-      const weekStart = new Date(date)
-      weekStart.setDate(date.getDate() - dayOfWeek)
-      
-      // Fim da semana (sábado)
-      const weekEnd = new Date(weekStart)
-      weekEnd.setDate(weekStart.getDate() + 6)
-      
-      // Formatação: DD/MM/AA - DD/MM/AA
-      const startStr = weekStart.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })
-      const endStr = weekEnd.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })
-      
-      label = `${startStr} - ${endStr}`
+      // O backend já fornece no formato DD/MM/YY - DD/MM/YY
+      label = item.month
     } else if (selectedPeriod.value === 'month') {
       // Formato: "Janeiro/2025" ou "Jan/2025"
       if (item.month && item.month.includes('/')) {

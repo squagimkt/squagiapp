@@ -148,9 +148,14 @@ class ReportsController extends Controller
     {
         $daysDiff = $startDate->diffInDays($endDate);
         
-        // Se o período é muito curto (menos de 35 dias), mostrar por dia
-        if ($daysDiff < 35) {
+        // Se o período é muito curto (menos de 7 dias), mostrar por dia
+        if ($daysDiff < 7) {
             return $this->getDailyComparison($companyId, $startDate, $endDate);
+        }
+
+        // Se o período é de 7 a 90 dias, agrupar por semana
+        if ($daysDiff >= 7 && $daysDiff <= 90) {
+            return $this->getWeeklyComparison($companyId, $startDate, $endDate);
         }
 
         // Se o período é muito longo (mais de 500 dias), agrupar por ano
@@ -158,7 +163,7 @@ class ReportsController extends Controller
             return $this->getYearlyComparison($companyId, $startDate, $endDate);
         }
 
-        // Para períodos médios, agrupar por mês
+        // Para períodos médios (91-500 dias), agrupar por mês
         $payments = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
             ->whereDate('date', '>=', $startDate)
             ->whereDate('date', '<=', $endDate)
@@ -181,10 +186,18 @@ class ReportsController extends Controller
         $months = [];
         $current = $startDate->copy()->startOfMonth();
         
+        // Meses em português
+        $monthNames = [
+            1 => 'Jan', 2 => 'Fev', 3 => 'Mar', 4 => 'Abr',
+            5 => 'Mai', 6 => 'Jun', 7 => 'Jul', 8 => 'Ago',
+            9 => 'Set', 10 => 'Out', 11 => 'Nov', 12 => 'Dez'
+        ];
+        
         while ($current <= $endDate) {
             $monthKey = $current->format('Y-m');
+            $monthName = $monthNames[$current->month];
             $months[] = [
-                'month' => $current->format('M/Y'),
+                'month' => $monthName . '/' . $current->format('Y'),
                 'fullMonth' => $current->format('Y-m-d'),
                 'revenue' => (float)($payments[$monthKey]->revenue ?? 0),
                 'expense' => (float)($expenses[$monthKey]->total ?? 0),
@@ -227,6 +240,56 @@ class ReportsController extends Controller
         }
 
         return $days;
+    }
+
+    /**
+     * Comparativo semanal: para períodos de 7 a 90 dias
+     * Agrupa dados por semana (segunda a domingo)
+     */
+    private function getWeeklyComparison($companyId, $startDate, $endDate)
+    {
+        $weeks = [];
+        
+        // Encontrar o início da primeira semana (segunda-feira)
+        $current = $startDate->copy();
+        $dayOfWeek = $current->dayOfWeek; // 0 = domingo, 1 = segunda, etc
+        
+        // Se não começar na segunda (1), voltar até a segunda anterior
+        if ($dayOfWeek !== 1) {
+            $daysToGoBack = $dayOfWeek === 0 ? 6 : $dayOfWeek - 1;
+            $current->subDays($daysToGoBack);
+        }
+        
+        // Gerar semanas até a data final
+        while ($current <= $endDate) {
+            $weekStart = $current->copy();
+            $weekEnd = $current->copy()->addDays(6);
+            
+            // Limitar a última semana à data final
+            if ($weekEnd > $endDate) {
+                $weekEnd = $endDate->copy();
+            }
+
+            $revenue = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
+                ->whereBetween('date', [$weekStart->startOfDay(), $weekEnd->endOfDay()])
+                ->sum('value') ?? 0;
+
+            $expense = $this->applyCompanyFilter(Expense::query(), $companyId)
+                ->whereBetween('created_at', [$weekStart->startOfDay(), $weekEnd->endOfDay()])
+                ->sum('value') ?? 0;
+
+            $weeks[] = [
+                'month' => $weekStart->format('d/m/y') . ' - ' . $weekEnd->format('d/m/y'),
+                'fullMonth' => $weekStart->format('Y-m-d'),
+                'revenue' => (float)$revenue,
+                'expense' => (float)$expense,
+                'margin' => (float)$revenue - (float)$expense,
+            ];
+
+            $current->addDays(7);
+        }
+
+        return $weeks;
     }
 
     /**
