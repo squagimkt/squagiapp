@@ -264,18 +264,6 @@
           </div>
         </div>
 
-        <!-- Tendência de Receita vs Despesa -->
-        <div class="bg-neutral-800 rounded-lg p-6 mb-6 border border-neutral-700">
-          <h3 class="text-lg font-semibold text-neutral-100 mb-4">Tendência: Receita vs Despesa</h3>
-          <div class="h-96">
-            <ECharts 
-              ref="trendChart"
-              :option="trendChartOption"
-              :autoresize="true"
-            />
-          </div>
-        </div>
-
         <!-- Fluxo de Caixa -->
         <div class="bg-neutral-800 rounded-lg p-6 mb-6 border border-neutral-700">
           <h3 class="text-lg font-semibold text-neutral-100 mb-4">Fluxo de Caixa Mensal</h3>
@@ -527,7 +515,8 @@ const getWeekStart = () => {
   const now = new Date();
   const day = now.getDay();
   const diff = now.getDate() - day + (day === 0 ? -6 : 1);
-  return new Date(now.setDate(diff));
+  const weekStart = new Date(now.getFullYear(), now.getMonth(), diff);
+  return weekStart;
 };
 
 // Função para obter primeiro dia do mês
@@ -565,36 +554,48 @@ const setDateFilter = (filter) => {
 
   switch (filter) {
     case 'today':
-      startDate = today;
-      endDate = today;
+      startDate = new Date(today);
+      endDate = new Date(today);
       break;
     case 'week':
-      startDate = getWeekStart();
-      endDate = today;
+      startDate = new Date(getWeekStart());
+      endDate = new Date(today);
       break;
     case 'month':
-      startDate = getMonthStart();
-      endDate = today;
+      startDate = new Date(getMonthStart());
+      endDate = new Date(today);
       break;
     case 'bimonthly':
-      startDate = getBimonthlyStart();
-      endDate = today;
+      startDate = new Date(getBimonthlyStart());
+      endDate = new Date(today);
       break;
     case 'quarter':
-      startDate = getQuarterStart();
-      endDate = today;
+      startDate = new Date(getQuarterStart());
+      endDate = new Date(today);
       break;
     case 'year':
-      startDate = getYearStart();
-      endDate = today;
+      startDate = new Date(getYearStart());
+      endDate = new Date(today);
       break;
     case 'custom':
       // Para custom, mantém as datas atuais
       return;
   }
 
-  filters.value.start_date = formatDateToISO(startDate);
-  filters.value.end_date = formatDateToISO(endDate);
+  const formattedStart = formatDateToISO(startDate);
+  const formattedEnd = formatDateToISO(endDate);
+
+  console.log(`Filtro '${filter}':`, {
+    startDate: startDate.toString(),
+    endDate: endDate.toString(),
+    formatted: {
+      start: formattedStart,
+      end: formattedEnd,
+    }
+  });
+
+  filters.value.start_date = formattedStart;
+  filters.value.end_date = formattedEnd;
   applyFilters();
 };
 
@@ -651,43 +652,6 @@ const monthlyChartOption = computed(() => ({
       type: 'line',
       itemStyle: { color: '#3B82F6' },
       smooth: true,
-    },
-  ],
-}));
-
-const trendChartOption = computed(() => ({
-  color: ['#10B981', '#EF4444', '#3B82F6'],
-  tooltip: { trigger: 'axis' },
-  grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-  xAxis: {
-    type: 'category',
-    data: props.revenueTrend.map(t => t.date),
-    boundaryGap: false,
-  },
-  yAxis: { type: 'value' },
-  series: [
-    {
-      name: 'Receita',
-      data: props.revenueTrend.map(t => t.revenue),
-      type: 'line',
-      smooth: true,
-      areaStyle: { color: 'rgba(16, 185, 129, 0.2)' },
-      itemStyle: { color: '#10B981' },
-    },
-    {
-      name: 'Despesa',
-      data: props.revenueTrend.map(t => t.expense),
-      type: 'line',
-      smooth: true,
-      areaStyle: { color: 'rgba(239, 68, 68, 0.2)' },
-      itemStyle: { color: '#EF4444' },
-    },
-    {
-      name: 'Lucro',
-      data: props.revenueTrend.map(t => t.profit),
-      type: 'line',
-      smooth: true,
-      itemStyle: { color: '#3B82F6' },
     },
   ],
 }));
@@ -873,16 +837,12 @@ watch(() => props.filters, (newFilters) => {
 }, { deep: true });
 
 // Monitorar mudanças nos dados dos gráficos
-watch(() => [props.monthlyComparison, props.revenueTrend, props.cashFlow, props.expenseDistribution, props.topClients, props.yearComparison], () => {
+watch(() => [props.monthlyComparison, props.cashFlow, props.expenseDistribution, props.topClients, props.yearComparison], () => {
   // Força redimensionamento dos gráficos
   setTimeout(() => {
     if (monthlyChart.value?.chart) {
       monthlyChart.value.chart.setOption(monthlyChartOption.value);
       monthlyChart.value.chart.resize();
-    }
-    if (trendChart.value?.chart) {
-      trendChart.value.chart.setOption(trendChartOption.value);
-      trendChart.value.chart.resize();
     }
     if (cashFlowChart.value?.chart) {
       cashFlowChart.value.chart.setOption(cashFlowChartOption.value);

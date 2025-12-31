@@ -119,9 +119,19 @@ class ReportsController extends Controller
 
     /**
      * Comparativo mensal: Pagamentos Recebidos, Despesa e Margem
+     * Para períodos curtos (< 35 dias), agrupa por dia
+     * Para períodos longos (>= 35 dias), agrupa por mês
      */
     private function getMonthlyComparison($companyId, $startDate, $endDate)
     {
+        $daysDiff = $startDate->diffInDays($endDate);
+        
+        // Se o período é muito curto (menos de 35 dias), mostrar por dia
+        if ($daysDiff < 35) {
+            return $this->getDailyComparison($companyId, $startDate, $endDate);
+        }
+
+        // Para períodos longos, agrupar por mês
         $payments = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
             ->whereDate('date', '>=', $startDate)
             ->whereDate('date', '<=', $endDate)
@@ -157,6 +167,39 @@ class ReportsController extends Controller
         }
 
         return $months;
+    }
+
+    /**
+     * Comparativo diário: para períodos curtos (< 35 dias)
+     */
+    private function getDailyComparison($companyId, $startDate, $endDate)
+    {
+        $days = [];
+        $current = $startDate->copy();
+
+        while ($current <= $endDate) {
+            $dayKey = $current->format('Y-m-d');
+
+            $revenue = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
+                ->whereDate('date', $dayKey)
+                ->sum('value') ?? 0;
+
+            $expense = $this->applyCompanyFilter(Expense::query(), $companyId)
+                ->whereDate('created_at', $dayKey)
+                ->sum('value') ?? 0;
+
+            $days[] = [
+                'month' => $current->format('d/m'),
+                'fullMonth' => $dayKey,
+                'revenue' => (float)$revenue,
+                'expense' => (float)$expense,
+                'margin' => (float)$revenue - (float)$expense,
+            ];
+
+            $current->addDay();
+        }
+
+        return $days;
     }
 
     /**
