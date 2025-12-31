@@ -68,6 +68,9 @@ class ReportsController extends Controller
         // Fluxo de caixa mensal
         $cashFlow = $this->getCashFlow($companyId, $startDate, $endDate);
 
+        // Comparação anual de ganhos
+        $yearComparison = $this->getYearComparison($companyId);
+
         return Inertia::render('admin/reports/FinancialReports', [
             'monthlyComparison' => $monthlyComparison,
             'revenueTrend' => $revenueTrend,
@@ -80,6 +83,7 @@ class ReportsController extends Controller
             'pendingInvoices' => $pendingInvoices,
             'leadConversion' => $leadConversion,
             'cashFlow' => $cashFlow,
+            'yearComparison' => $yearComparison,
             'isSystemReport' => $isSystemReport,
             'companyId' => $companyId,
             'filters' => [
@@ -456,4 +460,95 @@ class ReportsController extends Controller
 
         return $months;
     }
+
+    /**
+     * Obtém comparação de ganhos entre anos
+     * Retorna receita, despesa e ganho para cada ano com dados
+     */
+    private function getYearComparison($companyId)
+    {
+        // Buscar anos com dados
+        $paymentsQuery = InvoicePayment::query();
+        $expensesQuery = Expense::query();
+
+        $paymentsQuery = $this->applyCompanyFilterPayments($paymentsQuery, $companyId);
+        $expensesQuery = $this->applyCompanyFilter($expensesQuery, $companyId);
+
+        // Obter anos disponíveis nos pagamentos
+        $yearsWithPayments = $paymentsQuery
+            ->selectRaw('YEAR(date) as year')
+            ->distinct()
+            ->orderByRaw('YEAR(date) DESC')
+            ->pluck('year')
+            ->toArray();
+
+        // Obter anos disponíveis nas despesas
+        $yearsWithExpenses = $expensesQuery
+            ->selectRaw('YEAR(created_at) as year')
+            ->distinct()
+            ->orderByRaw('YEAR(created_at) DESC')
+            ->pluck('year')
+            ->toArray();
+
+        // Combinar e ordenar anos únicos
+        $allYears = array_unique(array_merge($yearsWithPayments, $yearsWithExpenses));
+        rsort($allYears);
+
+        // Limitar a últimos 5 anos para não sobrecarregar
+        $years = array_slice($allYears, 0, 5);
+
+        $comparison = [];
+
+        foreach ($years as $year) {
+            // Receita do ano
+            $revenue = $this->getYearRevenue($companyId, $year);
+
+            // Despesa do ano
+            $expense = $this->getYearExpense($companyId, $year);
+
+            // Ganho líquido
+            $profit = $revenue - $expense;
+
+            $comparison[] = [
+                'year' => $year,
+                'revenue' => (float)$revenue,
+                'expense' => (float)$expense,
+                'profit' => (float)$profit,
+                'percentage_change' => 0, // Será calculado no frontend
+            ];
+        }
+
+        return $comparison;
+    }
+
+    /**
+     * Obter receita total de um ano
+     */
+    private function getYearRevenue($companyId, $year)
+    {
+        $query = InvoicePayment::whereBetween('date', [
+            Carbon::createFromDate($year, 1, 1)->startOfDay(),
+            Carbon::createFromDate($year, 12, 31)->endOfDay(),
+        ]);
+
+        $query = $this->applyCompanyFilterPayments($query, $companyId);
+
+        return $query->sum('value') ?? 0;
+    }
+
+    /**
+     * Obter despesa total de um ano
+     */
+    private function getYearExpense($companyId, $year)
+    {
+        $query = Expense::whereBetween('created_at', [
+            Carbon::createFromDate($year, 1, 1)->startOfDay(),
+            Carbon::createFromDate($year, 12, 31)->endOfDay(),
+        ]);
+
+        $query = $this->applyCompanyFilter($query, $companyId);
+
+        return $query->sum('value') ?? 0;
+    }
 }
+

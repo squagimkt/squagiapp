@@ -288,6 +288,53 @@
           </div>
         </div>
 
+        <!-- Comparação Anual: Receita, Despesa e Ganho -->
+        <div v-if="yearComparison && yearComparison.length > 0" class="bg-neutral-800 rounded-lg p-6 mb-6 border border-neutral-700">
+          <h3 class="text-lg font-semibold text-neutral-100 mb-4">Comparação Anual: Receita, Despesa e Ganho</h3>
+          <div class="h-96">
+            <ECharts 
+              ref="yearComparisonChart"
+              :option="yearComparisonChartOption"
+              :autoresize="true"
+            />
+          </div>
+          
+          <!-- Tabela de Comparação Anual -->
+          <div class="mt-6 overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-neutral-900 border-b border-neutral-700">
+                <tr>
+                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Ano</th>
+                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Receita</th>
+                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Despesa</th>
+                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Ganho Líquido</th>
+                  <th class="px-6 py-3 text-left font-medium text-neutral-100">Margem</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-neutral-700">
+                <tr v-for="year in yearComparison" :key="year.year" class="hover:bg-neutral-700">
+                  <td class="px-6 py-4 font-semibold text-neutral-100">{{ year.year }}</td>
+                  <td class="px-6 py-4">
+                    <span class="text-green-500 font-medium">{{ formatCurrency(year.revenue) }}</span>
+                  </td>
+                  <td class="px-6 py-4">
+                    <span class="text-red-500 font-medium">{{ formatCurrency(year.expense) }}</span>
+                  </td>
+                  <td class="px-6 py-4">
+                    <span :class="year.profit >= 0 ? 'text-green-500' : 'text-red-500'" class="font-medium">
+                      {{ formatCurrency(year.profit) }}
+                    </span>
+                  </td>
+                  <td class="px-6 py-4">
+                    <span :class="year.revenue > 0 && (year.profit / year.revenue) * 100 >= 20 ? 'text-green-500' : 'text-yellow-500'" class="font-medium">
+                      {{ year.revenue > 0 ? ((year.profit / year.revenue) * 100).toFixed(2) : 0 }}%
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
         <!-- Distribuição de Despesas -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
@@ -455,6 +502,7 @@ const props = defineProps({
   pendingInvoices: Array,
   leadConversion: Object,
   cashFlow: Array,
+  yearComparison: Array,
   filters: Object,
 });
 
@@ -710,6 +758,49 @@ const topClientsChartOption = computed(() => ({
   ],
 }));
 
+const yearComparisonChartOption = computed(() => {
+  if (!props.yearComparison || props.yearComparison.length === 0) {
+    return {};
+  }
+
+  return {
+    color: ['#10B981', '#EF4444', '#3B82F6'],
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+    },
+    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: props.yearComparison.map(y => y.year.toString()),
+      boundaryGap: true,
+    },
+    yAxis: { type: 'value' },
+    series: [
+      {
+        name: 'Receita',
+        data: props.yearComparison.map(y => y.revenue),
+        type: 'bar',
+        itemStyle: { color: '#10B981' },
+      },
+      {
+        name: 'Despesa',
+        data: props.yearComparison.map(y => y.expense),
+        type: 'bar',
+        itemStyle: { color: '#EF4444' },
+      },
+      {
+        name: 'Ganho Líquido',
+        data: props.yearComparison.map(y => y.profit),
+        type: 'line',
+        smooth: true,
+        itemStyle: { color: '#3B82F6' },
+        yAxisIndex: 0,
+      },
+    ],
+  };
+});
+
 const applyFilters = () => {
   if (!filters.value.start_date || !filters.value.end_date) {
     console.error('Datas inválidas:', filters.value);
@@ -782,7 +873,7 @@ watch(() => props.filters, (newFilters) => {
 }, { deep: true });
 
 // Monitorar mudanças nos dados dos gráficos
-watch(() => [props.monthlyComparison, props.revenueTrend, props.cashFlow, props.expenseDistribution, props.topClients], () => {
+watch(() => [props.monthlyComparison, props.revenueTrend, props.cashFlow, props.expenseDistribution, props.topClients, props.yearComparison], () => {
   // Força redimensionamento dos gráficos
   setTimeout(() => {
     if (monthlyChart.value?.chart) {
@@ -804,6 +895,10 @@ watch(() => [props.monthlyComparison, props.revenueTrend, props.cashFlow, props.
     if (topClientsChart.value?.chart) {
       topClientsChart.value.chart.setOption(topClientsChartOption.value);
       topClientsChart.value.chart.resize();
+    }
+    if (yearComparisonChart.value?.chart) {
+      yearComparisonChart.value.chart.setOption(yearComparisonChartOption.value);
+      yearComparisonChart.value.chart.resize();
     }
   }, 100);
 }, { deep: true });
