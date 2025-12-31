@@ -361,63 +361,54 @@ function onUserSearch() {
 
 // Load company users for select dropdown
 async function loadCompanyUsersForSelect(companyId: number) {
+  console.log('>>> LOADING COMPANY USERS - companyId:', companyId)
+  
   if (!companyId) {
+    console.log('>>> No companyId, clearing users')
     companyUsers.value = []
     return
   }
   
   try {
     const url = `/admin/companies/${companyId}/users/json?perPage=100`
-    console.log('Fetching company users from:', url)
+    console.log('>>> Fetching from:', url)
     
     const response = await fetch(url, {
       headers: { Accept: 'application/json' }
     })
     
-    console.log('Response status:', response.status)
+    console.log('>>> Response status:', response.status)
     
     if (response.ok) {
       const data = await response.json()
-      console.log('Raw API response:', JSON.stringify(data, null, 2))
+      console.log('>>> Raw API response:', data)
       
-      // Atualizar a lista de usuários da empresa no select
       const users = data.data || data || []
-      console.log('Users array:', users)
-      console.log('Users array length:', users.length)
+      console.log('>>> Users array:', users)
+      console.log('>>> Users count:', users.length)
       
       if (!Array.isArray(users)) {
-        console.error('Users is not an array:', users)
+        console.log('>>> Users is not array')
         companyUsers.value = []
         return
       }
       
-      // Mapear dados do endpoint para formato do select
       companyUsers.value = users.map((item: any) => {
-        console.log('Processing item:', item)
-        
-        // Tentar pegar dados do user nested ou do item direto
         const userData = item.user || item
-        const userId = userData.id
-        const userName = userData.name || `${userData.first_name || ''} ${userData.last_name || ''}`.trim() || userData.email
-        
-        console.log(`Mapped user: id=${userId}, name=${userName}`)
-        
         return {
-          id: userId,
-          name: userName,
+          id: userData.id,
+          name: userData.name || `${userData.first_name || ''} ${userData.last_name || ''}`.trim() || userData.email,
           email: userData.email
         }
       })
       
-      console.log('Final company users:', companyUsers.value)
+      console.log('>>> Final users:', companyUsers.value)
     } else {
-      console.error('Failed to load company users. Status:', response.status)
-      const errorText = await response.text()
-      console.error('Error response:', errorText)
+      console.log('>>> Request failed')
       companyUsers.value = []
     }
   } catch (error) {
-    console.error('Error loading company users for select:', error)
+    console.log('>>> Error:', error)
     companyUsers.value = []
   }
 }
@@ -660,30 +651,30 @@ onMounted(async () => {
 
 // Initialize form when creating payment from a specific invoice
 async function initializeFromInvoice() {
-  console.log('=== initializeFromInvoice ===')
+  console.log('>>> initializeFromInvoice called')
+  console.log('>>> invoice:', invoice)
+  
   if (!invoice) {
-    console.log('No invoice, returning')
+    console.log('>>> No invoice, returning')
     return
   }
   
-  console.log('Invoice data:', invoice)
-  console.log('Invoice company:', invoice.company)
-  
+  console.log('>>> Setting selectedInvoice to:', invoice)
   selectedInvoice.value = invoice
   form.invoice_id = invoice.id
   form.payer_company_id = invoice.company?.id || null
   
-  console.log('Company ID to load users from:', form.payer_company_id)
+  console.log('>>> Company ID:', form.payer_company_id)
   
   // Carregar pagamentos existentes primeiro
   await loadInvoicePayments(invoice.id)
   
   // Carregar usuários da empresa da fatura
   if (invoice.company?.id) {
-    console.log('Loading company users for company ID:', invoice.company.id)
+    console.log('>>> About to load company users for:', invoice.company.id)
     await loadCompanyUsersForSelect(invoice.company.id)
   } else {
-    console.log('No company ID found, not loading users')
+    console.log('>>> No company.id found')
   }
   
   // Set payment value to remaining balance
