@@ -626,7 +626,7 @@ const aplicarFiltro = async () => {
       } }),
       {},
       {
-        preserveState: true,
+        preserveState: false,
         onSuccess: async (page) => {
           console.log('✅ Dados recebidos:', page.props)
           

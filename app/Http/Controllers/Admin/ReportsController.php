@@ -25,6 +25,9 @@ class ReportsController extends Controller
         $isAdmin = $user->role === 'admin';
         $isSystemReport = $isAdmin && !$companyId;
         
+        // Verificar se está solicitando comparativo anual
+        $requestedGranularity = $request->get('granularity');
+        
         // Se for admin sem empresa associada, gera relatório do SISTEMA (todas as empresas)
         // Se tiver company_id, gera relatório específico da empresa
         // Se for user/colab sem company_id, retorna erro
@@ -42,7 +45,12 @@ class ReportsController extends Controller
         $granularity = $this->determineGranularity($periodDays);
 
         // Dados para comparativo mensal
-        $monthlyComparison = $this->getMonthlyComparison($companyId, $startDate, $endDate);
+        // Se foi requisitado granularidade anual, sempre retornar dados dos últimos 5 anos
+        if ($requestedGranularity === 'year') {
+            $monthlyComparison = $this->getYearlyComparison($companyId, $startDate, $endDate);
+        } else {
+            $monthlyComparison = $this->getMonthlyComparison($companyId, $startDate, $endDate);
+        }
         
         // Tendência de receita vs despesa
         $revenueTrend = $this->getRevenueTrend($companyId, $startDate, $endDate);
@@ -293,14 +301,16 @@ class ReportsController extends Controller
     }
 
     /**
-     * Comparativo anual: para períodos muito longos (> 500 dias)
-     * Agrupa dados dos últimos 5 anos (ano atual - 4 até ano atual)
+     * Comparativo anual: sempre retorna os últimos 5 anos
+     * Ignora os parâmetros de data enviados e retorna: (ano_atual - 4) até ano_atual
+     * Exemplo em 2025: 2021, 2022, 2023, 2024, 2025
+     * Exemplo em 2026: 2022, 2023, 2024, 2025, 2026
      */
-    private function getYearlyComparison($companyId, $startDate, $endDate)
+    private function getYearlyComparison($companyId, $startDate = null, $endDate = null)
     {
-        // Sempre buscar os últimos 5 anos: (ano_atual - 4) até ano_atual
+        // Sempre buscar os últimos 5 anos, independente dos parâmetros
         $now = Carbon::now();
-        $currentYear = $now->year;
+        $currentYear = (int)$now->format('Y');
         $startYear = $currentYear - 4;
         
         $queryStartDate = Carbon::createFromDate($startYear, 1, 1)->startOfDay();
@@ -324,7 +334,7 @@ class ReportsController extends Controller
             ->get()
             ->keyBy('year');
 
-        // Gerar exatamente os últimos 5 anos (do startYear até currentYear)
+        // Gerar exatamente 5 anos: startYear até currentYear (inclusive)
         $years = [];
         for ($year = $startYear; $year <= $currentYear; $year++) {
             $yearKey = (string)$year;
