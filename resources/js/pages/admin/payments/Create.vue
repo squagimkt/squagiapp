@@ -115,7 +115,7 @@
               </div>
 
               <!-- Payment Mode -->
-              <div>
+              <div v-if="selectedInvoice">
                 <label class="block text-sm text-neutral-300 mb-2">Modo de Pagamento</label>
                 <input 
                   v-model="form.paymentmode" 
