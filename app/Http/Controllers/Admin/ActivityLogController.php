@@ -42,20 +42,22 @@ class ActivityLogController
         $perPage = $request->get('perPage', 25);
         $perPageNum = is_numeric($perPage) ? (int) $perPage : 25;
         
-        $logs = $query->with(['user', 'company', 'changes', 'meta'])
-            ->orderBy('created_at', 'desc')
-            ->when($perPageNum > 0, function ($q) use ($perPageNum) {
-                return $q->paginate($perPageNum)->withQueryString();
-            }, function ($q) {
-                return $q->get();
-            });
-        
-        // Se perPage <= 0, retorna todos os registros sem paginação
-        if (!($logs instanceof \Illuminate\Pagination\Paginator) && !($logs instanceof \Illuminate\Pagination\LengthAwarePaginator)) {
+        if ($perPageNum > 0) {
+            // Retorna com paginação
+            $logs = $query->with(['user', 'company', 'changes', 'meta'])
+                ->orderBy('created_at', 'desc')
+                ->paginate($perPageNum)
+                ->withQueryString();
+        } else {
+            // Retorna todos os registros sem paginação
+            $allLogs = $query->with(['user', 'company', 'changes', 'meta'])
+                ->orderBy('created_at', 'desc')
+                ->get();
+            
             $logs = new \Illuminate\Pagination\LengthAwarePaginator(
-                items: $logs,
-                total: count($logs),
-                perPage: $perPageNum ?: 0,
+                items: $allLogs,
+                total: count($allLogs),
+                perPage: count($allLogs) ?: 1,
                 currentPage: 1,
                 options: [
                     'path' => '/admin/logs',
