@@ -161,13 +161,16 @@
           </div>
         </div>
         <div class="p-6">
-          <v-chart 
-            v-if="chartData.series && chartData.series.length > 0"
-            :option="chartOptions" 
-            class="w-full h-96"
-          />
+          <div v-if="chartData.categories && chartData.categories.length > 0" style="width: 100%; height: 400px;">
+            <v-chart 
+              :key="`chart-${selectedPeriod}`"
+              :option="chartOptions" 
+              autoresize
+              style="width: 100%; height: 100%;"
+            />
+          </div>
           <div v-else class="flex items-center justify-center h-96 text-neutral-400">
-            Sem dados para exibir
+            Carregando dados...
           </div>
         </div>
       </div>
@@ -239,7 +242,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onMounted, computed, watch, nextTick } from 'vue'
 import { router, Head, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { index as reportsRoute } from '@/routes/admin/reports'
@@ -298,107 +301,118 @@ const dados = ref({
 })
 
 // Computed para opções do gráfico
-const chartOptions = computed(() => ({
-  color: ['#10b981', '#ef4444', '#3b82f6'],
-  tooltip: {
-    trigger: 'axis',
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    borderColor: '#4b5563',
-    textStyle: {
-      color: '#fff'
-    },
-    formatter: (params) => {
-      if (!Array.isArray(params)) return ''
-      let result = `<div style="font-weight: bold;">${params[0]?.axisValue || ''}</div>`
-      params.forEach(param => {
-        result += `<div style="color: ${param.color};">${param.seriesName}: ${formatCurrency(param.value)}</div>`
-      })
-      return result
-    }
-  },
-  legend: {
-    data: ['Receita', 'Despesa', 'Líquido'],
-    textStyle: {
-      color: '#9ca3af'
-    },
-    top: 'bottom'
-  },
-  grid: {
-    left: '3%',
-    right: '4%',
-    bottom: '15%',
-    top: '10%',
-    containLabel: true,
-    backgroundColor: 'transparent',
-    borderColor: '#4b5563'
-  },
-  xAxis: {
-    type: 'category',
-    data: chartData.value.categories,
-    axisLine: {
-      lineStyle: {
-        color: '#4b5563'
+const chartOptions = computed(() => {
+  const options = {
+    color: ['#10b981', '#ef4444', '#3b82f6'],
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: 'rgba(0, 0, 0, 0.7)',
+      borderColor: '#4b5563',
+      textStyle: {
+        color: '#fff'
+      },
+      formatter: (params) => {
+        if (!Array.isArray(params)) return ''
+        let result = `<div style="font-weight: bold;">${params[0]?.axisValue || ''}</div>`
+        params.forEach(param => {
+          result += `<div style="color: ${param.color};">${param.seriesName}: ${formatCurrency(param.value)}</div>`
+        })
+        return result
       }
     },
-    axisLabel: {
-      color: '#9ca3af',
-      fontSize: 12
-    }
-  },
-  yAxis: {
-    type: 'value',
-    axisLine: {
-      lineStyle: {
-        color: '#4b5563'
-      }
+    legend: {
+      data: ['Receita', 'Despesa', 'Líquido'],
+      textStyle: {
+        color: '#9ca3af'
+      },
+      top: 'bottom'
     },
-    splitLine: {
-      lineStyle: {
-        color: '#374151'
-      }
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '15%',
+      top: '10%',
+      containLabel: true,
+      backgroundColor: 'transparent',
+      borderColor: '#4b5563'
     },
-    axisLabel: {
-      color: '#9ca3af',
-      formatter: (value) => {
-        if (value >= 1000) {
-          return `R$ ${(value / 1000).toFixed(0)}k`
+    xAxis: {
+      type: 'category',
+      data: chartData.value.categories || [],
+      axisLine: {
+        lineStyle: {
+          color: '#4b5563'
         }
-        return `R$ ${value}`
-      }
-    }
-  },
-  series: [
-    {
-      name: 'Receita',
-      data: chartData.value.receita,
-      type: 'bar',
-      itemStyle: {
-        color: '#10b981'
+      },
+      axisLabel: {
+        color: '#9ca3af',
+        fontSize: 12
       }
     },
-    {
-      name: 'Despesa',
-      data: chartData.value.despesa,
-      type: 'bar',
-      itemStyle: {
-        color: '#ef4444'
+    yAxis: {
+      type: 'value',
+      axisLine: {
+        lineStyle: {
+          color: '#4b5563'
+        }
+      },
+      splitLine: {
+        lineStyle: {
+          color: '#374151'
+        }
+      },
+      axisLabel: {
+        color: '#9ca3af',
+        formatter: (value) => {
+          if (value >= 1000) {
+            return `R$ ${(value / 1000).toFixed(0)}k`
+          }
+          return `R$ ${value}`
+        }
       }
     },
-    {
-      name: 'Líquido',
-      data: chartData.value.liquido,
-      type: 'bar',
-      itemStyle: {
-        color: '#3b82f6'
+    series: [
+      {
+        name: 'Receita',
+        data: chartData.value.receita || [],
+        type: 'bar',
+        itemStyle: {
+          color: '#10b981'
+        }
+      },
+      {
+        name: 'Despesa',
+        data: chartData.value.despesa || [],
+        type: 'bar',
+        itemStyle: {
+          color: '#ef4444'
+        }
+      },
+      {
+        name: 'Líquido',
+        data: chartData.value.liquido || [],
+        type: 'bar',
+        itemStyle: {
+          color: '#3b82f6'
+        }
       }
-    }
-  ]
-}))
+    ]
+  }
+  
+  console.log('📊 chartOptions atualizado:', options)
+  return options
+})
 
 // Watcher para período selecionado
 watch(selectedPeriod, () => {
+  console.log('🔄 Período alterado para:', selectedPeriod.value)
   aplicarFiltroComPeriodo()
 })
+
+// Watcher para chartData
+watch(() => chartData.value, (newVal) => {
+  console.log('👁️ chartData alterado:', newVal)
+}, { deep: true })
 
 // Inicializar com período padrão (01/01 até hoje do ano atual)
 onMounted(() => {
@@ -499,8 +513,11 @@ const aplicarFiltroComPeriodo = () => {
   aplicarFiltro()
 }
 
-const processarDadosGrafico = (monthlyData) => {
+const processarDadosGrafico = async (monthlyData) => {
+  console.log('📊 Processando dados do gráfico:', monthlyData)
+  
   if (!monthlyData || monthlyData.length === 0) {
+    console.warn('⚠️ Sem dados mensais para exibir')
     chartData.value = {
       categories: [],
       receita: [],
@@ -516,10 +533,12 @@ const processarDadosGrafico = (monthlyData) => {
   const despesa = []
   const liquido = []
 
-  monthlyData.forEach(item => {
+  monthlyData.forEach((item, index) => {
     // Formatar label baseado no período
     let label = ''
     const period = item.fullMonth || item.period || item.month
+    
+    console.log(`Item ${index}:`, { period, item })
     
     if (selectedPeriod.value === 'day') {
       const date = new Date(period)
@@ -547,6 +566,8 @@ const processarDadosGrafico = (monthlyData) => {
     liquido.push(liquid)
   })
 
+  console.log('✅ Dados processados:', { categories, receita, despesa, liquido })
+
   chartData.value = {
     categories,
     receita,
@@ -558,6 +579,12 @@ const processarDadosGrafico = (monthlyData) => {
       { name: 'Líquido', data: liquido }
     ]
   }
+  
+  console.log('📈 chartData.value atualizado:', chartData.value)
+  
+  // Aguardar a próxima atualização do DOM
+  await nextTick()
+  console.log('✨ nextTick concluído')
 }
 
 const aplicarFiltro = async () => {
@@ -581,7 +608,7 @@ const aplicarFiltro = async () => {
       {},
       {
         preserveState: true,
-        onSuccess: (page) => {
+        onSuccess: async (page) => {
           console.log('✅ Dados recebidos:', page.props)
           
           // Processar dados recebidos
@@ -607,7 +634,7 @@ const aplicarFiltro = async () => {
           
           // Processar dados do gráfico
           if (props.monthlyComparison) {
-            processarDadosGrafico(props.monthlyComparison)
+            await processarDadosGrafico(props.monthlyComparison)
           }
           
           console.log('📊 Dados processados:', dados.value)
