@@ -57,14 +57,14 @@
 
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
         <div class="w-full sm:flex sm:items-center gap-3 sm:flex-1">
-          <select v-model.number="filters.perPage" @change="search"
+          <select v-model="filters.perPage" @change="search"
             class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto"
             :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }">
-            <option :value="10">10</option>
-            <option :value="25" selected>25</option>
-            <option :value="50">50</option>
-            <option :value="100">100</option>
-            <option :value="0">Todos</option>
+            <option value="10">10</option>
+            <option value="25" selected>25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="0">Todos</option>
           </select>
 
           <div class="relative w-full sm:flex-1">
@@ -272,6 +272,10 @@ const estimates = computed(() => {
 // MODIFICADO: Versão simplificada que NÃO força datas por padrão.
 // Isso resolve o problema de orçamentos antigos sumirem na carga inicial.
 const getDefaultFilters = (serverFilters: any = {}) => {
+  const perPageValue = serverFilters.perPage !== undefined && serverFilters.perPage !== null 
+    ? String(serverFilters.perPage)
+    : '25'
+  
   return {
     q: serverFilters.q || '',
     status: serverFilters.status || '',
@@ -279,7 +283,7 @@ const getDefaultFilters = (serverFilters: any = {}) => {
     client_type: serverFilters.client_type || '',
     dateStart: serverFilters.dateStart || '',
     dateEnd: serverFilters.dateEnd || '',
-    perPage: serverFilters.perPage >= 0 ? parseInt(serverFilters.perPage) : 25
+    perPage: perPageValue
   }
 }
 
@@ -296,9 +300,9 @@ function buildQuery() {
   const data: Record<string, any> = {}
   const f = filters.value as Record<string, any>
 
-  // Sempre inclui perPage, garantindo valor padrão usando >= 0
-  // Isso permite que 0 (Todos) seja um valor válido
-  data.perPage = f.perPage >= 0 ? f.perPage : 25
+  // Converter perPage para número e sempre incluir, garantindo valor padrão
+  const perPageNum = parseInt(f.perPage) || 25
+  data.perPage = perPageNum
   if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
   if (f.status && String(f.status).trim() !== '') data.status = String(f.status).trim()
   if (f.type && String(f.type).trim() !== '') data.type = String(f.type).trim()
@@ -382,10 +386,9 @@ onMounted(() => {
     search(true) // Chamada imediata para atualizar a URL com as datas padrão
   }
 
-  // Garantir que o valor inicial esteja correto usando >= 0
-  // Permite que 0 seja um valor válido (Todos)
-  if (filters.value.perPage < 0) {
-    filters.value.perPage = 25
+  // Garantir que o valor inicial esteja correto como string
+  if (!filters.value.perPage) {
+    filters.value.perPage = '25'
   }
 })
 
