@@ -16,22 +16,12 @@ class CollaboratorController extends Controller
      */
     public function index(Request $request)
     {
-        $request->validate([
-            'q' => 'nullable|string|max:255',
-            'perPage' => 'nullable|integer|in:0,10,25,50,100',
-        ]);
-
-        $filters = [
-            'q' => $request->input('q'),
-            'perPage' => (int) $request->input('perPage', 25),
-        ];
-
         $query = User::whereIn('role', ['admin', 'colab'])
             ->orderBy('first_name');
 
         // Search filter
-        if (!empty($filters['q'])) {
-            $search = $filters['q'];
+        if ($request->filled('q')) {
+            $search = $request->input('q');
             $query->where(function ($q) use ($search) {
                 $q->where('id', 'like', "%{$search}%")
                     ->orWhere('first_name', 'like', "%{$search}%")
@@ -41,43 +31,50 @@ class CollaboratorController extends Controller
             });
         }
 
-        $orderedQuery = $query->orderBy('created_at', 'desc');
-
-        // Se perPage é 0 ou negativo, retorna todos os registros sem paginação
-        if ($filters['perPage'] <= 0) {
-            $collaboratorsCollection = $orderedQuery->get();
-
-            $collaboratorsData = [
-                'data' => $collaboratorsCollection->toArray(),
-                'meta' => [
+        // Handle perPage: 0 or negative means return all without pagination
+        $perPage = (int) $request->input('perPage', 25);
+        
+        if ($perPage <= 0) {
+            // Return all results without pagination
+            $users = $query->get();
+            $total = $users->count();
+            
+            return Inertia::render('admin/collaborators/index', [
+                'usersData' => $users,
+                'usersMeta' => [
                     'current_page' => 1,
                     'last_page' => 1,
-                    'per_page' => $collaboratorsCollection->count(),
-                    'total' => $collaboratorsCollection->count(),
-                    'from' => 1,
-                    'to' => $collaboratorsCollection->count(),
+                    'per_page' => 0,
+                    'total' => $total,
+                    'from' => $total > 0 ? 1 : 0,
+                    'to' => $total,
                 ],
-            ];
-        } else {
-            $page = max(1, (int) $request->input('page', 1));
-            $users = $orderedQuery->paginate($filters['perPage'], ['*'], 'page', $page);
-
-            $collaboratorsData = [
-                'data' => $users->items(),
-                'meta' => [
-                    'current_page' => $users->currentPage(),
-                    'last_page' => $users->lastPage(),
-                    'per_page' => $users->perPage(),
-                    'total' => $users->total(),
-                    'from' => $users->firstItem() ?? 0,
-                    'to' => $users->lastItem() ?? 0,
+                'q' => $request->input('q', ''),
+                'filters' => [
+                    'q' => $request->input('q', ''),
+                    'perPage' => 0,
                 ],
-            ];
+            ]);
         }
 
+        // Normal pagination
+        $users = $query->paginate($perPage);
+
         return Inertia::render('admin/collaborators/index', [
-            'collaborators' => $collaboratorsData,
-            'filters' => $filters,
+            'usersData' => $users->items(),
+            'usersMeta' => [
+                'current_page' => $users->currentPage(),
+                'last_page' => $users->lastPage(),
+                'per_page' => $users->perPage(),
+                'total' => $users->total(),
+                'from' => $users->firstItem(),
+                'to' => $users->lastItem(),
+            ],
+            'q' => $request->input('q', ''),
+            'filters' => [
+                'q' => $request->input('q', ''),
+                'perPage' => $perPage,
+            ],
         ]);
     }
 
