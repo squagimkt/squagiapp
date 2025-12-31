@@ -40,16 +40,17 @@ const companies = ref(pageProps.companies || { data: [], meta: { current_page: 1
 const query = ref(pageProps.q || '')
 const perPage = ref(Number(pageProps.perPage) >= 0 ? Number(pageProps.perPage) : 25)
 const currentPage = ref(companies.value.meta.current_page)
+let isLoadingCompanies = false
 
 const companiesData = computed(() => companies.value.data || [])
-const companiesMeta = computed(() => ({
-  current_page: companies.value.meta.current_page || 1,
-  last_page: companies.value.meta.last_page || 1,
-  total: companies.value.meta.total || 0,
-  per_page: companies.value.meta.per_page || 10,
-  from: companies.value.meta.from || 0,
-  to: companies.value.meta.to || 0,
-}))
+const companiesMeta = computed(() => companies.value.meta || {
+  current_page: 1,
+  last_page: 1,
+  total: 0,
+  per_page: 10,
+  from: 0,
+  to: 0,
+})
 
 watch(() => (page.props as any).companies, (newCompanies) => {
   if (!newCompanies) return
@@ -109,6 +110,9 @@ function changePage(pageNumber: number) {
 // QuickLink feature removed
 
 function loadCompanies() {
+  if (isLoadingCompanies) return
+  isLoadingCompanies = true
+  
   router.get(
     '/admin/companies',
     {
@@ -119,7 +123,8 @@ function loadCompanies() {
     {
       preserveState: false,
       preserveScroll: true,
-      replace: true
+      replace: true,
+      onFinish: () => { isLoadingCompanies = false }
     }
   )
 }

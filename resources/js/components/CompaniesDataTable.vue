@@ -151,20 +151,23 @@ const emit = defineEmits(['new','toggle','rowclick','search','perpage','pagechan
 
 const localQuery = ref(props.initialQuery ?? '')
 const localPerPage = ref(Number(props.initialPerPage) >= 0 ? Number(props.initialPerPage) : 25)
-const searchTimeout = ref<ReturnType<typeof setTimeout> | null>(null)
 const isSearching = ref(false)
 const toggledStates = reactive<Record<string, number>>({})
 const showMobileMenu = ref(false)
+let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null
 
 const items = computed(() => props.items || [])
-const meta = computed(() => ({
-  current_page: props.meta?.current_page ?? props.meta?.meta?.current_page ?? 1,
-  last_page: props.meta?.last_page ?? props.meta?.meta?.last_page ?? 1,
-  total: props.meta?.total ?? props.meta?.meta?.total ?? 0,
-  from: props.meta?.from ?? props.meta?.meta?.from ?? 0,
-  to: props.meta?.to ?? props.meta?.meta?.to ?? 0,
-  per_page: props.meta?.per_page ?? props.meta?.meta?.per_page ?? 10
-}))
+const meta = computed(() => {
+  const m = props.meta || {}
+  return {
+    current_page: m.current_page ?? 1,
+    last_page: m.last_page ?? 1,
+    total: m.total ?? 0,
+    from: m.from ?? 0,
+    to: m.to ?? 0,
+    per_page: m.per_page ?? 10
+  }
+})
 
 watch(() => props.initialQuery, (newValue) => { if (newValue !== localQuery.value) localQuery.value = newValue ?? '' })
 watch(() => props.initialPerPage, (newValue) => { const numValue = Number(newValue); if (numValue !== localPerPage.value) localPerPage.value = numValue >= 0 ? numValue : 25 })
@@ -224,8 +227,9 @@ function hideToast() {
 }
 
 function onSearch() {
-  if (searchTimeout.value) clearTimeout(searchTimeout.value)
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
   emit('search', { q: localQuery.value })
+  searchDebounceTimer = null
 }
 
 function gotoPage(page: number) { if (!page || page < 1) return; emit('pagechange', page) }
@@ -246,7 +250,10 @@ function onDocumentClick(e: Event) {
 }
 
 onMounted(() => document.addEventListener('click', onDocumentClick, true))
-onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick, true))
+onBeforeUnmount(() => {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  document.removeEventListener('click', onDocumentClick, true)
+})
 </script>
 
 <style scoped>

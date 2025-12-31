@@ -16,7 +16,7 @@ class CompanyController extends Controller
         $page = max(1, (int) $request->input('page', 1));
         $perPage = (int) $request->input('perPage', 25);
 
-        $query = Company::query();
+        $query = Company::query()->select(['id', 'name', 'email', 'phone', 'state', 'status', 'created_at']);
 
         if ($q) {
             $query->where(function ($qb) use ($q) {
