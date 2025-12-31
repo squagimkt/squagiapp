@@ -409,15 +409,16 @@ watch(selectedPeriod, () => {
   aplicarFiltroComPeriodo()
 })
 
-// Inicializar com período padrão (01/01 até hoje do ano atual)
+// Inicializar com período padrão (mês atual)
 onMounted(() => {
   const agora = new Date()
-  const primeiroDoAno = new Date(agora.getFullYear(), 0, 1)
+  // Inicializar com período 'month' por padrão
+  const primeiroDoMes = new Date(agora.getFullYear(), agora.getMonth(), 1)
+  const ultimoDoMes = new Date(agora.getFullYear(), agora.getMonth() + 1, 0)
   
-  startDate.value = primeiroDoAno.toISOString().split('T')[0]
-  endDate.value = agora.toISOString().split('T')[0]
-  
-  console.log('📅 Datas padrão:', { startDate: startDate.value, endDate: endDate.value })
+  startDate.value = primeiroDoMes.toISOString().split('T')[0]
+  endDate.value = ultimoDoMes.toISOString().split('T')[0]
+  selectedPeriod.value = 'month'
   
   // Carregar dados iniciais com as datas padrão
   setTimeout(() => {
@@ -479,11 +480,12 @@ const calculateDateRange = (period) => {
         end: ultimoDia.toISOString().split('T')[0]
       }
     case 'month':
-      // Este mês
+      // Do primeiro ao último dia do mês
       inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1)
+      const ultimoDiaDoMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0)
       return {
         start: inicio.toISOString().split('T')[0],
-        end: hoje.toISOString().split('T')[0]
+        end: ultimoDiaDoMes.toISOString().split('T')[0]
       }
     case 'year':
       // Últimos 5 anos (para comparativo anual)
