@@ -47,7 +47,8 @@ class InvoiceController extends Controller
                         $company->where('name', 'like', "%{$q}%");
                     })
                     ->orWhereHas('lead', function ($lead) use ($q) {
-                        $lead->where('name', 'like', "%{$q}%")
+                        $lead->where('first_name', 'like', "%{$q}%")
+                            ->orWhere('last_name', 'like', "%{$q}%")
                             ->orWhere('email', 'like', "%{$q}%")
                             ->orWhere('phone', 'like', "%{$q}%");
                     });
@@ -181,6 +182,12 @@ class InvoiceController extends Controller
                     ->orWhere('id', $q)
                     ->orWhereHas('company', function ($company) use ($q) {
                         $company->where('name', 'like', "%{$q}%");
+                    })
+                    ->orWhereHas('lead', function ($lead) use ($q) {
+                        $lead->where('first_name', 'like', "%{$q}%")
+                            ->orWhere('last_name', 'like', "%{$q}%")
+                            ->orWhere('email', 'like', "%{$q}%")
+                            ->orWhere('phone', 'like', "%{$q}%");
                     });
             });
         }
