@@ -388,7 +388,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { router, Head } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import ECharts from '@/Components/ECharts.vue';
@@ -412,21 +412,17 @@ const props = defineProps({
 });
 
 const filters = ref({
-  start_date: props.filters.start_date,
-  end_date: props.filters.end_date,
+  start_date: props.filters?.start_date || '',
+  end_date: props.filters?.end_date || '',
 });
 
-// Sincronizar filtros quando os props mudam
+// Sincronizar filtros quando os props mudam (resposta do servidor)
 watch(() => props.filters, (newFilters) => {
-  filters.value.start_date = newFilters.start_date;
-  filters.value.end_date = newFilters.end_date;
-}, { deep: true });
-
-// Monitorar mudanças nos dados dos gráficos
-watch(() => [props.monthlyComparison, props.cashFlow], () => {
-  if (monthlyChart.value) monthlyChart.value.resizeObserver?.checkSize();
-  if (trendChart.value) trendChart.value.resizeObserver?.checkSize();
-  if (cashFlowChart.value) cashFlowChart.value.resizeObserver?.checkSize();
+  if (newFilters) {
+    filters.value.start_date = newFilters.start_date;
+    filters.value.end_date = newFilters.end_date;
+    console.log('✅ Filtros atualizados:', filters.value);
+  }
 }, { deep: true });
 
 const monthlyChart = ref(null);
@@ -434,6 +430,45 @@ const cashFlowChart = ref(null);
 const expenseChart = ref(null);
 const topClientsChart = ref(null);
 const yearComparisonChart = ref(null);
+
+// Monitorar mudanças nos dados dos gráficos e atualizar automaticamente
+watch(
+  () => [
+    props.monthlyComparison,
+    props.cashFlow,
+    props.expenseDistribution,
+    props.topClients,
+    props.yearComparison,
+  ],
+  () => {
+    // Aguarda a renderização do DOM antes de atualizar gráficos
+    nextTick(() => {
+      setTimeout(() => {
+        if (monthlyChart.value?.chart) {
+          monthlyChart.value.chart.setOption(monthlyChartOption.value);
+          monthlyChart.value.chart.resize();
+        }
+        if (cashFlowChart.value?.chart) {
+          cashFlowChart.value.chart.setOption(cashFlowChartOption.value);
+          cashFlowChart.value.chart.resize();
+        }
+        if (expenseChart.value?.chart) {
+          expenseChart.value.chart.setOption(expenseChartOption.value);
+          expenseChart.value.chart.resize();
+        }
+        if (topClientsChart.value?.chart) {
+          topClientsChart.value.chart.setOption(topClientsChartOption.value);
+          topClientsChart.value.chart.resize();
+        }
+        if (yearComparisonChart.value?.chart) {
+          yearComparisonChart.value.chart.setOption(yearComparisonChartOption.value);
+          yearComparisonChart.value.chart.resize();
+        }
+      }, 100);
+    });
+  },
+  { deep: true }
+);
 
 // Opções dos gráficos
 const monthlyChartOption = computed(() => ({
@@ -582,31 +617,30 @@ const yearComparisonChartOption = computed(() => {
 });
 
 const applyFilters = () => {
+  console.log('🔥 applyFilters chamado');
+  console.log('📅 Filtros:', filters.value);
+  
+  // Validar se as datas foram selecionadas
   if (!filters.value.start_date || !filters.value.end_date) {
-    console.error('Datas inválidas:', filters.value);
+    console.warn('❌ Datas inválidas');
     return;
   }
 
-  console.log('Aplicando filtros:', {
-    start_date: filters.value.start_date,
-    end_date: filters.value.end_date,
-  });
+  console.log('✅ Datas válidas, fazendo requisição...');
   
-  router.get(route('admin.reports.index'), {
-    start_date: filters.value.start_date,
-    end_date: filters.value.end_date,
-  }, {
-    preserveScroll: false,
-    replace: false,
+  // Construir URL com query params
+  const url = route('reports.index') + '?start_date=' + filters.value.start_date + '&end_date=' + filters.value.end_date;
+  console.log('🌐 URL:', url);
+  
+  // Fazer requisição GET com Inertia
+  router.get(url, {}, {
+    preserveScroll: true,
     onSuccess: () => {
-      // Aguarda um pouco para os componentes atualizarem
-      setTimeout(() => {
-        if (monthlyChart.value?.chart) monthlyChart.value.chart.resize();
-        if (cashFlowChart.value?.chart) cashFlowChart.value.chart.resize();
-        if (expenseChart.value?.chart) expenseChart.value.chart.resize();
-        if (topClientsChart.value?.chart) topClientsChart.value.chart.resize();
-        if (yearComparisonChart.value?.chart) yearComparisonChart.value.chart.resize();
-      }, 100);
+      console.log('✅ Sucesso! Dados atualizados');
+      // Os gráficos serão atualizados automaticamente via watchers
+    },
+    onError: (errors) => {
+      console.error('❌ Erro:', errors);
     },
   });
 };
@@ -644,37 +678,4 @@ const getStatusColor = (status) => {
   };
   return colors[status] || 'bg-gray-100 text-gray-800';
 };
-
-// Sincronizar filtros quando os props mudam
-watch(() => props.filters, (newFilters) => {
-  filters.value.start_date = newFilters.start_date;
-  filters.value.end_date = newFilters.end_date;
-}, { deep: true });
-
-// Monitorar mudanças nos dados dos gráficos
-watch(() => [props.monthlyComparison, props.cashFlow, props.expenseDistribution, props.topClients, props.yearComparison], () => {
-  // Força redimensionamento dos gráficos
-  setTimeout(() => {
-    if (monthlyChart.value?.chart) {
-      monthlyChart.value.chart.setOption(monthlyChartOption.value);
-      monthlyChart.value.chart.resize();
-    }
-    if (cashFlowChart.value?.chart) {
-      cashFlowChart.value.chart.setOption(cashFlowChartOption.value);
-      cashFlowChart.value.chart.resize();
-    }
-    if (expenseChart.value?.chart) {
-      expenseChart.value.chart.setOption(expenseChartOption.value);
-      expenseChart.value.chart.resize();
-    }
-    if (topClientsChart.value?.chart) {
-      topClientsChart.value.chart.setOption(topClientsChartOption.value);
-      topClientsChart.value.chart.resize();
-    }
-    if (yearComparisonChart.value?.chart) {
-      yearComparisonChart.value.chart.setOption(yearComparisonChartOption.value);
-      yearComparisonChart.value.chart.resize();
-    }
-  }, 100);
-}, { deep: true });
 </script>

@@ -37,6 +37,10 @@ class ReportsController extends Controller
             ? Carbon::parse($request->get('end_date'))->endOfDay()
             : now()->endOfMonth();
 
+        // Determina a granularidade dos dados baseado no período
+        $periodDays = $startDate->diffInDays($endDate);
+        $granularity = $this->determineGranularity($periodDays);
+
         // Dados para comparativo mensal
         $monthlyComparison = $this->getMonthlyComparison($companyId, $startDate, $endDate);
         
@@ -89,8 +93,25 @@ class ReportsController extends Controller
             'filters' => [
                 'start_date' => $startDate->format('Y-m-d'),
                 'end_date' => $endDate->format('Y-m-d'),
-            ]
+            ],
+            'granularity' => $granularity,
         ]);
+    }
+
+    /**
+     * Determina a granularidade (dia, semana, mês) baseado no período em dias
+     */
+    private function determineGranularity(int $days): string
+    {
+        if ($days <= 1) {
+            return 'hour'; // Se é apenas um dia, mostra por hora
+        } elseif ($days <= 7) {
+            return 'day'; // Se é uma semana ou menos, mostra por dia
+        } elseif ($days <= 90) {
+            return 'day'; // Se é até 90 dias, mostra por dia
+        } else {
+            return 'week'; // Se é mais de 90 dias, mostra por semana
+        }
     }
 
     /**

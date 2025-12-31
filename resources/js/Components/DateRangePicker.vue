@@ -1,6 +1,46 @@
 <template>
   <div class="relative" ref="pickerRef">
     
+    <!-- Seção de presets -->
+    <div class="flex items-center gap-2 w-full mb-3 flex-wrap">
+      <button 
+        @click="setPreset('today')"
+        :class="isPresetActive('today') ? 'bg-blue-600 text-white' : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'"
+        class="px-3 py-1.5 rounded text-xs font-medium transition-colors">
+        Hoje
+      </button>
+      <button 
+        @click="setPreset('week')"
+        :class="isPresetActive('week') ? 'bg-blue-600 text-white' : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'"
+        class="px-3 py-1.5 rounded text-xs font-medium transition-colors">
+        Esta Semana
+      </button>
+      <button 
+        @click="setPreset('month')"
+        :class="isPresetActive('month') ? 'bg-blue-600 text-white' : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'"
+        class="px-3 py-1.5 rounded text-xs font-medium transition-colors">
+        Este Mês
+      </button>
+      <button 
+        @click="setPreset('year')"
+        :class="isPresetActive('year') ? 'bg-blue-600 text-white' : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'"
+        class="px-3 py-1.5 rounded text-xs font-medium transition-colors">
+        Este Ano
+      </button>
+      <button 
+        @click="setPreset('last30days')"
+        :class="isPresetActive('last30days') ? 'bg-blue-600 text-white' : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'"
+        class="px-3 py-1.5 rounded text-xs font-medium transition-colors">
+        Últimos 30 dias
+      </button>
+      <button 
+        @click="setPreset('custom')"
+        :class="isPresetActive('custom') ? 'bg-blue-600 text-white' : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'"
+        class="px-3 py-1.5 rounded text-xs font-medium transition-colors">
+        Personalizado
+      </button>
+    </div>
+    
     <div class="flex items-center gap-2 w-full">
       
       <div class="relative w-full sm:w-auto flex-1">
@@ -82,7 +122,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 
 interface Props {
   modelDateStart?: string
@@ -108,6 +148,7 @@ const emit = defineEmits<{
 const showCalendar = ref(false)
 const pickerRef = ref<HTMLElement | null>(null)
 const currentDate = ref(new Date())
+const activePreset = ref<string | null>(null)
 
 // Função para calcular as datas padrão (1 mês atrás até 1 mês à frente)
 function getDefaultDates(): { start: string; end: string } {
@@ -130,16 +171,35 @@ function getDefaultDates(): { start: string; end: string } {
 // const localDateStart = ref(props.modelDateStart || defaultDates.start) // <--- O ERRO ESTÁ AQUI
 // const localDateEnd = ref(props.modelDateEnd || defaultDates.end)     // <--- O ERRO ESTÁ AQUI
 
-const localDateStart = ref(props.modelDateStart || '') // Inicializa com vazio se a prop estiver vazia
-const localDateEnd = ref(props.modelDateEnd || '')     // Inicializa com vazio se a prop estiver vazia
-// Emite as datas padrão no mount se não foram fornecidas
+const localDateStart = ref(props.modelDateStart || '')
+const localDateEnd = ref(props.modelDateEnd || '')
+
+// Sincronizar com as props quando mudam
+watch(() => props.modelDateStart, (newVal: string | undefined) => {
+  if (newVal) {
+    localDateStart.value = newVal
+  }
+}, { deep: true })
+
+watch(() => props.modelDateEnd, (newVal: string | undefined) => {
+  if (newVal) {
+    localDateEnd.value = newVal
+  }
+}, { deep: true })
+
 onMounted(() => {
-  // if (!props.modelDateStart || !props.modelDateEnd) {
-  //   emit('update:modelDateStart', localDateStart.value)
-  //   emit('update:modelDateEnd', localDateEnd.value)
-  // }
   document.addEventListener('click', handleClickOutside)
 })
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside)
+})
+
+function handleClickOutside(event: MouseEvent) {
+  if (pickerRef.value && !pickerRef.value.contains(event.target as Node)) {
+    showCalendar.value = false
+  }
+}
 
 const currentYear = computed(() => currentDate.value.getFullYear())
 const currentMonth = computed(() => currentDate.value.getMonth())
@@ -293,33 +353,76 @@ function clearDates() {
 }
 
 function applyFilter() {
+  console.log('🔥 Botão Filtrar clicado');
+  console.log('📅 Datas selecionadas:', {
+    start: localDateStart.value,
+    end: localDateEnd.value,
+  });
+  
+  if (!localDateStart.value || !localDateEnd.value) {
+    console.warn('❌ Ambas as datas devem ser selecionadas');
+    return;
+  }
+  
+  console.log('✅ Emitindo evento @apply');
   emit('update:modelDateStart', localDateStart.value)
   emit('update:modelDateEnd', localDateEnd.value)
   emit('apply')
   showCalendar.value = false
 }
 
-function handleClickOutside(event: MouseEvent) {
-  if (pickerRef.value && !pickerRef.value.contains(event.target as Node)) {
-    showCalendar.value = false
+function setPreset(preset: string) {
+  const now = new Date()
+  let start: Date
+  let end: Date = new Date(now)
+  end.setHours(23, 59, 59, 999)
+
+  switch(preset) {
+    case 'today':
+      start = new Date(now)
+      start.setHours(0, 0, 0, 0)
+      break
+    case 'week':
+      start = new Date(now)
+      start.setDate(now.getDate() - now.getDay())
+      start.setHours(0, 0, 0, 0)
+      break
+    case 'month':
+      start = new Date(now.getFullYear(), now.getMonth(), 1)
+      start.setHours(0, 0, 0, 0)
+      break
+    case 'year':
+      start = new Date(now.getFullYear(), 0, 1)
+      start.setHours(0, 0, 0, 0)
+      break
+    case 'last30days':
+      start = new Date(now)
+      start.setDate(now.getDate() - 30)
+      start.setHours(0, 0, 0, 0)
+      break
+    case 'custom':
+      activePreset.value = 'custom'
+      showCalendar.value = true
+      return
+    default:
+      return
   }
+
+  localDateStart.value = formatDate(start)
+  localDateEnd.value = formatDate(end)
+  activePreset.value = preset
+  
+  // Aplicar filtro automaticamente
+  nextTick(() => {
+    emit('update:modelDateStart', localDateStart.value)
+    emit('update:modelDateEnd', localDateEnd.value)
+    emit('apply')
+  })
 }
 
-watch(() => props.modelDateStart, (val) => {
-  localDateStart.value = val || ''
-})
-
-watch(() => props.modelDateEnd, (val) => {
-  localDateEnd.value = val || ''
-})
-
-onMounted(() => {
-  document.addEventListener('click', handleClickOutside)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
-})
+function isPresetActive(preset: string): boolean {
+  return activePreset.value === preset
+}
 </script>
 
 <style scoped>
