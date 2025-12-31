@@ -294,16 +294,20 @@ class ReportsController extends Controller
 
     /**
      * Comparativo anual: para períodos muito longos (> 500 dias)
-     * Agrupa dados por ano, sempre até o ano atual
+     * Agrupa dados dos últimos 5 anos (ano atual - 4 até ano atual)
      */
     private function getYearlyComparison($companyId, $startDate, $endDate)
     {
-        // Sempre buscar até o ano atual (hoje)
+        // Sempre buscar os últimos 5 anos: (ano_atual - 4) até ano_atual
         $now = Carbon::now();
+        $currentYear = $now->year;
+        $startYear = $currentYear - 4;
+        
+        $queryStartDate = Carbon::createFromDate($startYear, 1, 1)->startOfDay();
         $queryEndDate = $now->copy()->endOfDay();
 
         $payments = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
-            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '>=', $queryStartDate)
             ->whereDate('date', '<=', $queryEndDate)
             ->selectRaw("DATE_FORMAT(date, '%Y') as year, SUM(value) as revenue")
             ->groupBy(DB::raw("DATE_FORMAT(date, '%Y')"))
@@ -312,7 +316,7 @@ class ReportsController extends Controller
             ->keyBy('year');
 
         $expenses = $this->applyCompanyFilter(Expense::query(), $companyId)
-            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '>=', $queryStartDate)
             ->whereDate('created_at', '<=', $queryEndDate)
             ->selectRaw("DATE_FORMAT(created_at, '%Y') as year, SUM(value) as total")
             ->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y')"))
@@ -320,21 +324,17 @@ class ReportsController extends Controller
             ->get()
             ->keyBy('year');
 
-        // Gerar todos os anos no período, até o ano atual
+        // Gerar exatamente os últimos 5 anos (do startYear até currentYear)
         $years = [];
-        $current = $startDate->copy()->startOfYear();
-        $queryEnd = $queryEndDate->copy()->endOfYear();
-        
-        while ($current <= $queryEnd) {
-            $yearKey = $current->format('Y');
+        for ($year = $startYear; $year <= $currentYear; $year++) {
+            $yearKey = (string)$year;
             $years[] = [
                 'month' => $yearKey,
-                'fullMonth' => $current->format('Y-01-01'),
+                'fullMonth' => Carbon::createFromDate($year, 1, 1)->format('Y-01-01'),
                 'revenue' => (float)($payments[$yearKey]->revenue ?? 0),
                 'expense' => (float)($expenses[$yearKey]->total ?? 0),
                 'margin' => (float)($payments[$yearKey]->revenue ?? 0) - (float)($expenses[$yearKey]->total ?? 0),
             ];
-            $current->addYear();
         }
 
         return $years;
