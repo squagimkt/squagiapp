@@ -353,7 +353,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { router, Head } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import ECharts from '@/Components/ECharts.vue';
@@ -379,6 +379,12 @@ const filters = ref({
   start_date: props.filters.start_date,
   end_date: props.filters.end_date,
 });
+
+// Atualizar filters quando os props mudam (após filtrar)
+watch(() => props.filters, (newFilters) => {
+  filters.value.start_date = newFilters.start_date;
+  filters.value.end_date = newFilters.end_date;
+}, { deep: true });
 
 const monthlyChart = ref(null);
 const trendChart = ref(null);
