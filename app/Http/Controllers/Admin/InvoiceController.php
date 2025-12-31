@@ -32,7 +32,7 @@ class InvoiceController extends Controller
             'client_type' => $request->input('client_type'),
             'dateStart' => $request->input('dateStart'),
             'dateEnd' => $request->input('dateEnd'),
-            'perPage' => $request->input('perPage', 10)
+            'perPage' => (int) $request->input('perPage', 25)
         ];
 
         $query = Invoice::with(['company', 'lead', 'payments']);
@@ -121,23 +121,54 @@ class InvoiceController extends Controller
             $query->whereDate('date', '<=', $filters['dateEnd']);
         }
 
-        $invoices = $query->orderBy('created_at', 'desc')
-            ->paginate($filters['perPage'])
-            ->withQueryString();
-        
-        // Map invoices to add calculated status_label
-        $invoices->getCollection()->transform(function ($invoice) {
-            $paidValue = $invoice->payments ? $invoice->payments->sum('value') : 0;
+        $orderedQuery = $query->orderBy('created_at', 'desc');
+
+        // Se perPage é 0 ou negativo, retorna todos os registros sem paginação
+        if ($filters['perPage'] <= 0) {
+            $invoicesData = $orderedQuery->get();
             
-            // Determine status_label: calculates 'partial' if partially paid
-            $statusLabel = $invoice->status;
-            if ($statusLabel === StatusEnum::INVOICE_PENDING && $paidValue > 0.01 && $paidValue < $invoice->total) {
-                $statusLabel = 'partial';
-            }
+            // Map invoices to add calculated status_label
+            $invoicesData = $invoicesData->map(function ($invoice) {
+                $paidValue = $invoice->payments ? $invoice->payments->sum('value') : 0;
+                
+                // Determine status_label: calculates 'partial' if partially paid
+                $statusLabel = $invoice->status;
+                if ($statusLabel === StatusEnum::INVOICE_PENDING && $paidValue > 0.01 && $paidValue < $invoice->total) {
+                    $statusLabel = 'partial';
+                }
+                
+                $invoice->status_label = $statusLabel;
+                return $invoice;
+            });
+
+            $invoices = [
+                'data' => $invoicesData->toArray(),
+                'meta' => [
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => $invoicesData->count(),
+                    'total' => $invoicesData->count(),
+                    'from' => 1,
+                    'to' => $invoicesData->count(),
+                ],
+            ];
+        } else {
+            $invoices = $orderedQuery->paginate($filters['perPage'])->withQueryString();
             
-            $invoice->status_label = $statusLabel;
-            return $invoice;
-        });
+            // Map invoices to add calculated status_label
+            $invoices->getCollection()->transform(function ($invoice) {
+                $paidValue = $invoice->payments ? $invoice->payments->sum('value') : 0;
+                
+                // Determine status_label: calculates 'partial' if partially paid
+                $statusLabel = $invoice->status;
+                if ($statusLabel === StatusEnum::INVOICE_PENDING && $paidValue > 0.01 && $paidValue < $invoice->total) {
+                    $statusLabel = 'partial';
+                }
+                
+                $invoice->status_label = $statusLabel;
+                return $invoice;
+            });
+        }
 
         // Calculate statistics
         $statisticsQuery = Invoice::query();

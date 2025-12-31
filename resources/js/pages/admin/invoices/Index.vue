@@ -60,17 +60,18 @@
       <!-- Filtros similares à página de despesas -->
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
         <div class="w-full sm:flex sm:items-center gap-3 sm:flex-1">
-          <select v-model="filters.perPage" @change="search"
+          <select v-model.number="filters.perPage" @change="search"
             class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto"
             :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }">
             <option :value="10">10</option>
-            <option :value="25">25</option>
+            <option :value="25" selected>25</option>
             <option :value="50">50</option>
             <option :value="100">100</option>
+            <option :value="0">Todos</option>
           </select>
 
           <div class="relative w-full sm:flex-1">
-            <input v-model="filters.q" @input="search" placeholder="Pesquisar"
+            <input v-model="filters.q" @keyup.enter="search" @blur="search" placeholder="Pesquisar"
               class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border"
               :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
           </div>
@@ -173,8 +174,8 @@
         </div>
       </div>
 
-      <!-- Paginação (igual ao padrão de despesas) -->
-      <div v-if="invoices.meta.last_page > 1" class="mt-4 flex justify-center">
+      <!-- Paginação - Desabilitada quando perPage é 0 (Todos) -->
+      <div v-if="invoices.meta.last_page > 1 && filters.perPage >= 0" class="mt-4 flex justify-center">
         <PaginationControl 
           :meta="{ current_page: metaSafe.current_page, last_page: metaSafe.last_page, total: metaSafe.total, per_page: metaSafe.per_page, from: metaSafe.from, to: metaSafe.to }" 
           @pagechange="changePage"
@@ -302,7 +303,7 @@ const getDefaultFilters = (serverFilters: any = {}) => {
     client_type: serverFilters.client_type || '',
     dateStart: serverFilters.dateStart || '',
     dateEnd: serverFilters.dateEnd || '',
-    perPage: parseInt(serverFilters.perPage) || 10
+    perPage: serverFilters.perPage >= 0 ? parseInt(serverFilters.perPage) : 25
   }
 }
 
@@ -320,8 +321,9 @@ function buildQuery() {
   const data: Record<string, any> = {}
   const f = filters.value as Record<string, any>
 
-  // Sempre inclui perPage, garantindo valor padrão
-  data.perPage = f.perPage || 10
+  // Sempre inclui perPage, garantindo valor padrão usando >= 0
+  // Isso permite que 0 (Todos) seja um valor válido
+  data.perPage = f.perPage >= 0 ? f.perPage : 25
   if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
   if (f.status && String(f.status).trim() !== '') data.status = String(f.status).trim()
   if (f.type && String(f.type).trim() !== '') data.type = String(f.type).trim()
@@ -401,9 +403,10 @@ onMounted(() => {
   window.addEventListener('scroll', onWindowChange, true);
   window.addEventListener('resize', onWindowChange);
 
-  // Garantir que o valor inicial esteja correto
-  if (!filters.value.perPage || filters.value.perPage < 1) {
-    filters.value.perPage = 10;
+  // Garantir que o valor inicial esteja correto usando >= 0
+  // Permite que 0 seja um valor válido (Todos)
+  if (filters.value.perPage < 0) {
+    filters.value.perPage = 25;
   }
 })
 onBeforeUnmount(() => { document.removeEventListener('keydown', onKeyDown); window.removeEventListener('scroll', onWindowChange, true); window.removeEventListener('resize', onWindowChange) })
