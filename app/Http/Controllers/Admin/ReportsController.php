@@ -301,19 +301,20 @@ class ReportsController extends Controller
     }
 
     /**
-     * Comparativo anual: sempre retorna os últimos 5 anos
-     * Ignora os parâmetros de data enviados e retorna: (ano_atual - 4) até ano_atual
-     * Exemplo em 2025: 2021, 2022, 2023, 2024, 2025
-     * Exemplo em 2026: 2022, 2023, 2024, 2025, 2026
+     * Comparativo anual: busca dados a partir de 2021 e retorna os últimos 5 anos
+     * Busca: a partir de 2021 até ano_atual
+     * Retorna: (ano_atual - 4) até ano_atual (sempre os últimos 5 anos)
+     * Exemplo em 2025: busca 2021-2025, mostra 2021, 2022, 2023, 2024, 2025
+     * Exemplo em 2026: busca 2021-2026, mostra 2022, 2023, 2024, 2025, 2026
      */
     private function getYearlyComparison($companyId, $startDate = null, $endDate = null)
     {
-        // Sempre buscar os últimos 5 anos, independente dos parâmetros
         $now = Carbon::now();
         $currentYear = (int)$now->format('Y');
-        $startYear = $currentYear - 4;
+        $displayStartYear = $currentYear - 4; // Sempre mostrar últimos 5 anos
         
-        $queryStartDate = Carbon::createFromDate($startYear, 1, 1)->startOfDay();
+        // Buscar dados a partir de 2021 até hoje
+        $queryStartDate = Carbon::createFromDate(2021, 1, 1)->startOfDay();
         $queryEndDate = $now->copy()->endOfDay();
 
         $payments = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
@@ -334,9 +335,9 @@ class ReportsController extends Controller
             ->get()
             ->keyBy('year');
 
-        // Gerar exatamente 5 anos: startYear até currentYear (inclusive)
+        // Retornar: últimos 5 anos (displayStartYear até currentYear)
         $years = [];
-        for ($year = $startYear; $year <= $currentYear; $year++) {
+        for ($year = $displayStartYear; $year <= $currentYear; $year++) {
             $yearKey = (string)$year;
             $years[] = [
                 'month' => $yearKey,
