@@ -18,19 +18,102 @@
 
       <!-- Header -->
       <div v-if="!error" class="mb-6">
-        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-          <div>
-            <h1 class="text-3xl font-bold text-neutral-100">Relatórios Financeiros</h1>
-            <p class="mt-1 text-sm text-neutral-400">Análise completa de receitas, despesas e performance</p>
+        <div class="flex flex-col gap-6">
+          <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+            <div>
+              <h1 class="text-3xl font-bold text-neutral-100">Relatórios Financeiros</h1>
+              <p class="mt-1 text-sm text-neutral-400">Análise completa de receitas, despesas e performance</p>
+            </div>
+            <div class="w-full md:w-auto">
+              <DateRangePicker 
+                :model-date-start="filters.start_date" 
+                :model-date-end="filters.end_date"
+                @update:model-date-start="filters.start_date = $event"
+                @update:model-date-end="filters.end_date = $event"
+                @apply="applyFilters"
+              />
+            </div>
           </div>
-          <div class="w-full md:w-auto">
-            <DateRangePicker 
-              :model-date-start="filters.start_date" 
-              :model-date-end="filters.end_date"
-              @update:model-date-start="filters.start_date = $event"
-              @update:model-date-end="filters.end_date = $event"
-              @apply="applyFilters"
-            />
+
+          <!-- Filtros Predefinidos -->
+          <div class="flex flex-wrap gap-2">
+            <button
+              @click="setDateFilter('today')"
+              :class="[
+                'px-4 py-2 rounded-lg font-medium text-sm transition-colors',
+                activeFilter === 'today'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
+              ]"
+            >
+              Hoje
+            </button>
+            <button
+              @click="setDateFilter('week')"
+              :class="[
+                'px-4 py-2 rounded-lg font-medium text-sm transition-colors',
+                activeFilter === 'week'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
+              ]"
+            >
+              Esta Semana
+            </button>
+            <button
+              @click="setDateFilter('month')"
+              :class="[
+                'px-4 py-2 rounded-lg font-medium text-sm transition-colors',
+                activeFilter === 'month'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
+              ]"
+            >
+              Este Mês
+            </button>
+            <button
+              @click="setDateFilter('bimonthly')"
+              :class="[
+                'px-4 py-2 rounded-lg font-medium text-sm transition-colors',
+                activeFilter === 'bimonthly'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
+              ]"
+            >
+              Bimestral
+            </button>
+            <button
+              @click="setDateFilter('quarter')"
+              :class="[
+                'px-4 py-2 rounded-lg font-medium text-sm transition-colors',
+                activeFilter === 'quarter'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
+              ]"
+            >
+              Trimestral
+            </button>
+            <button
+              @click="setDateFilter('year')"
+              :class="[
+                'px-4 py-2 rounded-lg font-medium text-sm transition-colors',
+                activeFilter === 'year'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
+              ]"
+            >
+              Este Ano
+            </button>
+            <button
+              @click="setDateFilter('custom')"
+              :class="[
+                'px-4 py-2 rounded-lg font-medium text-sm transition-colors',
+                activeFilter === 'custom'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
+              ]"
+            >
+              Personalizado
+            </button>
           </div>
         </div>
       </div>
@@ -355,9 +438,9 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
 import { router, Head } from '@inertiajs/vue3';
-import AppLayout from '@/Layouts/AppLayout.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
 import ECharts from '@/Components/ECharts.vue';
-import DateRangePicker from '@/Components/DateRangePicker.vue';
+import DateRangePicker from '@/components/DateRangePicker.vue';
 
 const props = defineProps({
   error: String,
@@ -379,6 +462,93 @@ const filters = ref({
   start_date: props.filters.start_date,
   end_date: props.filters.end_date,
 });
+
+const activeFilter = ref('custom');
+
+// Função para converter datas para formato ISO
+const formatDateToISO = (date) => {
+  if (!date) return null;
+  return new Date(date).toISOString().split('T')[0];
+};
+
+// Função para obter data de hoje
+const getToday = () => new Date();
+
+// Função para obter primeiro dia da semana
+const getWeekStart = () => {
+  const now = new Date();
+  const day = now.getDay();
+  const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+  return new Date(now.setDate(diff));
+};
+
+// Função para obter primeiro dia do mês
+const getMonthStart = () => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+};
+
+// Função para obter primeiro dia do bimestre
+const getBimonthlyStart = () => {
+  const now = new Date();
+  const month = now.getMonth();
+  const bimonthStart = Math.floor(month / 2) * 2;
+  return new Date(now.getFullYear(), bimonthStart, 1);
+};
+
+// Função para obter primeiro dia do trimestre
+const getQuarterStart = () => {
+  const now = new Date();
+  const quarter = Math.floor(now.getMonth() / 3);
+  return new Date(now.getFullYear(), quarter * 3, 1);
+};
+
+// Função para obter primeiro dia do ano
+const getYearStart = () => {
+  const now = new Date();
+  return new Date(now.getFullYear(), 0, 1);
+};
+
+// Função para definir filtro de data
+const setDateFilter = (filter) => {
+  activeFilter.value = filter;
+  const today = getToday();
+  let startDate, endDate;
+
+  switch (filter) {
+    case 'today':
+      startDate = today;
+      endDate = today;
+      break;
+    case 'week':
+      startDate = getWeekStart();
+      endDate = today;
+      break;
+    case 'month':
+      startDate = getMonthStart();
+      endDate = today;
+      break;
+    case 'bimonthly':
+      startDate = getBimonthlyStart();
+      endDate = today;
+      break;
+    case 'quarter':
+      startDate = getQuarterStart();
+      endDate = today;
+      break;
+    case 'year':
+      startDate = getYearStart();
+      endDate = today;
+      break;
+    case 'custom':
+      // Para custom, mantém as datas atuais
+      return;
+  }
+
+  filters.value.start_date = formatDateToISO(startDate);
+  filters.value.end_date = formatDateToISO(endDate);
+  applyFilters();
+};
 
 // Atualizar filters quando os props mudam (após filtrar)
 watch(() => props.filters, (newFilters) => {
@@ -541,9 +711,15 @@ const topClientsChartOption = computed(() => ({
 }));
 
 const applyFilters = () => {
+  if (!filters.value.start_date || !filters.value.end_date) {
+    console.error('Datas inválidas:', filters.value);
+    return;
+  }
+
   console.log('Aplicando filtros:', {
     start_date: filters.value.start_date,
     end_date: filters.value.end_date,
+    activeFilter: activeFilter.value,
   });
   
   router.get(route('admin.reports.index'), {
@@ -552,6 +728,16 @@ const applyFilters = () => {
   }, {
     preserveScroll: false,
     replace: false,
+    onSuccess: () => {
+      // Aguarda um pouco para os componentes atualizarem
+      setTimeout(() => {
+        if (monthlyChart.value?.chart) monthlyChart.value.chart.resize();
+        if (trendChart.value?.chart) trendChart.value.chart.resize();
+        if (cashFlowChart.value?.chart) cashFlowChart.value.chart.resize();
+        if (expenseChart.value?.chart) expenseChart.value.chart.resize();
+        if (topClientsChart.value?.chart) topClientsChart.value.chart.resize();
+      }, 100);
+    },
   });
 };
 
@@ -588,4 +774,37 @@ const getStatusColor = (status) => {
   };
   return colors[status] || 'bg-gray-100 text-gray-800';
 };
+
+// Sincronizar filtros quando os props mudam
+watch(() => props.filters, (newFilters) => {
+  filters.value.start_date = newFilters.start_date;
+  filters.value.end_date = newFilters.end_date;
+}, { deep: true });
+
+// Monitorar mudanças nos dados dos gráficos
+watch(() => [props.monthlyComparison, props.revenueTrend, props.cashFlow, props.expenseDistribution, props.topClients], () => {
+  // Força redimensionamento dos gráficos
+  setTimeout(() => {
+    if (monthlyChart.value?.chart) {
+      monthlyChart.value.chart.setOption(monthlyChartOption.value);
+      monthlyChart.value.chart.resize();
+    }
+    if (trendChart.value?.chart) {
+      trendChart.value.chart.setOption(trendChartOption.value);
+      trendChart.value.chart.resize();
+    }
+    if (cashFlowChart.value?.chart) {
+      cashFlowChart.value.chart.setOption(cashFlowChartOption.value);
+      cashFlowChart.value.chart.resize();
+    }
+    if (expenseChart.value?.chart) {
+      expenseChart.value.chart.setOption(expenseChartOption.value);
+      expenseChart.value.chart.resize();
+    }
+    if (topClientsChart.value?.chart) {
+      topClientsChart.value.chart.setOption(topClientsChartOption.value);
+      topClientsChart.value.chart.resize();
+    }
+  }, 100);
+}, { deep: true });
 </script>
