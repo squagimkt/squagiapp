@@ -296,9 +296,9 @@ function selectInvoice(invoice: any) {
   userSearch.value = ''
   form.payer_user_id = null
   
-  // Carregar usuários da empresa da fatura
+  // Carregar usuários da empresa da fatura e atualizar a lista no select
   if (invoice.company?.id) {
-    loadCompanyUsers(invoice.company.id)
+    loadCompanyUsersForSelect(invoice.company.id)
   }
 }
 
@@ -354,6 +354,27 @@ function onUserSearch() {
       loadCompanyUsers(selectedInvoice.value.company.id, userSearch.value)
     }
   }, 300)
+}
+
+// Load company users for select dropdown
+async function loadCompanyUsersForSelect(companyId: number) {
+  if (!companyId) return
+  
+  try {
+    const url = `/admin/companies/${companyId}/users/json?perPage=100`
+    
+    const response = await fetch(url, {
+      headers: { Accept: 'application/json' }
+    })
+    
+    if (response.ok) {
+      const data = await response.json()
+      // Atualizar a lista de usuários da empresa no select
+      companyUsers.value = data.data || []
+    }
+  } catch (error) {
+    console.error('Error loading company users for select:', error)
+  }
 }
 
 // Load company users (users that belong to the selected invoice company)
