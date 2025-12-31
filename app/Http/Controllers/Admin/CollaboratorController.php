@@ -16,34 +16,68 @@ class CollaboratorController extends Controller
      */
     public function index(Request $request)
     {
+        $request->validate([
+            'q' => 'nullable|string|max:255',
+            'perPage' => 'nullable|integer|in:0,10,25,50,100',
+        ]);
+
+        $filters = [
+            'q' => $request->input('q'),
+            'perPage' => (int) $request->input('perPage', 25),
+        ];
+
         $query = User::whereIn('role', ['admin', 'colab'])
             ->orderBy('first_name');
 
         // Search filter
-        if ($request->filled('q')) {
-            $search = $request->input('q');
+        if (!empty($filters['q'])) {
+            $search = $filters['q'];
             $query->where(function ($q) use ($search) {
-                $q->where('first_name', 'like', "%{$search}%")
+                $q->where('id', 'like', "%{$search}%")
+                    ->orWhere('first_name', 'like', "%{$search}%")
                     ->orWhere('last_name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%");
             });
         }
 
-        $perPage = $request->input('perPage', 10);
-        $users = $query->paginate($perPage);
+        $orderedQuery = $query->orderBy('created_at', 'desc');
+
+        // Se perPage é 0 ou negativo, retorna todos os registros sem paginação
+        if ($filters['perPage'] <= 0) {
+            $collaboratorsCollection = $orderedQuery->get();
+
+            $collaboratorsData = [
+                'data' => $collaboratorsCollection->toArray(),
+                'meta' => [
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => $collaboratorsCollection->count(),
+                    'total' => $collaboratorsCollection->count(),
+                    'from' => 1,
+                    'to' => $collaboratorsCollection->count(),
+                ],
+            ];
+        } else {
+            $page = max(1, (int) $request->input('page', 1));
+            $users = $orderedQuery->paginate($filters['perPage'], ['*'], 'page', $page);
+
+            $collaboratorsData = [
+                'data' => $users->items(),
+                'meta' => [
+                    'current_page' => $users->currentPage(),
+                    'last_page' => $users->lastPage(),
+                    'per_page' => $users->perPage(),
+                    'total' => $users->total(),
+                    'from' => $users->firstItem() ?? 0,
+                    'to' => $users->lastItem() ?? 0,
+                ],
+            ];
+        }
 
         return Inertia::render('admin/collaborators/index', [
-            'usersData' => $users->items(),
-            'usersMeta' => [
-                'current_page' => $users->currentPage(),
-                'last_page' => $users->lastPage(),
-                'per_page' => $users->perPage(),
-                'total' => $users->total(),
-                'from' => $users->firstItem(),
-                'to' => $users->lastItem(),
-            ],
-            'q' => $request->input('q', ''),
+            'collaborators' => $collaboratorsData,
+            'filters' => $filters,
         ]);
     }
 
