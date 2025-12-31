@@ -154,25 +154,29 @@ class InvoicePaymentController extends Controller
             return redirect()->route('admin.invoices.index')->with('error', $message);
         }
         
-        // Buscar usuários da empresa da fatura com role 'user'
+        // Buscar usuários da empresa da fatura
         $companyUsers = collect();
         if ($invoice->company) {
+            \Log::info('Loading company users for company ' . $invoice->company->id);
+            
             $companyUsers = \App\Models\CompanyUser::where('company_id', $invoice->company->id)
+                ->where('status', true)
                 ->with('user')
-                ->get()
-                ->map(function($companyUser) {
-                    return $companyUser->user;
-                })
-                ->filter(function($user) {
-                    return $user && $user->role === 'user';
-                });
-        }
-        
-        // Se não há usuários da empresa, buscar todos os usuários com role 'user' como fallback
-        if ($companyUsers->isEmpty()) {
-            $companyUsers = \App\Models\User::where('role', 'user')
-                ->select('id', 'first_name', 'last_name', 'email')
+                ->orderBy('created_at', 'desc')
                 ->get();
+            
+            \Log::info('Found ' . $companyUsers->count() . ' company users');
+            
+            $companyUsers = $companyUsers->map(function($companyUser) {
+                \Log::info('Mapping user: ' . $companyUser->user->email);
+                return [
+                    'id' => $companyUser->user->id,
+                    'name' => trim($companyUser->user->first_name . ' ' . $companyUser->user->last_name) ?: $companyUser->user->email,
+                    'email' => $companyUser->user->email
+                ];
+            });
+        } else {
+            \Log::warning('Invoice has no company');
         }
         
         // Refresh para garantir que os accessors são recalculados

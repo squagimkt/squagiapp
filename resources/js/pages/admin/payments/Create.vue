@@ -359,60 +359,6 @@ function onUserSearch() {
   }, 300)
 }
 
-// Load company users for select dropdown
-async function loadCompanyUsersForSelect(companyId: number) {
-  console.log('>>> LOADING COMPANY USERS - companyId:', companyId)
-  
-  if (!companyId) {
-    console.log('>>> No companyId, clearing users')
-    companyUsers.value = []
-    return
-  }
-  
-  try {
-    const url = `/admin/companies/${companyId}/users/json?perPage=100`
-    console.log('>>> Fetching from:', url)
-    
-    const response = await fetch(url, {
-      headers: { Accept: 'application/json' }
-    })
-    
-    console.log('>>> Response status:', response.status)
-    
-    if (response.ok) {
-      const data = await response.json()
-      console.log('>>> Raw API response:', data)
-      
-      const users = data.data || data || []
-      console.log('>>> Users array:', users)
-      console.log('>>> Users count:', users.length)
-      
-      if (!Array.isArray(users)) {
-        console.log('>>> Users is not array')
-        companyUsers.value = []
-        return
-      }
-      
-      companyUsers.value = users.map((item: any) => {
-        const userData = item.user || item
-        return {
-          id: userData.id,
-          name: userData.name || `${userData.first_name || ''} ${userData.last_name || ''}`.trim() || userData.email,
-          email: userData.email
-        }
-      })
-      
-      console.log('>>> Final users:', companyUsers.value)
-    } else {
-      console.log('>>> Request failed')
-      companyUsers.value = []
-    }
-  } catch (error) {
-    console.log('>>> Error:', error)
-    companyUsers.value = []
-  }
-}
-
 // Load company users (users that belong to the selected invoice company)
 async function loadCompanyUsers(companyId: number, search = '') {
   if (!companyId) return
@@ -462,6 +408,40 @@ async function loadUsers(search = '') {
     console.error('Error loading users:', error)
   } finally {
     userLoading.value = false
+  }
+}
+
+// Load company users specifically for the select dropdown
+// This function populates companyUsers.value from the API response
+async function loadCompanyUsersForSelect(companyId: number) {
+  if (!companyId) {
+    companyUsers.value = []
+    return
+  }
+  
+  try {
+    const response = await fetch(`/admin/companies/${companyId}/users?perPage=100`, {
+      headers: { Accept: 'application/json' }
+    })
+    
+    if (response.ok) {
+      const data = await response.json()
+      // API returns: { data: [{ id, role, user: {id, name, email, phone} }] }
+      // Map to format expected by select: [{ id (user.id), name, email }]
+      companyUsers.value = (data.data || []).map((item: any) => ({
+        id: item.user.id,
+        name: (item.user.name || '').trim() || item.user.email || 'Sem nome',
+        email: item.user.email
+      }))
+      
+      console.log(`✅ Loaded ${companyUsers.value.length} company users for company ${companyId}`)
+    } else {
+      console.warn(`Failed to load company users: ${response.status}`)
+      companyUsers.value = []
+    }
+  } catch (error) {
+    console.error('❌ Error loading company users for select:', error)
+    companyUsers.value = []
   }
 }
 
@@ -651,31 +631,14 @@ onMounted(async () => {
 
 // Initialize form when creating payment from a specific invoice
 async function initializeFromInvoice() {
-  console.log('>>> initializeFromInvoice called')
-  console.log('>>> invoice:', invoice)
+  if (!invoice) return
   
-  if (!invoice) {
-    console.log('>>> No invoice, returning')
-    return
-  }
-  
-  console.log('>>> Setting selectedInvoice to:', invoice)
   selectedInvoice.value = invoice
   form.invoice_id = invoice.id
   form.payer_company_id = invoice.company?.id || null
   
-  console.log('>>> Company ID:', form.payer_company_id)
-  
-  // Carregar pagamentos existentes primeiro
+  // Carregar pagamentos existentes
   await loadInvoicePayments(invoice.id)
-  
-  // Carregar usuários da empresa da fatura
-  if (invoice.company?.id) {
-    console.log('>>> About to load company users for:', invoice.company.id)
-    await loadCompanyUsersForSelect(invoice.company.id)
-  } else {
-    console.log('>>> No company.id found')
-  }
   
   // Set payment value to remaining balance
   const maxValue = getMaxPaymentValue()

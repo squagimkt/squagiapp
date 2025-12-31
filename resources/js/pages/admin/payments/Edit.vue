@@ -432,8 +432,17 @@ async function loadCompanyUsers(companyId: number, search = '') {
     
     if (response.ok) {
       const data = await response.json()
-      companyUsers.value = data.data || []
-      userSuggestions.value = data.data || []
+      // API returns: { data: [{ id, role, user: {id, name, email, phone} }] }
+      // Map to format expected by select: [{ id (user.id), name, email }]
+      const mappedUsers = (data.data || []).map((item: any) => ({
+        id: item.user.id,
+        name: (item.user.name || '').trim() || item.user.email || 'Sem nome',
+        email: item.user.email
+      }))
+      companyUsers.value = mappedUsers
+      userSuggestions.value = mappedUsers
+      
+      console.log(`✅ Loaded ${mappedUsers.length} company users for company ${companyId}`)
     } else {
       // Fallback to all users if company users endpoint doesn't exist
       await loadUsers(search)
