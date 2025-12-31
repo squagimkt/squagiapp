@@ -60,16 +60,18 @@
           class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto"
           :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }"
         >
-          <option :value="10">10</option>
-          <option :value="25">25</option>
-          <option :value="50">50</option>
-          <option :value="100">100</option>
+          <option value="10">10</option>
+          <option value="25" selected>25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+          <option value="0">Todos</option>
         </select>
 
           <div class="relative w-full sm:flex-1 hidden sm:block">
             <input 
               v-model="filters.q"
-              @input="debouncedSearch"
+              @keyup.enter="handleSearchEnter"
+              @blur="handleSearchBlur"
               placeholder="Pesquisar" 
               class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border" 
               :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }"
@@ -176,10 +178,10 @@
         </div>
       </div>
 
-      <!-- Paginação -->
-      <div v-if="payments.last_page && payments.last_page > 1" class="mt-4 flex justify-center">
+      <!-- Paginação - Desabilitada quando perPage é 0 (Todos) -->
+      <div v-if="payments.meta.last_page > 1 && parseInt(filters.perPage) > 0" class="mt-4 flex justify-center">
         <PaginationControl 
-          :meta="{ current_page: payments.current_page, last_page: payments.last_page, total: payments.total, per_page: payments.per_page, from: payments.from, to: payments.to }" 
+          :meta="metaSafe" 
           @pagechange="changePage"
         />
       </div>
@@ -265,6 +267,19 @@ const { payments, filters: initialFilters, statistics } = defineProps<{
 const page = usePage()
 const showStatistics = ref(false)
 
+// Safe meta wrapper to avoid undefined fields when backend returns different shapes
+const metaSafe = computed(() => {
+  const m = (payments && payments.meta) || {} as any
+  return {
+    current_page: m.current_page ?? 1,
+    last_page: m.last_page ?? 1,
+    per_page: m.per_page ?? 25,
+    total: m.total ?? 0,
+    from: m.from ?? 1,
+    to: m.to ?? 0,
+  }
+})
+
 // Actions menu state
 const openMenuId = ref<number | null>(null)
 const currentPayment = ref<any | null>(null)
@@ -275,12 +290,16 @@ const MENU_WIDTH = 176
 
 // Função para garantir valores padrão corretos
 const getDefaultFilters = (serverFilters: any = {}) => {
+  const perPageValue = serverFilters.perPage !== undefined && serverFilters.perPage !== null 
+    ? String(serverFilters.perPage)
+    : '25'
+  
   return {
     q: serverFilters.q || '',
     paymentmethod: serverFilters.paymentmethod || '',
     dateStart: serverFilters.dateStart || '',
     dateEnd: serverFilters.dateEnd || '',
-    perPage: parseInt(serverFilters.perPage) || 10
+    perPage: perPageValue
   }
 }
 
@@ -293,6 +312,10 @@ watch(() => (page.props as any).filters, (newFilters) => {
   }
 }, { immediate: true });
 
+let searchTimer: number | undefined
+let lastSearchTime = 0
+let enterPressed = false
+
 onMounted(() => {
   document.addEventListener('keydown', onKeyDown); 
   // Fecha ao clicar fora do menu (sem overlay visual)
@@ -300,9 +323,9 @@ onMounted(() => {
   window.addEventListener('scroll', onWindowChange, true); 
   window.addEventListener('resize', onWindowChange);
   
-  // Garantir que o valor inicial esteja correto
-  if (!filters.value.perPage || filters.value.perPage < 1) {
-    filters.value.perPage = 10;
+  // Garantir que o valor inicial esteja correto como string
+  if (!filters.value.perPage) {
+    filters.value.perPage = '25';
   }
 })
 
@@ -313,43 +336,52 @@ onUnmounted(() => {
   window.removeEventListener('resize', onWindowChange);
 })
 
-let searchTimer: number | undefined
-
 function buildQuery() {
   const data: Record<string, any> = {}
   const f = filters.value as Record<string, any>
-  
-  // Sempre inclui perPage, garantindo valor padrão
-  data.perPage = f.perPage || 10
+
+  // Converter perPage para número - usar ?? em vez de || para permitir 0
+  const perPageNum = f.perPage !== undefined && f.perPage !== null && f.perPage !== '' 
+    ? parseInt(f.perPage) 
+    : 25
+  data.perPage = perPageNum
   if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
   if (f.paymentmethod && String(f.paymentmethod).trim() !== '') data.paymentmethod = String(f.paymentmethod).trim()
   if (f.dateStart) data.dateStart = f.dateStart
   if (f.dateEnd) data.dateEnd = f.dateEnd
-  
-  return data
-}
 
-function debouncedSearch() {
-  if (searchTimer) clearTimeout(searchTimer)
-  searchTimer = window.setTimeout(() => {
-    search()
-  }, 200)
+  return data
 }
 
 function search(...args: any[]) {
   const immediate = args[0] === true
   if (searchTimer) window.clearTimeout(searchTimer)
-  
   const run = () => {
-    router.get(route('admin.payments.index'), { ...buildQuery(), page: 1 }, {
-      preserveState: false,
-      preserveScroll: true,
-      replace: true,
-    })
+    lastSearchTime = Date.now()
+    router.get(route('admin.payments.index'), { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
   }
-  
   if (immediate) return run()
   searchTimer = window.setTimeout(run, 200)
+}
+
+// Handler para ENTER: executa a busca imediatamente
+function handleSearchEnter() {
+  enterPressed = true
+  if (searchTimer) window.clearTimeout(searchTimer)
+  lastSearchTime = Date.now()
+  router.get(route('admin.payments.index'), { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
+}
+
+// Handler para BLUR: executa a busca apenas se ENTER não foi pressionado
+function handleSearchBlur() {
+  if (enterPressed) {
+    enterPressed = false
+    return
+  }
+  
+  if (searchTimer) window.clearTimeout(searchTimer)
+  lastSearchTime = Date.now()
+  router.get(route('admin.payments.index'), { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
 }
 
 function changePage(pageNum: number) {
@@ -365,7 +397,7 @@ function clearFilters() {
   filters.value.paymentmethod = ''
   filters.value.dateStart = ''
   filters.value.dateEnd = ''
-  filters.value.perPage = 10
+  filters.value.perPage = '25'
   search(true)
 }
 

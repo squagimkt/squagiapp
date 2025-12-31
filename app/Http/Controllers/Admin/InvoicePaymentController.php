@@ -16,21 +16,29 @@ class InvoicePaymentController extends Controller
 {
     public function index(Request $request)
     {
-        $filters = $request->validate([
-            'q' => 'nullable|string',
+        $request->validate([
+            'q' => 'nullable|string|max:255',
             'invoice_id' => 'nullable|integer',
             'payer_company_id' => 'nullable|integer',
             'paymentmethod' => 'nullable|string',
             'dateStart' => 'nullable|date',
             'dateEnd' => 'nullable|date',
-            'perPage' => 'nullable|integer|min:5|max:100',
+            'perPage' => 'nullable|integer|in:0,10,25,50,100',
             'sortBy' => 'nullable|string|in:id,date,daterecorded,value,paymentmethod',
             'sortOrder' => 'nullable|string|in:asc,desc',
         ]);
 
-        $filters['perPage'] = $filters['perPage'] ?? 10;
-        $filters['sortBy'] = $filters['sortBy'] ?? 'daterecorded';
-        $filters['sortOrder'] = $filters['sortOrder'] ?? 'desc';
+        $filters = [
+            'q' => $request->input('q'),
+            'invoice_id' => $request->input('invoice_id'),
+            'payer_company_id' => $request->input('payer_company_id'),
+            'paymentmethod' => $request->input('paymentmethod'),
+            'dateStart' => $request->input('dateStart'),
+            'dateEnd' => $request->input('dateEnd'),
+            'perPage' => (int) $request->input('perPage', 25),
+            'sortBy' => $request->input('sortBy', 'daterecorded'),
+            'sortOrder' => $request->input('sortOrder', 'desc'),
+        ];
 
         $query = InvoicePayment::with(['invoice', 'payerCompany', 'payerUser']);
 
@@ -70,9 +78,39 @@ class InvoicePaymentController extends Controller
             $query->whereDate('date', '<=', $filters['dateEnd']);
         }
 
-        $payments = $query->orderBy($filters['sortBy'], $filters['sortOrder'])
-                          ->paginate($filters['perPage'])
-                          ->withQueryString();
+        $orderedQuery = $query->orderBy($filters['sortBy'], $filters['sortOrder']);
+
+        // Se perPage é 0 ou negativo, retorna todos os registros sem paginação
+        if ($filters['perPage'] <= 0) {
+            $paymentsData = $orderedQuery->get();
+
+            $payments = [
+                'data' => $paymentsData->toArray(),
+                'meta' => [
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => $paymentsData->count(),
+                    'total' => $paymentsData->count(),
+                    'from' => 1,
+                    'to' => $paymentsData->count(),
+                ],
+            ];
+        } else {
+            $paginatedPayments = $orderedQuery->paginate($filters['perPage'])->withQueryString();
+            
+            // Converter para o mesmo formato que o caso sem paginação
+            $payments = [
+                'data' => $paginatedPayments->items(),
+                'meta' => [
+                    'current_page' => $paginatedPayments->currentPage(),
+                    'last_page' => $paginatedPayments->lastPage(),
+                    'per_page' => $paginatedPayments->perPage(),
+                    'total' => $paginatedPayments->total(),
+                    'from' => $paginatedPayments->firstItem(),
+                    'to' => $paginatedPayments->lastItem(),
+                ],
+            ];
+        }
 
         // Calculate statistics
         $totalValue = $query->sum('value');
