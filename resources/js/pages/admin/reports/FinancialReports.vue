@@ -18,102 +18,19 @@
 
       <!-- Header -->
       <div v-if="!error" class="mb-6">
-        <div class="flex flex-col gap-6">
-          <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-            <div>
-              <h1 class="text-3xl font-bold text-neutral-100">Relatórios Financeiros</h1>
-              <p class="mt-1 text-sm text-neutral-400">Análise completa de receitas, despesas e performance</p>
-            </div>
-            <div class="w-full md:w-auto">
-              <DateRangePicker 
-                :model-date-start="filters.start_date" 
-                :model-date-end="filters.end_date"
-                @update:model-date-start="filters.start_date = $event"
-                @update:model-date-end="filters.end_date = $event"
-                @apply="applyFilters"
-              />
-            </div>
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+          <div>
+            <h1 class="text-3xl font-bold text-neutral-100">Relatórios Financeiros</h1>
+            <p class="mt-1 text-sm text-neutral-400">Análise completa de receitas, despesas e performance</p>
           </div>
-
-          <!-- Filtros Predefinidos -->
-          <div class="flex flex-wrap gap-2">
-            <button
-              @click="setDateFilter('today')"
-              :class="[
-                'px-4 py-2 rounded-lg font-medium text-sm transition-colors',
-                activeFilter === 'today'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
-              ]"
-            >
-              Hoje
-            </button>
-            <button
-              @click="setDateFilter('week')"
-              :class="[
-                'px-4 py-2 rounded-lg font-medium text-sm transition-colors',
-                activeFilter === 'week'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
-              ]"
-            >
-              Esta Semana
-            </button>
-            <button
-              @click="setDateFilter('month')"
-              :class="[
-                'px-4 py-2 rounded-lg font-medium text-sm transition-colors',
-                activeFilter === 'month'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
-              ]"
-            >
-              Este Mês
-            </button>
-            <button
-              @click="setDateFilter('bimonthly')"
-              :class="[
-                'px-4 py-2 rounded-lg font-medium text-sm transition-colors',
-                activeFilter === 'bimonthly'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
-              ]"
-            >
-              Bimestral
-            </button>
-            <button
-              @click="setDateFilter('quarter')"
-              :class="[
-                'px-4 py-2 rounded-lg font-medium text-sm transition-colors',
-                activeFilter === 'quarter'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
-              ]"
-            >
-              Trimestral
-            </button>
-            <button
-              @click="setDateFilter('year')"
-              :class="[
-                'px-4 py-2 rounded-lg font-medium text-sm transition-colors',
-                activeFilter === 'year'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
-              ]"
-            >
-              Este Ano
-            </button>
-            <button
-              @click="setDateFilter('custom')"
-              :class="[
-                'px-4 py-2 rounded-lg font-medium text-sm transition-colors',
-                activeFilter === 'custom'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-neutral-700 text-neutral-300 hover:bg-neutral-600'
-              ]"
-            >
-              Personalizado
-            </button>
+          <div class="w-full md:w-auto">
+            <DateRangePicker 
+              :model-date-start="filters.start_date" 
+              :model-date-end="filters.end_date"
+              @update:model-date-start="filters.start_date = $event"
+              @update:model-date-end="filters.end_date = $event"
+              @apply="applyFilters"
+            />
           </div>
         </div>
       </div>
@@ -499,115 +416,14 @@ const filters = ref({
   end_date: props.filters.end_date,
 });
 
-const activeFilter = ref('custom');
-
-// Função para converter datas para formato ISO
-const formatDateToISO = (date) => {
-  if (!date) return null;
-  return new Date(date).toISOString().split('T')[0];
-};
-
-// Função para obter data de hoje
-const getToday = () => new Date();
-
-// Função para obter primeiro dia da semana
-const getWeekStart = () => {
-  const now = new Date();
-  const day = now.getDay();
-  const diff = now.getDate() - day + (day === 0 ? -6 : 1);
-  const weekStart = new Date(now.getFullYear(), now.getMonth(), diff);
-  return weekStart;
-};
-
-// Função para obter primeiro dia do mês
-const getMonthStart = () => {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), 1);
-};
-
-// Função para obter primeiro dia do bimestre
-const getBimonthlyStart = () => {
-  const now = new Date();
-  const month = now.getMonth();
-  const bimonthStart = Math.floor(month / 2) * 2;
-  return new Date(now.getFullYear(), bimonthStart, 1);
-};
-
-// Função para obter primeiro dia do trimestre
-const getQuarterStart = () => {
-  const now = new Date();
-  const quarter = Math.floor(now.getMonth() / 3);
-  return new Date(now.getFullYear(), quarter * 3, 1);
-};
-
-// Função para obter primeiro dia do ano
-const getYearStart = () => {
-  const now = new Date();
-  return new Date(now.getFullYear(), 0, 1);
-};
-
-// Função para definir filtro de data
-const setDateFilter = (filter) => {
-  activeFilter.value = filter;
-  const today = getToday();
-  let startDate, endDate;
-
-  switch (filter) {
-    case 'today':
-      startDate = new Date(today);
-      endDate = new Date(today);
-      break;
-    case 'week':
-      startDate = new Date(getWeekStart());
-      endDate = new Date(today);
-      break;
-    case 'month':
-      startDate = new Date(getMonthStart());
-      endDate = new Date(today);
-      break;
-    case 'bimonthly':
-      startDate = new Date(getBimonthlyStart());
-      endDate = new Date(today);
-      break;
-    case 'quarter':
-      startDate = new Date(getQuarterStart());
-      endDate = new Date(today);
-      break;
-    case 'year':
-      startDate = new Date(getYearStart());
-      endDate = new Date(today);
-      break;
-    case 'custom':
-      // Para custom, mantém as datas atuais
-      return;
-  }
-
-  const formattedStart = formatDateToISO(startDate);
-  const formattedEnd = formatDateToISO(endDate);
-
-  console.log(`Filtro '${filter}':`, {
-    startDate: startDate.toString(),
-    endDate: endDate.toString(),
-    formatted: {
-      start: formattedStart,
-      end: formattedEnd,
-    }
-  });
-
-  filters.value.start_date = formattedStart;
-  filters.value.end_date = formattedEnd;
-  applyFilters();
-};
-
-// Atualizar filters quando os props mudam (após filtrar)
+// Sincronizar filtros quando os props mudam
 watch(() => props.filters, (newFilters) => {
   filters.value.start_date = newFilters.start_date;
   filters.value.end_date = newFilters.end_date;
 }, { deep: true });
 
-// Recarregar gráficos quando os dados principais mudam
-watch(() => [props.monthlyComparison, props.revenueTrend, props.cashFlow], () => {
-  // Forçar recálculo dos gráficos
+// Monitorar mudanças nos dados dos gráficos
+watch(() => [props.monthlyComparison, props.cashFlow], () => {
   if (monthlyChart.value) monthlyChart.value.resizeObserver?.checkSize();
   if (trendChart.value) trendChart.value.resizeObserver?.checkSize();
   if (cashFlowChart.value) cashFlowChart.value.resizeObserver?.checkSize();
