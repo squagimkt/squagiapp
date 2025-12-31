@@ -74,13 +74,14 @@
             class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto"
             :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }">
             <option value="10">10</option>
-            <option value="25">25</option>
+            <option value="25" selected>25</option>
             <option value="50">50</option>
             <option value="100">100</option>
+            <option value="0">Todos</option>
           </select>
 
           <div class="relative w-full sm:flex-1 hidden sm:block">
-            <input v-model="filters.q" @input="search" placeholder="Pesquisar"
+            <input v-model="filters.q" @keyup.enter="handleSearchEnter" @blur="handleSearchBlur" placeholder="Pesquisar"
               class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border"
               :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
           </div>
@@ -201,8 +202,8 @@
         </div>
       </div>
 
-      <!-- Paginação (fora da tabela) -->
-      <div v-if="expenses.meta.last_page > 1" class="mt-4 flex justify-center">
+      <!-- Paginação (fora da tabela) - Desabilitada quando perPage é 0 (Todos) -->
+      <div v-if="expenses.meta.last_page > 1 && parseInt(filters.perPage) > 0" class="mt-4 flex justify-center">
         <PaginationControl 
           :meta="{ current_page: expenses.meta.current_page, last_page: expenses.meta.last_page, total: expenses.meta.total, per_page: expenses.meta.per_page, from: expenses.meta.from, to: expenses.meta.to }" 
           @pagechange="changePage"
@@ -252,28 +253,32 @@ const statistics = computed(() => (page.props as any).statistics || { total: 0, 
 // flash success is shown centrally by AppLayout; no local flash banner here
 
 
+// Função para garantir valores padrão corretos
+const getDefaultFilters = (serverFilters: any = {}) => {
+  const perPageValue = serverFilters.perPage !== undefined && serverFilters.perPage !== null 
+    ? String(serverFilters.perPage)
+    : '25'
+  
+  return {
+    q: serverFilters.q || '',
+    status: serverFilters.status || '',
+    type: serverFilters.type || '',
+    dateStart: serverFilters.dateStart || '',
+    dateEnd: serverFilters.dateEnd || '',
+    perPage: perPageValue
+  }
+}
+
 const initFilters = (page.props as any).filters || {}
-const filters = ref({
-  q: initFilters.q || '',
-  status: initFilters.status || '',
-  type: initFilters.type || '',
-  dateStart: initFilters.dateStart || '',
-  dateEnd: initFilters.dateEnd || '',
-  perPage: initFilters.perPage || 10,
-});
+const filters = ref(getDefaultFilters(initFilters));
 
 
-// Sincroniza filtros com props.filters sempre que a página muda, sem sobrescrever o objeto inteiro
+// Sincroniza filtros com props.filters sempre que a página muda
 watch(() => (page.props as any).filters, (newFilters) => {
   if (newFilters) {
-    Object.keys(filters.value).forEach((key) => {
-      if (key in newFilters) {
-        // @ts-ignore
-        filters.value[key] = newFilters[key] || '';
-      }
-    });
+    filters.value = getDefaultFilters(newFilters);
   }
-});
+}, { immediate: true });
 
 
 const hasInitialDates = computed(() => (page.props as any).filters?.dateStart && (page.props as any).filters?.dateEnd);
@@ -307,13 +312,17 @@ const pages = computed(() => {
 
 // Debounced search to avoid flooding requests while typing
 let searchTimer: number | undefined
+let lastSearchTime = 0
 
 function buildQuery() {
-  // Remove chaves vazias para não "colar" filtros zerados na URL
   const data: Record<string, any> = {}
   const f = filters.value as Record<string, any>
-  // Sempre manter perPage
-  if (f.perPage) data.perPage = f.perPage
+
+  // Converter perPage para número - usar ?? em vez de || para permitir 0
+  const perPageNum = f.perPage !== undefined && f.perPage !== null && f.perPage !== '' 
+    ? parseInt(f.perPage) 
+    : 25
+  data.perPage = perPageNum
   if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
   if (f.status && String(f.status).trim() !== '') data.status = String(f.status).trim()
   if (f.type && String(f.type).trim() !== '') data.type = String(f.type).trim()
@@ -335,6 +344,22 @@ function search(...args: any[]) {
   if (immediate) return run()
   // pequeno debounce p/ digitação
   searchTimer = window.setTimeout(run, 200)
+}
+
+// Handler para ENTER: executa a busca imediatamente
+function handleSearchEnter() {
+  if (searchTimer) window.clearTimeout(searchTimer)
+  lastSearchTime = Date.now()
+  router.get('/admin/expenses', { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
+}
+
+// Handler para BLUR: executa a busca apenas se não foi feita nos últimos 300ms (ENTER)
+function handleSearchBlur() {
+  const timeSinceLastSearch = Date.now() - lastSearchTime
+  if (timeSinceLastSearch > 300) {
+    if (searchTimer) window.clearTimeout(searchTimer)
+    router.get('/admin/expenses', { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
+  }
 }
 
 function changePage(page: number) {

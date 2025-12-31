@@ -21,8 +21,16 @@ class ExpenseController extends Controller
     public function index(Request $request)
     {
         $this->authorize('viewAny', Expense::class);
+        $request->validate([
+            'q' => 'nullable|string|max:255',
+            'status' => 'nullable|string|max:255',
+            'type' => 'nullable|string|max:255',
+            'dateStart' => 'nullable|date',
+            'dateEnd' => 'nullable|date',
+            'perPage' => 'nullable|integer|in:0,10,25,50,100'
+        ]);
         $q = $request->input('q', '');
-        $perPage = $request->input('perPage', 10);
+        $perPage = (int) $request->input('perPage', 25);
         $status = $request->input('status', '');
         $type = $request->input('type', '');
         // Normaliza valores simples de filtros para evitar discrepâncias (acentos/caixa)
@@ -118,51 +126,74 @@ class ExpenseController extends Controller
             });
         }
 
-        $expenses = $query->orderBy('payment_limit_date', 'desc')
-            ->orderBy('created_at', 'desc')
-            ->paginate($perPage)
-            ->withQueryString();
-        
-        // Store the original status filter for post-processing
-        $statusFilter = $status;
-        
-        // Map expenses to add calculated status_label
-        $expenses->getCollection()->transform(function ($expense) use ($statusFilter) {
-            $paidValue = $expense->payments ? $expense->payments->sum('value') : 0;
-            
-            // Determine status_label: calculates 'partial' if partially paid
-            $statusLabel = $expense->status;
-            if ($statusLabel === StatusEnum::EXPENSE_PENDING && $paidValue > 0.01 && $paidValue < $expense->value) {
-                $statusLabel = 'partial';
-            }
-            
-            $expense->status_label = $statusLabel;
-            return $expense;
-        });
+        $orderedQuery = $query->orderBy('payment_limit_date', 'desc')
+            ->orderBy('created_at', 'desc');
 
-        // Filter items if filtering by 'partial' status
-        if ($statusFilter === 'partial') {
-            $filtered = $expenses->getCollection()->filter(function ($expense) {
-                return $expense->status_label === 'partial';
+        // Se perPage é 0 ou negativo, retorna todos os registros sem paginação
+        if ($perPage <= 0) {
+            $expensesData = $orderedQuery->get();
+            
+            // Map expenses to add calculated status_label
+            $expensesData = $expensesData->map(function ($expense) {
+                $paidValue = $expense->payments ? $expense->payments->sum('value') : 0;
+                
+                // Determine status_label: calculates 'partial' if partially paid
+                $statusLabel = $expense->status;
+                if ($statusLabel === StatusEnum::EXPENSE_PENDING && $paidValue > 0.01 && $paidValue < $expense->value) {
+                    $statusLabel = 'partial';
+                }
+                
+                $expense->status_label = $statusLabel;
+                return $expense;
             });
-            
-            // Rebuild the paginated collection
-            $total = $filtered->count();
-            $perPage = $expenses->perPage();
-            $currentPage = $expenses->currentPage();
-            $offset = ($currentPage - 1) * $perPage;
-            
-            $paginatedItems = $filtered->slice($offset, $perPage)->values();
-            
-            // Create a new paginator with the filtered results
-            $expenses->setCollection($paginatedItems);
-        }
 
-        // if ($expenses->currentPage() == 4) { 
-        //     dd($expenses->count(), $expenses->items());
-        // }
-        return Inertia::render('admin/expenses/index', [
-            'expenses' => [
+            $expenses = [
+                'data' => ExpenseResource::collection($expensesData)->resolve(),
+                'meta' => [
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => $expensesData->count(),
+                    'total' => $expensesData->count(),
+                    'from' => 1,
+                    'to' => $expensesData->count(),
+                ],
+            ];
+        } else {
+            $expenses = $orderedQuery->paginate($perPage)->withQueryString();
+            
+            // Map expenses to add calculated status_label
+            $expenses->getCollection()->transform(function ($expense) {
+                $paidValue = $expense->payments ? $expense->payments->sum('value') : 0;
+                
+                // Determine status_label: calculates 'partial' if partially paid
+                $statusLabel = $expense->status;
+                if ($statusLabel === StatusEnum::EXPENSE_PENDING && $paidValue > 0.01 && $paidValue < $expense->value) {
+                    $statusLabel = 'partial';
+                }
+                
+                $expense->status_label = $statusLabel;
+                return $expense;
+            });
+
+            // Filter items if filtering by 'partial' status
+            if ($statusFilter === 'partial') {
+                $filtered = $expenses->getCollection()->filter(function ($expense) {
+                    return $expense->status_label === 'partial';
+                });
+                
+                // Rebuild the paginated collection
+                $total = $filtered->count();
+                $perPageNum = $expenses->perPage();
+                $currentPage = $expenses->currentPage();
+                $offset = ($currentPage - 1) * $perPageNum;
+                
+                $paginatedItems = $filtered->slice($offset, $perPageNum)->values();
+                
+                // Create a new paginator with the filtered results
+                $expenses->setCollection($paginatedItems);
+            }
+
+            $expenses = [
                 'data' => ExpenseResource::collection($expenses->items())->resolve(),
                 'meta' => [
                     'current_page' => $expenses->currentPage(),
@@ -172,7 +203,11 @@ class ExpenseController extends Controller
                     'from' => $expenses->firstItem() ?? 0,
                     'to' => $expenses->lastItem() ?? 0,
                 ],
-            ],
+            ];
+        }
+
+        return Inertia::render('admin/expenses/index', [
+            'expenses' => $expenses,
             'filters' => [
                 'q' => $q,
                 'perPage' => $perPage,
