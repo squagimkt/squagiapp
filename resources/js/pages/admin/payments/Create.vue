@@ -69,9 +69,6 @@
                     {{ user.name || user.email }}
                   </option>
                 </select>
-                <div v-if="process.env.NODE_ENV !== 'production'" class="text-xs text-neutral-500 mt-1">
-                  Debug: {{ companyUsers.length }} users loaded
-                </div>
               </div>
 
               <!-- Payment Value and Date -->
