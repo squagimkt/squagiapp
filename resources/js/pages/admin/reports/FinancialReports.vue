@@ -545,18 +545,23 @@ const processarDadosGrafico = async (monthlyData) => {
       const date = new Date(period)
       label = date.toLocaleDateString('pt-BR', { month: '2-digit', day: '2-digit' })
     } else if (selectedPeriod.value === 'week') {
-      // Formato: "25/12 - 31/12" (intervalo da semana)
+      // Formato: "01/12 - 07/12" (semana começando de domingo)
+      // Leitura esquerda para direita do 1º ao último dia da semana
       const date = new Date(period)
-      const weekStart = new Date(date)
-      const day = weekStart.getDay()
-      const diff = weekStart.getDate() - day // Ajusta para domingo
-      weekStart.setDate(diff)
       
+      // Encontrar o domingo da semana (começo da semana)
+      const dayOfWeek = date.getDay() // 0 = domingo, 6 = sábado
+      const weekStart = new Date(date)
+      weekStart.setDate(date.getDate() - dayOfWeek)
+      
+      // Fim da semana (sábado)
       const weekEnd = new Date(weekStart)
       weekEnd.setDate(weekStart.getDate() + 6)
       
+      // Formatação: mostrar o intervalo completo
+      // Data inicial sem ano, data final com ano para referência
       const startStr = weekStart.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
-      const endStr = weekEnd.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+      const endStr = weekEnd.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })
       
       label = `${startStr} - ${endStr}`
     } else if (selectedPeriod.value === 'month') {
