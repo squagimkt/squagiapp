@@ -10,24 +10,25 @@
       <!-- Filtros -->
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
         <div class="w-full sm:flex sm:items-center gap-3 sm:flex-1">
-          <select v-model.number="filters.perPage" @change="search()"
+          <select v-model="filters.perPage" @change="handlePerPageChange"
             class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto"
             :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }">
-            <option :value="10">10</option>
-            <option :value="25">25</option>
-            <option :value="50">50</option>
-            <option :value="100">100</option>
+            <option value="10">10</option>
+            <option value="25" selected>25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="0">Todos</option>
           </select>
 
           <div class="relative w-full sm:flex-1">
-            <input v-model="filters.search" @input="search" placeholder="Pesquisar ação..."
+            <input v-model="filters.search" @keyup.enter="handleSearchEnter" @blur="handleSearchBlur" placeholder="Pesquisar ação..."
               class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border"
               :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
           </div>
         </div>
 
         <div class="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <select v-model="filters.user_type" @change="search()"
+          <select v-model="filters.user_type" @change="search"
             class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto"
             style="background: #262626; color: #818081; border-color: #3a3a3a;">
             <option value="">Tipo de Usuário</option>
@@ -36,7 +37,7 @@
             <option value="webhook">Webhook</option>
           </select>
 
-          <select v-model="filters.category" @change="search()"
+          <select v-model="filters.category" @change="search"
             class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto"
             style="background: #262626; color: #818081; border-color: #3a3a3a;">
             <option value="">Categoria</option>
@@ -50,7 +51,7 @@
             <option value="integration">Integração</option>
           </select>
 
-          <select v-model="filters.action" @change="search()"
+          <select v-model="filters.action" @change="search"
             class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto"
             style="background: #262626; color: #818081; border-color: #3a3a3a;">
             <option value="">Ação</option>
@@ -121,8 +122,8 @@
         </div>
       </div>
 
-      <!-- Paginação -->
-      <div v-if="logs.last_page > 1" class="mt-4 flex justify-center">
+      <!-- Paginação - Desabilitada quando perPage é 0 (Todos) -->
+      <div v-if="logs.last_page > 1 && filterPerPageValue > 0" class="mt-4 flex justify-center">
         <PaginationControl 
           :meta="{ 
             current_page: logs.current_page, 
@@ -140,7 +141,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, defineAsyncComponent } from 'vue'
+import { ref, defineAsyncComponent, computed } from 'vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
 
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
@@ -148,6 +149,7 @@ const PaginationControl = defineAsyncComponent(() => import('@/components/Pagina
 
 const page = usePage()
 let searchTimer: ReturnType<typeof setTimeout> | undefined
+let lastSearchTime = 0
 
 // Inicializar filtros a partir dos dados do servidor
 const serverQuery = (page.props as any).query || {}
@@ -156,7 +158,15 @@ const filters = ref({
   user_type: serverQuery.user_type || '',
   category: serverQuery.category || '',
   action: serverQuery.action || '',
-  perPage: parseInt(serverQuery.perPage) || 10
+  perPage: String(serverQuery.perPage !== undefined && serverQuery.perPage !== null ? serverQuery.perPage : '25')
+})
+
+// Computed para obter o valor numérico de perPage com tratamento correto de 0
+const filterPerPageValue = computed(() => {
+  const val = filters.value.perPage
+  return val !== undefined && val !== null && val !== ''
+    ? parseInt(String(val))
+    : 25
 })
 
 // Inicializar logs a partir dos dados do servidor
@@ -166,7 +176,7 @@ const logs = ref({
   current_page: serverLogs.current_page || 1,
   last_page: serverLogs.last_page || 1,
   total: serverLogs.total || 0,
-  per_page: serverLogs.per_page || 10,
+  per_page: serverLogs.per_page || 25,
   from: serverLogs.from || 0,
   to: serverLogs.to || 0
 })
@@ -174,12 +184,33 @@ const logs = ref({
 // Construir query
 function buildQuery() {
   const data: Record<string, any> = {}
-  data.perPage = filters.value.perPage || 10
+  const perPageNum = filterPerPageValue.value >= 0 ? filterPerPageValue.value : 25
+  data.perPage = perPageNum
   if (filters.value.search?.trim()) data.search = filters.value.search.trim()
   if (filters.value.user_type?.trim()) data.user_type = filters.value.user_type.trim()
   if (filters.value.category?.trim()) data.category = filters.value.category.trim()
   if (filters.value.action?.trim()) data.action = filters.value.action.trim()
   return data
+}
+
+// Search handlers
+function handleSearchEnter() {
+  if (searchTimer) window.clearTimeout(searchTimer)
+  lastSearchTime = Date.now()
+  search(true)
+}
+
+function handleSearchBlur() {
+  const timeSinceLastSearch = Date.now() - lastSearchTime
+  if (timeSinceLastSearch > 300) {
+    if (searchTimer) window.clearTimeout(searchTimer)
+    search(true)
+  }
+}
+
+function handlePerPageChange() {
+  const perPageNum = filterPerPageValue.value >= 0 ? filterPerPageValue.value : 25
+  search(true)
 }
 
 // Função de busca

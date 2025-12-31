@@ -39,11 +39,30 @@ class ActivityLogController
         }
 
         // Ordenação e paginação
-        $perPage = $request->get('perPage', 10);
+        $perPage = $request->get('perPage', 25);
+        $perPageNum = is_numeric($perPage) ? (int) $perPage : 25;
+        
         $logs = $query->with(['user', 'company', 'changes', 'meta'])
             ->orderBy('created_at', 'desc')
-            ->paginate($perPage)
-            ->withQueryString();
+            ->when($perPageNum > 0, function ($q) use ($perPageNum) {
+                return $q->paginate($perPageNum)->withQueryString();
+            }, function ($q) {
+                return $q->get();
+            });
+        
+        // Se perPage <= 0, retorna todos os registros sem paginação
+        if (!($logs instanceof \Illuminate\Pagination\Paginator) && !($logs instanceof \Illuminate\Pagination\LengthAwarePaginator)) {
+            $logs = new \Illuminate\Pagination\LengthAwarePaginator(
+                items: $logs,
+                total: count($logs),
+                perPage: $perPageNum ?: 0,
+                currentPage: 1,
+                options: [
+                    'path' => '/admin/logs',
+                    'query' => $request->query(),
+                ]
+            );
+        }
 
         // Obter opções para filtros
         $userTypes = ['user', 'system', 'webhook'];
