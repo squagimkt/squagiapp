@@ -463,12 +463,12 @@ const calculateDateRange = (period) => {
   
   switch(period) {
     case 'day':
-      // Apenas hoje
-      inicio = new Date(hoje)
-      inicio.setHours(0, 0, 0, 0)
+      // Do primeiro dia do mês até o último dia do mês
+      inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1)
+      const lastDay = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0)
       return {
         start: inicio.toISOString().split('T')[0],
-        end: hoje.toISOString().split('T')[0]
+        end: lastDay.toISOString().split('T')[0]
       }
     case 'week':
       // Do primeiro dia do mês até o último dia do mês
