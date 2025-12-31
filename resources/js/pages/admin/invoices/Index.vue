@@ -93,6 +93,7 @@
             style="background: #262626; color: #818081; border-color: #3a3a3a;" @change="search">
             <option value="">Todos os tipos</option>
             <option value="Avulso">Avulso</option>
+            <option value="50/50">50/50</option>
             <option value="Assinatura">Assinatura</option>
           </select>
 

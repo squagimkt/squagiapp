@@ -18,7 +18,7 @@ class InvoiceController extends Controller
         $request->validate([
             'q' => 'nullable|string|max:255',
             'status' => 'nullable|string|max:255', // Allow comma-separated values like "pending,partial"
-            'type' => 'nullable|string|in:Avulso,Assinatura',
+            'type' => 'nullable|string|in:Avulso,50/50,Assinatura',
             'client_type' => 'nullable|string|in:lead,company',
             'dateStart' => 'nullable|date',
             'dateEnd' => 'nullable|date',
@@ -42,7 +42,7 @@ class InvoiceController extends Controller
             $q = $filters['q'];
             $query->where(function ($sub) use ($q) {
                 $sub->where('hash', 'like', "%{$q}%")
-                    ->orWhere('id', $q)
+                    ->orWhere('id', 'like', "%{$q}%")
                     ->orWhereHas('company', function ($company) use ($q) {
                         $company->where('name', 'like', "%{$q}%");
                     })

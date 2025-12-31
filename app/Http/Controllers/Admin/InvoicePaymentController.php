@@ -48,9 +48,9 @@ class InvoicePaymentController extends Controller
             $query->where(function ($sub) use ($q) {
                 $sub->where('transactionid', 'like', "%{$q}%")
                     ->orWhere('note', 'like', "%{$q}%")
-                    ->orWhere('id', $q)
+                    ->orWhere('id', 'like', "%{$q}%")
                     ->orWhereHas('invoice', function ($invoice) use ($q) {
-                        $invoice->where('id', $q)->orWhere('hash', 'like', "%{$q}%");
+                        $invoice->where('id', 'like', "%{$q}%")->orWhere('hash', 'like', "%{$q}%");
                     })
                     ->orWhereHas('payerCompany', function ($company) use ($q) {
                         $company->where('name', 'like', "%{$q}%");
