@@ -36,9 +36,9 @@ const page = usePage()
 const pageProps = page.props as any
 // showQuickLinkModal removed
 
-const companies = ref(pageProps.companies || { data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 10 } })
+const companies = ref(pageProps.companies || { data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 25 } })
 const query = ref(pageProps.q || '')
-const perPage = ref(Number(pageProps.perPage) || 10)
+const perPage = ref(Number(pageProps.perPage) >= 0 ? Number(pageProps.perPage) : 25)
 const currentPage = ref(companies.value.meta.current_page)
 
 const companiesData = computed(() => companies.value.data || [])
@@ -55,6 +55,10 @@ watch(() => (page.props as any).companies, (newCompanies) => {
   if (!newCompanies) return
   companies.value = newCompanies
   currentPage.value = companies.value.meta?.current_page || 1
+})
+
+watch(() => (page.props as any).q, (newQ) => {
+  query.value = newQ || ''
 })
 
 function goNew() {
@@ -96,6 +100,8 @@ function onRowClick(payload: any) {
 }
 
 function changePage(pageNumber: number) {
+  // Se perPage é 0 (Todos), não permite mudança de página
+  if (perPage.value === 0) return
   currentPage.value = pageNumber
   loadCompanies()
 }
@@ -125,7 +131,8 @@ function onSearch(payload: any) {
 }
 
 function onPerPageChange(n: number) {
-  perPage.value = Number(n) || 10
+  const numValue = Number(n)
+  perPage.value = numValue >= 0 ? numValue : 25
   currentPage.value = 1
   loadCompanies()
 }

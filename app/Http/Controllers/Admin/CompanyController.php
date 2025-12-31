@@ -14,7 +14,7 @@ class CompanyController extends Controller
     {
         $q = trim($request->input('q', ''));
         $page = max(1, (int) $request->input('page', 1));
-        $perPage = max(1, (int) $request->input('perPage', 10));
+        $perPage = (int) $request->input('perPage', 25);
 
         $query = Company::query();
 
@@ -33,11 +33,23 @@ class CompanyController extends Controller
 
         $query->orderBy('created_at', 'desc');
 
-        $companies = $query->paginate($perPage, ['*'], 'page', $page);
-
-        // Se for requisição JSON (AJAX), retorna JSON puro
-        if ($request->expectsJson() || $request->wantsJson()) {
-            return response()->json([
+        // Se perPage é 0, retorna todos os registros sem paginação
+        if ($perPage <= 0) {
+            $companies = $query->get();
+            $companiesData = [
+                'data' => $companies->toArray(),
+                'meta' => [
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => $companies->count(),
+                    'total' => $companies->count(),
+                    'from' => 1,
+                    'to' => $companies->count(),
+                ],
+            ];
+        } else {
+            $companies = $query->paginate($perPage, ['*'], 'page', $page);
+            $companiesData = [
                 'data' => $companies->items(),
                 'meta' => [
                     'current_page' => $companies->currentPage(),
@@ -47,27 +59,18 @@ class CompanyController extends Controller
                     'from' => $companies->firstItem() ?? 0,
                     'to' => $companies->lastItem() ?? 0,
                 ],
-            ]);
+            ];
         }
 
-        $companiesData = [
-            'data' => $companies->items(),
-            'meta' => [
-                'current_page' => $companies->currentPage(),
-                'last_page' => $companies->lastPage(),
-                'per_page' => $companies->perPage(),
-                'total' => $companies->total(),
-                'from' => $companies->firstItem() ?? 0,
-                'to' => $companies->lastItem() ?? 0,
-            ],
-        ];
+        // Se for requisição JSON (AJAX), retorna JSON puro
+        if ($request->expectsJson() || $request->wantsJson()) {
+            return response()->json($companiesData);
+        }
 
         return Inertia::render('admin/company/index', [
             'companies' => $companiesData,
-            'filters' => [
-                'q' => $q,
-                'perPage' => $perPage,
-            ],
+            'q' => $q,
+            'perPage' => $perPage,
         ]);
     }
 

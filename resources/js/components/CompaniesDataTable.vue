@@ -28,12 +28,12 @@
     </div>
     <div class="flex items-center justify-between gap-3 mb-4">
       <div class="flex items-center gap-3 flex-1">
-        <select v-model="localPerPage" @change="changePerPage" class="form-select filter-control rounded px-3 py-2" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }">
-          <option v-for="opt in perPageOptions" :key="opt" :value="opt">{{ opt }}</option>
+        <select v-model="localPerPage" @change="changePerPage" class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }">
+          <option v-for="opt in perPageOptions" :key="opt" :value="opt">{{ opt === 0 ? 'Todos' : opt }}</option>
         </select>
 
         <div class="relative flex-1">
-          <input v-model="localQuery" @input="onSearch" placeholder="Pesquisar" class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
+          <input v-model="localQuery" @keydown.enter="onSearch" @blur="onSearch" placeholder="Pesquisar" class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
           <div v-if="isSearching" class="absolute right-3 top-1/2 -translate-y-1/2">
             <div class="w-4 h-4 border-2 border-neutral-300 border-t-neutral-600 rounded-full animate-spin"></div>
           </div>
@@ -141,16 +141,16 @@ import PaginationControl from '@/components/PaginationControl.vue'
 
 const props = defineProps({
   items: { type: Array as () => Array<any>, default: () => [] },
-  meta: { type: Object as () => any, default: () => ({ current_page: 1, last_page: 1, from: 0, to: 0, total: 0, per_page: 10 }) },
-  perPageOptions: { type: Array as () => number[], default: () => [10,25,50] },
+  meta: { type: Object as () => any, default: () => ({ current_page: 1, last_page: 1, from: 0, to: 0, total: 0, per_page: 25 }) },
+  perPageOptions: { type: Array as () => number[], default: () => [10, 25, 50, 100, 0] },
   initialQuery: { type: String, default: '' },
-  initialPerPage: { type: Number, default: 10 },
+  initialPerPage: { type: Number, default: 25 },
 })
 
 const emit = defineEmits(['new','toggle','rowclick','search','perpage','pagechange','users'])
 
 const localQuery = ref(props.initialQuery ?? '')
-const localPerPage = ref(Number(props.initialPerPage) || 10)
+const localPerPage = ref(Number(props.initialPerPage) >= 0 ? Number(props.initialPerPage) : 25)
 const searchTimeout = ref<ReturnType<typeof setTimeout> | null>(null)
 const isSearching = ref(false)
 const toggledStates = reactive<Record<string, number>>({})
@@ -167,7 +167,7 @@ const meta = computed(() => ({
 }))
 
 watch(() => props.initialQuery, (newValue) => { if (newValue !== localQuery.value) localQuery.value = newValue ?? '' })
-watch(() => props.initialPerPage, (newValue) => { const numValue = Number(newValue); if (numValue !== localPerPage.value) localPerPage.value = numValue || 10 })
+watch(() => props.initialPerPage, (newValue) => { const numValue = Number(newValue); if (numValue !== localPerPage.value) localPerPage.value = numValue >= 0 ? numValue : 25 })
 
 function copyToClipboard(value: string) {
   if (!value) return
@@ -225,11 +225,11 @@ function hideToast() {
 
 function onSearch() {
   if (searchTimeout.value) clearTimeout(searchTimeout.value)
-  searchTimeout.value = setTimeout(() => { emit('search', { q: localQuery.value }) }, 300)
+  emit('search', { q: localQuery.value })
 }
 
 function gotoPage(page: number) { if (!page || page < 1) return; emit('pagechange', page) }
-function changePerPage() { const n = Number(localPerPage.value) || 10; emit('perpage', n) }
+function changePerPage() { const n = Number(localPerPage.value); emit('perpage', n >= 0 ? n : 25) }
 function displayedStatus(item:any) { return toggledStates[item.id] ?? item.status }
 function toggleStatus(item:any) { const newStatus = displayedStatus(item) === 1 ? 0 : 1; toggledStates[item.id] = newStatus; emit('toggle', { id: item.id, status: newStatus }) }
 
