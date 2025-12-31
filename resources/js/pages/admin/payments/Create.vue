@@ -53,11 +53,14 @@
               <!-- User Selection -->
               <div>
                 <label class="block text-sm text-neutral-300 mb-2">Usuário Pagador</label>
+                <div v-if="companyUsers.length === 0 && selectedInvoice" class="text-xs text-red-400 mb-2">
+                  ⚠️ Nenhum usuário vinculado a esta empresa
+                </div>
                 <select 
                   v-model="form.payer_user_id" 
                   class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700"
                 >
-                  <option value="">Selecione o usuário...</option>
+                  <option value="">{{ companyUsers.length > 0 ? 'Selecione o usuário...' : 'Nenhum usuário disponível' }}</option>
                   <option 
                     v-for="user in companyUsers" 
                     :key="user.id" 
@@ -66,6 +69,9 @@
                     {{ user.name || user.email }}
                   </option>
                 </select>
+                <div v-if="process.env.NODE_ENV !== 'production'" class="text-xs text-neutral-500 mt-1">
+                  Debug: {{ companyUsers.length }} users loaded
+                </div>
               </div>
 
               <!-- Payment Value and Date -->
@@ -622,32 +628,50 @@ async function submit() {
 }
 
 onMounted(async () => {
+  console.log('=== onMounted ===')
+  console.log('invoice prop:', invoice)
+  console.log('initialCompanyUsers prop:', initialCompanyUsers)
+  
   document.addEventListener('click', handleDocClick)
   
   // Se temos uma fatura vinda do backend, inicializar os dados
   if (invoice) {
+    console.log('Invoice found, initializing from invoice...')
     await initializeFromInvoice()
   } else {
     // Se chegou aqui sem uma fatura, provavelmente acessou a URL diretamente
     // Redirecionar para a lista de faturas
+    console.log('No invoice found, redirecting...')
     router.visit('/admin/invoices')
   }
 })
 
 // Initialize form when creating payment from a specific invoice
 async function initializeFromInvoice() {
-  if (!invoice) return
+  console.log('=== initializeFromInvoice ===')
+  if (!invoice) {
+    console.log('No invoice, returning')
+    return
+  }
+  
+  console.log('Invoice data:', invoice)
+  console.log('Invoice company:', invoice.company)
   
   selectedInvoice.value = invoice
   form.invoice_id = invoice.id
   form.payer_company_id = invoice.company?.id || null
+  
+  console.log('Company ID to load users from:', form.payer_company_id)
   
   // Carregar pagamentos existentes primeiro
   await loadInvoicePayments(invoice.id)
   
   // Carregar usuários da empresa da fatura
   if (invoice.company?.id) {
+    console.log('Loading company users for company ID:', invoice.company.id)
     await loadCompanyUsersForSelect(invoice.company.id)
+  } else {
+    console.log('No company ID found, not loading users')
   }
   
   // Set payment value to remaining balance
