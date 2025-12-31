@@ -23,7 +23,7 @@ class EstimateController extends Controller
             'client_type' => 'nullable|string|in:lead,company',
             'dateStart' => 'nullable|date',
             'dateEnd' => 'nullable|date',
-            'perPage' => 'nullable|integer|min:5|max:100'
+            'perPage' => 'nullable|integer'
         ]);
 
         $filters = [
@@ -33,11 +33,11 @@ class EstimateController extends Controller
             'client_type' => $request->input('client_type'),
             'dateStart' => $request->input('dateStart'),
             'dateEnd' => $request->input('dateEnd'),
-            'perPage' => $request->input('perPage', 10),
+            'perPage' => (int) $request->input('perPage', 25),
         ];
 
         // --- 1. CONSULTA PRINCIPAL (PAGINAÇÃO) ---
-        $query = Estimate::with(['items', 'company', 'lead']);
+        $query = Estimate::with(['items', 'company', 'lead'])->select(['id', 'hash', 'status', 'type', 'total', 'client_note', 'company_id', 'lead_id', 'created_at']);
 
         if ($filters['q']) {
             $q = $filters['q'];
@@ -80,21 +80,60 @@ class EstimateController extends Controller
             $query->whereDate('created_at', '<=', $filters['dateEnd']); // CORRETO
         }
 
-        $estimates = $query->orderBy('created_at', 'desc')
-            ->paginate($filters['perPage'])
-            ->withQueryString();
+        $estimates = $query->orderBy('created_at', 'desc');
 
-        // --- 2. PREVENÇÃO DE PÁGINA INVÁLIDA (MANTIDO) ---
-        $requestedPage = (int) $request->query('page', 1);
-        $lastPage = max(1, $estimates->lastPage());
+        // Se perPage é 0, retorna todos os registros sem paginação
+        if ($filters['perPage'] <= 0) {
+            $estimatesData = $estimates->get();
+            $estimatesPayload = [
+                'data' => $estimatesData->toArray(),
+                'meta' => [
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => $estimatesData->count(),
+                    'total' => $estimatesData->count(),
+                    'from' => 1,
+                    'to' => $estimatesData->count(),
+                ],
+            ];
+        } else {
+            $estimates = $estimates->paginate($filters['perPage'])->withQueryString();
 
-        if ($requestedPage > $lastPage && $lastPage > 0) {
-            $qs = $request->query();
-            $qs['page'] = $lastPage;
-            return redirect()->route('admin.estimates.index', $qs);
+            // --- 2. PREVENÇÃO DE PÁGINA INVÁLIDA (MANTIDO) ---
+            $requestedPage = (int) $request->query('page', 1);
+            $lastPage = max(1, $estimates->lastPage());
+
+            if ($requestedPage > $lastPage && $lastPage > 0) {
+                $qs = $request->query();
+                $qs['page'] = $lastPage;
+                return redirect()->route('admin.estimates.index', $qs);
+            }
+
+            // --- 3. PREPAR ÁÇÃ O DA RESPOSTA INERTIA ---
+            $estimatesPayload = [];
+            if (is_object($estimates) && method_exists($estimates, 'items')) {
+                $estimatesPayload['data'] = $estimates->items();
+                $estimatesPayload['meta'] = [
+                    'current_page' => $estimates->currentPage(),
+                    'last_page' => $estimates->lastPage(),
+                    'per_page' => $estimates->perPage(),
+                    'total' => $estimates->total(),
+                    'from' => $estimates->firstItem(),
+                    'to' => $estimates->lastItem(),
+                ];
+            } else {
+                $estimatesPayload = ['data' => [], 'meta' => [
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => $filters['perPage'],
+                    'total' => 0,
+                    'from' => 0,
+                    'to' => 0,
+                ]];
+            }
         }
 
-        // --- 3. CÁLCULO DE ESTATÍSTICAS ---
+        // --- 4. CÁLCULO DE ESTATÍSTICAS ---
         $statisticsQuery = Estimate::query();
 
         // REAPLICAÇÃO DOS FILTROS (q, type, status) NA CONSULTA DE ESTATÍSTICAS
