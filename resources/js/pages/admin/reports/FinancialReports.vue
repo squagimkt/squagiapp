@@ -541,20 +541,41 @@ const processarDadosGrafico = async (monthlyData) => {
     console.log(`Item ${index}:`, { period, item })
     
     if (selectedPeriod.value === 'day') {
+      // Formato: "30/12"
       const date = new Date(period)
       label = date.toLocaleDateString('pt-BR', { month: '2-digit', day: '2-digit' })
     } else if (selectedPeriod.value === 'week') {
+      // Formato: "25/12 - 31/12" (intervalo da semana)
       const date = new Date(period)
-      label = `Sem ${Math.ceil(date.getDate() / 7)}`
+      const weekStart = new Date(date)
+      const day = weekStart.getDay()
+      const diff = weekStart.getDate() - day // Ajusta para domingo
+      weekStart.setDate(diff)
+      
+      const weekEnd = new Date(weekStart)
+      weekEnd.setDate(weekStart.getDate() + 6)
+      
+      const startStr = weekStart.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+      const endStr = weekEnd.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+      
+      label = `${startStr} - ${endStr}`
     } else if (selectedPeriod.value === 'month') {
-      // Se é período mensal, pode vir como "M/Y" ou "Y-m-d"
+      // Formato: "Janeiro/2025" ou "Jan/2025"
       if (item.month && item.month.includes('/')) {
-        label = item.month
+        // Se vem como "Jan/25", converter para "Jan/2025"
+        const parts = item.month.split('/')
+        if (parts[1] && parts[1].length === 2) {
+          const year = '20' + parts[1]
+          label = `${parts[0]}/${year}`
+        } else {
+          label = item.month
+        }
       } else {
         const date = new Date(period)
-        label = date.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' })
+        label = date.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '')
       }
     } else if (selectedPeriod.value === 'year') {
+      // Formato: "2025"
       const date = new Date(period)
       label = date.getFullYear().toString()
     }
