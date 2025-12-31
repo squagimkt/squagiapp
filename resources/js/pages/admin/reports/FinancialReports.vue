@@ -237,6 +237,7 @@
           </div>
         </div>
       </div>
+
     </section>
   </AppLayout>
 </template>
@@ -409,16 +410,16 @@ watch(selectedPeriod, () => {
   aplicarFiltroComPeriodo()
 })
 
-// Inicializar com período padrão (mês atual)
+// Inicializar com período padrão (semana)
 onMounted(() => {
   const agora = new Date()
-  // Inicializar com período 'month' por padrão
+  // Inicializar com período 'week' por padrão - inputs mostram mês atual
   const primeiroDoMes = new Date(agora.getFullYear(), agora.getMonth(), 1)
   const ultimoDoMes = new Date(agora.getFullYear(), agora.getMonth() + 1, 0)
   
   startDate.value = primeiroDoMes.toISOString().split('T')[0]
   endDate.value = ultimoDoMes.toISOString().split('T')[0]
-  selectedPeriod.value = 'month'
+  selectedPeriod.value = 'week'
   
   // Carregar dados iniciais com as datas padrão
   setTimeout(() => {
@@ -464,28 +465,27 @@ const calculateDateRange = (period) => {
   
   switch(period) {
     case 'day':
-      // Do primeiro dia do mês até o último dia do mês
-      inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1)
-      const lastDay = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0)
+      // Mostrar dados apenas do dia atual
+      const hojeStr = hoje.toISOString().split('T')[0]
       return {
-        start: inicio.toISOString().split('T')[0],
-        end: lastDay.toISOString().split('T')[0]
+        start: hojeStr,
+        end: hojeStr
       }
     case 'week':
-      // Do primeiro dia do mês até o último dia do mês
-      inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1)
-      const ultimoDia = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0)
+      // Mostrar dados das últimas 4 semanas (com granularidade por semana)
+      inicio = new Date(hoje)
+      inicio.setDate(hoje.getDate() - 28) // 4 semanas atrás
       return {
         start: inicio.toISOString().split('T')[0],
-        end: ultimoDia.toISOString().split('T')[0]
+        end: hoje.toISOString().split('T')[0]
       }
     case 'month':
-      // Do primeiro ao último dia do mês
-      inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1)
-      const ultimoDiaDoMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0)
+      // Mostrar dados de todos os meses do ano (janeiro a dezembro)
+      inicio = new Date(hoje.getFullYear(), 0, 1)
+      const fimDoAno = new Date(hoje.getFullYear(), 11, 31)
       return {
         start: inicio.toISOString().split('T')[0],
-        end: ultimoDiaDoMes.toISOString().split('T')[0]
+        end: fimDoAno.toISOString().split('T')[0]
       }
     case 'year':
       // Últimos 5 anos (para comparativo anual)
@@ -636,7 +636,8 @@ const aplicarFiltro = async () => {
             totalLeads: props.kpis?.totalLeads || 0,
             convertidosLeads: props.kpis?.convertidosLeads || 0,
             taxaConversao: props.kpis?.taxaConversao || 0,
-            orcamentosAprovados: props.kpis?.orcamentosAprovados || 0
+            orcamentosAprovados: props.kpis?.orcamentosAprovados || 0,
+            revenueTrend: props.revenueTrend || []
           }
           
           // Processar dados do gráfico
