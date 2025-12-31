@@ -9,7 +9,8 @@
           <div class="w-full sm:w-auto flex items-center gap-2">
             <input
               v-model="search"
-              @input="() => loadUsers(1)"
+              @keyup.enter="handleSearchEnter"
+              @blur="handleSearchBlur"
               placeholder="Pesquisar"
               class="flex-1 px-3 py-2 rounded border border-neutral-800 bg-neutral-900 text-white"
             />
@@ -217,7 +218,10 @@ const toast = useToast()
 const users = ref<any[]>([])
 const meta = reactive({ current_page: 1, last_page: 1, per_page: 10, total: 0, from: 0, to: 0 })
 const loading = ref(false)
-const search = ref('')
+const serverQuery = (page.props as any).query || {}
+const search = ref(serverQuery.search || '')
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+let lastSearchTime = 0
 
 const openAdd = ref(false)
 const userEmail = ref('')
@@ -339,6 +343,21 @@ onMounted(() => {
   document.addEventListener('click', closeDropdowns)
   loadUsers()
 })
+
+// Search handlers
+function handleSearchEnter() {
+  if (searchTimer) window.clearTimeout(searchTimer)
+  lastSearchTime = Date.now()
+  loadUsers(1)
+}
+
+function handleSearchBlur() {
+  const timeSinceLastSearch = Date.now() - lastSearchTime
+  if (timeSinceLastSearch > 300) {
+    if (searchTimer) window.clearTimeout(searchTimer)
+    loadUsers(1)
+  }
+}
 
 async function loadUsers(pageNumber = 1) {
   loading.value = true
