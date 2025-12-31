@@ -231,13 +231,20 @@ class ReportsController extends Controller
 
     /**
      * Comparativo anual: para períodos muito longos (> 500 dias)
-     * Agrupa dados por ano
+     * Agrupa dados por ano, sempre até o ano atual
      */
     private function getYearlyComparison($companyId, $startDate, $endDate)
     {
+        // Garantir que termina no ano atual
+        $now = Carbon::now();
+        $endDateForQuery = $endDate->copy();
+        if ($endDateForQuery->year < $now->year) {
+            $endDateForQuery = $now->copy()->endOfYear();
+        }
+
         $payments = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
             ->whereDate('date', '>=', $startDate)
-            ->whereDate('date', '<=', $endDate)
+            ->whereDate('date', '<=', $endDateForQuery)
             ->selectRaw("DATE_FORMAT(date, '%Y') as year, SUM(value) as revenue")
             ->groupBy(DB::raw("DATE_FORMAT(date, '%Y')"))
             ->orderBy('year')
@@ -246,18 +253,19 @@ class ReportsController extends Controller
 
         $expenses = $this->applyCompanyFilter(Expense::query(), $companyId)
             ->whereDate('created_at', '>=', $startDate)
-            ->whereDate('created_at', '<=', $endDate)
+            ->whereDate('created_at', '<=', $endDateForQuery)
             ->selectRaw("DATE_FORMAT(created_at, '%Y') as year, SUM(value) as total")
             ->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y')"))
             ->orderBy('year')
             ->get()
             ->keyBy('year');
 
-        // Gerar todos os anos no período
+        // Gerar todos os anos no período, garantindo até o ano atual
         $years = [];
         $current = $startDate->copy()->startOfYear();
+        $queryEnd = $endDateForQuery->copy()->endOfYear();
         
-        while ($current <= $endDate) {
+        while ($current <= $queryEnd) {
             $yearKey = $current->format('Y');
             $years[] = [
                 'month' => $yearKey,
