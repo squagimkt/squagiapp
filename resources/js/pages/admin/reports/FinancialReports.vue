@@ -431,16 +431,21 @@ const expenseChart = ref(null);
 const topClientsChart = ref(null);
 const yearComparisonChart = ref(null);
 
-// Monitorar mudanças nos dados dos gráficos e atualizar automaticamente
+// Monitorar mudanças em TODOS os dados (incluindo KPIs) e atualizar automaticamente
 watch(
   () => [
+    props.kpis,
     props.monthlyComparison,
     props.cashFlow,
     props.expenseDistribution,
     props.topClients,
     props.yearComparison,
+    props.recentInvoices,
+    props.recentExpenses,
+    props.leadConversion,
   ],
   () => {
+    console.log('📊 Dados atualizados! KPIs:', props.kpis);
     // Aguarda a renderização do DOM antes de atualizar gráficos
     nextTick(() => {
       setTimeout(() => {
