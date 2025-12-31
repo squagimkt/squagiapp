@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\LoginAttemptService;
+use App\Services\SecurityAlertService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -10,6 +12,7 @@ use Illuminate\Support\Facades\Password;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -25,36 +28,102 @@ class AuthController extends Controller
             'password' => ['required'],
         ]);
 
-        // ➡️ 1. Capturar o valor 'remember' da requisição (se estiver presente, será true/false)
+        $email = strtolower($credentials['email']);
+        $password = $credentials['password'];
         $remember = $request->has('remember') && $request->input('remember');
 
-        $email = $credentials['email'];
-        $password = $credentials['password'];
+        // ===== P1.2: Verificar se conta está bloqueada por tentativas falhas =====
+        $lockoutStatus = LoginAttemptService::isAccountLocked($email);
+        
+        if ($lockoutStatus) {
+            LoginAttemptService::recordAttempt($email, false, 'account_locked');
+            
+            // Enviar alerta ao admin se suspeita de ataque
+            SecurityAlertService::alertAdminIfSuspicious($email);
+            
+            Log::warning('Login attempt on locked account', [
+                'email' => $email,
+                'ip' => $request->ip(),
+                'lockout_type' => $lockoutStatus['type'],
+                'unlock_at' => $lockoutStatus['unlock_at'],
+            ]);
 
-        // localizar usuário pelo email (se houver) — não vaza informação sobre existência
+            $message = $lockoutStatus['type'] === 'hard' 
+                ? "Conta bloqueada por 24 horas. Tente novamente em {$lockoutStatus['duration']} horas."
+                : "Muitas tentativas de login. Tente novamente em {$lockoutStatus['duration']} minutos.";
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $message,
+                    'locked_until' => $lockoutStatus['unlock_at'],
+                ], 429);
+            }
+
+            return Redirect::back()
+                ->with('error', $message)
+                ->withInput();
+        }
+
+        // Localizar usuário pelo email
         $user = User::where('email', $email)->first();
 
         if ($user) {
             if (Hash::check($password, $user->password)) {
-                // senha correta — agora checar status
-                if (! $user->status) {
+                // Senha correta — verificar status da conta
+                if (!$user->status) {
+                    LoginAttemptService::recordAttempt($email, false, 'account_inactive');
+                    
+                    Log::info('Login attempt on inactive account', [
+                        'user_id' => $user->id,
+                        'email' => $email,
+                        'ip' => $request->ip(),
+                    ]);
+
                     if ($request->expectsJson()) {
                         return response()->json(['message' => 'Conta suspensa, entre em contato com suporte.'], 403);
                     }
 
-                    return Redirect::back()->with('error', 'Conta suspensa, entre em contato com suporte.')->withInput();
+                    return Redirect::back()
+                        ->with('error', 'Conta suspensa, entre em contato com suporte.')
+                        ->withInput();
                 }
 
-                // senha válida e conta ativa 
-                // ➡️ 2. LOGAR com o segundo argumento ($remember)
+                // Login bem-sucedido
+                LoginAttemptService::recordAttempt($email, true);
+                // Limpar tentativas falhas anteriores
+                LoginAttemptService::clearFailedAttempts($email);
+
                 Auth::login($user, $remember);
                 $request->session()->regenerate();
+
+                Log::info('User logged in successfully', [
+                    'user_id' => $user->id,
+                    'email' => $email,
+                    'ip' => $request->ip(),
+                ]);
+
                 return Redirect::route('dashboard');
+            } else {
+                // Senha inválida
+                LoginAttemptService::recordAttempt($email, false, 'invalid_password');
+                
+                Log::warning('Failed login attempt - invalid password', [
+                    'email' => $email,
+                    'ip' => $request->ip(),
+                    'attempts_in_15_min' => LoginAttemptService::getFailedAttemptsLast15Minutes($email),
+                ]);
             }
-            // senha inválida -> cairá no retorno genérico abaixo
+        } else {
+            // Usuário não encontrado
+            LoginAttemptService::recordAttempt($email, false, 'user_not_found');
+            
+            Log::warning('Failed login attempt - user not found', [
+                'email' => $email,
+                'ip' => $request->ip(),
+            ]);
         }
 
-        // usuário não encontrado ou senha incorreta -> mensagem genérica
+        // Resposta genérica (não revela se user existe ou não)
         if ($request->expectsJson()) {
             return response()->json(['message' => 'Senha ou email invalido'], 401);
         }
@@ -121,6 +190,26 @@ class AuthController extends Controller
 
         $email = strtolower($request->input('email'));
 
+        // ===== P1.2: P2.5 - Verificar limite de tentativas de reset de senha =====
+        if (!LoginAttemptService::canResetPassword($email)) {
+            LoginAttemptService::recordPasswordResetAttempt($email, false);
+            
+            Log::warning('Too many password reset attempts', [
+                'email' => $email,
+                'ip' => $request->ip(),
+                'attempts_24h' => LoginAttemptService::getPasswordResetAttemptsLast24Hours($email),
+            ]);
+
+            if ($request->expectsJson() || $request->wantsJson()) {
+                return response()->json([
+                    'message' => 'Muitas tentativas. Tente novamente em 24 horas.'
+                ], 429);
+            }
+
+            return Redirect::back()
+                ->withErrors(['email' => 'Muitas tentativas de reset. Tente novamente em 24 horas.']);
+        }
+
         $user = User::where('email', $email)->first();
 
         if ($user) {
@@ -129,17 +218,26 @@ class AuthController extends Controller
 
             $user->notify(new \App\Notifications\ResetPasswordNotification($token));
 
+            // Registrar tentativa bem-sucedida
+            LoginAttemptService::recordPasswordResetAttempt($email, true);
+
+            Log::info('Password reset requested', [
+                'email' => $email,
+                'ip' => $request->ip(),
+            ]);
+
             if ($request->expectsJson() || $request->wantsJson()) {
                 return response()->json(['message' => 'Se existir essa conta, enviaremos um link para recuperar a senha.'], 200);
             }
             return Redirect::back()->with('status', 'Se existir essa conta, enviaremos um link para recuperar a senha.');
         }
 
+        // Resposta genérica (não revela se email existe)
         if ($request->expectsJson() || $request->wantsJson()) {
-            return response()->json(['message' => 'E-mail não cadastrado'], 422);
+            return response()->json(['message' => 'Se existir essa conta, enviaremos um link para recuperar a senha.'], 200);
         }
 
-        return Redirect::back()->withErrors(['email' => 'E-mail não cadastrado']);
+        return Redirect::back()->with('status', 'Se existir essa conta, enviaremos um link para recuperar a senha.');
     }
 
     public function logout(Request $request)

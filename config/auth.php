@@ -112,4 +112,22 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Rate Limiting Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Configure rate limiting for authentication endpoints to prevent
+    | brute force attacks and credential stuffing.
+    |
+    | Format: "max_attempts,window_in_minutes"
+    */
+
+    'throttle' => [
+        'login' => '5,1',              // 5 attempts per 1 minute
+        'register' => '3,5',           // 3 attempts per 5 minutes
+        'forgot-password' => '3,5',    // 3 attempts per 5 minutes
+    ],
+
 ];
+

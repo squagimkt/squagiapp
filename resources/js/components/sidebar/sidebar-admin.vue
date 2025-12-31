@@ -327,6 +327,18 @@
         </Link>
       </li>
 
+      <!-- Segurança -->
+      <li>
+        <Link 
+          href="/admin/security"
+          class="nav-btn"
+          :class="{ 'nav-btn--active': currentPath.startsWith('/admin/security'), 'nav-btn--compact': collapsed }"
+          @click="closeConfigMenu"
+        >
+          <span class="nav-text-sm">Segurança</span>
+        </Link>
+      </li>
+
       <!-- Registros de Atividade -->
       <li>
         <Link 
@@ -493,6 +505,7 @@ const isConfigRoute = computed(() => {
     path.startsWith('/admin/expenses/categories') ||
     path.startsWith('/admin/leads/stages') ||
     path.startsWith('/admin/leads/sources') ||
+    path.startsWith('/admin/security') ||
     path.startsWith('/admin/taxa') ||
     path.startsWith('/admin/coupons') ||
     path.startsWith('/admin/items_categories') ||

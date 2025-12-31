@@ -6,18 +6,22 @@ use Inertia\Inertia;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AsaasController;
+use App\Http\Controllers\SecurityDashboardController;
 
 // Auth routes
 Route::middleware('guest')->group(function () {
     Route::get('/', [AuthController::class, 'showLogin'])->name('home');
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:login');  // P1.1: Rate limit login
 
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/register', [AuthController::class, 'register'])
+        ->middleware('throttle:register');  // P1.5: Rate limit register
 
     Route::get('/forgot-password', [AuthController::class, 'showForgot'])->name('password.request');
-    Route::post('/forgot-password', [AuthController::class, 'sendReset'])->name('password.email');
+    Route::post('/forgot-password', [AuthController::class, 'sendReset'])
+        ->middleware('throttle:forgot-password');  // P1.1: Rate limit forgot password
 
     // Exibe página de redefinição (link enviado por e-mail aponta para esta rota)
     Route::get('/reset-password', function (Request $request) {
@@ -35,6 +39,20 @@ Route::middleware('guest')->group(function () {
 
 // Dashboard (protected)
 Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('auth')->name('dashboard');
+
+// Security Dashboard (admin only)
+Route::middleware(['auth'])->group(function () {
+    Route::prefix('admin')->name('admin.')->group(function () {
+        // Security page (Vue component)
+        Route::get('/security', [SecurityDashboardController::class, 'securityPage'])->name('security');
+        // API endpoints
+        Route::get('/login-attempts', [SecurityDashboardController::class, 'attempts'])->name('login_attempts');
+        Route::post('/security/unlock-account', [SecurityDashboardController::class, 'unlockAccount'])->name('security.unlock');
+        Route::post('/security/block-ip', [SecurityDashboardController::class, 'blockIP'])->name('security.block-ip');
+        Route::post('/security/clear-attempts', [SecurityDashboardController::class, 'clearAttempts'])->name('security.clear');
+        Route::get('/security/export', [SecurityDashboardController::class, 'exportReport'])->name('security.export');
+    });
+});
 
 // logout
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
