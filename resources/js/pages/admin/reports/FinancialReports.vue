@@ -471,12 +471,12 @@ const calculateDateRange = (period) => {
         end: hoje.toISOString().split('T')[0]
       }
     case 'week':
-      // Últimos 7 dias
-      inicio = new Date(hoje)
-      inicio.setDate(hoje.getDate() - 7)
+      // Do primeiro dia do mês até o último dia do mês
+      inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1)
+      const ultimoDia = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0)
       return {
         start: inicio.toISOString().split('T')[0],
-        end: hoje.toISOString().split('T')[0]
+        end: ultimoDia.toISOString().split('T')[0]
       }
     case 'month':
       // Este mês
