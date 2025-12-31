@@ -129,6 +129,9 @@ class ExpenseController extends Controller
         $orderedQuery = $query->orderBy('payment_limit_date', 'desc')
             ->orderBy('created_at', 'desc');
 
+        // Store the original status filter for post-processing
+        $statusFilter = $status;
+
         // Se perPage é 0 ou negativo, retorna todos os registros sem paginação
         if ($perPage <= 0) {
             $expensesData = $orderedQuery->get();
