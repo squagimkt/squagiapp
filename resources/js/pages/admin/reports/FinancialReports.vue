@@ -492,8 +492,9 @@ const calculateDateRange = (period) => {
       }
     case 'year':
       // Últimos 5 anos (para comparativo anual)
-      // Se estamos em 2025, mostra 2021, 2022, 2023, 2024, 2025
-      inicio = new Date(hoje.getFullYear() - 4, 0, 1)
+      // O backend será responsável por retornar os últimos 5 anos
+      // Enviamos um período que garanta capturas todos os anos necessários
+      inicio = new Date(1900, 0, 1) // Data bem antiga para não filtrar no backend
       return {
         start: inicio.toISOString().split('T')[0],
         end: hoje.toISOString().split('T')[0]
@@ -652,6 +653,7 @@ const aplicarFiltro = async () => {
           
           // Processar dados do gráfico
           if (props.monthlyComparison) {
+            console.log('📊 monthlyComparison do backend:', props.monthlyComparison)
             await processarDadosGrafico(props.monthlyComparison)
           }
           
