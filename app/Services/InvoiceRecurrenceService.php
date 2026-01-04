@@ -60,11 +60,26 @@ class InvoiceRecurrenceService
                     }
                 }
 
-                // Skip if a child for this due date already exists (idempotency)
+                // Skip if a child for this cycle already exists (primary protection against duplicates)
+                $cycleNumber = $childrenCount + 2; // +2 porque a master é ciclo 1
                 $alreadyExists = $parent->childInvoices()
+                    ->where('cycle_number', $cycleNumber)
+                    ->exists();
+                
+                if ($alreadyExists) {
+                    Log::info("Invoice cycle {$cycleNumber} already exists for parent {$parent->id}, skipping");
+                    $childrenCount++;
+                    $nextDate = $this->addPeriod($nextDate, $period);
+                    continue;
+                }
+
+                // Additional check: ensure no invoice exists for this exact due date
+                $dueDateExists = $parent->childInvoices()
                     ->whereDate('duedate', $nextDate->toDateString())
                     ->exists();
-                if ($alreadyExists) {
+                    
+                if ($dueDateExists) {
+                    Log::info("Invoice with due date {$nextDate->toDateString()} already exists for parent {$parent->id}, skipping");
                     $childrenCount++;
                     $nextDate = $this->addPeriod($nextDate, $period);
                     continue;

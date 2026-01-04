@@ -45,6 +45,7 @@ class EventServiceProvider extends ServiceProvider
     protected $listen = [
         InvoicePaid::class => [
             ConvertLeadToCustomerListener::class,
+            \App\Listeners\GenerateNextRecurringInvoice::class,
         ],
         InvoicePaymentCreated::class => [
             SendInvoicePaymentWebhook::class,
