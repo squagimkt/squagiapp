@@ -23,9 +23,22 @@ class GroupInvoiceController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
+            'idempotency_key' => 'nullable|string|max:255',
             'name' => 'required|string|max:191',
             'description' => 'nullable|string',
         ]);
+
+        // Check for idempotency
+        if (!empty($data['idempotency_key'])) {
+            $existing = GroupInvoice::where('idempotency_key', $data['idempotency_key'])->first();
+            if ($existing) {
+                return response()->json($existing, 201);
+            }
+        }
+
+        // Set lock timestamp
+        $data['idempotency_lock_at'] = now();
+
         $gi = GroupInvoice::create($data);
         return response()->json($gi, 201);
     }

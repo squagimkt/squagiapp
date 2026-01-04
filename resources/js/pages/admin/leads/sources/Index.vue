@@ -14,7 +14,7 @@
             <p v-if="newNameError" class="text-sm text-red-400 mt-1">{{ newNameError }}</p>
           </div>
           <div class="flex gap-2">
-            <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer">Adicionar</button>
+            <button type="submit" :disabled="processingAdd" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Adicionar</button>
             <button type="button" @click="resetForm" class="px-4 py-2 bg-neutral-700 rounded text-white hover:bg-neutral-600 cursor-pointer">Limpar</button>
           </div>
         </form>
@@ -108,6 +108,16 @@ const newName = ref('')
 const newPosition = ref<number | null>(null)
 const newNameError = ref<string | null>(null)
 const nameInput = ref<HTMLInputElement | null>(null)
+const processingAdd = ref(false)
+const idempotency_key = ref<string>('')
+
+// UUID v4 Generator
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = (Math.random() * 16) | 0
+    return ((c === 'x' ? r : (r & 0x3) | 0x8).toString(16))
+  })
+}
 
 const editing = ref(false)
 const editForm = ref({ id: null as number | null, name: '', position: 1 })
@@ -126,6 +136,9 @@ function resetForm(){
 }
 
 async function addSource(){
+  // Layer 1: Guard clause - block if already processing
+  if (processingAdd.value === true) return
+  
   newNameError.value = null
   const name = (newName.value || '').trim()
   if(!name){
@@ -133,14 +146,28 @@ async function addSource(){
     setTimeout(() => nameInput.value?.focus(), 50)
     return
   }
-  const payload:any = { name }
+  
+  // Layer 2: Disable immediately
+  processingAdd.value = true
+  
+  // Layer 3: Generate UUID once
+  if (!idempotency_key.value) {
+    idempotency_key.value = generateUUID()
+  }
+  
+  const payload:any = { name, idempotency_key: idempotency_key.value }
   router.post('/admin/leads/sources', payload, {
     preserveScroll: true,
     onSuccess: () => {
       resetForm()
+      idempotency_key.value = '' // reset for next submission
+      processingAdd.value = false
       setTimeout(() => refreshFromServer(), 300)
     },
     onError: (errors:any) => {
+      // Layer 4: On error - regenerate key and re-enable
+      idempotency_key.value = generateUUID()
+      processingAdd.value = false
       if(errors && errors.name){
         newNameError.value = Array.isArray(errors.name) ? errors.name[0] : String(errors.name)
         setTimeout(() => nameInput.value?.focus(), 50)

@@ -16,6 +16,8 @@ class ExpenseCategory extends Model
         'name',
         'description',
         'category_id',
+        'idempotency_key',
+        'idempotency_lock_at',
     ];
 
     public function parent(): BelongsTo

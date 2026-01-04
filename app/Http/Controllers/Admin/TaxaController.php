@@ -23,10 +23,22 @@ class TaxaController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
+            'idempotency_key' => 'nullable|string|max:255',
             'title' => 'required|string|max:191',
             'type' => 'required|string',
             'value' => 'required|numeric',
         ]);
+
+        // Check for idempotency
+        if (!empty($data['idempotency_key'])) {
+            $existing = Taxa::where('idempotency_key', $data['idempotency_key'])->first();
+            if ($existing) {
+                return response()->json($existing, 201);
+            }
+        }
+
+        // Set lock timestamp
+        $data['idempotency_lock_at'] = now();
 
         $tax = Taxa::create($data);
         return response()->json($tax, 201);

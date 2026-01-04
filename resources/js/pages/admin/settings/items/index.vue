@@ -45,7 +45,7 @@
         </div>
 
         <div class="flex gap-2">
-          <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer">Adicionar</button>
+          <button type="submit" :disabled="processingAdd" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Adicionar</button>
           <button type="button" @click="resetForm" class="px-4 py-2 bg-neutral-700 rounded text-white hover:bg-neutral-600 cursor-pointer">Limpar</button>
         </div>
       </form>
@@ -108,6 +108,16 @@ import { useToast } from 'vue-toastification'
 const items = ref<any[]>([])
 const groups = ref<any[]>([])
 const form = reactive<any>({ group_invoice_id: null, name: '', description: null, unit: null, value: null, active: true })
+const processingAdd = ref(false)
+const idempotency_key = ref<string>('')
+
+// UUID v4 Generator
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = (Math.random() * 16) | 0
+    return ((c === 'x' ? r : (r & 0x3) | 0x8).toString(16))
+  })
+}
 
 function resetForm() { form.group_invoice_id = null; form.name = ''; form.description = null; form.unit = null; form.value = null; form.active = true }
 
@@ -130,20 +140,25 @@ function formatCurrency(value: number | string | null) {
 }
 
 async function createItem() {
+  if (processingAdd.value === true) return
   if (!form.name || form.value == null) return
+  processingAdd.value = true
+  if (!idempotency_key.value) {
+    idempotency_key.value = generateUUID()
+  }
   // Normalize BR currency: allow "1.234,56" or "1234,56" or "1234.56"
   const raw = String(form.value).replace(/\./g, '').replace(',', '.')
   const valueNum = Number(raw)
-  if (isNaN(valueNum)) { toast.error('Valor inválido'); return }
+  if (isNaN(valueNum)) { processingAdd.value = false; toast.error('Valor inválido'); return }
 
-  const payload = { ...form, value: valueNum }
+  const payload = { ...form, value: valueNum, idempotency_key: idempotency_key.value }
 
   const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
   try {
     const res = await fetch('/admin/items', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify(payload) })
     const data = await res.json().catch(() => null)
-    if (res.ok) { toast.success('Serviço criado'); resetForm(); await reload() } else { toast.error(data?.message || 'Erro ao criar serviço') }
-  } catch (e) { console.error(e); toast.error('Erro ao criar serviço') }
+    if (res.ok) { toast.success('Serviço criado'); resetForm(); idempotency_key.value = ''; processingAdd.value = false; await reload() } else { idempotency_key.value = generateUUID(); processingAdd.value = false; toast.error(data?.message || 'Erro ao criar serviço') }
+  } catch (e) { idempotency_key.value = generateUUID(); processingAdd.value = false; console.error(e); toast.error('Erro ao criar serviço') }
 }
 
 const showDeleteModal = ref(false)

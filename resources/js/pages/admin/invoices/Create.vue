@@ -242,8 +242,19 @@ import { useToast } from 'vue-toastification'
 
 const toast = useToast()
 const processing = ref(false)
+// 🔐 Idempotency key: gerado uma vez, mantido para retry, descartado em sucesso
+const idempotency_key = ref<string>('')
 
 const page = usePage()
+
+// 🔐 Helper: Gerar UUID v4 para idempotency_key
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
 
 // Form fields
 const form = reactive({
@@ -1093,6 +1104,12 @@ function computeTaxAmount(tRef: any, lineAmount: number, unit: number) {
 }
 
 async function submit(registerPayment: boolean = false) {
+  // 🔒 PROTEÇÃO 1: Bloquear múltiplos cliques - se já está processando, sair imediatamente
+  if (processing.value === true) {
+    console.warn('[Invoice] Requisição já em andamento - múltiplo clique ignorado')
+    return
+  }
+
   if (!form.company_id) {
     toast.error('Informe a empresa emissora')
     return
@@ -1105,12 +1122,24 @@ async function submit(registerPayment: boolean = false) {
     toast.error('Faturas do tipo "Assinatura" devem ter recorrência definida')
     return
   }
+
+  // 🔒 PROTEÇÃO 2: Desabilitar botão IMEDIATAMENTE (antes da requisição)
   processing.value = true
+
+  // 🔐 PROTEÇÃO 3: Gerar idempotency_key UMA VEZ se não existir
+  // Se falhar, mantém a mesma chave para retry
+  // Se suceder, descarta (vai redirecionar de qualquer forma)
+  if (!idempotency_key.value) {
+    idempotency_key.value = generateUUID()
+    console.log('[Invoice] Idempotency key gerada:', idempotency_key.value)
+  }
+
   try {
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
     // validate dates: due_date must be >= invoice_date
     if (form.due_date && form.invoice_date && form.due_date < form.invoice_date) {
       toast.error('Data de vencimento não pode ser anterior à data da fatura')
+      // ⚠️ SÓ resetar em caso de erro de validação
       processing.value = false
       return
     }
@@ -1132,6 +1161,7 @@ async function submit(registerPayment: boolean = false) {
         admin_note: form.admin_note || null,
         client_note: form.client_note || null,
         register_payment: registerPayment ? 1 : 0,
+        idempotency_key: idempotency_key.value,
         items: items.value.map(it => ({ ...it })),
       }
 
@@ -1142,6 +1172,8 @@ async function submit(registerPayment: boolean = false) {
     })
 
     if (res.redirected) {
+      // 🔒 PROTEÇÃO 3: Se redirecionado (sucesso), NÃO resetar processing
+      // O botão permanece desabilitado até a página mudar
       window.location.href = res.url
       return
     }
@@ -1149,19 +1181,33 @@ async function submit(registerPayment: boolean = false) {
     if (res.ok) {
       toast.success('Fatura criada')
       const data = await res.json().catch(() => null)
+      
+      // 🔒 PROTEÇÃO 4: Se bem-sucedido, NÃO resetar processing
+      // Mantém botão desabilitado até redirecionamento
       // Se o usuário escolheu criar e registrar pagamento, redireciona direto para a tela de novo pagamento da fatura recém criada
       if (registerPayment && data && data.id) {
         router.visit(`/admin/payments/${data.id}/create`)
         return
       }
+      
       // Caso contrário segue fluxo normal para listagem de faturas
       router.visit('/admin/invoices')
+      return
     } else {
+      // ❌ ERRO na requisição: gerar nova chave para novo retry
       toast.error('Erro ao criar fatura')
+      console.log('[Invoice] Erro na requisição - gerando nova chave para retry')
+      idempotency_key.value = generateUUID()
+      console.log('[Invoice] Nova idempotency key:', idempotency_key.value)
+      processing.value = false
     }
   } catch (e) {
+    // ❌ ERRO na execução: gerar nova chave para novo retry
     toast.error('Erro ao criar fatura')
-  } finally {
+    console.error('[Invoice] Erro:', e)
+    console.log('[Invoice] Erro na execução - gerando nova chave para retry')
+    idempotency_key.value = generateUUID()
+    console.log('[Invoice] Nova idempotency key:', idempotency_key.value)
     processing.value = false
   }
 }

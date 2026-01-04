@@ -10,7 +10,7 @@ class Item extends Model
 {
     use HasFactory, HasActivityLogging;
 
-    protected $fillable = ['group_invoice_id','name','description','unit','value','item_order','active'];
+    protected $fillable = ['group_invoice_id','name','description','unit','value','item_order','active','idempotency_key','idempotency_lock_at'];
 
     public function group()
     {

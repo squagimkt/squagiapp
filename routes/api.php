@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\InvoiceAsaasController;
+use App\Http\Controllers\Admin\SafeInvoiceController;
 use App\Http\Controllers\Public\EstimateController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,3 +15,22 @@ Route::post('/companies/check-exists', [EstimateController::class, 'checkCompany
 
 // Check if lead data already exists (email/phone in users or companies)
 Route::post('/leads/check-exists', [EstimateController::class, 'checkLeadExists'])->name('api.leads.check-exists');
+
+// ========== ROTAS DE CRIAÇÃO SEGURA DE INVOICES ==========
+Route::prefix('invoices')->middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
+    // Criação síncrona (processamento imediato)
+    Route::post('/sync', [SafeInvoiceController::class, 'storeSync'])
+        ->name('api.invoice.store-sync');
+
+    // Criação assíncrona (enfileirada)
+    Route::post('/async', [SafeInvoiceController::class, 'storeAsync'])
+        ->name('api.invoice.store-async');
+
+    // Verificar status de criação (para polling)
+    Route::get('/status/{idempotencyKey}', [SafeInvoiceController::class, 'checkStatus'])
+        ->name('api.invoice.status');
+
+    // Retentar criação com novo idempotency_key
+    Route::post('/retry', [SafeInvoiceController::class, 'retryCreate'])
+        ->name('api.invoice.retry');
+});

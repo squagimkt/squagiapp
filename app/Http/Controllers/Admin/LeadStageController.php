@@ -18,10 +18,28 @@ class LeadStageController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name' => 'required|string|max:120'
+            'name' => 'required|string|max:120',
+            'idempotency_key' => 'nullable|string|max:255',
         ]);
+        
+        // Check for idempotent duplicate
+        if (!empty($data['idempotency_key'])) {
+            $existingStage = LeadStage::where('idempotency_key', $data['idempotency_key'])->first();
+            if ($existingStage) {
+                // Return the existing stage instead of creating a duplicate
+                return $request->wantsJson()
+                    ? response()->json(['success' => true, 'stage' => $existingStage], 201)
+                    : redirect()->back()->with('success', 'Etapa criada');
+            }
+        }
+        
         $max = LeadStage::max('position') ?? 0;
-        $stage = LeadStage::create(['name' => $data['name'], 'position' => $max + 1]);
+        $stage = LeadStage::create([
+            'name' => $data['name'],
+            'position' => $max + 1,
+            'idempotency_key' => $data['idempotency_key'] ?? null,
+            'idempotency_lock_at' => !empty($data['idempotency_key']) ? now() : null,
+        ]);
         return $request->wantsJson()
             ? response()->json(['success' => true, 'stage' => $stage], 201)
             : redirect()->back()->with('success', 'Etapa criada');

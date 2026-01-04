@@ -139,7 +139,7 @@
 
         <!-- Botões -->
         <div class="flex gap-2">
-          <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:cursor-pointer hover:bg-blue-700">Criar</button>
+          <button type="submit" :disabled="processing" class="px-4 py-2 bg-blue-600 rounded text-white hover:cursor-pointer hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">Criar</button>
           <button type="button" @click="cancel" class="px-4 py-2 bg-neutral-700 rounded text-white hover:cursor-pointer hover:bg-neutral-600">Voltar</button>
         </div>
       </form>
@@ -168,6 +168,16 @@ const form = reactive({
 const errors = reactive({ name: '', email: '', phone: '', document: '' })
 const phoneDisplay = ref('')
 const documentDisplay = ref('')
+const processing = ref(false)
+const idempotency_key = ref<string>('')
+
+// UUID v4 Generator
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = (Math.random() * 16) | 0
+    return ((c === 'x' ? r : (r & 0x3) | 0x8).toString(16))
+  })
+}
 
 // Autofocus refs
 const stateInput = ref<HTMLInputElement | null>(null)
@@ -306,7 +316,9 @@ function selectCity(c: string) { form.city = c; citySearch.value = ''; openCity.
 
 // Submit
 async function submit() {
-  errors.name = errors.email = errors.phone = ''
+  // Layer 1: Guard clause - block if already processing
+  if (processing.value === true) return
+  
   errors.name = errors.email = errors.phone = errors.document = ''
   if (!form.name) { errors.name = 'Nome é obrigatório'; return }
   if (!form.document) { errors.document = 'Documento é obrigatório'; return }
@@ -318,9 +330,18 @@ async function submit() {
   const phoneDigits = form.phone.replace(/\D/g, '')
   if (form.phone && (phoneDigits.length < 10 || phoneDigits.length > 11)) { errors.phone = 'Telefone inválido'; return }
 
+  // Layer 2: Disable immediately
+  processing.value = true
+  
+  // Layer 3: Generate UUID once
+  if (!idempotency_key.value) {
+    idempotency_key.value = generateUUID()
+  }
+
   const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
   try {
-    const res = await fetch('/admin/companies', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' }, body: JSON.stringify(form) })
+    const payload = { ...form, idempotency_key: idempotency_key.value }
+    const res = await fetch('/admin/companies', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' }, body: JSON.stringify(payload) })
     let data:any = null
     try { data = await res.clone().json() } catch { data = null }
     if (data && (data.id || (data.company && data.company.id))) { router.visit(`/admin/companies/${data.id || data.company.id}/view`); return }
@@ -329,11 +350,19 @@ async function submit() {
     if (match) { router.visit(`/admin/companies/${match[1]}/view`); return }
     if (res.redirected) { window.location.href = res.url; return }
     if (!res.ok) {
+      // Layer 4: On error - regenerate key and re-enable
+      idempotency_key.value = generateUUID()
+      processing.value = false
       const err = await res.json().catch(()=>null)
       if (err?.errors) for (const [field,msgs] of Object.entries(err.errors)) if(field in errors) errors[field as keyof typeof errors] = Array.isArray(msgs)?msgs[0]:String(msgs)
       else if(err?.message) errors.name = String(err.message)
     } else router.visit('/admin/companies')
-  } catch(e) { console.error(e) }
+  } catch(e) { 
+    // Layer 4: On error - regenerate key and re-enable
+    idempotency_key.value = generateUUID()
+    processing.value = false
+    console.error(e) 
+  }
 }
 
 function cancel() { router.visit('/admin/companies') }

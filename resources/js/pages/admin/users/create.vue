@@ -153,7 +153,7 @@
                 </div>
 
 				<div class="flex gap-2">
-					<button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:cursor-pointer hover:bg-blue-700">Criar</button>
+					<button type="submit" :disabled="processing" class="px-4 py-2 bg-blue-600 rounded text-white hover:cursor-pointer hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">Criar</button>
 					<button type="button" @click="cancel" class="px-4 py-2 bg-neutral-700 rounded text-white hover:cursor-pointer hover:bg-neutral-600">Voltar</button>
 				</div>
 
@@ -201,6 +201,16 @@ const selectedCompany = ref<Company | null>(null)
 
 const showPassword = ref(false)
 const isGenerating = ref(false)
+const processing = ref(false)
+const idempotency_key = ref<string>('')
+
+// UUID v4 Generator
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = (Math.random() * 16) | 0
+    return ((c === 'x' ? r : (r & 0x3) | 0x8).toString(16))
+  })
+}
 const errors = reactive({
 	email: '',
 	phone: '',
@@ -355,6 +365,9 @@ async function copyToClipboard(text: string) {
 }
 
 async function submit(){
+    // Layer 1: Guard clause - block if already processing
+    if (processing.value === true) return
+    
     errorMessages.value = []
     // Validações front-end
     if (!form.first_name) {
@@ -384,6 +397,14 @@ async function submit(){
         return
     }
     
+    // Layer 2: Disable immediately
+    processing.value = true
+    
+    // Layer 3: Generate UUID once
+    if (!idempotency_key.value) {
+        idempotency_key.value = generateUUID()
+    }
+    
     // Ensure capitalization once more before sending
     form.first_name = capitalize(form.first_name)
     form.last_name = capitalize(form.last_name)
@@ -392,6 +413,7 @@ async function submit(){
 
     try {
         // Cria o usuário
+        const payload = { ...form, idempotency_key: idempotency_key.value }
         const res = await fetch('/admin/users', {
             method: 'POST',
             headers: {
@@ -399,13 +421,17 @@ async function submit(){
                 'X-CSRF-TOKEN': token,
                 'Accept': 'application/json'
             },
-            body: JSON.stringify(form)
+            body: JSON.stringify(payload)
         })
 
         const data = await res.json()
         console.log('Resposta do servidor:', data)
 
         if (!res.ok) {
+            // Layer 4: On error - regenerate key and re-enable
+            idempotency_key.value = generateUUID()
+            processing.value = false
+            
             if (data.errors && data.errors.duplicate) {
                 const dup = data.errors.duplicate
                 if (dup.both) {
@@ -445,6 +471,9 @@ async function submit(){
         showCopyModal.value = true
 
     } catch (error) {
+        // Layer 4: On error - regenerate key and re-enable
+        idempotency_key.value = generateUUID()
+        processing.value = false
         console.error('❌ Erro ao criar usuário:', error)
         errorMessages.value.push({ text: 'Erro ao tentar criar usuário' })
     }

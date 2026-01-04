@@ -93,12 +93,23 @@ class CompanyController extends Controller
             'state' => 'nullable|string|max:50',
             'city' => 'nullable|string|max:100',
             'status' => 'nullable|boolean',
+            'idempotency_key' => 'nullable|string|max:255',
         ]);
 
-    $company = Company::create(array_merge($data, ['status' => $data['status'] ?? 1]));
+        // Check for idempotent duplicate
+        if (!empty($data['idempotency_key'])) {
+            $existingCompany = Company::where('idempotency_key', $data['idempotency_key'])->first();
+            if ($existingCompany) {
+                // Return the existing company instead of creating a duplicate
+                return redirect()->route('admin.companies.view', ['company' => $existingCompany->id]);
+            }
+        }
 
-    // After creating a company redirect to its view page
-    return redirect()->route('admin.companies.view', ['company' => $company->id]);
+        $data['idempotency_lock_at'] = now();
+        $company = Company::create(array_merge($data, ['status' => $data['status'] ?? 1]));
+
+        // After creating a company redirect to its view page
+        return redirect()->route('admin.companies.view', ['company' => $company->id]);
     }
 
     public function edit(Company $company)

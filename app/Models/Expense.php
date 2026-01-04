@@ -38,6 +38,9 @@ class Expense extends Model
         'discount_amount',
         'fine_amount',
         'tax_amount',
+        // idempotência
+        'idempotency_key',
+        'idempotency_lock_at',
     ];
 
     protected $casts = [

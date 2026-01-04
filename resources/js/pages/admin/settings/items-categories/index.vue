@@ -15,7 +15,7 @@
           <textarea v-model="form.description" rows="3" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100"></textarea>
         </div>
         <div class="flex gap-2">
-          <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer">Adicionar</button>
+          <button type="submit" :disabled="processingAdd" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Adicionar</button>
           <button type="button" @click="resetForm" class="px-4 py-2 bg-neutral-700 rounded text-white hover:bg-neutral-600 cursor-pointer">Limpar</button>
         </div>
       </form>
@@ -72,6 +72,16 @@ import { useToast } from 'vue-toastification'
 const toast = useToast()
 const items = ref<any[]>([])
 const form = reactive<{ name: string; description: string | null }>({ name: '', description: null })
+const processingAdd = ref(false)
+const idempotency_key = ref<string>('')
+
+// UUID v4 Generator
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = (Math.random() * 16) | 0
+    return ((c === 'x' ? r : (r & 0x3) | 0x8).toString(16))
+  })
+}
 
 function resetForm() { form.name = ''; form.description = null }
 
@@ -80,13 +90,18 @@ async function reload() {
 }
 
 async function createGroup() {
+  if (processingAdd.value === true) return
   if (!form.name) return
-    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+  processingAdd.value = true
+  if (!idempotency_key.value) {
+    idempotency_key.value = generateUUID()
+  }
+  const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
   try {
-  const res = await fetch('/admin/items_categories', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify(form) })
+    const res = await fetch('/admin/items_categories', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify({ ...form, idempotency_key: idempotency_key.value }) })
     const data = await res.json().catch(() => null)
-    if (res.ok) { toast.success('Categoria criada'); resetForm(); await reload() } else { toast.error(data?.message || 'Erro ao criar categoria') }
-  } catch (e) { console.error(e); toast.error('Erro ao criar categoria') }
+    if (res.ok) { toast.success('Categoria criada'); resetForm(); idempotency_key.value = ''; processingAdd.value = false; await reload() } else { idempotency_key.value = generateUUID(); processingAdd.value = false; toast.error(data?.message || 'Erro ao criar categoria') }
+  } catch (e) { idempotency_key.value = generateUUID(); processingAdd.value = false; console.error(e); toast.error('Erro ao criar categoria') }
 }
 
 const showDeleteModal = ref(false)

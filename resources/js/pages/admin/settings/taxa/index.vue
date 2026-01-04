@@ -30,7 +30,7 @@
         <!-- Descrição removed per design parity with Coupons -->
 
         <div class="flex gap-2">
-          <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer">{{ editingId ? 'Salvar' : 'Adicionar' }}</button>
+          <button type="submit" :disabled="processingAdd" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">{{ editingId ? 'Salvar' : 'Adicionar' }}</button>
           <button v-if="editingId" type="button" @click="cancelEdit" class="px-4 py-2 bg-amber-600 rounded text-white hover:bg-amber-700 cursor-pointer">Cancelar</button>
           <button v-else type="button" @click="resetForm" class="px-4 py-2 bg-neutral-700 rounded text-white hover:bg-neutral-600 cursor-pointer">Limpar</button>
         </div>
@@ -112,7 +112,17 @@ const form = reactive<{ title: string; type: string; value: number | null }>(
   { title: '', type: 'percent', value: null }
 )
 const editingId = ref<number | null>(null)
+const processingAdd = ref(false)
+const idempotency_key = ref<string>('')
 const activeMenuId = ref<number | null>(null)
+
+// UUID v4 Generator
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = (Math.random() * 16) | 0
+    return ((c === 'x' ? r : (r & 0x3) | 0x8).toString(16))
+  })
+}
 
 function resetForm() {
   form.title = ''
@@ -131,27 +141,40 @@ async function reload() {
 }
 
 async function createTax() {
-  if (!form.title) return
+  if (processingAdd.value === true) return
+  if (!form.title || form.value == null) return
+  processingAdd.value = true
+  if (!editingId.value && !idempotency_key.value) {
+    idempotency_key.value = generateUUID()
+  }
   const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
   try {
     let res
     if (editingId.value) {
       res = await fetch(`/admin/taxa/${editingId.value}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify(form) })
     } else {
-      res = await fetch('/admin/taxa', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify(form) })
+      res = await fetch('/admin/taxa', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify({ ...form, idempotency_key: idempotency_key.value }) })
     }
     const data = await res.json().catch(() => null)
     if (res.ok) {
       toast.success(editingId.value ? 'Taxa atualizada' : 'Taxa criada com sucesso')
       resetForm()
       editingId.value = null
+      idempotency_key.value = ''
+      processingAdd.value = false
       await reload()
     } else if (res.status === 422) {
+      idempotency_key.value = generateUUID()
+      processingAdd.value = false
       toast.error(data?.message || 'Erro de validação')
     } else {
+      idempotency_key.value = generateUUID()
+      processingAdd.value = false
       toast.error(data?.message || 'Erro ao criar/atualizar taxa')
     }
   } catch (e) {
+    idempotency_key.value = generateUUID()
+    processingAdd.value = false
     console.error(e)
     toast.error('Erro ao criar taxa')
   }

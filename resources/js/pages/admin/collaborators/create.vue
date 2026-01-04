@@ -111,7 +111,7 @@
         </div>
 
         <div class="flex gap-2">
-          <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white">Criar</button>
+          <button type="submit" :disabled="processing" class="px-4 py-2 bg-blue-600 rounded text-white disabled:opacity-50 disabled:cursor-not-allowed">Criar</button>
           <button type="button" @click="cancel" class="px-4 py-2 bg-neutral-700 rounded text-white">Voltar</button>
         </div>
 
@@ -155,7 +155,17 @@ const form = reactive({
 
 const showPassword = ref(false)
 const isGenerating = ref(false)
+const processing = ref(false)
+const idempotency_key = ref<string>('')
 const errors = reactive({ email: '', phone: '', first_name: '', last_name: '', notify: '' })
+
+// UUID v4 Generator
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = (Math.random() * 16) | 0
+    return ((c === 'x' ? r : (r & 0x3) | 0x8).toString(16))
+  })
+}
 const phoneDisplay = ref('')
 const errorMessages = ref<Array<{text: string}>>([])
 const showCopyModal = ref(false)
@@ -183,6 +193,9 @@ function generatePassword(){
 }
 
 async function submit(){ 
+  // Layer 1: Guard clause - block if already processing
+  if (processing.value === true) return
+  
   errorMessages.value = []
   if(!form.first_name){ errors.first_name='O primeiro nome é obrigatório'; return } 
   if(!form.last_name){ errors.last_name='O sobrenome é obrigatório'; return } 
@@ -196,16 +209,35 @@ async function submit(){
     return
   }
   
+  // Layer 2: Disable immediately
+  processing.value = true
+  
+  // Layer 3: Generate UUID once
+  if (!idempotency_key.value) {
+    idempotency_key.value = generateUUID()
+  }
+  
   const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')||''
   try{
-    const payload = { ...form }
+    const payload = { ...form, idempotency_key: idempotency_key.value }
     const res = await fetch('/admin/collaborators', { method: 'POST', headers: { 'Content-Type':'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' }, body: JSON.stringify(payload) })
     const data = await res.json().catch(()=>null)
-    if (!res.ok) { if (data && data.errors) { const firstError = Object.values(data.errors)[0]; errorMessages.value.push({ text: Array.isArray(firstError) ? firstError[0] : String(firstError) }) } else { errorMessages.value.push({ text: 'Erro ao criar colaborador' }) } return }
-    // success
+    if (!res.ok) { 
+      // Layer 4: On error - regenerate key and re-enable
+      idempotency_key.value = generateUUID()
+      processing.value = false
+      if (data && data.errors) { const firstError = Object.values(data.errors)[0]; errorMessages.value.push({ text: Array.isArray(firstError) ? firstError[0] : String(firstError) }) } else { errorMessages.value.push({ text: 'Erro ao criar colaborador' }) } 
+      return 
+    }
+    // success - don't reset processing (redirect handles it)
     copyPreview.value = `SQUAGI\nAcesso: ${window.location.origin}/\nlogin: ${form.email}\nsenha: ${form.password}`
     showCopyModal.value = true
-  } catch (e) { errorMessages.value.push({ text: 'Erro ao tentar criar colaborador' }) }
+  } catch (e) { 
+    // Layer 4: On error - regenerate key and re-enable
+    idempotency_key.value = generateUUID()
+    processing.value = false
+    errorMessages.value.push({ text: 'Erro ao tentar criar colaborador' }) 
+  }
 }
 
 function cancel(){ router.visit('/admin/collaborators') }

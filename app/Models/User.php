@@ -39,6 +39,8 @@ class User extends Authenticatable
         'notify_sms',
         'notify_whatsapp',
         'notify_email',
+        'idempotency_key',
+        'idempotency_lock_at',
     ];
 
     /**

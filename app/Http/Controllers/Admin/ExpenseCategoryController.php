@@ -35,10 +35,25 @@ class ExpenseCategoryController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
+            'idempotency_key' => 'nullable|string|max:255',
             'name' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
             'category_id' => ['nullable', 'integer', 'exists:expense_categories,id'],
         ]);
+
+        // Check for idempotency
+        if (!empty($data['idempotency_key'])) {
+            $existing = ExpenseCategory::where('idempotency_key', $data['idempotency_key'])->first();
+            if ($existing) {
+                if ($request->wantsJson()) {
+                    return response()->json($existing, 201);
+                }
+                return back();
+            }
+        }
+
+        // Set lock timestamp
+        $data['idempotency_lock_at'] = now();
 
         $category = ExpenseCategory::create($data);
 

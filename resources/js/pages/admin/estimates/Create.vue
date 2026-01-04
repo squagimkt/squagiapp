@@ -296,8 +296,19 @@ import { useToast } from 'vue-toastification'
 
 const toast = useToast()
 const processing = ref(false)
+// 🔐 Idempotency key: gerado uma vez, mantido para retry, descartado em sucesso
+const idempotency_key = ref<string>('')
 
 const page = usePage()
+
+// 🔐 Helper: Gerar UUID v4 para idempotency_key
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
 
 // Accept optional initial estimate when reused for editing
 const props = defineProps<{ initialEstimate?: any }>()
@@ -696,7 +707,21 @@ async function submit(registerPayment: boolean = false) {
   if (!form.company_id && !form.lead_id) { toast.error('Informe a empresa emissora ou selecione um lead'); return }
   if (!form.due_date) { toast.error('Data de vencimento é obrigatória'); return }
   if (form.type === 'Assinatura' && form.recurrence_period === 'none') { toast.error('Orçamentos do tipo "Assinatura" devem ter recorrência definida'); return }
+  
+  // 🔒 PROTEÇÃO 1: Bloquear múltiplos cliques
+  if (processing.value === true) {
+    console.warn('[Estimate] Requisição já em andamento - múltiplo clique ignorado')
+    return
+  }
+
+  // 🔒 PROTEÇÃO 2: Desabilitar botão IMEDIATAMENTE
   processing.value = true
+
+  // 🔐 PROTEÇÃO 3: Gerar idempotency_key UMA VEZ se não existir
+  if (!idempotency_key.value) {
+    idempotency_key.value = generateUUID()
+    console.log('[Estimate] Idempotency key gerada:', idempotency_key.value)
+  }
   try {
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
     if (form.due_date && form.invoice_date && form.due_date < form.invoice_date) { toast.error('Data de vencimento não pode ser anterior à data do orçamento'); processing.value = false; return }
@@ -742,6 +767,7 @@ async function submit(registerPayment: boolean = false) {
       discount: displayTotals.value.discountAmount,
       total: displayTotals.value.total,
       register_payment: registerPayment ? 1 : 0,
+      idempotency_key: idempotency_key.value,
       items: items.value.map((it: any) => ({
         item_id: it.item_id ?? null,
         name: it.name || '',
@@ -776,8 +802,13 @@ async function submit(registerPayment: boolean = false) {
           }
         }
         router.visit('/admin/estimates')
+        return
       } else {
         toast.error('Erro ao atualizar orçamento')
+        console.log('[Estimate] Erro na atualização - gerando nova chave para retry')
+        idempotency_key.value = generateUUID()
+        console.log('[Estimate] Nova idempotency key:', idempotency_key.value)
+        processing.value = false
       }
     } else {
       const res = await fetch('/admin/estimates', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify(payload) })
@@ -794,12 +825,22 @@ async function submit(registerPayment: boolean = false) {
           }
         }
         router.visit('/admin/estimates')
+        return
       } else {
         toast.error('Erro ao criar orçamento')
+        console.log('[Estimate] Erro na requisição - gerando nova chave para retry')
+        idempotency_key.value = generateUUID()
+        console.log('[Estimate] Nova idempotency key:', idempotency_key.value)
+        processing.value = false
       }
     }
   } catch (e) {
     toast.error('Erro ao criar orçamento')
-  } finally { processing.value = false }
+    console.error('[Estimate] Erro:', e)
+    console.log('[Estimate] Erro na execução - gerando nova chave para retry')
+    idempotency_key.value = generateUUID()
+    console.log('[Estimate] Nova idempotency key:', idempotency_key.value)
+    processing.value = false
+  }
 }
 </script>

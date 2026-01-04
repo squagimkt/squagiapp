@@ -1,2 +1,8 @@
 User-agent: *
-Disallow:
+Disallow:Allow: /
+
+# Sitemap
+Sitemap: https://localhost:8000/sitemap.xml
+
+# Language
+# Portuguese (Brazil) - pt-BR

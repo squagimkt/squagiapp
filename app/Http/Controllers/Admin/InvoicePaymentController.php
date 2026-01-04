@@ -202,11 +202,25 @@ class InvoicePaymentController extends Controller
             'date' => 'required|date',
             'transactionid' => 'nullable|string|max:255',
             'note' => 'nullable|string',
+            'idempotency_key' => 'nullable|string|max:255',
         ]);
 
         // If called from invoice context, use that invoice
         if ($invoice) {
             $data['invoice_id'] = $invoice->id;
+        }
+
+        // Check for idempotent duplicate
+        if (!empty($data['idempotency_key'])) {
+            $existingPayment = InvoicePayment::where('idempotency_key', $data['idempotency_key'])->first();
+            if ($existingPayment) {
+                // Return the existing payment instead of creating a duplicate
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Pagamento registrado com sucesso!',
+                    'payment' => $existingPayment->load(['invoice', 'payerCompany', 'payerUser']),
+                ], 201);
+            }
         }
 
         // Buscar a fatura para validações
@@ -231,6 +245,7 @@ class InvoicePaymentController extends Controller
         }
 
         $data['daterecorded'] = now();
+        $data['idempotency_lock_at'] = now();
 
         $payment = InvoicePayment::create($data);
 

@@ -13,7 +13,8 @@ class InvoicePayment extends Model
 
     protected $fillable = [
         'invoice_id','payer_company_id','payer_user_id','value','paymentmode','paymentmethod',
-        'date','daterecorded','transactionid','note','webhook_sent','webhook_sent_at'
+        'date','daterecorded','transactionid','note','webhook_sent','webhook_sent_at',
+        'idempotency_key','idempotency_lock_at'
     ];
 
     protected $casts = [

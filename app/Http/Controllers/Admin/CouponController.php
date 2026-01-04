@@ -106,6 +106,7 @@ class CouponController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
+            'idempotency_key' => 'nullable|string|max:255',
             'code' => 'required|string|max:64',
             'type' => 'required|string',
             'value' => 'required|numeric',
@@ -115,6 +116,18 @@ class CouponController extends Controller
             'max_uses' => 'nullable|integer|min:1',
             'max_uses_per_company' => 'nullable|integer|min:1',
         ]);
+
+        // Check for idempotency
+        if (!empty($data['idempotency_key'])) {
+            $existing = Coupon::where('idempotency_key', $data['idempotency_key'])->first();
+            if ($existing) {
+                return response()->json($existing, 201);
+            }
+        }
+
+        // Set lock timestamp
+        $data['idempotency_lock_at'] = now();
+
         try {
             $coupon = Coupon::create($data);
             return response()->json($coupon, 201);

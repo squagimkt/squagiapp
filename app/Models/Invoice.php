@@ -44,6 +44,8 @@ class Invoice extends Model
         'parent_invoice_id',
         'is_recurring',
         'cycle_number',
+        'idempotency_key',
+        'idempotency_lock_at',
     ];
 
     protected $casts = [

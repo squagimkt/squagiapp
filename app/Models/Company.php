@@ -24,6 +24,8 @@ class Company extends Model
         'city',
         'status',
         'lead_id',
+        'idempotency_key',
+        'idempotency_lock_at',
     ];
 
     protected $casts = [

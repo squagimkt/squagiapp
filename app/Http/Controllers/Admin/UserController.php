@@ -93,7 +93,30 @@ class UserController extends Controller
             'notify_sms' => 'nullable|boolean',
             'notify_whatsapp' => 'nullable|boolean',
             'notify_email' => 'nullable|boolean',
+            'idempotency_key' => 'nullable|string|max:255',
         ]);
+
+        // Check for idempotent duplicate
+        if (!empty($data['idempotency_key'])) {
+            $existingUser = User::where('idempotency_key', $data['idempotency_key'])->first();
+            if ($existingUser) {
+                // Return the existing user instead of creating a duplicate
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'Usuário criado com sucesso',
+                        'user' => [
+                            'id' => $existingUser->id,
+                            'first_name' => $existingUser->first_name,
+                            'last_name' => $existingUser->last_name,
+                            'email' => $existingUser->email,
+                            'phone' => $existingUser->phone,
+                        ],
+                    ], 201);
+                }
+                return redirect()->route('admin.users.view', ['user' => $existingUser->id]);
+            }
+        }
 
         // Validação: garantir que pelo menos uma notificação está ativada
         $hasNotification = ($data['notify_push'] ?? false) 
@@ -180,6 +203,8 @@ class UserController extends Controller
             'notify_sms' => $data['notify_sms'] ?? false,
             'notify_whatsapp' => $data['notify_whatsapp'] ?? true,
             'notify_email' => $data['notify_email'] ?? false,
+            'idempotency_key' => $data['idempotency_key'] ?? null,
+            'idempotency_lock_at' => !empty($data['idempotency_key']) ? now() : null,
         ]);
 
         // Se for requisição JSON, retorna os dados do usuário

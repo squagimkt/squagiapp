@@ -16,7 +16,7 @@
             <div class="flex gap-2 items-center">
               <input v-model="newName" placeholder="Nome da etapa" class="px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 flex-1" />
               <input v-model.number="newPosition" type="number" min="1" placeholder="Posição" class="w-28 px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
-              <button type="submit" class="px-3 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">Adicionar</button>
+              <button type="submit" :disabled="processingAdd" class="px-3 py-2 rounded bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">Adicionar</button>
             </div>
             <p class="text-sm text-neutral-400 mt-2">Observação: as etapas <strong>Lead</strong> e <strong>Vendido</strong> não podem ser removidas.</p>
           </form>
@@ -80,6 +80,16 @@ const stagesLocal = ref(props.stages ? props.stages.map(s => ({ ...s })) : [])
 
 const newName = ref('')
 const newPosition = ref<number | null>(null)
+const processingAdd = ref(false)
+const idempotency_key = ref<string>('')
+
+// UUID v4 Generator
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = (Math.random() * 16) | 0
+    return ((c === 'x' ? r : (r & 0x3) | 0x8).toString(16))
+  })
+}
 
 const editing = ref(false)
 const editForm = ref({ id: null as number | null, name: '', position: 1 })
@@ -90,16 +100,35 @@ function refreshFromServer(){
 }
 
 async function addStage(){
+  // Layer 1: Guard clause - block if already processing
+  if (processingAdd.value === true) return
+  
   const name = (newName.value || '').trim()
   if(!name) return alert('Informe o nome da etapa')
-  const payload:any = { name, position: newPosition.value || undefined }
+  
+  // Layer 2: Disable immediately
+  processingAdd.value = true
+  
+  // Layer 3: Generate UUID once
+  if (!idempotency_key.value) {
+    idempotency_key.value = generateUUID()
+  }
+  
+  const payload:any = { name, position: newPosition.value || undefined, idempotency_key: idempotency_key.value }
   router.post('/admin/leads/stages', payload, {
     preserveScroll: true,
     onSuccess: () => {
       newName.value = ''
       newPosition.value = null
+      idempotency_key.value = '' // reset for next submission
+      processingAdd.value = false
       // reload list
       setTimeout(() => refreshFromServer(), 300)
+    },
+    onError: () => {
+      // Layer 4: On error - regenerate key and re-enable
+      idempotency_key.value = generateUUID()
+      processingAdd.value = false
     }
   })
 }

@@ -10,7 +10,7 @@ class Coupon extends Model
 {
     use HasFactory, HasActivityLogging;
 
-    protected $fillable = ['code','type','value','description','max_uses','max_uses_per_company','start_date','end_date','active'];
+    protected $fillable = ['code','type','value','description','max_uses','max_uses_per_company','start_date','end_date','active','idempotency_key','idempotency_lock_at'];
 
     protected $casts = [
         'start_date' => 'date',

@@ -57,7 +57,7 @@
         </div>
 
         <div class="flex gap-2">
-          <button type="submit" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer">{{ editingId ? 'Salvar' : 'Adicionar' }}</button>
+          <button type="submit" :disabled="processingAdd" class="px-4 py-2 bg-blue-600 rounded text-white hover:bg-blue-700 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">{{ editingId ? 'Salvar' : 'Adicionar' }}</button>
           <button v-if="editingId" type="button" @click="cancelEdit" class="px-4 py-2 bg-yellow-600 rounded text-white hover:bg-yellow-700 cursor-pointer">Cancelar</button>
           <button v-else type="button" @click="resetForm" class="px-4 py-2 bg-neutral-700 rounded text-white hover:bg-neutral-600 cursor-pointer">Limpar</button>
         </div>
@@ -213,6 +213,8 @@ const filterPerPageValue = computed(() => {
 
 const items = ref<any[]>([])
 const form = reactive<any>({ code: '', type: 'percent', value: null, max_uses: null, max_uses_per_company: null, start_date: today, end_date: null, active: true })
+const processingAdd = ref(false)
+const idempotency_key = ref<string>('')
 const currentPage = ref(1)
 const total = ref(0)
 const perPage = ref(0)
@@ -221,6 +223,14 @@ const toIndex = ref<number | null>(null)
 const editingId = ref<number | null>(null)
 const activeMenuId = ref<number | null>(null)
 const updating = ref<any>({})
+
+// UUID v4 Generator
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = (Math.random() * 16) | 0
+    return ((c === 'x' ? r : (r & 0x3) | 0x8).toString(16))
+  })
+}
 
 function resetForm() { form.code = ''; form.type = 'percent'; form.value = null; form.max_uses = null; form.max_uses_per_company = null; form.start_date = today; form.end_date = null; form.active = true }
 
@@ -290,28 +300,37 @@ async function reload() {
 }
 
 async function createCoupon() {
+  if (processingAdd.value === true) return
   if (!form.code) return
   // require end_date on client-side
   if (!form.end_date) { toast.error('A data fim é obrigatória.'); return }
+  processingAdd.value = true
+  if (!editingId.value && !idempotency_key.value) {
+    idempotency_key.value = generateUUID()
+  }
   const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
   try {
     let res
     if (editingId.value) {
       res = await fetch(`/admin/coupons/${editingId.value}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify(form) })
     } else {
-      res = await fetch('/admin/coupons', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify(form) })
+      res = await fetch('/admin/coupons', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, Accept: 'application/json' }, body: JSON.stringify({ ...form, idempotency_key: idempotency_key.value }) })
     }
     const data = await res.json().catch(() => null)
     if (res.ok) {
       toast.success(editingId.value ? 'Cupom atualizado' : 'Cupom criado')
-      resetForm(); editingId.value = null; await reload()
+      resetForm(); editingId.value = null; idempotency_key.value = ''; processingAdd.value = false; await reload()
     } else if (res.status === 422) {
       // Validation errors from Laravel
+      idempotency_key.value = generateUUID()
+      processingAdd.value = false
       handleValidationErrors(data)
     } else {
+      idempotency_key.value = generateUUID()
+      processingAdd.value = false
       toast.error(data?.message || 'Erro ao criar cupom')
     }
-  } catch (e) { console.error(e); toast.error('Erro ao criar cupom') }
+  } catch (e) { idempotency_key.value = generateUUID(); processingAdd.value = false; console.error(e); toast.error('Erro ao criar cupom') }
 }
 
 function handleValidationErrors(json: any) {

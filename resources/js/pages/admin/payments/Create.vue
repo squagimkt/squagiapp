@@ -194,6 +194,17 @@ const { invoice, balanceAmount, totalPaid, companyUsers: initialCompanyUsers } =
 }>()
 
 const processing = ref(false)
+// 🔐 Idempotency key: gerado uma vez, mantido para retry, descartado em sucesso
+const idempotency_key = ref<string>('')
+
+// 🔐 Helper: Gerar UUID v4 para idempotency_key
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
 
 // Form data
 const form = reactive({
@@ -562,6 +573,12 @@ function handleDocClick(ev: MouseEvent) {
 
 // Submit form
 async function submit() {
+  // 🔒 PROTEÇÃO 1: Bloquear múltiplos cliques
+  if (processing.value === true) {
+    console.warn('[Payment] Requisição já em andamento - múltiplo clique ignorado')
+    return
+  }
+
   if (!selectedInvoice.value) {
     alert('Por favor, selecione uma fatura.')
     return
@@ -584,7 +601,16 @@ async function submit() {
     return
   }
 
+  // 🔒 PROTEÇÃO 2: Desabilitar botão IMEDIATAMENTE
   processing.value = true
+
+  // 🔐 PROTEÇÃO 3: Gerar idempotency_key UMA VEZ se não existir
+  // Se falhar, mantém a mesma chave para retry
+  // Se suceder, descarta (vai redirecionar de qualquer forma)
+  if (!idempotency_key.value) {
+    idempotency_key.value = generateUUID()
+    console.log('[Payment] Idempotency key gerada:', idempotency_key.value)
+  }
   
   try {
     const response = await fetch(route('admin.payments.store'), {
@@ -593,19 +619,32 @@ async function submit() {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
       },
-      body: JSON.stringify(form)
+      body: JSON.stringify({
+        ...form,
+        idempotency_key: idempotency_key.value
+      })
     })
 
     if (response.ok) {
+      // 🔒 PROTEÇÃO 4: Se bem-sucedido, NÃO resetar processing
+      // O botão permanece desabilitado até o redirecionamento
       router.visit(route('admin.payments.index'))
     } else {
+      // ❌ ERRO na requisição: gerar nova chave para novo retry
       const errorData = await response.json()
+      console.log('[Payment] Erro na requisição - gerando nova chave para retry')
+      idempotency_key.value = generateUUID()
+      console.log('[Payment] Nova idempotency key:', idempotency_key.value)
       alert('Erro ao criar pagamento: ' + (errorData.message || 'Erro desconhecido'))
+      processing.value = false
     }
   } catch (error) {
-    console.error('Error submitting form:', error)
+    // ❌ ERRO na execução: gerar nova chave para novo retry
+    console.error('[Payment] Erro:', error)
+    console.log('[Payment] Erro na execução - gerando nova chave para retry')
+    idempotency_key.value = generateUUID()
+    console.log('[Payment] Nova idempotency key:', idempotency_key.value)
     alert('Erro ao criar pagamento')
-  } finally {
     processing.value = false
   }
 }

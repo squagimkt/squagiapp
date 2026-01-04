@@ -11,7 +11,7 @@ class LeadStage extends Model
     use HasFactory, HasActivityLogging;
 
     protected $fillable = [
-        'name','position'
+        'name','position','idempotency_key','idempotency_lock_at'
     ];
 
     public function leads()

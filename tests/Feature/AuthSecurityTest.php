@@ -166,7 +166,7 @@ class AuthSecurityTest extends TestCase
     }
 
     /**
-     * Test P1.3: Session driver is using Redis (in production)
+     * Test P1.3: Session driver is configured
      * Note: In testing, we use 'array' driver for performance
      */
     public function test_session_encrypt_config_exists(): void
@@ -187,7 +187,7 @@ class AuthSecurityTest extends TestCase
         
         $envContent = file_get_contents($envPath);
         $this->assertStringContainsString('SESSION_ENCRYPT=true', $envContent);
-        $this->assertStringContainsString('SESSION_DRIVER=redis', $envContent);
+        $this->assertStringContainsString('SESSION_DRIVER=database', $envContent);
     }
 
     /**

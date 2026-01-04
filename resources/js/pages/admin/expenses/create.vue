@@ -248,6 +248,17 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import { computed, watch, ref } from 'vue'
 import type { ExpenseCategory, User, Company, ValidationErrors } from '@/types'
 const dateInputRef = ref<HTMLInputElement | null>(null);
+// 🔐 Idempotency key: gerado uma vez, mantido para retry, descartado em sucesso
+const idempotency_key = ref<string>('')
+
+// 🔐 Helper: Gerar UUID v4 para idempotency_key
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
 
 const page = usePage()
 const props = page.props as any
@@ -392,6 +403,12 @@ function onFileChange(e: Event) {
 }
 
 function submit() {
+  // 🔒 PROTEÇÃO 1: Bloquear múltiplos cliques
+  if (form.processing === true) {
+    console.warn('[Expense] Requisição já em andamento - múltiplo clique ignorado')
+    return
+  }
+
   // Valida antes de enviar
   validateValue()
   validateFine()
@@ -399,6 +416,12 @@ function submit() {
   if (valueError.value || fineError.value) {
     alert(valueError.value || fineError.value)
     return
+  }
+
+  // 🔐 PROTEÇÃO 2: Gerar idempotency_key UMA VEZ se não existir
+  if (!idempotency_key.value) {
+    idempotency_key.value = generateUUID()
+    console.log('[Expense] Idempotency key gerada:', idempotency_key.value)
   }
 
   form
@@ -446,11 +469,19 @@ function submit() {
       if (base.total_parcels === undefined) base.total_parcels = null
       if (base.reminder_days === undefined) base.reminder_days = null
 
+      // 🔐 Adicionar idempotency_key ao payload
+      base.idempotency_key = idempotency_key.value
+
       return base
     })
     .post('/admin/expenses', {
       forceFormData: true,
       onError: (errs) => {
+        // ❌ ERRO na requisição: gerar nova chave para novo retry
+        console.log('[Expense] Erro na requisição - gerando nova chave para retry')
+        idempotency_key.value = generateUUID()
+        console.log('[Expense] Nova idempotency key:', idempotency_key.value)
+
         // Trata erros específicos de validação
         if (errs?.value) {
           valueError.value = Array.isArray(errs.value) ? errs.value[0] : errs.value

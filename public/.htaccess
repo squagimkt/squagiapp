@@ -5,6 +5,11 @@
 
     RewriteEngine On
 
+    # Set Content-Language header for Portuguese (Brazil)
+    <IfModule mod_headers.c>
+        Header set Content-Language "pt-BR"
+    </IfModule>
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
