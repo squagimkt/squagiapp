@@ -184,10 +184,10 @@
                 <input v-model="editorItem.name" placeholder="Descrição" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
                 <input v-model="editorItem.description" placeholder="Descrição longa" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
                 <div class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1">
-                  <input v-model.number="editorItem.unit" type="number" min="0.01" step="0.01" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-center h-10" placeholder="Qtd" />
+                  <input v-model.number="editorItem.unit" type="number" min="0.01" step="0.01" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-left h-10" placeholder="Qtd" />
                 </div>
                 <div class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1">
-                  <input v-model="editorItem.value" placeholder="0,00" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-right h-10" />
+                  <input v-model="editorItem.value" placeholder="0,00" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-left h-10" />
                 </div>
                   <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-2">
                   <!-- Multi Tax Select Inline Component -->
@@ -214,7 +214,7 @@
                   </div>
                 </div>
                 <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-1 flex items-center justify-center">
-                  <button @click.prevent="confirmAddEditorItem" class="w-10 h-10 flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white rounded">✓</button>
+                  <button @click.prevent="confirmAddEditorItem" class="w-full md:w-10 h-10 flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white rounded">✓</button>
                 </div>
               </div>
             </div>
@@ -245,8 +245,8 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 lg:grid-cols-11 gap-2 items-center">
                   <input v-model="it.name" @input="() => updateItem(idx, it)" placeholder="Descrição" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
                   <input v-model="it.description" @input="() => updateItem(idx, it)" placeholder="Descrição longa" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
-                  <input v-model.number="it.unit" @input="() => updateItem(idx, it)" type="number" min="0.01" step="0.01" class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-center h-10" placeholder="Qtd" />
-                  <input v-model="it.value" @input="formatItemValue(it)" placeholder="0,00" class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-right h-10" />
+                  <input v-model.number="it.unit" @input="() => updateItem(idx, it)" type="number" min="0.01" step="0.01" class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-left h-10" placeholder="Qtd" />
+                  <input v-model="it.value" @input="formatItemValue(it)" placeholder="0,00" class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-left h-10" />
                   
                   <!-- Item Tax Select -->
                   <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-2">
@@ -276,7 +276,7 @@
                   </div>
 
                   <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-1 flex items-center justify-center h-10">
-                    <button @click.prevent="removeItem(idx)" class="w-8 h-8 flex items-center justify-center bg-red-600 hover:bg-red-700 text-white rounded">
+                    <button @click.prevent="removeItem(idx)" class="w-full md:w-10 h-10 flex items-center justify-center bg-red-600 hover:bg-red-700 text-white rounded">
                       <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                         <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H3a1 1 0 100 2h1v9a2 2 0 002 2h6a2 2 0 002-2V6h1a1 1 0 100-2h-2V3a1 1 0 00-1-1H6zm2 4a1 1 0 012 0v7a1 1 0 11-2 0V6zm4 0a1 1 0 10-2 0v7a1 1 0 102 0V6z" clip-rule="evenodd" />
                       </svg>

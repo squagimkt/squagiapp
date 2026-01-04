@@ -150,14 +150,14 @@
           </div>
 
           <!-- Submit Button -->
-          <div class="mt-8 flex justify-end gap-4">
-            <Link :href="route('admin.payments.index')" class="px-6 py-2 bg-neutral-600 hover:bg-neutral-700 text-white rounded">
+          <div class="mt-8 flex flex-col sm:flex-row sm:justify-end gap-4">
+            <Link :href="route('admin.payments.index')" class="order-2 sm:order-1 w-full sm:w-auto px-6 py-2 bg-neutral-600 hover:bg-neutral-700 text-white rounded text-center">
               Cancelar
             </Link>
             <button 
               type="submit" 
               :disabled="processing"
-              class="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded"
+              class="order-1 sm:order-2 w-full sm:w-auto px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded"
             >
               {{ processing ? 'Salvando...' : 'Criar Pagamento' }}
             </button>
