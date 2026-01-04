@@ -146,15 +146,6 @@
               <span class="nav-text-sm">Pagamentos</span>
             </Link>
           </li>
-          <li>
-            <Link 
-              href="/admin/reports"
-              class="nav-btn"
-              :class="{ 'nav-btn--active': currentPath === '/admin/reports', 'nav-btn--compact': collapsed }"
-            >
-              <span class="nav-text-sm">Relatório</span>
-            </Link>
-          </li>
         </ul>
       </li>
 
@@ -167,6 +158,29 @@
         >
           <span class="nav-text-sm">Leads</span>
         </Link>
+      </li>
+
+      <!-- Relatório -->
+      <li>
+        <button 
+          type="button" 
+          class="nav-btn nav-submenu-toggle"
+          :class="{ 'open': relatorioOpen, 'nav-btn--active': relatorioOpen || currentPath === '/admin/reports', 'nav-btn--compact': collapsed }"
+          @click="toggleMenu('relatorio')"
+        >
+          <span class="flex-1 text-sm truncate">Relatório</span>
+        </button>
+        <ul v-show="relatorioOpen" class="mt-1 ml-4 space-y-2">
+          <li>
+            <Link 
+              href="/admin/reports"
+              class="nav-btn"
+              :class="{ 'nav-btn--active': currentPath === '/admin/reports', 'nav-btn--compact': collapsed }"
+            >
+              <span class="nav-text-sm">Geral</span>
+            </Link>
+          </li>
+        </ul>
       </li>
 
       <!-- Configurações - Botão para abrir menu de configurações -->
@@ -369,6 +383,7 @@ defineProps<{
 const arteDigitalOpen = ref(false)
 const logotipoOpen = ref(false)
 const financeiroOpenState = ref(false)
+const relatorioOpen = ref(false)
 const showConfigMenu = ref(false)
 const configLeadOpen = ref(false)
 const configFinanceiroOpen = ref(false)
@@ -381,17 +396,19 @@ let lastFinanceiroRouteState = false
 // Função para alternar menu com comportamento de accordion
 // Se um menu está fechado, abre e fecha os outros
 // Se um menu está aberto, fecha (permitindo deixar todos fechados)
-const toggleMenu = (menuName: 'arteDigital' | 'logotipo' | 'financeiro') => {
+const toggleMenu = (menuName: 'arteDigital' | 'logotipo' | 'financeiro' | 'relatorio') => {
   // Se o menu que vamos clicar está fechado, fecha todos os outros
   if (
     (menuName === 'arteDigital' && !arteDigitalOpen.value) ||
     (menuName === 'logotipo' && !logotipoOpen.value) ||
-    (menuName === 'financeiro' && !financeiroOpenState.value)
+    (menuName === 'financeiro' && !financeiroOpenState.value) ||
+    (menuName === 'relatorio' && !relatorioOpen.value)
   ) {
     // Fecha todos os menus
     arteDigitalOpen.value = false
     logotipoOpen.value = false
     financeiroOpenState.value = false
+    relatorioOpen.value = false
     financeiroManuallyClosed = false
   }
   
@@ -406,6 +423,9 @@ const toggleMenu = (menuName: 'arteDigital' | 'logotipo' | 'financeiro') => {
     case 'financeiro':
       financeiroOpenState.value = !financeiroOpenState.value
       financeiroManuallyClosed = !financeiroOpenState.value
+      break
+    case 'relatorio':
+      relatorioOpen.value = !relatorioOpen.value
       break
   }
 }
@@ -466,8 +486,7 @@ const isFinanceiroRoute = computed(() => {
     (path.startsWith('/admin/expenses') && !path.startsWith('/admin/expenses/categories')) || 
     path.startsWith('/admin/invoices') ||
     path.startsWith('/admin/estimates') ||
-    path.startsWith('/admin/payments') ||
-    path.startsWith('/admin/reports')
+    path.startsWith('/admin/payments')
 })
 
 // Watch para expandir automaticamente o menu Financeiro quando estiver em rotas do financeiro
@@ -497,6 +516,19 @@ const financeiroOpen = computed({
     }
   }
 })
+
+// Computed para verificar se está em rotas de Relatório
+const isRelatorioRoute = computed(() => {
+  const path = currentPath.value
+  return path === '/admin/reports'
+})
+
+// Watch para expandir automaticamente o menu Relatório quando estiver em rota de relatório
+watch(isRelatorioRoute, (newValue) => {
+  if (newValue) {
+    relatorioOpen.value = true
+  }
+}, { immediate: true })
 
 // Computed para verificar se está em rotas de configurações relacionadas a faturas
 const isConfigRoute = computed(() => {

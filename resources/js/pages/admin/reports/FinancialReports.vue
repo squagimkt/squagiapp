@@ -141,7 +141,7 @@
       <!-- Gráfico Comparativo com Filtros de Período -->
       <div class="bg-neutral-800 rounded-lg overflow-hidden border border-neutral-700 mb-8">
         <div class="p-6 border-b border-neutral-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <h3 class="text-lg font-semibold text-neutral-100">Comparativo: Receita, Despesa e Líquido</h3>
+          <h3 class="text-lg font-semibold text-neutral-100">Comparativo</h3>
           
           <!-- Seletor de Granularidade -->
           <div class="flex gap-2">
@@ -279,6 +279,9 @@ const chartData = ref({
   receita: [],
   despesa: [],
   liquido: [],
+  receitaProjecao: [],
+  despesaProjecao: [],
+  liquidoProjecao: [],
   series: []
 })
 
@@ -322,7 +325,9 @@ const chartOptions = computed(() => {
       }
     },
     legend: {
-      data: ['Receita', 'Despesa', 'Líquido'],
+      data: selectedPeriod.value === 'month' 
+        ? ['Receita', 'Despesa', 'Líquido', 'Receita (Projeção)', 'Despesa (Projeção)', 'Líquido (Projeção)']
+        : ['Receita', 'Despesa', 'Líquido'],
       textStyle: {
         color: '#9ca3af'
       },
@@ -396,7 +401,47 @@ const chartOptions = computed(() => {
         itemStyle: {
           color: '#3b82f6'
         }
-      }
+      },
+      // ✅ NOVO: Séries de projeção (apenas para gráfico de mês)
+      ...(selectedPeriod.value === 'month' && chartData.value.receitaProjecao.some(v => v !== null) ? [{
+        name: 'Receita (Projeção)',
+        data: chartData.value.receitaProjecao || [],
+        type: 'line',
+        lineStyle: {
+          type: 'dashed',
+          color: '#86efac'
+        },
+        itemStyle: {
+          color: '#86efac'
+        },
+        smooth: true
+      }] : []),
+      ...(selectedPeriod.value === 'month' && chartData.value.despesaProjecao.some(v => v !== null) ? [{
+        name: 'Despesa (Projeção)',
+        data: chartData.value.despesaProjecao || [],
+        type: 'line',
+        lineStyle: {
+          type: 'dashed',
+          color: '#fca5a5'
+        },
+        itemStyle: {
+          color: '#fca5a5'
+        },
+        smooth: true
+      }] : []),
+      ...(selectedPeriod.value === 'month' && chartData.value.liquidoProjecao.some(v => v !== null) ? [{
+        name: 'Líquido (Projeção)',
+        data: chartData.value.liquidoProjecao || [],
+        type: 'line',
+        lineStyle: {
+          type: 'dashed',
+          color: '#93c5fd'
+        },
+        itemStyle: {
+          color: '#93c5fd'
+        },
+        smooth: true
+      }] : [])
     ]
   }
   
@@ -472,15 +517,15 @@ const calculateDateRange = (period) => {
         end: hojeStr
       }
     case 'week':
-      // Mostrar dados das últimas 4 semanas (com granularidade por semana)
-      inicio = new Date(hoje)
-      inicio.setDate(hoje.getDate() - 28) // 4 semanas atrás
+      // Mostrar dados da semana do mês atual (dias da semana atual)
+      const primeiroDiaDoMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1)
+      const ultimoDiaDoMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0)
       return {
-        start: inicio.toISOString().split('T')[0],
-        end: hoje.toISOString().split('T')[0]
+        start: primeiroDiaDoMes.toISOString().split('T')[0],
+        end: ultimoDiaDoMes.toISOString().split('T')[0]
       }
     case 'month':
-      // Mostrar dados de todos os meses do ano (janeiro a dezembro)
+      // Mostrar dados de todos os meses do ano atual (janeiro a dezembro)
       inicio = new Date(hoje.getFullYear(), 0, 1)
       const fimDoAno = new Date(hoje.getFullYear(), 11, 31)
       return {
@@ -488,9 +533,8 @@ const calculateDateRange = (period) => {
         end: fimDoAno.toISOString().split('T')[0]
       }
     case 'year':
-      // Últimos 5 anos (para comparativo anual)
-      // Enviar de 2021 até hoje - backend retorna últimos 5 anos
-      inicio = new Date(2021, 0, 1)
+      // Últimos 5 anos + ano atual (6 anos no total)
+      inicio = new Date(hoje.getFullYear() - 5, 0, 1)
       return {
         start: inicio.toISOString().split('T')[0],
         end: hoje.toISOString().split('T')[0]
@@ -537,6 +581,57 @@ const processarDadosGrafico = async (monthlyData) => {
   const receita = []
   const despesa = []
   const liquido = []
+  const receitaProjecao = []
+  const despesaProjecao = []
+  const liquidoProjecao = []
+
+  // ✅ NOVO: Calcular projeção para o próximo mês
+  let proximoMesProjecao = null
+  if (selectedPeriod.value === 'month' && sortedData.length > 0) {
+    const ultimoMes = sortedData[sortedData.length - 1]
+    const agora = new Date()
+    const diaAtual = agora.getDate()
+    const diasDoMesAtual = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate()
+    
+    let receitaProjetada = 0
+    let despesaProjetada = 0
+    
+    // ✅ OPÇÃO 1: Se tiver dados do ano anterior → usar taxa de crescimento
+    if (ultimoMes.previousYearRevenue > 0 || ultimoMes.previousYearExpense > 0) {
+      const taxaCrescimento = ultimoMes.growthRate / 100
+      receitaProjetada = ultimoMes.previousYearRevenue * (1 + taxaCrescimento)
+      despesaProjetada = ultimoMes.previousYearExpense * (1 + taxaCrescimento)
+      console.log('📈 Projeção com histórico do ano anterior:', { receitaProjetada, despesaProjetada, taxaCrescimento })
+    }
+    // ✅ OPÇÃO 2: Se NÃO tiver dados do ano anterior → calcular média do mês atual
+    else if (ultimoMes.revenue > 0 || ultimoMes.expense > 0) {
+      // Calcular média diária do mês até agora
+      const mediaReceita = ultimoMes.revenue / diaAtual
+      const mediaDespesa = ultimoMes.expense / diaAtual
+      
+      // Projetar para o mês completo
+      receitaProjetada = mediaReceita * diasDoMesAtual
+      despesaProjetada = mediaDespesa * diasDoMesAtual
+      
+      console.log('📊 Projeção sem histórico (extrapolação):', { 
+        mediaReceita, 
+        mediaDespesa, 
+        diaAtual, 
+        diasDoMesAtual, 
+        receitaProjetada, 
+        despesaProjetada 
+      })
+    }
+    
+    if (receitaProjetada > 0 || despesaProjetada > 0) {
+      proximoMesProjecao = {
+        month: `${ultimoMes.month.split('/')[0]} (Proj.)/`,
+        receita: receitaProjetada,
+        despesa: despesaProjetada,
+        liquido: receitaProjetada - despesaProjetada
+      }
+    }
+  }
 
   sortedData.forEach((item, index) => {
     // Formatar label baseado no período
@@ -576,19 +671,42 @@ const processarDadosGrafico = async (monthlyData) => {
     despesa.push(parseFloat(item.expense || 0))
     const liquid = parseFloat(item.revenue || 0) - parseFloat(item.expense || 0)
     liquido.push(liquid)
+    
+    // ✅ NOVO: Adicionar valores null para manter alinhamento se houver projeção
+    if (proximoMesProjecao && selectedPeriod.value === 'month') {
+      receitaProjecao.push(null)
+      despesaProjecao.push(null)
+      liquidoProjecao.push(null)
+    }
   })
+
+  // Adicionar projeção ao final
+  if (proximoMesProjecao && selectedPeriod.value === 'month') {
+    categories.push(proximoMesProjecao.month)
+    receita.push(null)
+    despesa.push(null)
+    liquido.push(null)
+    receitaProjecao.push(proximoMesProjecao.receita)
+    despesaProjecao.push(proximoMesProjecao.despesa)
+    liquidoProjecao.push(proximoMesProjecao.liquido)
+  }
 
   chartData.value = {
     categories,
     receita,
     despesa,
     liquido,
+    receitaProjecao,
+    despesaProjecao,
+    liquidoProjecao,
     series: [
       { name: 'Receita', data: receita },
       { name: 'Despesa', data: despesa },
       { name: 'Líquido', data: liquido }
     ]
   }
+  
+  console.log('📊 Dados do gráfico processados:', chartData.value)
   
   // Aguardar a próxima atualização do DOM
   await nextTick()

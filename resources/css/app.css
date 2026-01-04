@@ -65,3 +65,28 @@ button:disabled,
 .cursor-not-allowed {
     cursor: not-allowed !important;
 }
+/* Scrollbar styling for webkit browsers (Chrome, Safari, Edge) */
+::-webkit-scrollbar {
+    width: 25px;
+    height: 12px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0A0A0A;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #262626;
+    border-radius: 6px;
+    min-height: 25px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #353535;
+}
+
+/* Firefox scrollbar */
+* {
+    scrollbar-color: #262626 #0A0A0A;
+    scrollbar-width: auto;
+}

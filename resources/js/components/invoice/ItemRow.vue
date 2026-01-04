@@ -7,11 +7,11 @@
     <input v-model="local.description" @input="emitUpdate" placeholder="Descrição longa" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
 
     <div class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1">
-      <input v-model.number="local.unit" @input="emitUpdate" type="number" min="0.01" step="0.01" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-center h-10" placeholder="Qtd" />
+      <input v-model.number="local.unit" @input="emitUpdate" type="number" min="0.01" step="0.01" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-left h-10" placeholder="Qtd" />
     </div>
 
     <div class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1">
-      <input v-model="local.value" @input="formatValueInput" placeholder="0,00" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-right h-10" />
+      <input v-model="local.value" @input="formatValueInput" placeholder="0,00" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-left h-10" />
     </div>
 
     <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-2">
@@ -19,7 +19,7 @@
     </div>
 
     <div class="col-span-1 sm:col-span-2 md:col-span-1 lg:col-span-1 flex items-center justify-center h-10">
-      <button @click.prevent="remove" class="w-8 h-8 flex items-center justify-center bg-red-600 hover:bg-red-700 text-white rounded">
+      <button @click.prevent="remove" class="w-full md:w-8 h-8 flex items-center justify-center bg-red-600 hover:bg-red-700 text-white rounded">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
           <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H3a1 1 0 100 2h1v9a2 2 0 002 2h6a2 2 0 002-2V6h1a1 1 0 100-2h-2V3a1 1 0 00-1-1H6zm2 4a1 1 0 012 0v7a1 1 0 11-2 0V6zm4 0a1 1 0 10-2 0v7a1 1 0 102 0V6z" clip-rule="evenodd" />
         </svg>

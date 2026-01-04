@@ -190,6 +190,40 @@ class ReportsController extends Controller
             ->get()
             ->keyBy('month');
 
+        // ✅ NOVO: Buscar dados do ano anterior (mesmo período)
+        $previousYearStartDate = $startDate->copy()->subYear();
+        $previousYearEndDate = $endDate->copy()->subYear();
+
+        $previousYearPayments = $this->applyCompanyFilterPayments(InvoicePayment::query(), $companyId)
+            ->whereDate('date', '>=', $previousYearStartDate)
+            ->whereDate('date', '<=', $previousYearEndDate)
+            ->selectRaw("DATE_FORMAT(date, '%Y-%m') as month, SUM(value) as revenue")
+            ->groupBy(DB::raw("DATE_FORMAT(date, '%Y-%m')"))
+            ->get();
+
+        $previousYearExpenses = $this->applyCompanyFilter(Expense::query(), $companyId)
+            ->whereDate('created_at', '>=', $previousYearStartDate)
+            ->whereDate('created_at', '<=', $previousYearEndDate)
+            ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, SUM(value) as total")
+            ->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m')"))
+            ->get();
+
+        // Agrupar dados do ano anterior por mês
+        $previousYearPaymentsMap = [];
+        $previousYearExpensesMap = [];
+        
+        foreach ($previousYearPayments as $payment) {
+            // Converter para o mês do ano atual para comparação
+            $monthInCurrentYear = Carbon::createFromFormat('Y-m', $payment->month)->addYear()->format('Y-m');
+            $previousYearPaymentsMap[$monthInCurrentYear] = $payment->revenue;
+        }
+
+        foreach ($previousYearExpenses as $expense) {
+            // Converter para o mês do ano atual para comparação
+            $monthInCurrentYear = Carbon::createFromFormat('Y-m', $expense->month)->addYear()->format('Y-m');
+            $previousYearExpensesMap[$monthInCurrentYear] = $expense->total;
+        }
+
         // Gerar todos os meses no período
         $months = [];
         $current = $startDate->copy()->startOfMonth();
@@ -204,12 +238,28 @@ class ReportsController extends Controller
         while ($current <= $endDate) {
             $monthKey = $current->format('Y-m');
             $monthName = $monthNames[$current->month];
+            
+            $currentRevenue = (float)($payments[$monthKey]->revenue ?? 0);
+            $currentExpense = (float)($expenses[$monthKey]->total ?? 0);
+            $previousYearRevenue = (float)($previousYearPaymentsMap[$monthKey] ?? 0);
+            $previousYearExpense = (float)($previousYearExpensesMap[$monthKey] ?? 0);
+            
+            // Calcular taxa de crescimento
+            $growthRate = $previousYearRevenue > 0 
+                ? (($currentRevenue - $previousYearRevenue) / $previousYearRevenue) * 100 
+                : 0;
+            
             $months[] = [
                 'month' => $monthName . '/' . $current->format('Y'),
                 'fullMonth' => $current->format('Y-m-d'),
-                'revenue' => (float)($payments[$monthKey]->revenue ?? 0),
-                'expense' => (float)($expenses[$monthKey]->total ?? 0),
-                'margin' => (float)($payments[$monthKey]->revenue ?? 0) - (float)($expenses[$monthKey]->total ?? 0),
+                'revenue' => $currentRevenue,
+                'expense' => $currentExpense,
+                'margin' => $currentRevenue - $currentExpense,
+                // ✅ NOVO: Dados do ano anterior para projeção
+                'previousYearRevenue' => $previousYearRevenue,
+                'previousYearExpense' => $previousYearExpense,
+                'previousYearMargin' => $previousYearRevenue - $previousYearExpense,
+                'growthRate' => round($growthRate, 2),
             ];
             $current->addMonth();
         }
