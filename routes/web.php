@@ -7,6 +7,10 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AsaasController;
 use App\Http\Controllers\SecurityDashboardController;
+use App\Http\Controllers\CronController;
+
+// Cron endpoint
+Route::get('/cron/index', [CronController::class, 'index']);
 
 // Auth routes
 Route::middleware('guest')->group(function () {

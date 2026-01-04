@@ -3,10 +3,11 @@
 namespace App\Events;
 
 use App\Models\Invoice;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class InvoicePaid
+class InvoicePaid implements ShouldQueue
 {
     use Dispatchable, SerializesModels;
 
