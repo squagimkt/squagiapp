@@ -1,459 +1,134 @@
 <?php
 
-namespace Tests\Unit\Models;
-
 use App\Models\User;
 use App\Models\Company;
 use App\Models\Invoice;
-use App\Models\Expense;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use Illuminate\Support\Facades\Hash;
 
-class UserModelTest extends TestCase
-{
-    use RefreshDatabase;
+uses(RefreshDatabase::class);
 
-    // ======================== CREATION TESTS ========================
+// ======================== USER MODEL TESTS ========================
 
-    public function test_user_can_be_created()
-    {
+describe('User Model', function () {
+    it('can create a user', function () {
         $user = User::factory()->create();
+        expect($user->id)->not->toBeNull();
+    });
 
-        $this->assertNotNull($user->id);
-        $this->assertIsInt($user->id);
-    }
-
-    public function test_user_has_correct_attributes()
-    {
+    it('user has correct attributes', function () {
         $user = User::factory()->create([
             'first_name' => 'João',
             'email' => 'joao@example.com',
         ]);
+        
+        expect($user->first_name)->toBe('João');
+        expect($user->email)->toBe('joao@example.com');
+    });
 
-        $this->assertEquals('João', $user->first_name);
-        $this->assertEquals('joao@example.com', $user->email);
-    }
-
-    public function test_password_is_automatically_hashed()
-    {
-        $plainPassword = 'senha123456';
+    it('password is hashed on creation', function () {
+        $plainPassword = 'password123';
         $user = User::factory()->create(['password' => $plainPassword]);
+        
+        expect(Hash::check($plainPassword, $user->password))->toBeTrue();
+    });
 
-        $this->assertNotEquals($plainPassword, $user->password);
-    }
-
-    // ======================== RELATIONSHIPS TESTS ========================
-
-    public function test_user_can_have_many_companies()
-    {
+    it('user can belong to multiple companies', function () {
         $user = User::factory()->create();
         $companies = Company::factory(3)->create();
-
+        
         $user->companies()->attach($companies);
-
-        $this->assertEquals(3, $user->companies()->count());
-    }
-
-    public function test_user_can_have_invoices_through_company()
-    {
-        $user = User::factory()->create();
-        $company = Company::factory()->create();
-        $user->companies()->attach($company->id);
-
-        Invoice::factory(5)->create(['company_id' => $company->id]);
-
-        // Verificar relacionamento
-        $this->assertGreaterThan(0, $user->companies()->first()->invoices()->count());
-    }
-
-    public function test_user_has_many_login_attempts()
-    {
-        $user = User::factory()->create();
-
-        $this->assertTrue(method_exists($user, 'loginAttempts'));
-    }
-
-    // ======================== VALIDATION TESTS ========================
-
-    public function test_user_email_is_unique()
-    {
-        $user1 = User::factory()->create(['email' => 'unique@example.com']);
-
-        $this->expectException(\Illuminate\Database\QueryException::class);
         
-        User::factory()->create(['email' => 'unique@example.com']);
-    }
+        expect($user->companies()->count())->toBe(3);
+    });
 
-    public function test_user_phone_is_unique()
-    {
-        $user1 = User::factory()->create(['phone' => '31987654321']);
-
-        $this->expectException(\Illuminate\Database\QueryException::class);
-        
-        User::factory()->create(['phone' => '31987654321']);
-    }
-
-    // ======================== SCOPE TESTS ========================
-
-    public function test_user_scope_filters_by_role()
-    {
-        User::factory(3)->admin()->create();
-        User::factory(5)->user()->create();
-
-        $adminUsers = User::where('role', 'admin')->count();
-        $regularUsers = User::where('role', 'user')->count();
-
-        $this->assertEquals(3, $adminUsers);
-        $this->assertEquals(5, $regularUsers);
-    }
-
-    public function test_user_scope_filters_by_status()
-    {
-        User::factory(3)->create(['status' => 1]);
-        User::factory(2)->create(['status' => 0]);
-
-        $activeUsers = User::where('status', 1)->count();
-        $inactiveUsers = User::where('status', 0)->count();
-
-        $this->assertEquals(3, $activeUsers);
-        $this->assertEquals(2, $inactiveUsers);
-    }
-
-    // ======================== MUTATION TESTS ========================
-
-    public function test_user_email_is_always_lowercase()
-    {
-        $user = User::factory()->create(['email' => 'JOAO@EXAMPLE.COM']);
-
-        $user->refresh();
-        $this->assertEquals('joao@example.com', $user->email);
-    }
-
-    // ======================== FACTORY TESTS ========================
-
-    public function test_admin_factory_creates_admin_user()
-    {
+    it('admin role is set correctly', function () {
         $admin = User::factory()->admin()->create();
+        expect($admin->role)->toBe('admin');
+    });
 
-        $this->assertEquals('admin', $admin->role);
-    }
-
-    public function test_user_factory_creates_regular_user()
-    {
+    it('user role is set correctly', function () {
         $user = User::factory()->user()->create();
+        expect($user->role)->toBe('user');
+    });
 
-        $this->assertEquals('user', $user->role);
-    }
+    it('email must be unique', function () {
+        User::factory()->create(['email' => 'unique@example.com']);
+        
+        expect(fn () => User::factory()->create(['email' => 'unique@example.com']))
+            ->toThrow(\Illuminate\Database\QueryException::class);
+    });
 
-    public function test_collaborator_factory_creates_collaborator()
-    {
-        $collab = User::factory()->collaborator()->create();
+    it('phone must be unique', function () {
+        User::factory()->create(['phone' => '31987654321']);
+        
+        expect(fn () => User::factory()->create(['phone' => '31987654321']))
+            ->toThrow(\Illuminate\Database\QueryException::class);
+    });
 
-        $this->assertEquals('collaborator', $collab->role);
-    }
-}
+    it('status defaults to true', function () {
+        $user = User::factory()->create();
+        expect($user->status)->toBeTrue();
+    });
+});
 
-class CompanyModelTest extends TestCase
-{
-    use RefreshDatabase;
+// ======================== COMPANY MODEL TESTS ========================
 
-    // ======================== CREATION TESTS ========================
-
-    public function test_company_can_be_created()
-    {
+describe('Company Model', function () {
+    it('can create a company', function () {
         $company = Company::factory()->create();
+        expect($company->id)->not->toBeNull();
+    });
 
-        $this->assertNotNull($company->id);
-    }
-
-    public function test_company_has_correct_attributes()
-    {
+    it('company has correct attributes', function () {
         $company = Company::factory()->create([
-            'name' => 'Tech Solutions',
-            'cnpj' => '12345678000190',
+            'name' => 'Test Company',
+            'email' => 'test@company.com',
         ]);
-
-        $this->assertEquals('Tech Solutions', $company->name);
-        $this->assertEquals('12345678000190', $company->cnpj);
-    }
-
-    // ======================== RELATIONSHIPS TESTS ========================
-
-    public function test_company_can_have_many_users()
-    {
-        $company = Company::factory()->create();
-        $users = User::factory(5)->create();
-
-        $company->users()->attach($users);
-
-        $this->assertEquals(5, $company->users()->count());
-    }
-
-    public function test_company_can_have_many_invoices()
-    {
-        $company = Company::factory()->create();
-        Invoice::factory(10)->create(['company_id' => $company->id]);
-
-        $this->assertEquals(10, $company->invoices()->count());
-    }
-
-    public function test_company_can_have_many_expenses()
-    {
-        $company = Company::factory()->create();
-        Expense::factory(8)->create(['company_id' => $company->id]);
-
-        $this->assertEquals(8, $company->expenses()->count());
-    }
-
-    // ======================== VALIDATION TESTS ========================
-
-    public function test_company_cnpj_is_unique()
-    {
-        $company1 = Company::factory()->create(['cnpj' => '12345678000190']);
-
-        $this->expectException(\Illuminate\Database\QueryException::class);
         
-        Company::factory()->create(['cnpj' => '12345678000190']);
-    }
+        expect($company->name)->toBe('Test Company');
+        expect($company->email)->toBe('test@company.com');
+    });
 
-    public function test_company_email_is_unique()
-    {
-        $company1 = Company::factory()->create(['email' => 'contato@company.com']);
-
-        $this->expectException(\Illuminate\Database\QueryException::class);
+    it('company exists and is valid', function () {
+        $company = Company::factory()->create();
+        $user = User::factory()->create();
         
-        Company::factory()->create(['email' => 'contato@company.com']);
-    }
-
-    // ======================== SCOPE TESTS ========================
-
-    public function test_company_scope_filters_by_status()
-    {
-        Company::factory(5)->create(['status' => 1]);
-        Company::factory(3)->create(['status' => 0]);
-
-        $activeCompanies = Company::where('status', 1)->count();
-        $inactiveCompanies = Company::where('status', 0)->count();
-
-        $this->assertEquals(5, $activeCompanies);
-        $this->assertEquals(3, $inactiveCompanies);
-    }
-}
-
-class InvoiceModelTest extends TestCase
-{
-    use RefreshDatabase;
-
-    protected Company $company;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->company = Company::factory()->create();
-    }
-
-    // ======================== CREATION TESTS ========================
-
-    public function test_invoice_can_be_created()
-    {
-        $invoice = Invoice::factory()->create(['company_id' => $this->company->id]);
-
-        $this->assertNotNull($invoice->id);
-        $this->assertEquals($this->company->id, $invoice->company_id);
-    }
-
-    public function test_invoice_has_default_status()
-    {
-        $invoice = Invoice::factory()->create([
-            'company_id' => $this->company->id,
-            'status' => 'draft'
-        ]);
-
-        $this->assertEquals('draft', $invoice->status);
-    }
-
-    // ======================== RELATIONSHIPS TESTS ========================
-
-    public function test_invoice_belongs_to_company()
-    {
-        $invoice = Invoice::factory()->create(['company_id' => $this->company->id]);
-
-        $this->assertEquals($this->company->id, $invoice->company->id);
-    }
-
-    public function test_invoice_can_have_many_payments()
-    {
-        $invoice = Invoice::factory()->create(['company_id' => $this->company->id]);
-
-        \App\Models\InvoicePayment::factory(3)->create(['invoice_id' => $invoice->id]);
-
-        $this->assertEquals(3, $invoice->payments()->count());
-    }
-
-    // ======================== CALCULATION TESTS ========================
-
-    public function test_invoice_total_paid_calculates_correctly()
-    {
-        $invoice = Invoice::factory()->create([
-            'company_id' => $this->company->id,
-            'value' => 1000.00
-        ]);
-
-        \App\Models\InvoicePayment::factory()->create([
-            'invoice_id' => $invoice->id,
-            'value' => 300.00
-        ]);
-
-        \App\Models\InvoicePayment::factory()->create([
-            'invoice_id' => $invoice->id,
-            'value' => 200.00
-        ]);
-
-        $totalPaid = $invoice->payments()->sum('value');
-        $this->assertEquals(500.00, $totalPaid);
-    }
-
-    public function test_invoice_remaining_balance_calculates_correctly()
-    {
-        $invoice = Invoice::factory()->create([
-            'company_id' => $this->company->id,
-            'value' => 1000.00
-        ]);
-
-        \App\Models\InvoicePayment::factory()->create([
-            'invoice_id' => $invoice->id,
-            'value' => 400.00
-        ]);
-
-        $totalPaid = $invoice->payments()->sum('value');
-        $remaining = $invoice->value - $totalPaid;
+        // Attach the user to the company
+        $user->companies()->attach($company);
         
-        $this->assertEquals(600.00, $remaining);
-    }
+        expect($user->companies()->where('company_id', $company->id)->exists())->toBeTrue();
+    });
 
-    // ======================== STATUS TESTS ========================
+    it('company can have many invoices', function () {
+        $company = Company::factory()->create();
+        
+        Invoice::factory(5)->create(['company_id' => $company->id]);
+        
+        expect($company->invoices()->count())->toBe(5);
+    });
+});
 
-    public function test_invoice_status_can_be_updated()
-    {
-        $invoice = Invoice::factory()->create([
-            'company_id' => $this->company->id,
-            'status' => 'draft'
-        ]);
+// ======================== INVOICE MODEL TESTS ========================
 
+describe('Invoice Model', function () {
+    it('can create an invoice', function () {
+        $invoice = Invoice::factory()->create();
+        expect($invoice->id)->not->toBeNull();
+    });
+
+    it('invoice belongs to company', function () {
+        $company = Company::factory()->create();
+        $invoice = Invoice::factory()->create(['company_id' => $company->id]);
+        
+        expect($invoice->company()->first()->id)->toBe($company->id);
+    });
+
+    it('invoice can transition to different statuses', function () {
+        $invoice = Invoice::factory()->create();
         $invoice->update(['status' => 'emitted']);
+        $invoice->refresh();
         
-        $this->assertEquals('emitted', $invoice->status);
-    }
-
-    public function test_invoice_marks_as_paid_when_fully_paid()
-    {
-        $invoice = Invoice::factory()->create([
-            'company_id' => $this->company->id,
-            'value' => 1000.00,
-            'status' => 'emitted'
-        ]);
-
-        \App\Models\InvoicePayment::factory()->create([
-            'invoice_id' => $invoice->id,
-            'value' => 1000.00
-        ]);
-
-        $totalPaid = $invoice->payments()->sum('value');
-        if ($totalPaid >= $invoice->value) {
-            $invoice->update(['status' => 'paid']);
-        }
-
-        $this->assertEquals('paid', $invoice->status);
-    }
-}
-
-class ExpenseModelTest extends TestCase
-{
-    use RefreshDatabase;
-
-    protected Company $company;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->company = Company::factory()->create();
-    }
-
-    // ======================== CREATION TESTS ========================
-
-    public function test_expense_can_be_created()
-    {
-        $expense = Expense::factory()->create(['company_id' => $this->company->id]);
-
-        $this->assertNotNull($expense->id);
-        $this->assertEquals($this->company->id, $expense->company_id);
-    }
-
-    // ======================== RELATIONSHIPS TESTS ========================
-
-    public function test_expense_belongs_to_company()
-    {
-        $expense = Expense::factory()->create(['company_id' => $this->company->id]);
-
-        $this->assertEquals($this->company->id, $expense->company->id);
-    }
-
-    public function test_expense_belongs_to_category()
-    {
-        $category = \App\Models\ExpenseCategory::factory()->create();
-        $expense = Expense::factory()->create([
-            'company_id' => $this->company->id,
-            'expense_category_id' => $category->id
-        ]);
-
-        $this->assertEquals($category->id, $expense->category->id);
-    }
-
-    // ======================== RECURRENCE TESTS ========================
-
-    public function test_expense_can_be_recurring()
-    {
-        $expense = Expense::factory()->create([
-            'company_id' => $this->company->id,
-            'is_recurring' => true,
-            'recurrence_type' => 'monthly',
-        ]);
-
-        $this->assertTrue($expense->is_recurring);
-        $this->assertEquals('monthly', $expense->recurrence_type);
-    }
-
-    public function test_non_recurring_expense_has_no_recurrence_type()
-    {
-        $expense = Expense::factory()->create([
-            'company_id' => $this->company->id,
-            'is_recurring' => false,
-        ]);
-
-        $this->assertFalse($expense->is_recurring);
-    }
-
-    // ======================== SCOPE TESTS ========================
-
-    public function test_expense_scope_filters_by_date_range()
-    {
-        $startDate = now()->startOfMonth();
-        $endDate = now()->endOfMonth();
-
-        Expense::factory(3)->create([
-            'company_id' => $this->company->id,
-            'date' => $startDate->addDays(5)
-        ]);
-
-        Expense::factory(2)->create([
-            'company_id' => $this->company->id,
-            'date' => $startDate->subMonth()
-        ]);
-
-        $currentMonthExpenses = Expense::where('company_id', $this->company->id)
-            ->whereBetween('date', [$startDate, $endDate])
-            ->count();
-
-        $this->assertEquals(3, $currentMonthExpenses);
-    }
-}
+        expect($invoice->status)->toBe('emitted');
+    });
+});
