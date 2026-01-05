@@ -260,11 +260,9 @@ class InvoicePaymentController extends Controller
             ], 201);
         }
 
-        if ($invoice) {
-            return redirect()->route('admin.invoices.edit', $invoice->id)->with('success', 'Pagamento registrado.');
-        }
-
-        return redirect()->route('admin.payments.index')->with('success', 'Pagamento criado com sucesso!');
+        // Always redirect to the invoice edit page after payment creation
+        $invoiceModel = $invoiceModel ?? Invoice::find($data['invoice_id']);
+        return redirect()->route('admin.invoices.edit', $invoiceModel->id)->with('success', 'Pagamento registrado.');
     }
 
     public function show(InvoicePayment $payment)

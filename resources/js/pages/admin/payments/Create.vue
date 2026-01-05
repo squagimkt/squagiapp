@@ -177,12 +177,16 @@ const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 
 // Define route function
 const route = (name: string, params?: any) => {
-  const routes: Record<string, string> = {
+  const routes: Record<string, string | Function> = {
     'admin.payments.index': '/admin/payments',
     'admin.payments.store': '/admin/payments',
-    'admin.invoices.edit': `/admin/invoices/${params}/edit`
+    'admin.invoices.edit': (id: any) => `/admin/invoices/${id}/edit`
   }
-  return routes[name] || name
+  const routeValue = routes[name]
+  if (typeof routeValue === 'function') {
+    return routeValue(params)
+  }
+  return routeValue || name
 }
 
 // Get props from backend
@@ -628,7 +632,7 @@ async function submit() {
     if (response.ok) {
       // 🔒 PROTEÇÃO 4: Se bem-sucedido, NÃO resetar processing
       // O botão permanece desabilitado até o redirecionamento
-      router.visit(route('admin.payments.index'))
+      router.visit(route('admin.invoices.edit', selectedInvoice.value.id))
     } else {
       // ❌ ERRO na requisição: gerar nova chave para novo retry
       const errorData = await response.json()
