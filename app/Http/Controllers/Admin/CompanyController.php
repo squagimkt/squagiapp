@@ -556,12 +556,27 @@ class CompanyController extends Controller
 
         // Format subscription data
         $subscriptionsData = collect($subscriptions)->map(function ($invoice) {
-            // Get next child invoice's duedate (the one that will be generated next)
+            // Get the last child invoice and calculate next duedate
             $nextChildDuedate = null;
+            $lastChild = null;
+            
             if ($invoice->childInvoices && $invoice->childInvoices->count() > 0) {
-                // Get the last child invoice's duedate (most recent)
+                // Get the last child invoice by duedate
                 $lastChild = $invoice->childInvoices->sortBy('duedate')->last();
-                $nextChildDuedate = $lastChild?->duedate;
+                
+                if ($lastChild) {
+                    // Check if last child is paid
+                    $lastChildPaidValue = $lastChild->payments->sum('value');
+                    $lastChildIsPaid = $lastChildPaidValue >= $lastChild->total;
+                    
+                    if ($lastChildIsPaid) {
+                        // If last child is paid, calculate next duedate based on recurrence period
+                        $nextChildDuedate = $this->calculateNextDuedate($lastChild->duedate, $invoice->recurrence_period);
+                    } else {
+                        // If last child is NOT paid, use its duedate
+                        $nextChildDuedate = $lastChild->duedate;
+                    }
+                }
             }
             
             $nextChildDuedateFormatted = $nextChildDuedate 
@@ -643,6 +658,32 @@ class CompanyController extends Controller
             'subscriptions' => $subscriptionsData,
             'statistics' => $statistics,
         ]);
+    }
+
+    /**
+     * Calculate next duedate based on recurrence period
+     */
+    private function calculateNextDuedate($currentDate, $period)
+    {
+        $date = \Carbon\Carbon::parse($currentDate);
+        
+        switch ($period) {
+            case 'daily':
+                return $date->addDay();
+            case 'weekly':
+                return $date->addWeek();
+            case 'monthly':
+                return $date->addMonth();
+            case 'quarterly':
+                return $date->addMonths(3);
+            case 'semi-annual':
+                return $date->addMonths(6);
+            case 'annual':
+            case 'yearly':
+                return $date->addYear();
+            default:
+                return $date->addMonth(); // Default to monthly
+        }
     }
 
     public function update(Request $request, Company $company)
