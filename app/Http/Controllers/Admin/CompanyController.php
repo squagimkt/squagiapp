@@ -339,6 +339,147 @@ class CompanyController extends Controller
     }
 
     /**
+     * View company estimates
+     */
+    public function estimates(Request $request, Company $company)
+    {
+        $request->validate([
+            'q' => 'nullable|string|max:255',
+            'status' => 'nullable|string',
+            'type' => 'nullable|string',
+            'dateStart' => 'nullable|date',
+            'dateEnd' => 'nullable|date',
+            'perPage' => 'nullable|integer|in:0,10,25,50,100',
+        ]);
+
+        $filters = [
+            'q' => $request->input('q'),
+            'status' => $request->input('status'),
+            'type' => $request->input('type'),
+            'dateStart' => $request->input('dateStart'),
+            'dateEnd' => $request->input('dateEnd'),
+            'perPage' => (int) $request->input('perPage', 25),
+        ];
+
+        $query = $company->estimates()->with(['estimateItems', 'company']);
+
+        // Search by id, hash, or note
+        if ($filters['q']) {
+            $q = $filters['q'];
+            $query->where(function ($qb) use ($q) {
+                $qb->where('id', 'like', "%{$q}%")
+                    ->orWhere('hash', 'like', "%{$q}%")
+                    ->orWhere('client_note', 'like', "%{$q}%")
+                    ->orWhere('admin_note', 'like', "%{$q}%");
+            });
+        }
+
+        // Filter by status
+        if ($filters['status']) {
+            $query->where('status', $filters['status']);
+        }
+
+        // Filter by type
+        if ($filters['type']) {
+            $query->where('type', $filters['type']);
+        }
+
+        // Filter by date range
+        if ($filters['dateStart'] && $filters['dateEnd']) {
+            $query->whereBetween('duedate', [$filters['dateStart'], $filters['dateEnd']]);
+        }
+
+        // Clone query AFTER filters for statistics
+        $statsQuery = clone $query;
+
+        $orderedQuery = $query->orderBy('duedate', 'desc');
+
+        // Se perPage é 0 ou negativo, retorna todos os registros sem paginação
+        if ($filters['perPage'] <= 0) {
+            $estimatesCollection = $orderedQuery->get();
+
+            $estimatesData = [
+                'data' => collect($estimatesCollection)->map(function ($estimate) {
+                    return [
+                        'id' => $estimate->id,
+                        'hash' => $estimate->hash,
+                        'type' => $estimate->type,
+                        'status' => $estimate->status,
+                        'date' => $estimate->created_at,
+                        'duedate' => $estimate->duedate,
+                        'duedate_formatted' => $estimate->duedate 
+                            ? \Carbon\Carbon::parse($estimate->duedate)->format('d/m/Y') 
+                            : null,
+                        'total' => $estimate->total,
+                        'total_formatted' => 'R$ ' . number_format($estimate->total, 2, ',', '.'),
+                        'client_note' => $estimate->client_note,
+                        'admin_note' => $estimate->admin_note,
+                    ];
+                }),
+                'meta' => [
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => $estimatesCollection->count(),
+                    'total' => $estimatesCollection->count(),
+                    'from' => 1,
+                    'to' => $estimatesCollection->count(),
+                ],
+            ];
+        } else {
+            $paginatedEstimates = $orderedQuery->paginate($filters['perPage'], ['*'], 'page', max(1, (int) $request->input('page', 1)));
+
+            $estimatesData = [
+                'data' => collect($paginatedEstimates->items())->map(function ($estimate) {
+                    return [
+                        'id' => $estimate->id,
+                        'hash' => $estimate->hash,
+                        'type' => $estimate->type,
+                        'status' => $estimate->status,
+                        'date' => $estimate->created_at,
+                        'duedate' => $estimate->duedate,
+                        'duedate_formatted' => $estimate->duedate 
+                            ? \Carbon\Carbon::parse($estimate->duedate)->format('d/m/Y') 
+                            : null,
+                        'total' => $estimate->total,
+                        'total_formatted' => 'R$ ' . number_format($estimate->total, 2, ',', '.'),
+                        'client_note' => $estimate->client_note,
+                        'admin_note' => $estimate->admin_note,
+                    ];
+                }),
+                'meta' => [
+                    'current_page' => $paginatedEstimates->currentPage(),
+                    'last_page' => $paginatedEstimates->lastPage(),
+                    'per_page' => $paginatedEstimates->perPage(),
+                    'total' => $paginatedEstimates->total(),
+                    'from' => $paginatedEstimates->firstItem() ?? 0,
+                    'to' => $paginatedEstimates->lastItem() ?? 0,
+                ],
+            ];
+        }
+
+        // Calculate statistics
+        $allEstimates = $statsQuery->get();
+        $statistics = [
+            'total' => $allEstimates->count(),
+            'pending' => $allEstimates->where('status', 'Rascunho')->count(),
+            'sent' => $allEstimates->where('status', 'Enviado')->count(),
+            'approved' => $allEstimates->where('status', 'Aprovado')->count(),
+            'rejected' => $allEstimates->where('status', 'Rejeitado')->count(),
+            'total_value' => $allEstimates->sum('total'),
+            'pending_value' => $allEstimates->where('status', 'Rascunho')->sum('total'),
+            'sent_value' => $allEstimates->where('status', 'Enviado')->sum('total'),
+            'approved_value' => $allEstimates->where('status', 'Aprovado')->sum('total'),
+        ];
+
+        return Inertia::render('admin/company/estimates', [
+            'company' => $company,
+            'estimates' => $estimatesData,
+            'statistics' => $statistics,
+            'filters' => $filters,
+        ]);
+    }
+
+    /**
      * View company invoices
      */
     public function invoices(Request $request, Company $company)

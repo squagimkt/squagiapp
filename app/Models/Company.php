@@ -53,6 +53,16 @@ class Company extends Model
     }
 
     /**
+     * Get all estimates for this company
+     * 
+     * @return HasMany
+     */
+    public function estimates(): HasMany
+    {
+        return $this->hasMany(\App\Models\Estimate::class);
+    }
+
+    /**
      * Get all users associated with this company
      * 
      * @return HasMany

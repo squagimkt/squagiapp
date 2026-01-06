@@ -164,6 +164,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // View company pages
     Route::get('/companies/{company}/view', [AdminCompanyController::class, 'view'])->name('companies.view');
     Route::get('/companies/{company}/team', [AdminCompanyController::class, 'team'])->name('companies.team');
+    Route::get('/companies/{company}/estimates', [AdminCompanyController::class, 'estimates'])->name('companies.estimates');
     Route::get('/companies/{company}/invoices', [AdminCompanyController::class, 'invoices'])->name('companies.invoices');
     Route::get('/companies/{company}/subscriptions', [AdminCompanyController::class, 'subscriptions'])->name('companies.subscriptions');
     Route::get('/companies/{company}/expenses', [AdminCompanyController::class, 'expenses'])->name('companies.expenses');

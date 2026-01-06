@@ -1,0 +1,318 @@
+<template>
+  <AppLayout>
+    <Head :title="`Orçamentos — ${company.name || '—'}`" />
+    <CompanyLayout :company="company" current="estimates">
+      <section class="px-4 md:px-6 pt-0 pb-4 md:pb-6">
+        <div class="flex items-center justify-between mb-5">
+          <h1 class="text-lg font-semibold text-white truncate mb-1 pt-1">Orçamentos</h1>
+          <div class="flex gap-3">
+            <button @click="showStatistics = !showStatistics" class="px-4 py-2 rounded cursor-pointer flex items-center justify-center transition-colors" :class="showStatistics ? 'bg-white hover:bg-neutral-100 text-black' : 'bg-blue-600 hover:bg-blue-700 text-white'" title="Mostrar/Ocultar Estatísticas">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" />
+              </svg>
+            </button>
+            <button 
+              @click="goToCreate" 
+              class="px-4 py-2 bg-white hover:bg-neutral-100 text-black rounded cursor-pointer transition-colors"
+            >
+              Novo
+            </button>
+          </div>
+        </div>
+
+        <div v-show="showStatistics" class="mb-6">
+          <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
+            <div class="bg-neutral-800 p-4 rounded-lg">
+              <h3 class="text-sm text-neutral-400 mb-1">Total de Orçamentos</h3>
+              <p class="text-2xl font-bold text-neutral-100">{{ statistics.total }}</p>
+            </div>
+            <div class="bg-neutral-800 p-4 rounded-lg">
+              <h3 class="text-sm text-neutral-400 mb-1">Rascunho</h3>
+              <p class="text-2xl font-bold text-yellow-500">{{ statistics.pending }}</p>
+            </div>
+            <div class="bg-neutral-800 p-4 rounded-lg">
+              <h3 class="text-sm text-neutral-400 mb-1">Enviados</h3>
+              <p class="text-2xl font-bold text-blue-500">{{ statistics.sent }}</p>
+            </div>
+            <div class="bg-neutral-800 p-4 rounded-lg">
+              <h3 class="text-sm text-neutral-400 mb-1">Aprovados</h3>
+              <p class="text-2xl font-bold text-green-500">{{ statistics.approved }}</p>
+            </div>
+            <div class="bg-neutral-800 p-4 rounded-lg">
+              <h3 class="text-sm text-neutral-400 mb-1">Rejeitados</h3>
+              <p class="text-2xl font-bold text-red-500">{{ statistics.rejected }}</p>
+            </div>
+            <div class="bg-neutral-800 p-4 rounded-lg">
+              <h3 class="text-sm text-neutral-400 mb-1">Valor Total</h3>
+              <p class="text-xl font-bold text-neutral-100">{{ formatCurrency(statistics.total_value) }}</p>
+            </div>
+            <div class="bg-neutral-800 p-4 rounded-lg">
+              <h3 class="text-sm text-neutral-400 mb-1">Valor em Rascunho</h3>
+              <p class="text-xl font-bold text-yellow-500">{{ formatCurrency(statistics.pending_value) }}</p>
+            </div>
+            <div class="bg-neutral-800 p-4 rounded-lg">
+              <h3 class="text-sm text-neutral-400 mb-1">Valor Aprovado</h3>
+              <p class="text-xl font-bold text-green-500">{{ formatCurrency(statistics.approved_value) }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
+          <!-- left: select + input -->
+          <div class="w-full sm:flex sm:items-center gap-3 sm:flex-1">
+            <select 
+              v-model="filters.perPage"
+              @change="search"
+              class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto"
+              :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }"
+            >
+              <option value="10">10</option>
+              <option value="25" selected>25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+              <option value="0">Todos</option>
+            </select>
+
+            <div class="relative w-full sm:flex-1 hidden sm:block">
+              <input 
+                v-model="filters.q"
+                @keyup.enter="handleSearchEnter"
+                @blur="handleSearchBlur"
+                placeholder="Pesquisar" 
+                class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border" 
+                :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }"
+              />
+            </div>
+          </div>
+
+          <!-- Lado Direito: Filtros -->
+          <div class="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <!-- Filtro Status -->
+            <select 
+              v-model="filters.status"
+              class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto"
+              style="background: #262626; color: #818081; border-color: #3a3a3a;"
+              @change="search"
+            >
+              <option value="">Todos os status</option>
+              <option value="Rascunho">Rascunho</option>
+              <option value="Enviado">Enviado</option>
+              <option value="Aprovado">Aprovado</option>
+              <option value="Rejeitado">Rejeitado</option>
+            </select>
+
+            <!-- Filtro Tipo -->
+            <select 
+              v-model="filters.type"
+              class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] w-full sm:w-auto"
+              style="background: #262626; color: #818081; border-color: #3a3a3a;"
+              @change="search"
+            >
+              <option value="">Todos os tipos</option>
+              <option value="Avulso">Avulso</option>
+              <option value="Assinatura">Assinatura</option>
+            </select>
+
+            <!-- Seletor de Período com Calendário Customizado -->
+            <DateRangePicker
+              v-model:model-date-start="filters.dateStart"
+              v-model:model-date-end="filters.dateEnd"
+              @apply="search(true)"
+            />
+          </div>
+        </div>
+
+        <div v-if="estimates.data.length > 0" class="bg-neutral-800 rounded-lg overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full">
+              <thead class="bg-neutral-700">
+                <tr>
+                  <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">ID</th>
+                  <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Data</th>
+                  <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Validade</th>
+                  <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Status</th>
+                  <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300 hidden md:table-cell">Tipo</th>
+                  <th class="px-2 py-2 md:px-4 md:py-3 text-right text-xs md:text-sm font-semibold text-neutral-300">Total</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-neutral-700">
+                <template v-if="estimates.data && estimates.data.length > 0">
+                  <tr v-for="est in estimates.data" :key="est.id" class="hover:bg-neutral-700 cursor-pointer" @click="goToEdit(est.id)">
+                    <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">{{ est.id }}</td>
+                    <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDateShort(est.date) }}</td>
+                    <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ est.duedate_formatted || '-' }}</td>
+                    <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm"><span :class="getStatusClass(est.status)">{{ getStatusLabel(est.status) }}</span></td>
+                    <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{ est.type || '—' }}</td>
+                    <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-right font-semibold text-neutral-100">{{ formatCurrency(est.total) }}</td>
+                  </tr>
+                </template>
+                <tr v-else>
+                  <td colspan="6" class="px-4 py-8 text-center text-neutral-400">Nenhum orçamento encontrado para esta empresa</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div v-else class="text-center py-12" :style="{ background: '#1a1a1a', border: '1px solid #3a3a3a', borderRadius: '0.5rem' }">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-12 h-12 text-neutral-600 mx-auto mb-4"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.566.034-1.08.16-1.123.08-1.131.094-1.976 1.057-1.976 2.192V15.75M4.5 6.75h.75m0 0h.008v.008H5.25V6.75Zm0 2.25h.75m0 0h.008v.008H5.25V9Zm0 2.25h.75m0 0h.008v.008H5.25v-.008Z" /></svg>
+          <h3 class="text-lg font-medium text-neutral-300 mb-2">Nenhum orçamento encontrado</h3>
+          <p class="text-neutral-500">Não há orçamentos para esta empresa com os filtros aplicados.</p>
+        </div>
+
+        <!-- Paginação - Desabilitada quando perPage é 0 (Todos) -->
+        <div v-if="estimates.meta.last_page > 1 && parseInt(filters.perPage) > 0" class="mt-4 flex justify-center">
+          <div class="flex flex-col items-center gap-3">
+            <div class="flex items-center gap-2">
+              <button @click="changePage(estimates.meta.current_page - 1)" :disabled="estimates.meta.current_page === 1" class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600" :class="estimates.meta.current_page === 1 ? 'text-neutral-500' : 'text-neutral-300 hover:bg-neutral-700'">«</button>
+              <div class="flex gap-2">
+                <button v-for="page in paginationPages" :key="page" @click="changePage(page)" class="w-8 h-8 flex items-center justify-center rounded text-sm font-medium" :class="page === estimates.meta.current_page ? 'bg-blue-600 text-white' : 'bg-transparent border border-neutral-600 text-neutral-300 hover:bg-neutral-700'">{{ page }}</button>
+              </div>
+              <button @click="changePage(estimates.meta.current_page + 1)" :disabled="estimates.meta.current_page === estimates.meta.last_page" class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600" :class="estimates.meta.current_page === estimates.meta.last_page ? 'text-neutral-500' : 'text-neutral-300 hover:bg-neutral-700'">»</button>
+            </div>
+            <div class="text-xs md:text-sm text-neutral-300 text-center">Mostrando {{ estimates.meta.from }}-{{ estimates.meta.to }} de {{ estimates.meta.total }} registros</div>
+          </div>
+        </div>
+      </section>
+    </CompanyLayout>
+  </AppLayout>
+</template>
+
+<script setup lang="ts">
+import { usePage, Head, router } from '@inertiajs/vue3'
+import { ref, reactive, computed, watch } from 'vue'
+import { useToast } from 'vue-toastification'
+
+// Import AppLayout component
+import AppLayout from '@/layouts/AppLayout.vue'
+import CompanyLayout from '@/components/CompanyLayout.vue'
+import DateRangePicker from '@/components/DateRangePicker.vue'
+
+const toast = useToast()
+
+const props = defineProps<{
+  company: any
+  estimates: any
+  statistics: any
+  filters: any
+}>()
+
+const company = props.company || {}
+const estimates = ref(props.estimates || { data: [], meta: {} })
+const statistics = ref(props.statistics || {})
+const filters = reactive(props.filters || { q: '', status: '', type: '', dateStart: '', dateEnd: '', perPage: '25' })
+
+const showStatistics = ref(true)
+let searchTimeout: any = null
+
+const paginationPages = computed(() => {
+  const pages = []
+  const start = Math.max(1, estimates.value.meta.current_page - 2)
+  const end = Math.min(estimates.value.meta.last_page, estimates.value.meta.current_page + 2)
+  for (let i = start; i <= end; i++) {
+    pages.push(i)
+  }
+  return pages
+})
+
+function goToCreate() {
+  window.location.href = `/admin/estimates/create?company_id=${company.id}`
+}
+
+function goToEdit(id: number) {
+  window.location.href = `/admin/estimates/${id}/edit`
+}
+
+function handleSearchEnter() {
+  search()
+}
+
+function handleSearchBlur() {
+  clearTimeout(searchTimeout)
+  searchTimeout = setTimeout(() => {
+    search()
+  }, 300)
+}
+
+function search(resetPage = false) {
+  if (resetPage) filters.perPage = '25'
+  
+  router.get(`/admin/companies/${company.id}/estimates`, { ...filters, page: resetPage ? 1 : undefined }, {
+    preserveScroll: false,
+    onSuccess: (page: any) => {
+      estimates.value = page.props.estimates
+      statistics.value = page.props.statistics
+    }
+  })
+}
+
+function changePage(pageNum: number) {
+  router.get(`/admin/companies/${company.id}/estimates`, { ...filters, page: pageNum }, {
+    preserveScroll: false,
+    onSuccess: (page: any) => {
+      estimates.value = page.props.estimates
+      statistics.value = page.props.statistics
+    }
+  })
+}
+
+function formatDateShort(date: string | null | undefined): string {
+  if (!date) return '-'
+  try {
+    const d = new Date(date)
+    if (isNaN(d.getTime())) return '-'
+    const dd = String(d.getDate()).padStart(2, '0')
+    const mm = String(d.getMonth() + 1).padStart(2, '0')
+    const yy = String(d.getFullYear()).slice(-2)
+    return `${dd}/${mm}/${yy}`
+  } catch (e) {
+    return '-'
+  }
+}
+
+function formatCurrency(value: number | null | undefined): string {
+  if (!value) return 'R$ 0,00'
+  return 'R$ ' + parseFloat(String(value || 0)).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+}
+
+function getStatusClass(status: string | null | undefined): string {
+  if (!status) return 'inline-block px-3 py-1 text-xs font-medium rounded text-neutral-300 bg-neutral-700'
+  
+  const s = String(status).toLowerCase().trim()
+  const baseClass = 'inline-block px-3 py-1 text-xs font-medium rounded'
+  
+  switch (s) {
+    case 'aprovado':
+      return `${baseClass} text-green-900 bg-green-500`
+    case 'enviado':
+      return `${baseClass} text-blue-900 bg-blue-400`
+    case 'rascunho':
+      return `${baseClass} text-yellow-900 bg-yellow-400`
+    case 'rejeitado':
+      return `${baseClass} text-red-900 bg-red-500`
+    default:
+      return `${baseClass} text-neutral-300 bg-neutral-700`
+  }
+}
+
+function getStatusLabel(status: string | null | undefined): string {
+  if (!status) return '-'
+  
+  const s = String(status).toLowerCase().trim()
+  const labels: Record<string, string> = {
+    'aprovado': 'Aprovado',
+    'enviado': 'Enviado',
+    'rascunho': 'Rascunho',
+    'rejeitado': 'Rejeitado',
+  }
+  
+  return labels[s] || status
+}
+</script>
+
+<style scoped>
+</style>
