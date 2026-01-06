@@ -276,19 +276,17 @@ function getStatusClass(status: string | null | undefined): string {
   
   const s = String(status).toLowerCase().trim()
   const baseClass = 'inline-block px-3 py-1 text-xs font-medium rounded'
-  
-  switch (s) {
-    case 'aprovado':
-      return `${baseClass} text-green-900 bg-green-500`
-    case 'enviado':
-      return `${baseClass} text-blue-900 bg-blue-400`
-    case 'rascunho':
-      return `${baseClass} text-yellow-900 bg-yellow-400`
-    case 'rejeitado':
-      return `${baseClass} text-red-900 bg-red-500`
-    default:
-      return `${baseClass} text-neutral-300 bg-neutral-700`
+  const classes: Record<string, string> = {
+    'approved': `${baseClass} text-green-900 bg-green-500`,
+    'aprovado': `${baseClass} text-green-900 bg-green-500`,
+    'sent': `${baseClass} text-blue-900 bg-blue-400`,
+    'enviado': `${baseClass} text-blue-900 bg-blue-400`,
+    'draft': `${baseClass} text-yellow-900 bg-yellow-400`,
+    'rascunho': `${baseClass} text-yellow-900 bg-yellow-400`,
+    'rejected': `${baseClass} text-red-900 bg-red-500`,
+    'rejeitado': `${baseClass} text-red-900 bg-red-500`,
   }
+  return classes[s] || `${baseClass} text-neutral-300 bg-neutral-700`
 }
 
 function getStatusLabel(status: string | null | undefined): string {
@@ -296,9 +294,13 @@ function getStatusLabel(status: string | null | undefined): string {
   
   const s = String(status).toLowerCase().trim()
   const labels: Record<string, string> = {
+    'approved': 'Aprovado',
     'aprovado': 'Aprovado',
+    'sent': 'Enviado',
     'enviado': 'Enviado',
+    'draft': 'Rascunho',
     'rascunho': 'Rascunho',
+    'rejected': 'Rejeitado',
     'rejeitado': 'Rejeitado',
   }
   
