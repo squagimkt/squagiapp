@@ -91,7 +91,7 @@
               style="background: #262626; color: #818081; border-color: #3a3a3a;"
               @change="search"
             >
-              <option value="" selected>Todos os status</option>
+              <option value="">Todos os status</option>
               <option value="pending">Pendente</option>
               <option value="accepted">Aceito</option>
               <option value="rejected">Recusado</option>
@@ -105,7 +105,7 @@
               style="background: #262626; color: #818081; border-color: #3a3a3a;"
               @change="search"
             >
-              <option value="" selected>Todos os tipos</option>
+              <option value="">Todos os tipos</option>
               <option value="Avulso">Avulso</option>
               <option value="Assinatura">Assinatura</option>
             </select>
@@ -177,7 +177,7 @@
 
 <script setup lang="ts">
 import { usePage, Head, router } from '@inertiajs/vue3'
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 
 // Import AppLayout component
@@ -186,6 +186,7 @@ import CompanyLayout from '@/components/CompanyLayout.vue'
 import DateRangePicker from '@/components/DateRangePicker.vue'
 
 const toast = useToast()
+const page = usePage()
 
 const props = defineProps<{
   company: any
@@ -197,7 +198,26 @@ const props = defineProps<{
 const company = props.company || {}
 const estimates = ref(props.estimates || { data: [], meta: {} })
 const statistics = ref(props.statistics || {})
-const filters = reactive(props.filters || { q: '', status: '', type: '', dateStart: '', dateEnd: '', perPage: '25' })
+
+const getDefaultFilters = (serverFilters: any = {}) => {
+  const perPageValue = serverFilters.perPage !== undefined && serverFilters.perPage !== null 
+    ? String(serverFilters.perPage)
+    : '25'
+  
+  return {
+    q: serverFilters.q || '',
+    status: serverFilters.status || '',
+    type: serverFilters.type || '',
+    dateStart: serverFilters.dateStart || '',
+    dateEnd: serverFilters.dateEnd || '',
+    perPage: perPageValue
+  }
+}
+
+const initFilters = (page.props as any).filters || {}
+const filters = ref(getDefaultFilters(initFilters))
+
+watch(() => (page.props as any).filters, (nf) => { if (nf) filters.value = getDefaultFilters(nf) }, { immediate: true })
 
 const showStatistics = ref(false)
 let searchTimeout: any = null
@@ -231,10 +251,31 @@ function handleSearchBlur() {
   }, 300)
 }
 
-function search(resetPage = false) {
-  if (resetPage) filters.perPage = '25'
+function buildQuery() {
+  const data: Record<string, any> = {}
+  const f = filters.value as Record<string, any>
+
+  // Converter perPage para número
+  const perPageNum = f.perPage !== undefined && f.perPage !== null && f.perPage !== '' 
+    ? parseInt(f.perPage) 
+    : 25
+  data.perPage = perPageNum
   
-  router.get(`/admin/companies/${company.id}/estimates`, { ...filters, page: resetPage ? 1 : undefined }, {
+  if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
+  if (f.status && String(f.status).trim() !== '') data.status = String(f.status).trim()
+  if (f.type && String(f.type).trim() !== '') data.type = String(f.type).trim()
+
+  // Envia datas, mesmo vazias
+  data.dateStart = f.dateStart || ''
+  data.dateEnd = f.dateEnd || ''
+
+  return data
+}
+
+function search(resetPage = false) {
+  if (resetPage) filters.value.perPage = '25'
+  
+  router.get(`/admin/companies/${company.id}/estimates`, { ...buildQuery(), page: resetPage ? 1 : undefined }, {
     preserveScroll: false,
     onSuccess: (page: any) => {
       estimates.value = page.props.estimates
@@ -244,7 +285,7 @@ function search(resetPage = false) {
 }
 
 function changePage(pageNum: number) {
-  router.get(`/admin/companies/${company.id}/estimates`, { ...filters, page: pageNum }, {
+  router.get(`/admin/companies/${company.id}/estimates`, { ...buildQuery(), page: pageNum }, {
     preserveScroll: false,
     onSuccess: (page: any) => {
       estimates.value = page.props.estimates
