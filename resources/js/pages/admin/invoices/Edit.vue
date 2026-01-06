@@ -442,7 +442,7 @@
       </div>
 
       <!-- Related Invoices Section -->
-      <div class="mt-6" v-if="relatedInvoices.length > 0">
+      <div class="mt-6" v-if="relatedInvoices.length > 0 || (invoice?.parent_invoice_id && invoice?.parent_invoice?.id)">
         <div class="bg-neutral-800 p-4 rounded-lg">
           <h3 class="text-lg font-semibold text-neutral-100 mb-4">
             {{ invoice?.parent_invoice_id ? 'Assinatura e Faturas Relacionadas' : 'Faturas Filhas' }}
