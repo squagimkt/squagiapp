@@ -405,6 +405,11 @@ class InvoiceController extends Controller
     {
         $invoice->load(['items', 'payments', 'company', 'lead', 'coupon', 'parentInvoice', 'childInvoices']);
         
+        // Também carregar as childInvoices da parentInvoice para mostrar as irmãs
+        if ($invoice->parentInvoice) {
+            $invoice->parentInvoice->load('childInvoices');
+        }
+        
         // Add calculated status_label for partially paid invoices
         $paidValue = $invoice->payments ? $invoice->payments->sum('value') : 0;
         if ($invoice->status === StatusEnum::INVOICE_PENDING && $paidValue > 0.01 && $paidValue < $invoice->total) {
