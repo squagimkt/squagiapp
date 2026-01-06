@@ -24,7 +24,7 @@
         <div v-show="showStatistics" class="mb-6">
           <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
             <div class="bg-neutral-800 p-4 rounded-lg">
-              <h3 class="text-sm text-neutral-400 mb-1">Total de Orçamentos</h3>
+              <h3 class="text-sm text-neutral-400 mb-1">Total</h3>
               <p class="text-2xl font-bold text-neutral-100">{{ statistics.total }}</p>
             </div>
             <div class="bg-neutral-800 p-4 rounded-lg">
@@ -91,7 +91,7 @@
               style="background: #262626; color: #818081; border-color: #3a3a3a;"
               @change="search"
             >
-              <option value="" selected>Todos os status</option>
+              <option value="">Todos os status</option>
               <option value="pending">Pendente</option>
               <option value="accepted">Aceito</option>
               <option value="rejected">Recusado</option>
@@ -105,7 +105,7 @@
               style="background: #262626; color: #818081; border-color: #3a3a3a;"
               @change="search"
             >
-              <option value="" selected>Todos os tipos</option>
+              <option value="">Todos os tipos</option>
               <option value="Avulso">Avulso</option>
               <option value="Assinatura">Assinatura</option>
             </select>
