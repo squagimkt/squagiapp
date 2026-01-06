@@ -12,6 +12,12 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" />
               </svg>
             </button>
+            <button 
+              @click="goToCreate" 
+              class="px-4 py-2 bg-white hover:bg-neutral-100 text-black rounded cursor-pointer transition-colors"
+            >
+              Novo
+            </button>
           </div>
         </div>
 
@@ -64,9 +70,7 @@
                 <th class="px-6 py-3 text-left text-neutral-300 text-sm font-medium">Próx. Vencimento</th>
                 <th class="px-6 py-3 text-left text-neutral-300 text-sm font-medium">Período</th>
                 <th class="px-6 py-3 text-left text-neutral-300 text-sm font-medium">Status</th>
-                <th class="px-6 py-3 text-left text-neutral-300 text-sm font-medium">Ciclos</th>
                 <th class="px-6 py-3 text-right text-neutral-300 text-sm font-medium">Valor</th>
-                <th class="px-6 py-3 text-right text-neutral-300 text-sm font-medium">Saldo</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-neutral-700">
@@ -78,7 +82,7 @@
               >
                 <td class="px-6 py-4 text-neutral-100 font-medium">#{{ subscription.id }}</td>
                 <td class="px-6 py-4 text-neutral-300">{{ formatDateTable(subscription.date) }}</td>
-                <td class="px-6 py-4 text-neutral-300">{{ subscription.duedate_formatted || '-' }}</td>
+                <td class="px-6 py-4 text-neutral-300">{{ subscription.next_child_duedate_formatted || '-' }}</td>
                 <td class="px-6 py-4 text-neutral-300">
                   <span class="text-xs bg-neutral-700 px-2 py-1 rounded">{{ getPeriodLabel(subscription.recurrence_period) }}</span>
                 </td>
@@ -87,9 +91,7 @@
                     {{ getStatusLabel(subscription.status) }}
                   </span>
                 </td>
-                <td class="px-6 py-4 text-neutral-300">{{ subscription.total_cycles !== null ? subscription.child_count + 1 : 'Infinito' }}</td>
                 <td class="px-6 py-4 text-right text-neutral-100 font-medium">{{ subscription.total_formatted }}</td>
-                <td class="px-6 py-4 text-right" :class="subscription.balance > 0 ? 'text-yellow-500' : 'text-green-400'">{{ subscription.balance_formatted }}</td>
               </tr>
             </tbody>
           </table>
@@ -117,7 +119,14 @@ const company = props.company || {}
 const subscriptions = props.subscriptions || []
 const statistics = props.statistics || {}
 
-const showStatistics = ref(true)
+const showStatistics = ref(false)
+
+/**
+ * Navigate to create invoice page
+ */
+function goToCreate() {
+  window.location.href = `/admin/invoices/create?company_id=${company.id}&type=Assinatura`
+}
 
 /**
  * Navigate to invoice detail page

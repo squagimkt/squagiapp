@@ -550,12 +550,42 @@ class CompanyController extends Controller
             ->where('type', 'Assinatura')
             ->where('infinite_recurrence', true)
             ->whereNull('parent_invoice_id')  // Only masters
-            ->with(['payments', 'asaas', 'childInvoices'])
+            ->with(['payments', 'asaas', 'childInvoices.payments'])
             ->orderBy('created_at', 'desc')
             ->get();
 
         // Format subscription data
         $subscriptionsData = collect($subscriptions)->map(function ($invoice) {
+            // Get next child invoice's duedate (the one that will be generated next)
+            $nextChildDuedate = null;
+            if ($invoice->childInvoices && $invoice->childInvoices->count() > 0) {
+                // Get the last child invoice's duedate (most recent)
+                $lastChild = $invoice->childInvoices->sortBy('duedate')->last();
+                $nextChildDuedate = $lastChild?->duedate;
+            }
+            
+            $nextChildDuedateFormatted = $nextChildDuedate 
+                ? \Carbon\Carbon::parse($nextChildDuedate)->format('d/m/Y')
+                : null;
+            
+            // Check if ALL child invoices are paid
+            $allChildrenPaid = true;
+            if ($invoice->childInvoices && $invoice->childInvoices->count() > 0) {
+                foreach ($invoice->childInvoices as $child) {
+                    $paidValue = $child->payments->sum('value');
+                    if ($paidValue < $child->total) {
+                        $allChildrenPaid = false;
+                        break;
+                    }
+                }
+            }
+            
+            // Status: if not all children are paid, status is pending
+            $effectiveStatus = $invoice->status;
+            if ($invoice->status === StatusEnum::INVOICE_PAID && !$allChildrenPaid) {
+                $effectiveStatus = StatusEnum::INVOICE_PENDING;
+            }
+            
             $balance = $invoice->total - $invoice->payments->sum('value');
             $paidValue = $invoice->payments->sum('value');
             
@@ -563,19 +593,20 @@ class CompanyController extends Controller
                 'id' => $invoice->id,
                 'hash' => $invoice->hash,
                 'type' => $invoice->type,
-                'status' => $invoice->status,
+                'status' => $effectiveStatus,
                 'date' => $invoice->created_at,
                 'duedate' => $invoice->duedate,
                 'duedate_formatted' => $invoice->duedate 
                     ? \Carbon\Carbon::parse($invoice->duedate)->format('d/m/Y') 
                     : null,
+                'next_child_duedate_formatted' => $nextChildDuedateFormatted,
                 'total' => $invoice->total,
                 'total_formatted' => 'R$ ' . number_format($invoice->total, 2, ',', '.'),
                 'balance' => $balance,
                 'balance_formatted' => 'R$ ' . number_format($balance, 2, ',', '.'),
                 'paid_value' => $paidValue,
                 'paid_value_formatted' => 'R$ ' . number_format($paidValue, 2, ',', '.'),
-                'is_overdue' => $invoice->status === StatusEnum::INVOICE_PENDING && $invoice->duedate < now(),
+                'is_overdue' => $effectiveStatus === StatusEnum::INVOICE_PENDING && $invoice->duedate < now(),
                 'asaas_status' => $invoice->asaas?->status ?? null,
                 'asaas_url' => $invoice->asaas?->asaas_invoice_url ?? null,
                 'client_note' => $invoice->clientnote,
