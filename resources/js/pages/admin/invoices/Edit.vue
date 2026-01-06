@@ -728,6 +728,48 @@ const invoiceStatusClass = computed(() => {
   return classes[s] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 })
 
+/**
+ * Função genérica para obter classe CSS de status de qualquer fatura
+ */
+function getStatusClass(status: string | null | undefined): string {
+  if (!status) return 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+  const s = String(status).toLowerCase().trim()
+  const classes: Record<string,string> = {
+    'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'paid': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'pago': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'refund': 'px-2 py-1 rounded bg-gray-700/50 text-gray-300',
+    'reembolso': 'px-2 py-1 rounded bg-gray-700/50 text-gray-300',
+    'partial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'parcial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400'
+  }
+  return classes[s] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+}
+
+/**
+ * Função genérica para obter label formatado de status de qualquer fatura
+ */
+function getStatusLabel(status: string | null | undefined): string {
+  if (!status) return '-'
+  const s = String(status).toLowerCase().trim()
+  const labels: Record<string,string> = {
+    'pending': 'Pendente',
+    'pendente': 'Pendente',
+    'paid': 'Pago',
+    'pago': 'Pago',
+    'canceled': 'Cancelado',
+    'cancelado': 'Cancelado',
+    'refund': 'Reembolso',
+    'reembolso': 'Reembolso',
+    'partial': 'Parcial',
+    'parcial': 'Parcial'
+  }
+  return labels[s] || status || '-'
+}
+
 const invoiceStatusLabel = computed(() => {
   const raw = invoice?.status_label || invoice?.status || ''
   const s = String(raw).toLowerCase().trim()
@@ -1411,25 +1453,31 @@ function isSubscription(): boolean {
  */
 const relatedInvoices = computed(() => {
   try {
-    if (!invoice) return []
+    if (!invoice) {
+      return []
+    }
     
     // Se é filha (tem parent_invoice_id), retorna as irmãs (filhas da mestre)
     if (invoice.parent_invoice_id) {
       // Tenta via parent_invoice primeiro
-      if (invoice.parent_invoice && invoice.parent_invoice.child_invoices) {
-        return (invoice.parent_invoice.child_invoices || [])
-          .filter((inv: any) => inv && inv.id !== invoice.id) // Exclui a fatura atual
+      if (invoice.parent_invoice?.child_invoices && Array.isArray(invoice.parent_invoice.child_invoices)) {
+        const relatives = invoice.parent_invoice.child_invoices
+          .filter((inv: any) => inv && inv.id && inv.id !== invoice.id) // Exclui a fatura atual e valida
           .sort((a: any, b: any) => (a?.id || 0) - (b?.id || 0))
+        return relatives || []
       }
       // Se não tiver via relação, retorna vazio mas não quebra
       return []
     }
     
     // Se é mestre (sem parent_invoice_id), retorna as filhas
-    if (invoice.child_invoices && Array.isArray(invoice.child_invoices)) {
-      return (invoice.child_invoices || [])
-        .filter((inv: any) => inv) // Remove items null/undefined
-        .sort((a: any, b: any) => (a?.id || 0) - (b?.id || 0))
+    if (!invoice.parent_invoice_id && invoice.child_invoices) {
+      if (Array.isArray(invoice.child_invoices)) {
+        const children = invoice.child_invoices
+          .filter((inv: any) => inv && inv.id) // Remove items null/undefined e valida ID
+          .sort((a: any, b: any) => (a?.id || 0) - (b?.id || 0))
+        return children || []
+      }
     }
     
     return []
