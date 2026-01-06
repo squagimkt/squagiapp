@@ -88,10 +88,10 @@
               @change="search"
             >
               <option value="">Todos os status</option>
-              <option value="Rascunho">Rascunho</option>
-              <option value="Enviado">Enviado</option>
-              <option value="Aprovado">Aprovado</option>
-              <option value="Rejeitado">Rejeitado</option>
+              <option value="pending">Pendente</option>
+              <option value="accepted">Aceito</option>
+              <option value="rejected">Recusado</option>
+              <option value="expired">Expirado</option>
             </select>
 
             <!-- Filtro Tipo -->
@@ -277,14 +277,10 @@ function getStatusClass(status: string | null | undefined): string {
   const s = String(status).toLowerCase().trim()
   const baseClass = 'inline-block px-3 py-1 text-xs font-medium rounded'
   const classes: Record<string, string> = {
-    'approved': `${baseClass} text-green-900 bg-green-500`,
-    'aprovado': `${baseClass} text-green-900 bg-green-500`,
-    'sent': `${baseClass} text-blue-900 bg-blue-400`,
-    'enviado': `${baseClass} text-blue-900 bg-blue-400`,
-    'draft': `${baseClass} text-yellow-900 bg-yellow-400`,
-    'rascunho': `${baseClass} text-yellow-900 bg-yellow-400`,
+    'pending': `${baseClass} text-yellow-900 bg-yellow-500`,
+    'accepted': `${baseClass} text-green-900 bg-green-500`,
     'rejected': `${baseClass} text-red-900 bg-red-500`,
-    'rejeitado': `${baseClass} text-red-900 bg-red-500`,
+    'expired': `${baseClass} text-gray-900 bg-gray-500`,
   }
   return classes[s] || `${baseClass} text-neutral-300 bg-neutral-700`
 }
@@ -294,14 +290,10 @@ function getStatusLabel(status: string | null | undefined): string {
   
   const s = String(status).toLowerCase().trim()
   const labels: Record<string, string> = {
-    'approved': 'Aprovado',
-    'aprovado': 'Aprovado',
-    'sent': 'Enviado',
-    'enviado': 'Enviado',
-    'draft': 'Rascunho',
-    'rascunho': 'Rascunho',
-    'rejected': 'Rejeitado',
-    'rejeitado': 'Rejeitado',
+    'pending': 'Pendente',
+    'accepted': 'Aceito',
+    'rejected': 'Recusado',
+    'expired': 'Expirado',
   }
   
   return labels[s] || status

@@ -463,14 +463,14 @@ class CompanyController extends Controller
         $allEstimates = $statsQuery->get();
         $statistics = [
             'total' => $allEstimates->count(),
-            'pending' => $allEstimates->where('status', 'Rascunho')->count(),
-            'sent' => $allEstimates->where('status', 'Enviado')->count(),
-            'approved' => $allEstimates->where('status', 'Aprovado')->count(),
-            'rejected' => $allEstimates->where('status', 'Rejeitado')->count(),
+            'pending' => $allEstimates->where('status', 'pending')->count(),
+            'sent' => $allEstimates->where('status', 'accepted')->count(),
+            'approved' => $allEstimates->where('status', 'accepted')->count(),
+            'rejected' => $allEstimates->where('status', 'rejected')->count(),
             'total_value' => $allEstimates->sum('total'),
-            'pending_value' => $allEstimates->where('status', 'Rascunho')->sum('total'),
-            'sent_value' => $allEstimates->where('status', 'Enviado')->sum('total'),
-            'approved_value' => $allEstimates->where('status', 'Aprovado')->sum('total'),
+            'pending_value' => $allEstimates->where('status', 'pending')->sum('total'),
+            'sent_value' => $allEstimates->where('status', 'accepted')->sum('total'),
+            'approved_value' => $allEstimates->where('status', 'accepted')->sum('total'),
         ];
 
         return Inertia::render('admin/company/estimates', [
