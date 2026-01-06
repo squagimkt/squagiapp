@@ -403,7 +403,7 @@ class InvoiceController extends Controller
 
     public function edit(Invoice $invoice)
     {
-        $invoice->load(['items', 'payments', 'company', 'lead', 'coupon']);
+        $invoice->load(['items', 'payments', 'company', 'lead', 'coupon', 'parentInvoice', 'childInvoices']);
         
         // Add calculated status_label for partially paid invoices
         $paidValue = $invoice->payments ? $invoice->payments->sum('value') : 0;

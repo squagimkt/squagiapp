@@ -440,6 +440,62 @@
           </div>
         </div>
       </div>
+
+      <!-- Related Invoices Section -->
+      <div class="mt-6" v-if="relatedInvoices.length > 0">
+        <div class="bg-neutral-800 p-4 rounded-lg">
+          <h3 class="text-lg font-semibold text-neutral-100 mb-4">
+            {{ invoice?.parent_invoice_id ? 'Assinatura e Faturas Relacionadas' : 'Faturas Filhas' }}
+          </h3>
+          
+          <div class="overflow-x-auto">
+            <table class="w-full">
+              <thead class="bg-neutral-700">
+                <tr>
+                  <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">ID</th>
+                  <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Vencimento</th>
+                  <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-neutral-700">
+                <!-- Se for filha, mostrar a mestre primeiro -->
+                <tr 
+                  v-if="invoice?.parent_invoice_id && invoice.parent_invoice" 
+                  @click="goToInvoice(invoice.parent_invoice.id)"
+                  class="hover:bg-neutral-700 cursor-pointer bg-neutral-700/30 font-semibold transition-colors"
+                >
+                  <td class="px-4 py-3 text-neutral-100">
+                    #{{ invoice.parent_invoice.id }}
+                    <span class="text-xs text-neutral-400 ml-2">(Master)</span>
+                  </td>
+                  <td class="px-4 py-3 text-neutral-300">{{ formatDateShort(invoice.parent_invoice.duedate) }}</td>
+                  <td class="px-4 py-3">
+                    <span :class="getStatusClass(invoice.parent_invoice.status)">
+                      {{ getStatusLabel(invoice.parent_invoice.status) }}
+                    </span>
+                  </td>
+                </tr>
+                
+                <!-- Listar as filhas ou irmãs -->
+                <tr 
+                  v-for="related in relatedInvoices" 
+                  :key="related.id"
+                  @click="goToInvoice(related.id)"
+                  class="hover:bg-neutral-700 cursor-pointer transition-colors"
+                >
+                  <td class="px-4 py-3 text-neutral-100">#{{ related.id }}</td>
+                  <td class="px-4 py-3 text-neutral-300">{{ formatDateShort(related.duedate) }}</td>
+                  <td class="px-4 py-3">
+                    <span :class="getStatusClass(related.status)">
+                      {{ getStatusLabel(related.status) }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
   </AppLayout>
 </template>
@@ -1347,6 +1403,48 @@ async function cancelSubscription() {
 
 function isSubscription(): boolean {
   return invoice?.type === 'Assinatura' && (invoice?.infinite_recurrence === true || (invoice?.recurrence_period && invoice?.recurrence_period !== 'none'))
+}
+
+/**
+ * Obtém as faturas relacionadas (filhas ou mestre+irmãs)
+ */
+const relatedInvoices = computed(() => {
+  if (!invoice) return []
+  
+  // Se é filha (tem parent_invoice_id), retorna as irmãs (filhas da mestre)
+  if (invoice.parent_invoice_id && invoice.parent_invoice) {
+    return (invoice.parent_invoice.child_invoices || [])
+      .filter((inv: any) => inv.id !== invoice.id) // Exclui a fatura atual
+      .sort((a: any, b: any) => (a.id || 0) - (b.id || 0))
+  }
+  
+  // Se é mestre (sem parent_invoice_id), retorna as filhas
+  return (invoice.child_invoices || [])
+    .sort((a: any, b: any) => (a.id || 0) - (b.id || 0))
+})
+
+/**
+ * Navega para uma fatura relacionada
+ */
+function goToInvoice(invoiceId: number) {
+  window.location.href = `/admin/invoices/${invoiceId}/edit`
+}
+
+/**
+ * Formata datas no padrão curto DD/MM/YY
+ */
+function formatDateShort(date: string | null | undefined): string {
+  if (!date) return '-'
+  try {
+    const d = new Date(date)
+    if (isNaN(d.getTime())) return '-'
+    const dd = String(d.getDate()).padStart(2, '0')
+    const mm = String(d.getMonth() + 1).padStart(2, '0')
+    const yy = String(d.getFullYear()).slice(-2)
+    return `${dd}/${mm}/${yy}`
+  } catch (e) {
+    return '-'
+  }
 }
 
 /**
