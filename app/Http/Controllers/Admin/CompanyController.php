@@ -405,6 +405,7 @@ class CompanyController extends Controller
                         'hash' => $estimate->hash,
                         'type' => $estimate->type,
                         'status' => $estimate->status,
+                        'status_label' => $estimate->status,
                         'date' => $estimate->created_at,
                         'duedate' => $estimate->duedate,
                         'duedate_formatted' => $estimate->duedate 
@@ -435,6 +436,7 @@ class CompanyController extends Controller
                         'hash' => $estimate->hash,
                         'type' => $estimate->type,
                         'status' => $estimate->status,
+                        'status_label' => $estimate->status,
                         'date' => $estimate->created_at,
                         'duedate' => $estimate->duedate,
                         'duedate_formatted' => $estimate->duedate 

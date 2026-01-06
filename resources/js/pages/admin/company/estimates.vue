@@ -134,7 +134,7 @@
                     <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">{{ est.id }}</td>
                     <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDateShort(est.date) }}</td>
                     <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ est.duedate_formatted || '-' }}</td>
-                    <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm"><span :class="getStatusClass(est.status)">{{ getStatusLabel(est.status) }}</span></td>
+                    <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm"><span :class="getStatusClass(est.status_label || est.status)">{{ getStatusLabel(est.status_label || est.status) }}</span></td>
                     <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300 hidden md:table-cell">{{ est.type || '—' }}</td>
                     <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-right font-semibold text-neutral-100">{{ formatCurrency(est.total) }}</td>
                   </tr>
