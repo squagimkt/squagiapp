@@ -91,7 +91,7 @@
               style="background: #262626; color: #818081; border-color: #3a3a3a;"
               @change="search"
             >
-              <option value="">Todos os status</option>
+              <option value="" selected>Todos os status</option>
               <option value="pending">Pendente</option>
               <option value="accepted">Aceito</option>
               <option value="rejected">Recusado</option>
@@ -105,7 +105,7 @@
               style="background: #262626; color: #818081; border-color: #3a3a3a;"
               @change="search"
             >
-              <option value="">Todos os tipos</option>
+              <option value="" selected>Todos os tipos</option>
               <option value="Avulso">Avulso</option>
               <option value="Assinatura">Assinatura</option>
             </select>
