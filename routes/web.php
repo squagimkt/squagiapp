@@ -242,6 +242,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::delete('/invoices/{invoice}', [\App\Http\Controllers\Admin\InvoiceController::class, 'destroy'])->name('invoices.destroy');
     Route::get('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoiceController::class, 'payments'])->name('invoices.payments');
     Route::post('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'store'])->name('invoices.payments.store');
+    // Cancelar assinatura infinita
+    Route::post('/invoices/{invoice}/cancel-subscription', [\App\Http\Controllers\Admin\InvoiceController::class, 'cancelSubscription'])->name('invoices.cancel-subscription');
     // Reenviar webhooks
     Route::post('/invoices/{invoice}/resend-webhook', [\App\Http\Controllers\Admin\InvoiceController::class, 'resendWebhook'])->name('invoices.resend-webhook');
     Route::post('/estimates/{estimate}/resend-webhook', [\App\Http\Controllers\Admin\EstimateController::class, 'resendWebhook'])->name('estimates.resend-webhook');

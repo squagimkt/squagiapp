@@ -199,6 +199,11 @@
                 class="block w-full text-left px-4 py-2 text-sm text-green-300 hover:bg-green-700/30">
                 Pagamento
               </button>
+              <button v-if="currentInvoice && isSubscription(currentInvoice) && !isCanceledSubscription(currentInvoice)"
+                @click="cancelSubscription(currentInvoice.id); closeMenu()"
+                class="block w-full text-left px-4 py-2 text-sm text-orange-300 hover:bg-orange-700/30">
+                Cancelar Assinatura
+              </button>
               <button v-if="currentInvoice && canDelete(currentInvoice)"
                 @click="confirmDelete(currentInvoice.id); closeMenu()"
                 class="block w-full text-left px-4 py-2 text-sm text-red-300 hover:bg-red-700/30">Deletar</button>
@@ -459,6 +464,94 @@ function isCancelled(inv: any): boolean {
 function confirmDelete(id: number) {
   if (confirm('Tem certeza que deseja excluir esta fatura?')) {
     router.delete(`/admin/invoices/${id}`, { preserveScroll: true, onSuccess: () => { changePage(invoices.value.meta.current_page) } })
+  }
+}
+
+function isSubscription(inv: any): boolean {
+  // Mostra a opção "Cancelar Assinatura" se:
+  // 1. É tipo Assinatura E
+  // 2. (É fatura mestre com infinite_recurrence OU é fatura filha cuja mestre tem infinite_recurrence) E
+  // 3. Ainda não foi cancelada
+  
+  if (inv.type !== 'Assinatura') {
+    return false
+  }
+
+  // Se é fatura mestre (sem parent_invoice_id)
+  if (!inv.parent_invoice_id) {
+    return inv.infinite_recurrence === true || (inv.recurrence_period && inv.recurrence_period !== 'none')
+  }
+
+  // Se é fatura filha (tem parent_invoice_id)
+  // Verifica se a mestre tem infinite_recurrence
+  if (inv.parent_invoice) {
+    return inv.parent_invoice.infinite_recurrence === true
+  }
+
+  return false
+}
+
+/**
+ * Verifica se uma assinatura foi cancelada
+ * 
+ * Lógica refinada:
+ * - Para filha: is_recurring = false indica cancelamento
+ * - Para mestre: total_cycles !== null indica que foi completada/cancelada
+ */
+function isCanceledSubscription(inv: any): boolean {
+  // Se não é assinatura, não pode estar cancelada
+  if (inv.type !== 'Assinatura') {
+    return false
+  }
+
+  // Se é fatura filha (tem parent_invoice_id)
+  if (inv.parent_invoice_id) {
+    // Filha: verifica se is_recurring é false (foi zerada no cancelamento)
+    return inv.is_recurring === false
+  }
+
+  // Se é fatura mestre (sem parent_invoice_id)
+  // Mestre: verifica se total_cycles foi preenchido (significa que foi cancelada/concluída)
+  if (!inv.parent_invoice_id) {
+    return inv.total_cycles !== null && inv.total_cycles !== undefined
+  }
+
+  return false
+}
+
+async function cancelSubscription(invoiceId: number) {
+  if (!confirm('Tem certeza que deseja cancelar esta assinatura? Nenhuma nova fatura será gerada.')) {
+    return
+  }
+
+  try {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    const res = await fetch(`/admin/invoices/${invoiceId}/cancel-subscription`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': token
+      }
+    })
+
+    const data = await res.json()
+    if (res.ok && data.success) {
+      // Mostrar notificação se disponível
+      const msg = data.message || 'Assinatura cancelada com sucesso'
+      alert(msg)
+      
+      // Recarregar a lista após 1 segundo
+      setTimeout(() => {
+        changePage(invoices.value.meta.current_page)
+      }, 1000)
+    } else {
+      const errorMsg = data.error || data.message || 'Erro ao cancelar assinatura'
+      alert(errorMsg)
+    }
+    closeMenu()
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : 'Erro desconhecido'
+    alert('Erro ao cancelar assinatura: ' + msg)
   }
 }
 

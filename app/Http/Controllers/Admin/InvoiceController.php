@@ -35,7 +35,7 @@ class InvoiceController extends Controller
             'perPage' => (int) $request->input('perPage', 25)
         ];
 
-        $query = Invoice::with(['company', 'lead', 'payments']);
+        $query = Invoice::with(['company', 'lead', 'payments', 'parentInvoice']);
 
         // Apply filters
         if ($filters['q']) {
@@ -726,6 +726,143 @@ class InvoiceController extends Controller
             return response()->json([
                 'success' => false,
                 'error' => 'Erro ao reenviar webhook: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Cancelar uma assinatura infinita
+     * Regras:
+     * - Fatura Filha + Status = Pending: Cancela filha + Desativa infinite_recurrence da mestre
+     * - Fatura Filha + Status ≠ Pending: APENAS Desativa infinite_recurrence da mestre
+     * - Fatura Mestre + Status = Pending: Cancela mestre + Desativa infinite_recurrence + Limpa recorrência
+     * - Fatura Mestre + Status ≠ Pending: APENAS Desativa infinite_recurrence
+     */
+    public function cancelSubscription(Invoice $invoice)
+    {
+        try {
+            // Validações
+            if ($invoice->type !== 'Assinatura') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Apenas assinaturas podem ser canceladas por este método'
+                ], 422);
+            }
+
+            // Verificar se é recorrência infinita ou tem configuração de recorrência
+            if (!$invoice->infinite_recurrence && !$invoice->recurrence_period) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Esta assinatura não possui configuração de recorrência'
+                ], 422);
+            }
+
+            // Se for filha (tem parent_invoice_id)
+            if ($invoice->parent_invoice_id !== null) {
+                $master = $invoice->parentInvoice;
+                
+                // Apenas muda status para canceled se o status atual for pending
+                $updateChildData = [];
+                if ($invoice->status === StatusEnum::INVOICE_PENDING) {
+                    $updateChildData['status'] = StatusEnum::INVOICE_CANCELED;
+                }
+                
+                // SEMPRE limpar recorrência na filha quando cancelada
+                $updateChildData['infinite_recurrence'] = false;
+                $updateChildData['is_recurring'] = false;
+                $updateChildData['recurrence_period'] = null;
+                
+                if (!empty($updateChildData)) {
+                    $invoice->update($updateChildData);
+                }
+                
+                // Sempre desativa infinite_recurrence da mestre para parar futuras gerações
+                if ($master) {
+                    // Contar quantas filhas a mestre tem + 1 para a mestre (para atualizar total_cycles)
+                    $totalChildrenGenerated = $master->childInvoices()->count();
+                    $totalCycles = $totalChildrenGenerated + 1;  // +1 para contar a master também
+                    
+                    // Desativa a mestre e atualiza total_cycles
+                    $master->update([
+                        'infinite_recurrence' => false,
+                        'total_cycles' => $totalCycles
+                    ]);
+                    
+                    // IMPORTANTE: Limpa TODAS as filhas já criadas para garantir que nenhuma gere sub-filhas
+                    $master->childInvoices()->update([
+                        'infinite_recurrence' => false,
+                        'is_recurring' => false,
+                        'recurrence_period' => null
+                    ]);
+                    
+                    \Illuminate\Support\Facades\Log::info('✓ Subscription stopped (child invoice)', [
+                        'child_invoice_id' => $invoice->id,
+                        'child_previous_status' => $invoice->getOriginal('status'),
+                        'child_new_status' => $invoice->status,
+                        'parent_invoice_id' => $master->id,
+                        'total_child_invoices_cleaned' => $totalChildrenGenerated,
+                        'total_cycles_updated_to' => $totalCycles,
+                        'user_id' => auth()->id()
+                    ]);
+                }
+                
+                $responseMessage = $invoice->status === StatusEnum::INVOICE_CANCELED
+                    ? 'Fatura filha cancelada e assinatura parada com sucesso'
+                    : 'Assinatura parada com sucesso. Nenhuma nova fatura será gerada';
+                
+                return response()->json([
+                    'success' => true,
+                    'message' => $responseMessage
+                ]);
+            } else {
+                // É fatura mestre
+                // Contar quantas filhas foram geradas + 1 para a mestre
+                $totalChildrenGenerated = $invoice->childInvoices()->count();
+                $totalCycles = $totalChildrenGenerated + 1;  // +1 para contar a master também
+                
+                $updateMasterData = [
+                    'infinite_recurrence' => false,
+                    'total_cycles' => $totalCycles  // Atualizar total_cycles com quantidade de filhas + 1 (master)
+                ];
+                
+                // Apenas muda status para canceled se o status atual for pending
+                if ($invoice->status === StatusEnum::INVOICE_PENDING) {
+                    $updateMasterData['status'] = StatusEnum::INVOICE_CANCELED;
+                    $updateMasterData['is_recurring'] = false;
+                    $updateMasterData['recurrence_period'] = null;
+                }
+                
+                $invoice->update($updateMasterData);
+                
+                // IMPORTANTE: Limpa TODAS as filhas já criadas para garantir que nenhuma gere sub-filhas
+                $invoice->childInvoices()->update([
+                    'infinite_recurrence' => false,
+                    'is_recurring' => false,
+                    'recurrence_period' => null
+                ]);
+                
+                \Illuminate\Support\Facades\Log::info('✓ Subscription stopped (master invoice)', [
+                    'invoice_id' => $invoice->id,
+                    'previous_status' => $invoice->getOriginal('status'),
+                    'new_status' => $invoice->status,
+                    'total_child_invoices_cleaned' => $totalChildrenGenerated,
+                    'total_cycles_updated_to' => $totalCycles,
+                    'user_id' => auth()->id()
+                ]);
+                
+                $responseMessage = $invoice->status === StatusEnum::INVOICE_CANCELED
+                    ? 'Assinatura cancelada com sucesso. Nenhuma nova fatura será gerada'
+                    : 'Assinatura parada com sucesso. Nenhuma nova fatura será gerada';
+                
+                return response()->json([
+                    'success' => true,
+                    'message' => $responseMessage
+                ]);
+            }
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Erro ao cancelar assinatura: ' . $e->getMessage()
             ], 500);
         }
     }

@@ -27,6 +27,9 @@
               <li>
                 <button @click.prevent="resendWebhook()" :disabled="processing" class="w-full text-left px-4 py-2 hover:bg-neutral-100 disabled:opacity-50">Enviar fatura</button>
               </li>
+              <li v-if="isSubscription() && !isCanceledSubscription()">
+                <button @click.prevent="cancelSubscription()" :disabled="processing" class="w-full text-left px-4 py-2 hover:bg-orange-100 disabled:opacity-50 text-orange-600 font-semibold">{{ processing ? 'Cancelando...' : 'Cancelar Assinatura' }}</button>
+              </li>
               <li>
                 <button @click.prevent="goBack()" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Voltar</button>
               </li>
@@ -1299,6 +1302,79 @@ async function resendWebhook() {
   } finally {
     processing.value = false
   }
+}
+
+async function cancelSubscription() {
+  if (!invoice || !invoice.id) {
+    alert('ID da fatura não encontrado')
+    return
+  }
+
+  const typeStr = invoice.parent_invoice_id ? 'fatura filha' : 'assinatura'
+  
+  if (!confirm(`Tem certeza que deseja cancelar esta ${typeStr}? Nenhuma nova fatura será gerada.`)) {
+    return
+  }
+
+  processing.value = true
+  try {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    const res = await fetch(`/admin/invoices/${invoice.id}/cancel-subscription`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': token
+      }
+    })
+
+    const data = await res.json()
+    if (res.ok && data.success) {
+      alert(data.message || 'Assinatura cancelada com sucesso')
+      
+      // Recarregar após 1.5 segundos
+      setTimeout(() => {
+        window.location.href = '/admin/invoices'
+      }, 1500)
+    } else {
+      alert(data.error || data.message || 'Erro ao cancelar assinatura')
+    }
+  } catch (error) {
+    alert('Erro ao cancelar assinatura: ' + (error instanceof Error ? error.message : 'Erro desconhecido'))
+  } finally {
+    processing.value = false
+  }
+}
+
+function isSubscription(): boolean {
+  return invoice?.type === 'Assinatura' && (invoice?.infinite_recurrence === true || (invoice?.recurrence_period && invoice?.recurrence_period !== 'none'))
+}
+
+/**
+ * Verifica se uma assinatura foi cancelada
+ * 
+ * Lógica refinada:
+ * - Para filha: is_recurring = false indica cancelamento
+ * - Para mestre: total_cycles !== null indica que foi completada/cancelada
+ */
+function isCanceledSubscription(): boolean {
+  // Se não é assinatura, não pode estar cancelada
+  if (invoice?.type !== 'Assinatura') {
+    return false
+  }
+
+  // Se é fatura filha (tem parent_invoice_id)
+  if (invoice?.parent_invoice_id) {
+    // Filha: verifica se is_recurring é false (foi zerada no cancelamento)
+    return invoice?.is_recurring === false
+  }
+
+  // Se é fatura mestre (sem parent_invoice_id)
+  // Mestre: verifica se total_cycles foi preenchido (significa que foi cancelada/concluída)
+  if (!invoice?.parent_invoice_id) {
+    return invoice?.total_cycles !== null && invoice?.total_cycles !== undefined
+  }
+
+  return false
 }
 
 function goBack() { 
