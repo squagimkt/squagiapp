@@ -25,7 +25,7 @@
         <div v-show="showStatistics" class="mb-6">
           <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
             <div class="bg-neutral-800 p-4 rounded-lg">
-              <h3 class="text-sm text-neutral-400 mb-1">Total de Assinaturas</h3>
+              <h3 class="text-sm text-neutral-400 mb-1">Total</h3>
               <p class="text-2xl font-bold text-neutral-100">{{ statistics.total }}</p>
             </div>
             <div class="bg-neutral-800 p-4 rounded-lg">
