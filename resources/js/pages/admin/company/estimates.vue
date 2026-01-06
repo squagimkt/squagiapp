@@ -22,26 +22,34 @@
         </div>
 
         <div v-show="showStatistics" class="mb-6">
-          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
             <div class="bg-neutral-800 p-4 rounded-lg">
-              <h3 class="text-sm text-neutral-400 mb-1">Total</h3>
+              <h3 class="text-sm text-neutral-400 mb-1">Total de Orçamentos</h3>
               <p class="text-2xl font-bold text-neutral-100">{{ statistics.total }}</p>
             </div>
             <div class="bg-neutral-800 p-4 rounded-lg">
               <h3 class="text-sm text-neutral-400 mb-1">Pendentes</h3>
-              <p class="text-2xl font-bold text-yellow-400">{{ statistics.pending }}</p>
+              <p class="text-2xl font-bold text-yellow-500">{{ statistics.pending }}</p>
             </div>
             <div class="bg-neutral-800 p-4 rounded-lg">
               <h3 class="text-sm text-neutral-400 mb-1">Aceitos</h3>
-              <p class="text-2xl font-bold text-green-400">{{ statistics.approved }}</p>
+              <p class="text-2xl font-bold text-green-500">{{ statistics.approved }}</p>
+            </div>
+            <div class="bg-neutral-800 p-4 rounded-lg">
+              <h3 class="text-sm text-neutral-400 mb-1">Recusados</h3>
+              <p class="text-2xl font-bold text-red-500">{{ statistics.rejected || 0 }}</p>
             </div>
             <div class="bg-neutral-800 p-4 rounded-lg">
               <h3 class="text-sm text-neutral-400 mb-1">Valor Total</h3>
               <p class="text-xl font-bold text-neutral-100">{{ formatCurrency(statistics.total_value) }}</p>
             </div>
             <div class="bg-neutral-800 p-4 rounded-lg">
+              <h3 class="text-sm text-neutral-400 mb-1">Valor Pendente</h3>
+              <p class="text-xl font-bold text-yellow-500">{{ formatCurrency(statistics.pending_value) }}</p>
+            </div>
+            <div class="bg-neutral-800 p-4 rounded-lg">
               <h3 class="text-sm text-neutral-400 mb-1">Valor Aceito</h3>
-              <p class="text-xl font-bold text-green-400">{{ formatCurrency(statistics.approved_value) }}</p>
+              <p class="text-xl font-bold text-green-500">{{ formatCurrency(statistics.approved_value) }}</p>
             </div>
           </div>
         </div>
