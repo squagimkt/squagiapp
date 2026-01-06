@@ -540,6 +540,80 @@ class CompanyController extends Controller
         ]);
     }
 
+    /**
+     * View company active subscriptions (master infinite recurrence invoices)
+     */
+    public function subscriptions(Request $request, Company $company)
+    {
+        // Get only master invoices with infinite recurrence (active subscriptions)
+        $subscriptions = $company->invoices()
+            ->where('type', 'Assinatura')
+            ->where('infinite_recurrence', true)
+            ->whereNull('parent_invoice_id')  // Only masters
+            ->with(['payments', 'asaas', 'childInvoices'])
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        // Format subscription data
+        $subscriptionsData = collect($subscriptions)->map(function ($invoice) {
+            $balance = $invoice->total - $invoice->payments->sum('value');
+            $paidValue = $invoice->payments->sum('value');
+            
+            return [
+                'id' => $invoice->id,
+                'hash' => $invoice->hash,
+                'type' => $invoice->type,
+                'status' => $invoice->status,
+                'date' => $invoice->created_at,
+                'duedate' => $invoice->duedate,
+                'duedate_formatted' => $invoice->duedate 
+                    ? \Carbon\Carbon::parse($invoice->duedate)->format('d/m/Y') 
+                    : null,
+                'total' => $invoice->total,
+                'total_formatted' => 'R$ ' . number_format($invoice->total, 2, ',', '.'),
+                'balance' => $balance,
+                'balance_formatted' => 'R$ ' . number_format($balance, 2, ',', '.'),
+                'paid_value' => $paidValue,
+                'paid_value_formatted' => 'R$ ' . number_format($paidValue, 2, ',', '.'),
+                'is_overdue' => $invoice->status === StatusEnum::INVOICE_PENDING && $invoice->duedate < now(),
+                'asaas_status' => $invoice->asaas?->status ?? null,
+                'asaas_url' => $invoice->asaas?->asaas_invoice_url ?? null,
+                'client_note' => $invoice->clientnote,
+                'admin_note' => $invoice->adminnote,
+                'recurrence_period' => $invoice->recurrence_period,
+                'total_cycles' => $invoice->total_cycles,
+                'child_count' => $invoice->childInvoices?->count() ?? 0,
+            ];
+        });
+
+        // Calculate statistics
+        $statistics = [
+            'total' => $subscriptionsData->count(),
+            'active' => $subscriptionsData->filter(function ($sub) {
+                return $sub['status'] !== StatusEnum::INVOICE_CANCELED;
+            })->count(),
+            'pending' => $subscriptionsData->filter(function ($sub) {
+                return $sub['status'] === StatusEnum::INVOICE_PENDING;
+            })->count(),
+            'paid' => $subscriptionsData->filter(function ($sub) {
+                return $sub['status'] === StatusEnum::INVOICE_PAID;
+            })->count(),
+            'total_value' => $subscriptionsData->sum('total'),
+            'pending_value' => $subscriptionsData->filter(function ($sub) {
+                return $sub['status'] === StatusEnum::INVOICE_PENDING;
+            })->sum('total'),
+            'paid_value' => $subscriptionsData->filter(function ($sub) {
+                return $sub['status'] === StatusEnum::INVOICE_PAID;
+            })->sum('total'),
+        ];
+
+        return Inertia::render('admin/company/subscriptions', [
+            'company' => $company,
+            'subscriptions' => $subscriptionsData,
+            'statistics' => $statistics,
+        ]);
+    }
+
     public function update(Request $request, Company $company)
     {
         $data = $request->validate([
