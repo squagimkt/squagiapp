@@ -28,24 +28,24 @@
               <p class="text-2xl font-bold text-neutral-100">{{ statistics.total }}</p>
             </div>
             <div class="bg-neutral-800 p-4 rounded-lg">
-              <h3 class="text-sm text-neutral-400 mb-1">Enviados</h3>
-              <p class="text-2xl font-bold text-blue-500">{{ statistics.sent }}</p>
+              <h3 class="text-sm text-neutral-400 mb-1">Pendentes</h3>
+              <p class="text-2xl font-bold text-yellow-400">{{ statistics.pending }}</p>
             </div>
             <div class="bg-neutral-800 p-4 rounded-lg">
-              <h3 class="text-sm text-neutral-400 mb-1">Aprovados</h3>
-              <p class="text-2xl font-bold text-green-500">{{ statistics.approved }}</p>
+              <h3 class="text-sm text-neutral-400 mb-1">Aceitos</h3>
+              <p class="text-2xl font-bold text-green-400">{{ statistics.approved }}</p>
             </div>
             <div class="bg-neutral-800 p-4 rounded-lg">
-              <h3 class="text-sm text-neutral-400 mb-1">Rejeitados</h3>
-              <p class="text-2xl font-bold text-red-500">{{ statistics.rejected }}</p>
+              <h3 class="text-sm text-neutral-400 mb-1">Recusados</h3>
+              <p class="text-2xl font-bold text-red-400">{{ statistics.rejected }}</p>
             </div>
             <div class="bg-neutral-800 p-4 rounded-lg">
               <h3 class="text-sm text-neutral-400 mb-1">Valor Total</h3>
               <p class="text-xl font-bold text-neutral-100">{{ formatCurrency(statistics.total_value) }}</p>
             </div>
             <div class="bg-neutral-800 p-4 rounded-lg">
-              <h3 class="text-sm text-neutral-400 mb-1">Valor Aprovado</h3>
-              <p class="text-xl font-bold text-green-500">{{ formatCurrency(statistics.approved_value) }}</p>
+              <h3 class="text-sm text-neutral-400 mb-1">Valor Aceito</h3>
+              <p class="text-xl font-bold text-green-400">{{ formatCurrency(statistics.approved_value) }}</p>
             </div>
           </div>
         </div>
@@ -272,17 +272,16 @@ function formatCurrency(value: number | null | undefined): string {
 }
 
 function getStatusClass(status: string | null | undefined): string {
-  if (!status) return 'inline-block px-3 py-1 text-xs font-medium rounded text-neutral-300 bg-neutral-700'
+  if (!status) return 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
   
   const s = String(status).toLowerCase().trim()
-  const baseClass = 'inline-block px-3 py-1 text-xs font-medium rounded'
   const classes: Record<string, string> = {
-    'pending': `${baseClass} text-yellow-900 bg-yellow-500`,
-    'accepted': `${baseClass} text-green-900 bg-green-500`,
-    'rejected': `${baseClass} text-red-900 bg-red-500`,
-    'expired': `${baseClass} text-gray-900 bg-gray-500`,
+    'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'accepted': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'rejected': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
   }
-  return classes[s] || `${baseClass} text-neutral-300 bg-neutral-700`
+  return classes[s] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
 
 function getStatusLabel(status: string | null | undefined): string {
