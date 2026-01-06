@@ -460,7 +460,7 @@
               <tbody class="divide-y divide-neutral-700">
                 <!-- Se for filha, mostrar a mestre primeiro -->
                 <tr 
-                  v-if="invoice?.parent_invoice_id && invoice.parent_invoice" 
+                  v-if="invoice?.parent_invoice_id && invoice?.parent_invoice?.id" 
                   @click="goToInvoice(invoice.parent_invoice.id)"
                   class="hover:bg-neutral-700 cursor-pointer bg-neutral-700/30 font-semibold transition-colors"
                 >
@@ -470,7 +470,7 @@
                   </td>
                   <td class="px-4 py-3 text-neutral-300">{{ formatDateShort(invoice.parent_invoice.duedate) }}</td>
                   <td class="px-4 py-3">
-                    <span :class="getStatusClass(invoice.parent_invoice.status)">
+                    <span v-if="invoice.parent_invoice.status" :class="getStatusClass(invoice.parent_invoice.status)">
                       {{ getStatusLabel(invoice.parent_invoice.status) }}
                     </span>
                   </td>
@@ -479,14 +479,14 @@
                 <!-- Listar as filhas ou irmãs -->
                 <tr 
                   v-for="related in relatedInvoices" 
-                  :key="related.id"
-                  @click="goToInvoice(related.id)"
-                  class="hover:bg-neutral-700 cursor-pointer transition-colors"
+                  :key="related?.id"
+                  @click="related?.id && goToInvoice(related.id)"
+                  :class="{ 'hover:bg-neutral-700 cursor-pointer transition-colors': related?.id }"
                 >
-                  <td class="px-4 py-3 text-neutral-100">#{{ related.id }}</td>
-                  <td class="px-4 py-3 text-neutral-300">{{ formatDateShort(related.duedate) }}</td>
+                  <td class="px-4 py-3 text-neutral-100">#{{ related?.id || '-' }}</td>
+                  <td class="px-4 py-3 text-neutral-300">{{ formatDateShort(related?.duedate) }}</td>
                   <td class="px-4 py-3">
-                    <span :class="getStatusClass(related.status)">
+                    <span v-if="related?.status" :class="getStatusClass(related.status)">
                       {{ getStatusLabel(related.status) }}
                     </span>
                   </td>
@@ -1407,27 +1407,45 @@ function isSubscription(): boolean {
 
 /**
  * Obtém as faturas relacionadas (filhas ou mestre+irmãs)
+ * Inclui faturas canceladas também
  */
 const relatedInvoices = computed(() => {
-  if (!invoice) return []
-  
-  // Se é filha (tem parent_invoice_id), retorna as irmãs (filhas da mestre)
-  if (invoice.parent_invoice_id && invoice.parent_invoice) {
-    return (invoice.parent_invoice.child_invoices || [])
-      .filter((inv: any) => inv.id !== invoice.id) // Exclui a fatura atual
-      .sort((a: any, b: any) => (a.id || 0) - (b.id || 0))
+  try {
+    if (!invoice) return []
+    
+    // Se é filha (tem parent_invoice_id), retorna as irmãs (filhas da mestre)
+    if (invoice.parent_invoice_id) {
+      // Tenta via parent_invoice primeiro
+      if (invoice.parent_invoice && invoice.parent_invoice.child_invoices) {
+        return (invoice.parent_invoice.child_invoices || [])
+          .filter((inv: any) => inv && inv.id !== invoice.id) // Exclui a fatura atual
+          .sort((a: any, b: any) => (a?.id || 0) - (b?.id || 0))
+      }
+      // Se não tiver via relação, retorna vazio mas não quebra
+      return []
+    }
+    
+    // Se é mestre (sem parent_invoice_id), retorna as filhas
+    if (invoice.child_invoices && Array.isArray(invoice.child_invoices)) {
+      return (invoice.child_invoices || [])
+        .filter((inv: any) => inv) // Remove items null/undefined
+        .sort((a: any, b: any) => (a?.id || 0) - (b?.id || 0))
+    }
+    
+    return []
+  } catch (error) {
+    console.error('Erro ao obter faturas relacionadas:', error)
+    return []
   }
-  
-  // Se é mestre (sem parent_invoice_id), retorna as filhas
-  return (invoice.child_invoices || [])
-    .sort((a: any, b: any) => (a.id || 0) - (b.id || 0))
 })
 
 /**
  * Navega para uma fatura relacionada
  */
 function goToInvoice(invoiceId: number) {
-  window.location.href = `/admin/invoices/${invoiceId}/edit`
+  if (invoiceId && !isNaN(invoiceId)) {
+    window.location.href = `/admin/invoices/${invoiceId}/edit`
+  }
 }
 
 /**
