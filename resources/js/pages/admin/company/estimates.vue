@@ -22,14 +22,10 @@
         </div>
 
         <div v-show="showStatistics" class="mb-6">
-          <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             <div class="bg-neutral-800 p-4 rounded-lg">
-              <h3 class="text-sm text-neutral-400 mb-1">Total de Orçamentos</h3>
+              <h3 class="text-sm text-neutral-400 mb-1">Total</h3>
               <p class="text-2xl font-bold text-neutral-100">{{ statistics.total }}</p>
-            </div>
-            <div class="bg-neutral-800 p-4 rounded-lg">
-              <h3 class="text-sm text-neutral-400 mb-1">Rascunho</h3>
-              <p class="text-2xl font-bold text-yellow-500">{{ statistics.pending }}</p>
             </div>
             <div class="bg-neutral-800 p-4 rounded-lg">
               <h3 class="text-sm text-neutral-400 mb-1">Enviados</h3>
@@ -46,10 +42,6 @@
             <div class="bg-neutral-800 p-4 rounded-lg">
               <h3 class="text-sm text-neutral-400 mb-1">Valor Total</h3>
               <p class="text-xl font-bold text-neutral-100">{{ formatCurrency(statistics.total_value) }}</p>
-            </div>
-            <div class="bg-neutral-800 p-4 rounded-lg">
-              <h3 class="text-sm text-neutral-400 mb-1">Valor em Rascunho</h3>
-              <p class="text-xl font-bold text-yellow-500">{{ formatCurrency(statistics.pending_value) }}</p>
             </div>
             <div class="bg-neutral-800 p-4 rounded-lg">
               <h3 class="text-sm text-neutral-400 mb-1">Valor Aprovado</h3>
@@ -203,7 +195,7 @@ const estimates = ref(props.estimates || { data: [], meta: {} })
 const statistics = ref(props.statistics || {})
 const filters = reactive(props.filters || { q: '', status: '', type: '', dateStart: '', dateEnd: '', perPage: '25' })
 
-const showStatistics = ref(true)
+const showStatistics = ref(false)
 let searchTimeout: any = null
 
 const paginationPages = computed(() => {
