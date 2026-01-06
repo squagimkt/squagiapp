@@ -496,9 +496,10 @@
                 </tr>
 
                 <!-- Rodapé com total de faturas pagas -->
-                <tr class="bg-neutral-700/50 font-semibold">
-                  <td colspan="3" class="px-4 py-3 text-right text-neutral-100">Total de Faturas Pagas + Fatura Atual:</td>
-                  <td class="px-4 py-3 text-right text-green-400 font-bold">{{ formatCurrency(totalPaidPlusCurrentInvoice) }}</td>
+                <tr class="font-semibold">
+                  <td colspan="4" class="px-4 py-3 text-right text-neutral-100">
+                    Total fatura:<span class="ml-4">R${{ formatCurrency(totalPaidPlusCurrentInvoice) }}</span>
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -1530,21 +1531,21 @@ const totalPaidPlusCurrentInvoice = computed(() => {
 
   // Adicionar fatura atual
   if (invoice) {
-    total += invoice.total || 0
+    total = parseFloat(String(invoice.total || 0))
   }
 
   // Adicionar faturas relacionadas que foram pagas
   const relInvoices = relatedInvoices.value || []
   for (const inv of relInvoices) {
     if (inv && isPaidStatus(inv.status)) {
-      total += inv.total || 0
+      total += parseFloat(String(inv.total || 0))
     }
   }
 
   // Se é filha, adicionar mestre se estiver paga
   if (invoice?.parent_invoice_id && invoice?.parent_invoice) {
     if (isPaidStatus(invoice.parent_invoice.status)) {
-      total += invoice.parent_invoice.total || 0
+      total += parseFloat(String(invoice.parent_invoice.total || 0))
     }
   }
 
