@@ -445,7 +445,7 @@
       <div class="mt-6" v-if="relatedInvoices.length > 0 || (invoice?.parent_invoice_id && invoice?.parent_invoice?.id)">
         <div class="bg-neutral-800 p-4 rounded-lg">
           <h3 class="text-lg font-semibold text-neutral-100 mb-4">
-            {{ invoice?.parent_invoice_id ? 'Assinatura e Faturas Relacionadas' : 'Faturas Filhas' }}
+            {{ invoice?.parent_invoice_id ? 'Faturas Relacionadas' : 'Faturas Filhas' }}
           </h3>
           
           <div class="overflow-x-auto">
@@ -455,6 +455,7 @@
                   <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">ID</th>
                   <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Vencimento</th>
                   <th class="px-4 py-3 text-left text-neutral-300 text-sm font-medium">Status</th>
+                  <th class="px-4 py-3 text-right text-neutral-300 text-sm font-medium">Total</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-neutral-700">
@@ -474,6 +475,7 @@
                       {{ getStatusLabel(invoice.parent_invoice.status) }}
                     </span>
                   </td>
+                  <td class="px-4 py-3 text-right text-neutral-100 font-semibold">{{ formatCurrency(invoice.parent_invoice.total) }}</td>
                 </tr>
                 
                 <!-- Listar as filhas ou irmãs -->
@@ -490,6 +492,13 @@
                       {{ getStatusLabel(related.status) }}
                     </span>
                   </td>
+                  <td class="px-4 py-3 text-right text-neutral-100">{{ formatCurrency(related?.total) }}</td>
+                </tr>
+
+                <!-- Rodapé com total de faturas pagas -->
+                <tr class="bg-neutral-700/50 font-semibold">
+                  <td colspan="3" class="px-4 py-3 text-right text-neutral-100">Total de Faturas Pagas + Fatura Atual:</td>
+                  <td class="px-4 py-3 text-right text-green-400 font-bold">{{ formatCurrency(totalPaidPlusCurrentInvoice) }}</td>
                 </tr>
               </tbody>
             </table>
@@ -1511,6 +1520,44 @@ function formatDateShort(date: string | null | undefined): string {
   } catch (e) {
     return '-'
   }
+}
+
+/**
+ * Calcula o total de faturas pagas + fatura atual
+ */
+const totalPaidPlusCurrentInvoice = computed(() => {
+  let total = 0
+
+  // Adicionar fatura atual
+  if (invoice) {
+    total += invoice.total || 0
+  }
+
+  // Adicionar faturas relacionadas que foram pagas
+  const relInvoices = relatedInvoices.value || []
+  for (const inv of relInvoices) {
+    if (inv && isPaidStatus(inv.status)) {
+      total += inv.total || 0
+    }
+  }
+
+  // Se é filha, adicionar mestre se estiver paga
+  if (invoice?.parent_invoice_id && invoice?.parent_invoice) {
+    if (isPaidStatus(invoice.parent_invoice.status)) {
+      total += invoice.parent_invoice.total || 0
+    }
+  }
+
+  return total
+})
+
+/**
+ * Verifica se um status é "pago"
+ */
+function isPaidStatus(status: string | null | undefined): boolean {
+  if (!status) return false
+  const s = String(status).toLowerCase().trim()
+  return s === 'paid' || s === 'pago'
 }
 
 /**
