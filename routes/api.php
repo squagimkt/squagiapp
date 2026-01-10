@@ -42,3 +42,11 @@ Route::prefix('financial')->middleware('auth:web')->group(function () {
     Route::get('/statement', [FinancialStatementController::class, 'statement'])
         ->name('api.financial.statement');
 });
+
+// ========== ROTA DE DIAGNÓSTICO ==========
+Route::get('/debug/routes', function () {
+    return response()->json([
+        'message' => 'Routes are loaded',
+        'financial_statement_route' => route('api.financial.statement'),
+    ]);
+})->name('api.debug.routes');
