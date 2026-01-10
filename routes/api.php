@@ -37,8 +37,8 @@ Route::prefix('invoices')->middleware(['auth:sanctum', 'throttle:60,1'])->group(
 });
 
 // ========== ROTAS FINANCEIRAS ==========
-// Usa auth middleware padrão que funciona com sessão do Inertia
-Route::middleware('auth')->prefix('financial')->group(function () {
+// Usa auth:sanctum para aceitar tokens Bearer corretamente
+Route::middleware('auth:sanctum')->prefix('financial')->group(function () {
     // Extrato financeiro (faturas pagas + despesas pagas)
     Route::get('/statement', [FinancialStatementController::class, 'statement'])
         ->name('api.financial.statement');
