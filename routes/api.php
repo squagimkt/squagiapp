@@ -45,6 +45,13 @@ Route::middleware('auth')->prefix('financial')->group(function () {
 });
 
 // ========== ROTA DE DIAGNÓSTICO ==========
+Route::get('/test', function () {
+    return response()->json([
+        'message' => 'API routes are loaded',
+        'timestamp' => now(),
+    ]);
+})->name('api.test');
+
 Route::get('/debug/routes', function () {
     return response()->json([
         'message' => 'Routes are loaded',
