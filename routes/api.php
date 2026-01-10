@@ -37,7 +37,7 @@ Route::prefix('invoices')->middleware(['auth:sanctum', 'throttle:60,1'])->group(
 });
 
 // ========== ROTAS FINANCEIRAS ==========
-Route::prefix('financial')->middleware('auth:web')->group(function () {
+Route::prefix('financial')->middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
     // Extrato financeiro (faturas pagas + despesas pagas)
     Route::get('/statement', [FinancialStatementController::class, 'statement'])
         ->name('api.financial.statement');
