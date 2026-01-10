@@ -16,6 +16,12 @@ class FinancialStatementController extends Controller
     public function statement(Request $request)
     {
         $user = Auth::user();
+        
+        // Verify user is authenticated
+        if (!$user) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+        
         $perPage = (int) $request->input('per_page', 25);
         $page = (int) $request->input('page', 1);
         $type = $request->input('type', '');
@@ -25,7 +31,7 @@ class FinancialStatementController extends Controller
         
         // Get paid invoices for user's companies
         // Check what companies the user has access to
-        $companyIds = $user->companies->pluck('id');
+        $companyIds = $user->companies()->pluck('id');
         
         // If no companies, return empty
         if ($companyIds->isEmpty()) {
