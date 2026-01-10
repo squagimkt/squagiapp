@@ -400,12 +400,3 @@ Route::middleware(['auth', 'admin'])->get('/financeiro/orcamentos', function () 
 Route::middleware(['auth', 'admin'])->get('/leads', function () {
     return redirect('/admin/leads');
 });
-
-// ========== API ROUTES (using web auth) ==========
-use App\Http\Controllers\Api\FinancialStatementController;
-
-Route::prefix('api/financial')->middleware(['auth:web'])->group(function () {
-    // Extrato financeiro (faturas pagas + despesas pagas)
-    Route::get('/statement', [FinancialStatementController::class, 'statement'])
-        ->name('api.financial.statement');
-});

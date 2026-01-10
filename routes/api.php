@@ -37,8 +37,24 @@ Route::prefix('invoices')->middleware(['auth:sanctum', 'throttle:60,1'])->group(
 });
 
 // ========== ROTAS FINANCEIRAS ==========
-Route::prefix('financial')->middleware('auth:web')->group(function () {
+// Usa auth (sessão web) para requisições do frontend
+Route::middleware('auth')->prefix('financial')->group(function () {
     // Extrato financeiro (faturas pagas + despesas pagas)
     Route::get('/statement', [FinancialStatementController::class, 'statement'])
         ->name('api.financial.statement');
 });
+
+// ========== ROTA DE DIAGNÓSTICO ==========
+Route::get('/test', function () {
+    return response()->json([
+        'message' => 'API routes are loaded',
+        'timestamp' => now(),
+    ]);
+})->name('api.test');
+
+Route::get('/debug/routes', function () {
+    return response()->json([
+        'message' => 'Routes are loaded',
+        'financial_statement_route' => route('api.financial.statement'),
+    ]);
+})->name('api.debug.routes');

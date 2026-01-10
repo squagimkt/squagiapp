@@ -1,0 +1,1 @@
+import{d as s,c as e,o as a,f as o}from"./vendor-kyiIHoVm.js";const t={class:"mb-2"},p=s({__name:"sidebar-companies",props:{collapsed:{type:Boolean}},setup:s=>(s,p)=>(a(),e("div",t,p[0]||(p[0]=[o("button",{class:"user-profile-btn text-white"}," Empresas ",-1)])))});export{p as default};
