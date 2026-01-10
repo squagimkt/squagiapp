@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Admin\InvoiceAsaasController;
 use App\Http\Controllers\Admin\SafeInvoiceController;
-use App\Http\Controllers\Api\FinancialStatementController;
 use App\Http\Controllers\Public\EstimateController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +46,6 @@ Route::get('/test', function () {
 Route::get('/debug/routes', function () {
     return response()->json([
         'message' => 'Routes are loaded',
-        'financial_statement_route' => route('api.financial.statement'),
+        'timestamp' => now(),
     ]);
 })->name('api.debug.routes');
