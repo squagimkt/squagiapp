@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\Expense;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
 
 class FinancialStatementController extends Controller
 {
@@ -16,6 +17,12 @@ class FinancialStatementController extends Controller
     public function statement(Request $request)
     {
         $user = Auth::user();
+        
+        // Validar autenticação
+        if (!$user) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+        
         $perPage = (int) $request->input('per_page', 25);
         $page = (int) $request->input('page', 1);
         $type = $request->input('type', '');
@@ -25,7 +32,15 @@ class FinancialStatementController extends Controller
         
         // Get paid invoices for user's companies
         // Check what companies the user has access to
-        $companyIds = $user->companies->pluck('id');
+        $companyIds = $user->companies()->get()->pluck('id');
+        
+        // Debug logging
+        \Illuminate\Support\Facades\Log::info('FinancialStatement - Debug', [
+            'user_id' => $user->id,
+            'user_email' => $user->email,
+            'company_ids' => $companyIds->toArray(),
+            'companies_count' => $companyIds->count(),
+        ]);
         
         // If no companies, return empty
         if ($companyIds->isEmpty()) {
@@ -35,6 +50,7 @@ class FinancialStatementController extends Controller
                 'per_page' => $perPage,
                 'total' => 0,
                 'last_page' => 1,
+                'debug' => 'No companies found',
             ]);
         }
         
@@ -55,20 +71,42 @@ class FinancialStatementController extends Controller
             });
 
         // Get paid expenses for user's companies
+        // Join with payments to get actual payment date
         $expenses = Expense::whereIn('company_id', $companyIds)
             ->where('status', 'paid')
-            ->select('id', 'company_id', 'payment_limit_date', 'value', 'status', 'comment')
+            ->with('payments')
             ->get()
-            ->map(function ($expense) {
-                return [
-                    'id' => $expense->id,
-                    'type' => 'expense',
-                    'date' => $expense->payment_limit_date,
-                    'description' => $expense->comment ?: "Expense #{$expense->id}",
-                    'amount' => floatval($expense->value),
-                    'client_name' => null,
-                ];
+            ->flatMap(function ($expense) {
+                // If expense has payments, create entry for each payment
+                if ($expense->payments && $expense->payments->count() > 0) {
+                    return $expense->payments->map(function ($payment) use ($expense) {
+                        return [
+                            'id' => $expense->id,
+                            'type' => 'expense',
+                            'date' => $payment->date ?? $expense->payment_limit_date,
+                            'description' => $expense->comment ?: "Expense #{$expense->id}",
+                            'amount' => floatval($payment->value ?? $expense->value),
+                            'client_name' => null,
+                        ];
+                    });
+                } else {
+                    // If no payments, use expense date
+                    return [[
+                        'id' => $expense->id,
+                        'type' => 'expense',
+                        'date' => $expense->payment_limit_date,
+                        'description' => $expense->comment ?: "Expense #{$expense->id}",
+                        'amount' => floatval($expense->value),
+                        'client_name' => null,
+                    ]];
+                }
             });
+
+        // Debug logging
+        \Illuminate\Support\Facades\Log::info('FinancialStatement - Query Results', [
+            'invoices_count' => $invoices->count(),
+            'expenses_count' => $expenses->count(),
+        ]);
 
         // Merge collections
         $statement = $invoices->concat($expenses);
@@ -90,13 +128,13 @@ class FinancialStatementController extends Controller
 
         // Apply date filters
         if ($startDate) {
-            $start = \Carbon\Carbon::createFromFormat('Y-m-d', $startDate)->startOfDay();
-            $statement = $statement->filter(fn ($item) => \Carbon\Carbon::parse($item['date']) >= $start);
+            $start = Carbon::createFromFormat('Y-m-d', $startDate)->startOfDay();
+            $statement = $statement->filter(fn ($item) => Carbon::parse($item['date']) >= $start);
         }
 
         if ($endDate) {
-            $end = \Carbon\Carbon::createFromFormat('Y-m-d', $endDate)->endOfDay();
-            $statement = $statement->filter(fn ($item) => \Carbon\Carbon::parse($item['date']) <= $end);
+            $end = Carbon::createFromFormat('Y-m-d', $endDate)->endOfDay();
+            $statement = $statement->filter(fn ($item) => Carbon::parse($item['date']) <= $end);
         }
 
         // Sort by date (most recent first)
