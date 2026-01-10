@@ -56,6 +56,7 @@
                       <option value="Avulso">Avulso</option>
                       <option value="50/50">50/50</option>
                       <option value="Assinatura">Assinatura</option>
+                      <option value="Parcelamento">Parcelamento</option>
                     </select>
                   </div>
                 </div>
@@ -73,7 +74,9 @@
 
               <div>
                 <label class="block text-sm text-neutral-300">Orçamento recorrente?</label>
-                <select v-model="form.recurrence_period" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                <select v-model="form.recurrence_period" 
+                  :disabled="form.type === 'Avulso' || form.type === '50/50'"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed">
                   <option value="none">Não</option>
                   <option value="semanal">Semanal</option>
                   <option value="quinzenal">Quinzenal</option>
@@ -85,12 +88,14 @@
                 </select>
 
                 <div v-if="form.recurrence_period !== 'none'" class="mt-2 space-y-2">
-                  <label class="inline-flex items-center gap-2 text-sm text-neutral-300">
+                  <label v-if="form.type !== 'Parcelamento' && form.type !== 'Assinatura'" class="inline-flex items-center gap-2 text-sm text-neutral-300">
                     <input type="checkbox" v-model="form.infinite_recurrence" /> <span>Recorrência infinita</span>
                   </label>
                   <div v-if="!form.infinite_recurrence">
                     <label class="text-sm text-neutral-300">Total de ciclos</label>
-                    <input type="number" v-model.number="form.total_cycles" min="1" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                    <input type="number" v-model.number="form.total_cycles" min="2" 
+                      @blur="form.total_cycles = Math.max(2, form.total_cycles || 2)"
+                      class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
                   </div>
                 </div>
               </div>
@@ -106,7 +111,6 @@
               </div>
             </div>
           </div>
-
 
           <!-- removed top editor block per request; select moved to bottom items panel -->
         </div>
@@ -281,19 +285,45 @@ watch(() => form.invoice_date, (newVal) => {
 watch(() => form.recurrence_period, (val) => {
   form.is_recurring = val !== 'none'
   if (val === 'none') {
+    // Sem recorrência
     form.infinite_recurrence = false
     form.total_cycles = 1
   } else {
-    form.infinite_recurrence = true
+    // Com recorrência: ajusta baseado no tipo
+    if (form.type === 'Parcelamento') {
+      // Parcelamento: sempre finito, nunca infinito
+      form.infinite_recurrence = false
+      if (!form.total_cycles || form.total_cycles < 2) {
+        form.total_cycles = 2
+      }
+    } else if (form.type === 'Assinatura') {
+      // Assinatura: sempre infinita
+      form.infinite_recurrence = true
+      form.total_cycles = null
+    } else {
+      // Outros tipos (Avulso, 50/50): sem recorrência, deve ser resetado
+      form.recurrence_period = 'none'
+      form.is_recurring = false
+      form.infinite_recurrence = false
+      form.total_cycles = 1
+    }
   }
 })
 
 watch(() => form.type, (newType) => {
+  // Reseta completamente as configurações de recorrência baseado no tipo
   if (newType === 'Assinatura') {
     form.recurrence_period = 'mensal'
     form.is_recurring = true
     form.infinite_recurrence = true
+    form.total_cycles = null
+  } else if (newType === 'Parcelamento') {
+    form.recurrence_period = 'mensal'
+    form.is_recurring = true
+    form.infinite_recurrence = false
+    form.total_cycles = 2
   } else if (newType === '50/50' || newType === 'Avulso') {
+    // Tipo Avulso e 50/50 não têm recorrência
     form.recurrence_period = 'none'
     form.is_recurring = false
     form.infinite_recurrence = false
@@ -510,7 +540,27 @@ function onCompanySearch() {
   companySearchTimer = window.setTimeout(async () => {
     const q = String(companySearch.value || '').trim()
     if (!q) {
-      if (initialCompanies && initialCompanies.length) { companySuggestions.value = initialCompanies.map((c: any) => ({ type: 'company', id: c.id, name: c.name })); return }
+      // Se não tem busca, mostra tudo (companies + leads sem company_id)
+      if (initialCompanies && initialCompanies.length) { 
+        // Se tem initialCompanies, precisa carregar os leads também
+        try {
+          const lRes = await fetch(`/admin/leads?perPage=1000`, { headers: { Accept: 'application/json' } })
+          const leadsList = []
+          if (lRes && lRes.ok) {
+            const payload = await lRes.json().catch(() => null)
+            const list = (payload && payload.data) ? payload.data : payload
+            leadsList.push(...(list || []))
+          }
+          const mappedCompanies = initialCompanies.map((c: any) => ({ type: 'company', id: c.id, name: c.name }))
+          const mappedLeads = leadsList
+            .filter((l: any) => !l.company_id)
+            .map((l: any) => ({ type: 'lead', id: l.id, name: `${l.first_name || ''} ${l.last_name || ''}`.trim() || (l.email || ('Lead #' + l.id)) }))
+          companySuggestions.value = [...mappedCompanies, ...mappedLeads]
+        } catch (e) {
+          companySuggestions.value = initialCompanies.map((c: any) => ({ type: 'company', id: c.id, name: c.name }))
+        }
+        return 
+      }
     }
     try {
       companyLoading.value = true
@@ -542,7 +592,7 @@ function selectCompany(c: { type: string; id: number; name: string }) {
   companySearch.value = c.name
   companyDropdownOpen.value = false
 }
-function openCompanyDropdown() { companyDropdownOpen.value = !companyDropdownOpen.value; if (companyDropdownOpen.value) { if (!companySuggestions.value.length) loadAllCompanies(); nextTick(() => { const el = document.getElementById('company-search-input') as HTMLInputElement | null; if (el) el.focus() }) } }
+function openCompanyDropdown() { companyDropdownOpen.value = !companyDropdownOpen.value; if (companyDropdownOpen.value) { loadAllCompanies().then(() => { onCompanySearch(); nextTick(() => { const el = document.getElementById('company-search-input') as HTMLInputElement | null; if (el) el.focus() }) }) } }
 function clearCompany() { form.company_id = null; form.lead_id = null; companySearch.value = ''; if (initialCompanies && initialCompanies.length) companySuggestions.value = initialCompanies.map((c: any) => ({ type: 'company', id: c.id, name: c.name })); else loadAllCompanies() }
 
 function handleDocClick(ev: MouseEvent) {
@@ -644,6 +694,11 @@ function formatCurrency(v: any) {
 }
 
 async function submit(registerPayment: boolean = false) {
+  // Validar total_cycles antes de submeter
+  if (!form.infinite_recurrence && form.total_cycles != null && form.total_cycles < 2) {
+    form.total_cycles = 2
+  }
+
   if (!form.company_id && !form.lead_id) { toast.error('Informe a empresa emissora ou selecione um lead'); return }
   if (!form.due_date) { toast.error('Data de vencimento é obrigatória'); return }
   if (form.type === 'Assinatura' && form.recurrence_period === 'none') { toast.error('Orçamentos do tipo "Assinatura" devem ter recorrência definida'); return }
@@ -666,10 +721,14 @@ async function submit(registerPayment: boolean = false) {
       date: invoice_date || undefined,
       duedate: due_date || undefined,
       status: estimate.status || 'pendente',
-      is_recurring: form.is_recurring ? 1 : 0,
+      // Recurrence: quando recurrence_period = 'none', is_recurring deve ser false
+      // Quando tem período definido, is_recurring deve ser true
+      is_recurring: form.recurrence_period !== 'none' ? 1 : 0,
       recurrence_period: form.recurrence_period,
-      infinite_recurrence: form.infinite_recurrence ? 1 : 0,
-      total_cycles: form.infinite_recurrence ? null : form.total_cycles,
+      infinite_recurrence: form.recurrence_period !== 'none' ? (form.infinite_recurrence ? 1 : 0) : 0,
+      // total_cycles nunca pode ser null no banco (não é nullable)
+      // Usar valor padrão 1 quando não aplicável
+      total_cycles: form.recurrence_period !== 'none' && !form.infinite_recurrence ? form.total_cycles : 1,
       // discount fields
       discount_type: form.discount_type,
       discount_value: form.discount_type === 'percent' || form.discount_type === 'fixed' ? Number(form.discount_value || 0) : null,
@@ -686,6 +745,10 @@ async function submit(registerPayment: boolean = false) {
       items: items.value.map(it => ({ ...it })),
     }
 
+    // Se é LEAD e tentou "Atualizar e Gerar Fatura", vai apenas atualizar e redirecionar para lista
+    // (não pode gerar fatura sem completar cadastro)
+    const isLeadTryingToGenerateInvoice = registerPayment && form.lead_id && !form.company_id
+
     console.log('=== ESTIMATE PAYLOAD (EDIT) ===', payload)
     console.log('Items being sent:', payload.items)
 
@@ -694,13 +757,17 @@ async function submit(registerPayment: boolean = false) {
     if (res.ok) {
       toast.success('Orçamento atualizado')
       const data = await res.json().catch(() => null)
-      if (registerPayment && data && data.id) {
+      if (registerPayment && data && data.id && !isLeadTryingToGenerateInvoice) {
         const invoiceRes = await fetch(`/admin/estimates/${data.id}/generate-invoice`, { method: 'POST', headers: { 'X-CSRF-TOKEN': token } })
         if (invoiceRes.redirected) { window.location.href = invoiceRes.url; return }
         if (invoiceRes.ok) {
           toast.success('Fatura gerada com sucesso')
           return
         }
+      }
+      // Se é lead tentando gerar fatura, mostra mensagem
+      if (isLeadTryingToGenerateInvoice) {
+        toast.error('Leads precisam completar o cadastro antes de gerar fatura. Use a página pública para completar os dados.')
       }
       router.visit('/admin/estimates')
     } else {

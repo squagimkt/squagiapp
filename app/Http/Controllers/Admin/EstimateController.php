@@ -37,7 +37,7 @@ class EstimateController extends Controller
         ];
 
         // --- 1. CONSULTA PRINCIPAL (PAGINAÇÃO) ---
-        $query = Estimate::with(['items', 'company', 'lead'])->select(['id', 'hash', 'status', 'type', 'total', 'client_note', 'company_id', 'lead_id', 'created_at']);
+        $query = Estimate::with(['items', 'company', 'lead'])->select(['id', 'hash', 'status', 'type', 'total', 'client_note', 'company_id', 'lead_id', 'created_at', 'date', 'duedate']);
 
         if ($filters['q']) {
             $q = $filters['q'];
@@ -243,7 +243,7 @@ class EstimateController extends Controller
                 'user_company_id' => 'nullable|exists:companies,id',
                 'date' => 'nullable|date',
                 'duedate' => 'nullable|date',
-                'status' => 'nullable|string|in:pending,accepted,rejected,expired',
+                'status' => 'nullable|string|in:pendente,accepted,rejected,expired',
                 'is_recurring' => 'nullable|boolean',
                 'recurrence_period' => 'nullable|string',
                 'infinite_recurrence' => 'nullable|boolean',
@@ -286,9 +286,9 @@ class EstimateController extends Controller
                 $data['total_cycles'] = 0;
             }
 
-            // Mapeia agent_id para collaborator_id
+            // Mapeia agent_id para user_id
             if (isset($data['agent_id'])) {
-                $data['collaborator_id'] = $data['agent_id'];
+                $data['user_id'] = $data['agent_id'];
                 unset($data['agent_id']);
             }
 
@@ -443,7 +443,7 @@ class EstimateController extends Controller
                 'user_company_id' => 'nullable|exists:companies,id',
                 'date' => 'nullable|date',
                 'duedate' => 'nullable|date',
-                'status' => 'nullable|string|in:pending,accepted,rejected,expired',
+                'status' => 'nullable|string|in:pendente,accepted,rejected,expired',
                 'is_recurring' => 'nullable|boolean',
                 'recurrence_period' => 'nullable|string',
                 'infinite_recurrence' => 'nullable|boolean',
@@ -473,9 +473,42 @@ class EstimateController extends Controller
                 return response()->json(['success' => false, 'error' => 'Informe a empresa ou selecione um lead'], 422);
             }
 
-            // Map agent_id to collaborator_id for database consistency
+            // ✅ NOVO: Limpeza e normalização de campos de recorrência
+            // Se recurrence_period é 'none' ou vazio, limpar tudo relacionado
+            if (empty($data['recurrence_period']) || $data['recurrence_period'] === 'none') {
+                $data['recurrence_period'] = 'none';
+                $data['is_recurring'] = false;
+                $data['infinite_recurrence'] = false;
+                $data['total_cycles'] = 1; // Sempre deve ter um valor padrão
+            } else {
+                // Se tem recurrence_period definido, garantir que is_recurring é true
+                $data['is_recurring'] = true;
+                
+                // Validar ciclos baseado no tipo
+                $type = $data['type'] ?? $estimate->type;
+                
+                if ($type === 'Parcelamento') {
+                    // Parcelamento nunca é infinito
+                    $data['infinite_recurrence'] = false;
+                    // Garantir pelo menos 2 ciclos
+                    $data['total_cycles'] = max(2, (int)($data['total_cycles'] ?? 2));
+                } elseif ($type === 'Assinatura') {
+                    // Assinatura sempre é infinita
+                    $data['infinite_recurrence'] = true;
+                    // Usar valor padrão quando é infinito (campo não pode ser NULL)
+                    $data['total_cycles'] = 1;
+                } else {
+                    // Outros tipos (Avulso, 50/50) não podem ter recorrência
+                    $data['recurrence_period'] = 'none';
+                    $data['is_recurring'] = false;
+                    $data['infinite_recurrence'] = false;
+                    $data['total_cycles'] = 1;
+                }
+            }
+
+            // Map agent_id to user_id for database consistency
             if (isset($data['agent_id'])) {
-                $data['collaborator_id'] = $data['agent_id'];
+                $data['user_id'] = $data['agent_id'];
                 unset($data['agent_id']);
             }
 
@@ -613,7 +646,8 @@ class EstimateController extends Controller
     public function show(Estimate $estimate)
     {
         // Load items and invoice relation so frontend can use invoice hash directly
-        $estimate->load(['items', 'invoice']);
+        // Also load company and lead to determine client type
+        $estimate->load(['items', 'invoice', 'company', 'lead']);
 
         // If invoice relation exists, attach invoice_hash attribute for easier access in Vue
         if ($estimate->invoice) {
@@ -630,11 +664,144 @@ class EstimateController extends Controller
         return redirect()->route('admin.estimates.show', $estimate->id)->with('success', 'Orçamento aceito');
     }
 
+    public function acceptForm(Request $request, Estimate $estimate)
+    {
+        // Renderiza o formulário com dados do orçamento e lead
+        $lead = $estimate->lead;
+        
+        return Inertia::render('admin/estimates/AcceptForm', [
+            'estimate' => $estimate,
+            'lead' => $lead
+        ]);
+    }
+
+    public function acceptWithData(Request $request, Estimate $estimate)
+    {
+        // Valida os dados
+        $validated = $request->validate([
+            'name' => 'required|string',
+            'email' => 'required|email',
+            'phone' => 'nullable|string',
+            'document' => 'nullable|string'
+        ]);
+
+        // Atualiza o lead com os dados do formulário
+        if ($estimate->lead) {
+            $names = explode(' ', $validated['name'], 2);
+            $estimate->lead->update([
+                'first_name' => $names[0] ?? '',
+                'last_name' => $names[1] ?? '',
+                'email' => $validated['email'],
+                'phone' => $validated['phone'] ?? null,
+                'document' => $validated['document'] ?? null
+            ]);
+        }
+
+        // Marca como aceito
+        $estimate->status = \App\Enums\StatusEnum::ESTIMATE_ACCEPTED;
+        $estimate->save();
+
+        // Gera a fatura automaticamente
+        return $this->generateInvoiceForAcceptedEstimate($estimate);
+    }
+
+    private function generateInvoiceForAcceptedEstimate(Estimate $estimate)
+    {
+        DB::beginTransaction();
+
+        try {
+            if (!$estimate->company_id && !$estimate->lead_id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Não foi possível identificar o cliente ou lead para gerar a fatura.'
+                ], 400);
+            }
+
+            $invoice = \App\Models\Invoice::create([
+                'type' => $estimate->type,
+                'company_id' => $estimate->company_id ?? null,
+                'user_company_id' => $estimate->user_company_id,
+                'lead_id' => $estimate->lead_id ?? null,
+                'hash' => bin2hex(random_bytes(12)),
+                'date' => $estimate->date ?? now()->toDateString(),
+                'duedate' => $estimate->duedate ?? now()->addDays(7)->toDateString(),
+                'subtotal' => $estimate->subtotal,
+                'total_tax' => $estimate->total_tax,
+                'discount' => $estimate->discount,
+                'discount_type' => $estimate->discount_type,
+                'discount_value' => $estimate->discount_value,
+                'total' => $estimate->total,
+                'value' => $estimate->value ?? 0,
+                'status' => \App\Enums\StatusEnum::INVOICE_PENDING,
+                'clientnote' => $estimate->client_note,
+                'adminnote' => $estimate->admin_note,
+                'coupon_id' => $estimate->coupon_id,
+                'coupon_discount' => $estimate->coupon_discount ?? 0,
+                'is_recurring' => $estimate->is_recurring,
+                'recurrence_period' => $estimate->recurrence_period,
+                'infinite_recurrence' => $estimate->infinite_recurrence,
+                'total_cycles' => $estimate->total_cycles,
+                'cycle_number' => 1,
+                'addedfrom' => auth()->user()->id ?? null,
+            ]);
+
+            // Copia os itens do orçamento para a fatura
+            if ($estimate->items) {
+                foreach ($estimate->items as $item) {
+                    $invoice->items()->create([
+                        'name' => $item->name,
+                        'description' => $item->description,
+                        'quantity' => $item->quantity,
+                        'unit_value' => $item->unit_value,
+                        'discount' => $item->discount ?? 0,
+                        'discount_type' => $item->discount_type ?? 'value',
+                        'value' => $item->value,
+                    ]);
+                }
+            }
+
+            // Vincula a fatura ao orçamento
+            $estimate->invoice_id = $invoice->id;
+            $estimate->save();
+
+            // Generate recurring invoices if this is Parcelamento with multiple cycles
+            if ($invoice->is_recurring && $invoice->recurrence_period && $invoice->recurrence_period !== 'none') {
+                $service = new \App\Services\InvoiceService();
+                $service->generateRecurringInvoices($invoice);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'invoice_id' => $invoice->id,
+                'invoice_hash' => $invoice->hash
+            ], 200);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'Erro ao gerar fatura: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
     public function generateInvoice(Request $request, Estimate $estimate)
     {
         // Se já existe fatura vinculada, redirecionar para ela
         if ($estimate->invoice_id) {
             return redirect()->route('admin.invoices.edit', $estimate->invoice_id);
+        }
+
+        // ✅ VALIDAÇÃO: Se é um LEAD, não pode gerar fatura sem dados completos
+        if ($estimate->lead_id && !$estimate->company_id) {
+            // Lead sem company_id = ainda não convertido/completo
+            // Não pode gerar fatura, precisa completar o cadastro primeiro
+            return response()->json([
+                'success' => false,
+                'error' => 'Leads precisam completar o cadastro antes de gerar fatura. Use a página pública para completar os dados.'
+            ], 422);
         }
 
         DB::beginTransaction(); // 🛡️ Adiciona transação para segurança
@@ -670,10 +837,12 @@ class EstimateController extends Controller
                 'coupon_id' => $estimate->coupon_id,
                 'collaborator_id' => $estimate->collaborator_id,
                 'lead_id' => $estimate->lead_id, // Vincular ao lead se existir
+                'addedfrom' => auth()->id() ?? null,
                 'is_recurring' => $estimate->is_recurring,
                 'recurrence_period' => $estimate->recurrence_period,
                 'infinite_recurrence' => $estimate->infinite_recurrence,
                 'total_cycles' => $estimate->total_cycles,
+                'cycle_number' => ($estimate->is_recurring && $estimate->recurrence_period && $estimate->recurrence_period !== 'none') ? 1 : null,
             ]);
 
             // Copiar items do orçamento para a fatura
@@ -691,9 +860,16 @@ class EstimateController extends Controller
                 }
             }
 
-            // Vincular a fatura ao orçamento
+            // Vincular a fatura ao orçamento e atualizar status para "Aceito"
             $estimate->invoice_id = $invoice->id;
+            $estimate->status = 'Aceito';
             $estimate->save();
+
+            // Generate recurring invoices if this is Parcelamento with multiple cycles
+            if ($invoice->is_recurring && $invoice->recurrence_period && $invoice->recurrence_period !== 'none') {
+                $service = new \App\Services\InvoiceService();
+                $service->generateRecurringInvoices($invoice);
+            }
 
             DB::commit(); // ✅ Confirma as alterações
 

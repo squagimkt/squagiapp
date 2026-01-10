@@ -17,7 +17,7 @@ class LeadController extends Controller
             'q' => 'nullable|string|max:255',
             'stage_id' => 'nullable|integer|exists:lead_stages,id',
             'source_id' => 'nullable|integer|exists:lead_sources,id',
-            'perPage' => 'nullable|integer|in:0,10,25,50,100',
+            'perPage' => 'nullable|integer|in:0,10,25,50,100,1000',
         ]);
         $perPage = (int) ($filters['perPage'] ?? 25);
 

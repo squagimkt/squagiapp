@@ -95,6 +95,7 @@
             <option value="Avulso">Avulso</option>
             <option value="50/50">50/50</option>
             <option value="Assinatura">Assinatura</option>
+            <option value="Parcelamento">Parcelamento</option>
           </select>
 
           <select v-model="filters.client_type"
@@ -204,6 +205,13 @@
                 class="block w-full text-left px-4 py-2 text-sm text-orange-300 hover:bg-orange-700/30">
                 Cancelar Assinatura
               </button>
+              <!-- Cancelar: mostra SOMENTE para parcelamentos filhos que podem ser cancelados, NÃO para assinaturas -->
+              <button v-if="currentInvoice && canCancel(currentInvoice) && !isCancelled(currentInvoice) && currentInvoice.type === 'Parcelamento'"
+                @click="confirmCancel(currentInvoice.id); closeMenu()"
+                class="block w-full text-left px-4 py-2 text-sm text-orange-300 hover:bg-orange-700/30">
+                Cancelar
+              </button>
+              <!-- Deletar: mostra se pode deletar (pai, Avulso, 50/50) -->
               <button v-if="currentInvoice && canDelete(currentInvoice)"
                 @click="confirmDelete(currentInvoice.id); closeMenu()"
                 class="block w-full text-left px-4 py-2 text-sm text-red-300 hover:bg-red-700/30">Deletar</button>
@@ -453,7 +461,109 @@ function canPay(inv: any): boolean {
 
 function canDelete(inv: any): boolean {
   const s = normalizeStatus(inv.status || inv.status_label)
-  return !(s === 'paid' || s === 'pago')
+  
+  // Não pode deletar faturas canceladas ou pagas
+  if (s === 'paid' || s === 'pago' || s === 'canceled' || s === 'cancelado') {
+    return false
+  }
+  
+  // Se é filha, não pode deletar (só cancelar)
+  if (inv.parent_invoice_id) {
+    return false
+  }
+  
+  // Se é parcelamento pai, pode deletar APENAS se todos os filhos estão pendentes
+  if (inv.type === 'Parcelamento') {
+    // Verifica se todos os filhos estão com status pendente
+    if (inv.child_invoices && inv.child_invoices.length > 0) {
+      const allChildrenPending = inv.child_invoices.every((child: any) => {
+        const childStatus = normalizeStatus(child.status || child.status_label)
+        return childStatus === 'pending' || childStatus === 'pendente'
+      })
+      // Pai também deve estar pendente
+      return allChildrenPending && (s === 'pending' || s === 'pendente')
+    }
+  }
+  
+  // Para Avulso e 50/50, pode deletar se não estão pagos/cancelados
+  if (inv.type === 'Avulso' || inv.type === '50/50') {
+    return true
+  }
+  
+  // Para assinatura pai:
+  // - Pode deletar SOMENTE se está PENDING (sem filhos paid)
+  // - Se tem filhos PAID: não pode deletar (proteção)
+  // - Se está PAID: não pode deletar, só pode cancelar filhos
+  if (inv.type === 'Assinatura' && !inv.parent_invoice_id) {
+    // Não pode deletar se está pago
+    if (s === 'paid' || s === 'pago') {
+      return false
+    }
+    
+    // Pode deletar se está pendente E (sem filhos OU todos filhos estão cancelados)
+    if (s === 'pending' || s === 'pendente') {
+      if (!inv.child_invoices || inv.child_invoices.length === 0) {
+        // Sem filhos, pode deletar
+        return true
+      }
+      // Com filhos, só pode deletar se TODOS estão cancelados
+      const allChildrenCanceled = inv.child_invoices.every((child: any) => {
+        const childStatus = normalizeStatus(child.status || child.status_label)
+        return childStatus === 'canceled' || childStatus === 'cancelado'
+      })
+      // Se tem filhos paid, não pode deletar
+      const hasAnyPaidChild = inv.child_invoices.some((child: any) => {
+        const childStatus = normalizeStatus(child.status || child.status_label)
+        return childStatus === 'paid' || childStatus === 'pago'
+      })
+      return !hasAnyPaidChild && allChildrenCanceled
+    }
+  }
+  
+  return false
+}
+
+function canCancel(inv: any): boolean {
+  const s = normalizeStatus(inv.status || inv.status_label)
+  
+  // Pode cancelar:
+  // 1. Filhas (parcelamento/assinatura)
+  // 2. OU pai de parcelamento quando algum filho não é pendente
+  // 3. OU pai de assinatura quando está PAGO e tem filhos PENDING
+  
+  if (inv.parent_invoice_id) {
+    // É filha - pode cancelar
+    return true
+  }
+  
+  // É pai - verifica se é parcelamento com algum filho não pendente
+  if (inv.type === 'Parcelamento' && inv.child_invoices && inv.child_invoices.length > 0) {
+    // Se algum filho não está pendente, pode cancelar
+    const hasNonPendingChild = inv.child_invoices.some((child: any) => {
+      const childStatus = normalizeStatus(child.status || child.status_label)
+      return childStatus !== 'pending' && childStatus !== 'pendente'
+    })
+    return hasNonPendingChild
+  }
+  
+  // É pai de assinatura - pode cancelar SOMENTE se está PAGO e tem filhos PENDING
+  if (inv.type === 'Assinatura' && !inv.parent_invoice_id) {
+    const isPaid = s === 'paid' || s === 'pago'
+    if (!isPaid) {
+      return false
+    }
+    
+    // Verificar se tem filhos pending
+    if (inv.child_invoices && inv.child_invoices.length > 0) {
+      const hasPendingChildren = inv.child_invoices.some((child: any) => {
+        const childStatus = normalizeStatus(child.status || child.status_label)
+        return childStatus === 'pending' || childStatus === 'pendente'
+      })
+      return hasPendingChildren
+    }
+  }
+  
+  return false
 }
 
 function isCancelled(inv: any): boolean {
@@ -463,39 +573,69 @@ function isCancelled(inv: any): boolean {
 
 function confirmDelete(id: number) {
   if (confirm('Tem certeza que deseja excluir esta fatura?')) {
-    router.delete(`/admin/invoices/${id}`, { preserveScroll: true, onSuccess: () => { changePage(invoices.value.meta.current_page) } })
+    router.delete(`/admin/invoices/${id}`, { 
+      preserveScroll: true,
+      preserveState: false,
+      onSuccess: () => { 
+        // Recarrega a página com dados novos
+        router.get('/admin/invoices', {}, { preserveState: false, preserveScroll: true })
+      }
+    })
+  }
+}
+
+function confirmCancel(id: number) {
+  const invoice = currentInvoice.value
+  let message = 'Tem certeza que deseja cancelar esta fatura? Nenhuma nova fatura será gerada.'
+  
+  // Se é pai de parcelamento com filhos não pagos
+  if (invoice && invoice.type === 'Parcelamento' && !invoice.parent_invoice_id && invoice.child_invoices) {
+    const unpaidChildren = invoice.child_invoices.filter((child: any) => {
+      const childStatus = normalizeStatus(child.status || child.status_label)
+      return childStatus !== 'pending' && childStatus !== 'pendente'
+    })
+    if (unpaidChildren.length > 0) {
+      message = `Tem certeza? Isso cancelará ${unpaidChildren.length} fatura(s) filha(s) ainda não pagas.`
+    }
+  }
+  
+  if (confirm(message)) {
+    router.post(`/admin/invoices/${id}/cancel`, {}, { 
+      preserveScroll: true,
+      preserveState: false,
+      onSuccess: () => { 
+        // Recarrega a página com dados novos
+        router.get('/admin/invoices', {}, { preserveState: false, preserveScroll: true })
+      }
+    })
   }
 }
 
 function isSubscription(inv: any): boolean {
-  // Mostra a opção "Cancelar Assinatura" se:
-  // 1. É tipo Assinatura E
-  // 2. (É fatura mestre com infinite_recurrence OU é fatura filha cuja mestre tem infinite_recurrence) E
-  // 3. Ainda não foi cancelada
+  // Mostra "Cancelar Assinatura" SOMENTE para:
+  // - Faturas filhas (com parent_invoice_id)
+  // - Que estão PENDENTES
+  // NÃO mostra para pai em nenhuma situação
   
   if (inv.type !== 'Assinatura') {
     return false
   }
 
-  // Se é fatura mestre (sem parent_invoice_id)
+  // Somente para filhas (child invoices)
   if (!inv.parent_invoice_id) {
-    return inv.infinite_recurrence === true || (inv.recurrence_period && inv.recurrence_period !== 'none')
+    return false
   }
 
-  // Se é fatura filha (tem parent_invoice_id)
-  // Verifica se a mestre tem infinite_recurrence
-  if (inv.parent_invoice) {
-    return inv.parent_invoice.infinite_recurrence === true
-  }
-
-  return false
+  // Filha: mostra "Cancelar Assinatura" somente se está pendente
+  const status = normalizeStatus(inv.status || inv.status_label)
+  return status === 'pending' || status === 'pendente'
 }
 
 /**
  * Verifica se uma assinatura foi cancelada
  * 
  * Lógica refinada:
- * - Para filha: is_recurring = false indica cancelamento
+ * - Para filha: status = canceled/cancelado indica cancelamento
  * - Para mestre: total_cycles !== null indica que foi completada/cancelada
  */
 function isCanceledSubscription(inv: any): boolean {
@@ -504,10 +644,12 @@ function isCanceledSubscription(inv: any): boolean {
     return false
   }
 
+  const status = normalizeStatus(inv.status || inv.status_label)
+  
   // Se é fatura filha (tem parent_invoice_id)
   if (inv.parent_invoice_id) {
-    // Filha: verifica se is_recurring é false (foi zerada no cancelamento)
-    return inv.is_recurring === false
+    // Filha: verifica se status é cancelado
+    return status === 'canceled' || status === 'cancelado'
   }
 
   // Se é fatura mestre (sem parent_invoice_id)

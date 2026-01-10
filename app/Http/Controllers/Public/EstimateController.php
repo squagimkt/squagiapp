@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Estimate;
+use Illuminate\Support\Facades\DB;
 
 class EstimateController extends Controller
 {
     // Show public estimate page by hash
     public function show($hash)
     {
-        $estimate = Estimate::where('hash', $hash)->with(['estimateItems', 'company', 'lead'])->firstOrFail();
+        $estimate = Estimate::where('hash', $hash)->with(['estimateItems', 'company', 'lead', 'invoice', 'user'])->firstOrFail();
         
         // Log para debug
         \Log::info('EstimatePay - Showing estimate', [
@@ -41,7 +42,7 @@ class EstimateController extends Controller
     // Public accept: return popup data for lead to fill in user+company info
     public function accept(Request $request, $hash)
     {
-        $estimate = Estimate::where('hash', $hash)->with(['estimateItems', 'company', 'lead'])->firstOrFail();
+        $estimate = Estimate::where('hash', $hash)->with(['estimateItems', 'company', 'lead', 'user'])->firstOrFail();
 
         // If already converted, return existing invoice info
         if ($estimate->invoice_id) {
@@ -50,6 +51,24 @@ class EstimateController extends Controller
                 return response()->json(['success' => true, 'invoice_id' => $invoice->id, 'invoice_hash' => $invoice->hash]);
             }
             return redirect("/invoices/{$invoice->hash}/pay");
+        }
+
+        // ✅ NOVO: Se é uma EMPRESA (company_id preenchido), gera fatura automaticamente
+        // Não mostra formulário, vai direto para gerar fatura
+        if ($estimate->company_id && !$estimate->lead_id) {
+            // É uma empresa - gera fatura automaticamente
+            try {
+                $invoice = $this->generateInvoiceFromEstimate($estimate);
+                if ($request->wantsJson() || $request->isJson()) {
+                    return response()->json(['success' => true, 'invoice_id' => $invoice->id, 'invoice_hash' => $invoice->hash]);
+                }
+                return redirect("/invoices/{$invoice->hash}/pay");
+            } catch (\Exception $e) {
+                if ($request->wantsJson() || $request->isJson()) {
+                    return response()->json(['success' => false, 'message' => 'Erro ao gerar fatura'], 500);
+                }
+                return redirect("/estimates/{$hash}")->with('error', 'Erro ao gerar fatura');
+            }
         }
 
         // Parse lead name into first_name and last_name
@@ -63,7 +82,7 @@ class EstimateController extends Controller
             $lastName = $names[1] ?? '';
         }
 
-        // Return popup data for filling in user+company info
+        // Return popup data for filling in user+company info (for leads)
         if ($request->wantsJson() || $request->isJson()) {
             return response()->json([
                 'success' => true,
@@ -106,7 +125,37 @@ class EstimateController extends Controller
             'estimate_hash' => $request->estimate_hash,
         ]);
 
-        $estimate = Estimate::where('hash', $request->estimate_hash)->with(['estimateItems', 'lead'])->firstOrFail();
+        // ✅ VALIDAÇÃO RIGOROSA: Verificar se todos os campos obrigatórios estão realmente preenchidos
+        // Campos obrigatórios do formulário que o lead deve completar
+        $requiredFields = [
+            'first_name' => 'Primeiro nome',
+            'email' => 'Email',
+            'company_name' => 'Nome da empresa',
+            'company_document' => 'CNPJ/CPF da empresa',
+            'company_state' => 'Estado da empresa',
+            'company_city' => 'Cidade da empresa',
+        ];
+
+        $emptyFields = [];
+        foreach ($requiredFields as $field => $label) {
+            $value = trim($request->input($field, ''));
+            if (empty($value)) {
+                $emptyFields[] = $label;
+            }
+        }
+
+        // Se há campos vazios, rejeitar a solicitação
+        if (!empty($emptyFields)) {
+            $fieldList = implode(', ', $emptyFields);
+            return response()->json([
+                'success' => false,
+                'error' => 'Os seguintes campos obrigatórios não foram preenchidos: ' . $fieldList . '.',
+                'message' => 'Os seguintes campos obrigatórios não foram preenchidos: ' . $fieldList . '.',
+                'missing_fields' => $emptyFields,
+            ], 422);
+        }
+
+        $estimate = Estimate::where('hash', $request->estimate_hash)->with(['estimateItems', 'lead', 'user'])->firstOrFail();
 
         // If already has invoice, return it
         if ($estimate->invoice_id) {
@@ -386,5 +435,80 @@ class EstimateController extends Controller
             'exists' => count($foundMatches) > 0,
             'matches' => $foundMatches,
         ]);
+    }
+
+    /**
+     * Generate invoice from estimate for companies (non-lead estimates)
+     */
+    private function generateInvoiceFromEstimate(Estimate $estimate)
+    {
+        DB::beginTransaction();
+
+        try {
+            // Create invoice from estimate
+            $invoice = \App\Models\Invoice::create([
+                'type' => $estimate->type,
+                'company_id' => $estimate->company_id,
+                'user_company_id' => $estimate->user_company_id,
+                'hash' => bin2hex(random_bytes(12)),
+                'date' => $estimate->date ?? now()->toDateString(),
+                'duedate' => $estimate->duedate ?? now()->addDays(7)->toDateString(),
+                'subtotal' => $estimate->subtotal,
+                'total_tax' => $estimate->total_tax,
+                'discount' => $estimate->discount,
+                'discount_type' => $estimate->discount_type,
+                'discount_value' => $estimate->discount_value,
+                'total' => $estimate->total,
+                'value' => $estimate->value ?? 0,
+                'status' => \App\Enums\StatusEnum::INVOICE_PENDING,
+                'clientnote' => $estimate->client_note,
+                'adminnote' => $estimate->admin_note,
+                'coupon_id' => $estimate->coupon_id,
+                'coupon_discount' => $estimate->coupon_discount ?? 0,
+                'is_recurring' => $estimate->is_recurring,
+                'recurrence_period' => $estimate->recurrence_period,
+                'infinite_recurrence' => $estimate->infinite_recurrence,
+                'total_cycles' => $estimate->total_cycles,
+                'cycle_number' => 1,
+            ]);
+
+            // Copy items from estimate to invoice
+            if ($estimate->items) {
+                foreach ($estimate->items as $item) {
+                    $invoice->items()->create([
+                        'name' => $item->name,
+                        'description' => $item->description,
+                        'quantity' => $item->quantity,
+                        'unit_value' => $item->unit_value,
+                        'discount' => $item->discount ?? 0,
+                        'discount_type' => $item->discount_type ?? 'value',
+                        'value' => $item->value,
+                    ]);
+                }
+            }
+
+            // Link invoice to estimate
+            $estimate->invoice_id = $invoice->id;
+            $estimate->status = 'accepted';
+            $estimate->save();
+
+            // Generate recurring invoices if needed
+            if ($invoice->is_recurring && $invoice->recurrence_period && $invoice->recurrence_period !== 'none') {
+                $service = new \App\Services\InvoiceService();
+                $service->generateRecurringInvoices($invoice);
+            }
+
+            DB::commit();
+
+            return $invoice;
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::error('Error generating invoice from estimate', [
+                'estimate_id' => $estimate->id,
+                'error' => $e->getMessage()
+            ]);
+            throw $e;
+        }
     }
 }

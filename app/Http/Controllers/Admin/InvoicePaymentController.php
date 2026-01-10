@@ -23,7 +23,7 @@ class InvoicePaymentController extends Controller
             'paymentmethod' => 'nullable|string',
             'dateStart' => 'nullable|date',
             'dateEnd' => 'nullable|date',
-            'perPage' => 'nullable|integer|in:0,10,25,50,100',
+            'perPage' => 'nullable|integer|in:0,10,25,50,100,1000',
             'sortBy' => 'nullable|string|in:id,date,daterecorded,value,paymentmethod',
             'sortOrder' => 'nullable|string|in:asc,desc',
         ]);

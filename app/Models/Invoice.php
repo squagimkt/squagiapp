@@ -100,6 +100,22 @@ class Invoice extends Model
     }
 
     /**
+     * User relationship (vendedor/agent) - uses collaborator_id column
+     */
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'collaborator_id');
+    }
+
+    /**
+     * Estimate relationship (orçamento que originou a fatura)
+     */
+    public function estimate()
+    {
+        return $this->hasOne(Estimate::class, 'invoice_id', 'id');
+    }
+
+    /**
      * Relacionamento com Asaas
      */
     public function asaas()

@@ -46,10 +46,24 @@
           <div class="text-left lg:text-right">
             <div class="text-neutral-400 text-sm mb-2">Faturar para</div>
             <div class="text-white font-semibold">{{ getClientName(invoice) }}</div>
-
+            
             <div class="mt-4 space-y-1 text-sm">
               <div class="text-neutral-400">Data da Fatura: <span class="text-white">05/11/2025</span></div>
               <div class="text-neutral-400">Data de Vencimento: <span class="text-white">06/11/2025</span></div>
+              <div class="text-neutral-400">Tipo: <span class="text-white inline-flex items-center gap-2">
+                {{ getInvoiceType() }}
+                <span class="relative group cursor-help">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-neutral-500 hover:text-neutral-300 transition-colors" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                  </svg>
+                  <!-- Tooltip -->
+                  <div class="invisible group-hover:visible absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-neutral-700 text-neutral-100 text-xs rounded whitespace-nowrap shadow-lg z-50">
+                    {{ getInvoiceTypeDescription() }}
+                    <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-neutral-700"></div>
+                  </div>
+                </span>
+              </span></div>
+              <div v-if="invoice.user" class="text-neutral-400">Vendedor: <span class="text-white">{{ invoice.user.name }}</span></div>
             </div>
           </div>
         </div>
@@ -107,6 +121,12 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Client Note Section -->
+      <div v-if="invoice.clientnote" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+        <h3 class="text-lg font-semibold text-white mb-3">Nota</h3>
+        <div class="text-neutral-300 whitespace-pre-wrap">{{ invoice.clientnote }}</div>
       </div>
 
       <!-- QR Code Section -->
@@ -362,6 +382,164 @@ function getClientName(invoice: any): string {
     return `${firstName} ${lastName}`.trim() || 'SQUAGI'
   }
   return 'SQUAGI'
+}
+
+function getEstimateType(estimate: any): string {
+  if (!estimate) return ''
+  
+  const type = estimate.type || ''
+  
+  if (estimate.is_recurring && estimate.recurrence_period && estimate.recurrence_period !== 'none') {
+    const period = estimate.recurrence_period
+    const cycles = estimate.total_cycles || '∞'
+    return `${type} (${cycles}x)`
+  }
+  
+  return type || 'Avulso'
+}
+
+function getInvoiceType(): string {
+  // Try to get type from linked estimate first
+  if (invoice.value?.estimate) {
+    return getEstimateType(invoice.value.estimate)
+  }
+  
+  // Fall back to invoice type directly
+  const type = invoice.value?.type || 'Avulso'
+  
+  // Add cycles info for Parcelamento
+  if (type === 'Parcelamento') {
+    // Get total_cycles from current invoice or parent invoice
+    const cycles = invoice.value?.total_cycles || invoice.value?.parentInvoice?.total_cycles
+    const cycleNumber = invoice.value?.cycle_number || 1
+    if (cycles) {
+      return `${type} ${cycleNumber}/${cycles}`
+    }
+  }
+  
+  return type
+}
+
+function getInvoiceTypeDescription(): string {
+  // Try to get description from linked estimate first
+  if (invoice.value?.estimate) {
+    return getEstimateTypeDescription(invoice.value.estimate)
+  }
+  
+  // Fall back to invoice type directly with dynamic period
+  const typeValue = invoice.value?.type ? String(invoice.value.type).trim() : 'Avulso'
+  
+  // Helper function to translate recurrence_period
+  const getPeriodLabel = (period: string): string => {
+    if (!period) return 'mensalmente'
+    const p = String(period).toLowerCase().trim()
+    
+    // Mapeamento de todos os períodos disponíveis no sistema
+    const periodMap: Record<string, string> = {
+      // Inglês
+      'daily': 'diariamente',
+      'weekly': 'semanalmente',
+      'biweekly': 'quinzenalmente',
+      'monthly': 'mensalmente',
+      'bimonthly': 'bimestralmente',
+      'quarterly': 'trimestralmente',
+      'semiannual': 'semestralmente',
+      'yearly': 'anualmente',
+      'annual': 'anualmente',
+      // Português
+      'diário': 'diariamente',
+      'semanal': 'semanalmente',
+      'quinzenal': 'quinzenalmente',
+      'mensal': 'mensalmente',
+      'bimestral': 'bimestralmente',
+      'trimestral': 'trimestralmente',
+      'semestral': 'semestralmente',
+      'anual': 'anualmente',
+    }
+    
+    return periodMap[p] || 'mensalmente'
+  }
+  
+  if (typeValue === 'Avulso') {
+    return 'Pagamento único'
+  }
+  
+  if (typeValue === '50/50') {
+    return '50% para iniciar o serviço e 50% para entregar o serviço'
+  }
+  
+  if (typeValue === 'Assinatura') {
+    const period = invoice.value?.recurrence_period || 'mensal'
+    const periodLabel = getPeriodLabel(period)
+    return `Valor que será cobrado ${periodLabel}`
+  }
+  
+  if (typeValue === 'Parcelamento') {
+    const cycles = invoice.value?.total_cycles || 'x'
+    const period = invoice.value?.recurrence_period || 'mensal'
+    const periodLabel = getPeriodLabel(period)
+    return `Valor que será cobrado parcelado de ${cycles} parcelas ${periodLabel}`
+  }
+  
+  return 'Tipo de fatura'
+}
+
+function getEstimateTypeDescription(estimate: any): string {
+  const typeValue = estimate.type ? String(estimate.type).trim() : ''
+  
+  // Helper function to translate recurrence_period
+  const getPeriodLabel = (period: string): string => {
+    if (!period) return 'mensalmente'
+    const p = String(period).toLowerCase().trim()
+    
+    // Mapeamento de todos os períodos disponíveis no sistema
+    const periodMap: Record<string, string> = {
+      // Inglês
+      'daily': 'diariamente',
+      'weekly': 'semanalmente',
+      'biweekly': 'quinzenalmente',
+      'monthly': 'mensalmente',
+      'bimonthly': 'bimestralmente',
+      'quarterly': 'trimestralmente',
+      'semiannual': 'semestralmente',
+      'yearly': 'anualmente',
+      'annual': 'anualmente',
+      // Português
+      'diário': 'diariamente',
+      'semanal': 'semanalmente',
+      'quinzenal': 'quinzenalmente',
+      'mensal': 'mensalmente',
+      'bimestral': 'bimestralmente',
+      'trimestral': 'trimestralmente',
+      'semestral': 'semestralmente',
+      'anual': 'anualmente',
+    }
+    
+    return periodMap[p] || 'mensalmente'
+  }
+  
+  if (typeValue === 'Avulso') {
+    return 'Pagamento único'
+  }
+  
+  if (typeValue === '50/50') {
+    return '50% para iniciar o serviço e 50% para entregar o serviço'
+  }
+  
+  if (typeValue === 'Assinatura') {
+    const period = estimate.recurrence_period || 'mensal'
+    const periodLabel = getPeriodLabel(period)
+    return `Valor que será cobrado ${periodLabel}`
+  }
+  
+  if (typeValue === 'Parcelamento') {
+    const cycles = estimate.total_cycles || 'x'
+    const period = estimate.recurrence_period || 'mensal'
+    const periodLabel = getPeriodLabel(period)
+    return `Valor que será cobrado parcelado de ${cycles} parcelas ${periodLabel}`
+  }
+  
+  return 'Tipo de orçamento'
 }
 
 function calculateSubtotal(): number {

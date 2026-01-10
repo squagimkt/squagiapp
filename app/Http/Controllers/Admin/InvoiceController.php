@@ -18,11 +18,11 @@ class InvoiceController extends Controller
         $request->validate([
             'q' => 'nullable|string|max:255',
             'status' => 'nullable|string|max:255', // Allow comma-separated values like "pending,partial"
-            'type' => 'nullable|string|in:Avulso,50/50,Assinatura',
+            'type' => 'nullable|string|in:Avulso,50/50,Assinatura,Parcelamento',
             'client_type' => 'nullable|string|in:lead,company',
             'dateStart' => 'nullable|date',
             'dateEnd' => 'nullable|date',
-            'perPage' => 'nullable|integer|in:0,10,25,50,100'
+            'perPage' => 'nullable|integer|in:0,10,25,50,100,1000'
         ]);
 
         $filters = [
@@ -35,7 +35,7 @@ class InvoiceController extends Controller
             'perPage' => (int) $request->input('perPage', 25)
         ];
 
-        $query = Invoice::with(['company', 'lead', 'payments', 'parentInvoice']);
+        $query = Invoice::with(['company', 'lead', 'payments', 'parentInvoice', 'childInvoices']);
 
         // Apply filters
         if ($filters['q']) {
@@ -367,6 +367,12 @@ class InvoiceController extends Controller
                 $invoice->save();
             }
 
+            // Generate recurring invoices if this is Parcelamento with multiple cycles
+            if ($invoice && $invoice->is_recurring && $invoice->recurrence_period && $invoice->recurrence_period !== 'none') {
+                $service = new InvoiceService();
+                $service->generateRecurringInvoices($invoice);
+            }
+
             // If the request is JSON (frontend fetch sends Content-Type: application/json),
             // return JSON so the client can show a toast and navigate explicitly.
             if ($request->isJson()) {
@@ -417,6 +423,9 @@ class InvoiceController extends Controller
         } else {
             $invoice->status_label = $invoice->status;
         }
+        
+        // Add flag to indicate if this is a child invoice
+        $invoice->is_child = !is_null($invoice->parent_invoice_id);
         
         return Inertia::render('admin/invoices/Edit', ['invoice' => $invoice]);
     }
@@ -676,19 +685,147 @@ class InvoiceController extends Controller
 
     public function destroy(Invoice $invoice)
     {
-        // Prevent deletion if invoice has payments
-        if ($invoice->payments && $invoice->payments->count() > 0) {
-            return redirect()->route('admin.invoices.show', $invoice)->with('error', 'Não é possível remover uma fatura que possui pagamentos registrados.');
+        try {
+            // Check if this is a child invoice (parcela/assinatura filha)
+            if ($invoice->parent_invoice_id) {
+                return back()->with('error', 'Faturas filhas (parcelas/assinaturas) não podem ser deletadas, apenas canceladas.');
+            }
+
+            // Prevent deletion if invoice has any paid payments
+            $totalPaid = $invoice->payments ? $invoice->payments->sum('value') : 0;
+            if ($totalPaid > 0) {
+                return back()->with('error', 'Não é possível remover uma fatura que possui pagamentos registrados.');
+            }
+
+            // PARCELAMENTO RULES
+            if ($invoice->type === 'Parcelamento') {
+                $childInvoices = Invoice::where('parent_invoice_id', $invoice->id)->get();
+                
+                // Check if all child invoices are pending
+                $allPending = $childInvoices->every(function ($child) {
+                    return strtolower($child->status) === 'pending' || strtolower($child->status) === 'pendente';
+                });
+                
+                if (!$allPending) {
+                    return back()->with('error', 'Parcelamento só pode ser deletado se todas as parcelas estiverem com status pendente.');
+                }
+                
+                // Delete all child invoices (parcelas)
+                foreach ($childInvoices as $child) {
+                    $child->items()->delete();
+                    $child->delete();
+                }
+            }
+            
+            // ASSINATURA RULES
+            if ($invoice->type === 'Assinatura') {
+                $childInvoices = Invoice::where('parent_invoice_id', $invoice->id)->get();
+                
+                // Check if any child invoice is paid
+                $anyPaid = $childInvoices->some(function ($child) {
+                    return strtolower($child->status) === 'paid' || strtolower($child->status) === 'pago';
+                });
+                
+                if ($anyPaid) {
+                    return back()->with('error', 'Assinatura não pode ser deletada se alguma fatura filha tiver sido paga.');
+                }
+                
+                // Check if any child invoice is canceled
+                $anyCanceled = $childInvoices->some(function ($child) {
+                    return strtolower($child->status) === 'canceled' || strtolower($child->status) === 'cancelado';
+                });
+                
+                if ($anyCanceled) {
+                    return back()->with('error', 'Assinatura não pode ser deletada se tiver filha cancelada. Existe histórico de cancelamento.');
+                }
+                
+                // Delete all child invoices (faturas filhas) - only if all are pending
+                // At this point, all children are pending
+                foreach ($childInvoices as $child) {
+                    $child->items()->delete();
+                    $child->delete();
+                }
+            }
+
+            // Delete all invoice items first
+            $invoice->items()->delete();
+
+            // Remove invoice_id from related estimates and reset their status to pending
+            Estimate::where('invoice_id', $invoice->id)->update([
+                'invoice_id' => null,
+                'status' => 'pending'
+            ]);
+
+            $invoice->delete();
+            return redirect()->route('admin.invoices.index')->with('success', 'Fatura removida com sucesso.');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Erro ao remover fatura: ' . $e->getMessage());
         }
+    }
 
-        // Delete all invoice items first
-        $invoice->items()->delete();
+    /**
+     * Cancel a child invoice (parcela/assinatura filha)
+     * Applies rules for cascading cancellation
+     */
+    public function cancel(Invoice $invoice)
+    {
+        try {
+            // Check if this is a child invoice (filha) OR parent with pending children to cancel
+            $isChild = $invoice->parent_invoice_id !== null;
+            $isParentWithNonPendingChildren = !$isChild && $invoice->type === 'Parcelamento' && 
+                Invoice::where('parent_invoice_id', $invoice->id)
+                    ->whereNotIn('status', ['pending', 'pendente'])
+                    ->exists();
+            
+            if (!$isChild && !$isParentWithNonPendingChildren) {
+                return back()->with('error', 'Apenas faturas filhas (parcelas/assinaturas) podem ser canceladas. Use delete para faturas pai.');
+            }
 
-        // Remove invoice_id from related estimates
-        Estimate::where('invoice_id', $invoice->id)->update(['invoice_id' => null]);
+            // If it's a child, check if already paid
+            if ($isChild) {
+                if ($invoice->payments && $invoice->payments->sum('value') > 0) {
+                    return back()->with('error', 'Não é possível cancelar uma fatura que já foi paga.');
+                }
+                
+                // Mark this invoice as cancelled
+                $invoice->update(['status' => 'canceled']);
 
-        $invoice->delete();
-        return redirect()->route('admin.invoices.index')->with('success', 'Fatura removida com sucesso.');
+                // PARCELAMENTO CASCADE RULE: Cancel all future parcelas
+                $parent = $invoice->parentInvoice;
+                if ($parent && $parent->type === 'Parcelamento') {
+                    // Find the cycle number of the current invoice
+                    $currentCycleNumber = $invoice->cycle_number ?? 0;
+                    
+                    // Cancel all invoices with higher cycle numbers
+                    Invoice::where('parent_invoice_id', $parent->id)
+                        ->where('cycle_number', '>', $currentCycleNumber)
+                        ->whereIn('status', ['pending', 'pendente'])
+                        ->update(['status' => 'canceled']);
+                }
+
+                // ASSINATURA RULE: Stop generating new invoices
+                if ($parent && $parent->type === 'Assinatura') {
+                    // Mark parent as inactive so no new invoices are generated
+                    $parent->update(['is_recurring' => false]);
+                }
+                
+                return redirect()->route('admin.invoices.index')->with('success', 'Fatura cancelada com sucesso.');
+            }
+            
+            // If it's a parent, cancel pending children
+            if ($isParentWithNonPendingChildren) {
+                // Cancel all pending children
+                Invoice::where('parent_invoice_id', $invoice->id)
+                    ->whereIn('status', ['pending', 'pendente'])
+                    ->update(['status' => 'canceled']);
+                
+                return redirect()->route('admin.invoices.index')->with('success', 'Parcelas canceladas com sucesso.');
+            }
+            
+            return back()->with('error', 'Não foi possível processar o cancelamento.');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Erro ao cancelar fatura: ' . $e->getMessage());
+        }
     }
 
     /**

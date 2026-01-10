@@ -27,7 +27,7 @@ class ExpenseController extends Controller
             'type' => 'nullable|string|max:255',
             'dateStart' => 'nullable|date',
             'dateEnd' => 'nullable|date',
-            'perPage' => 'nullable|integer|in:0,10,25,50,100'
+            'perPage' => 'nullable|integer|in:0,10,25,50,100,1000'
         ]);
         $q = $request->input('q', '');
         $perPage = (int) $request->input('perPage', 25);

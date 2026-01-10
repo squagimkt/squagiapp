@@ -15,7 +15,12 @@ class InvoiceController extends Controller
     // Show public invoice page by hash
     public function show($hash)
     {
-        $invoice = Invoice::where('hash', $hash)->with(['items','payments','company','lead','clientCompany','asaas'])->firstOrFail();
+        $invoice = Invoice::where('hash', $hash)->with(['items','payments','company','lead','clientCompany','asaas','user','estimate','parentInvoice'])->firstOrFail();
+        
+        // For child invoices in parcelamento, inherit total_cycles from parent if not set
+        if ($invoice->type === 'Parcelamento' && !$invoice->total_cycles && $invoice->parentInvoice) {
+            $invoice->total_cycles = $invoice->parentInvoice->total_cycles;
+        }
         
         // Add calculated status_label for partially paid invoices
         $paidValue = $invoice->payments ? $invoice->payments->sum('value') : 0;

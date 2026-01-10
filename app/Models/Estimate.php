@@ -64,6 +64,14 @@ class Estimate extends Model
     }
 
     /**
+     * User relationship (vendedor/collaborator)
+     */
+    public function user()
+    {
+        return $this->belongsTo(\App\Models\User::class);
+    }
+
+    /**
      * Append estimateItems to the array representation
      */
     public function toArray()

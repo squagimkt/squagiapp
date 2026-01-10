@@ -90,7 +90,9 @@
             style="background: #262626; color: #818081; border-color: #3a3a3a;" @change="search">
             <option value="">Todos os tipos</option>
             <option value="Avulso">Avulso</option>
+            <option value="50/50">50/50</option>
             <option value="Assinatura">Assinatura</option>
+            <option value="Parcelamento">Parcelamento</option>
           </select>
 
           <select v-model="filters.client_type"
@@ -195,6 +197,10 @@
                 class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Ver</button>
               <button v-if="currentEstimate" @click.prevent="goToEdit(currentEstimate.id); closeMenu()"
                 class="block w-full text-left px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700">Editar</button>
+              <button v-if="currentEstimate && !currentEstimate.invoice_id && getComputedStatus(currentEstimate) !== 'accepted'" @click.prevent="generateInvoice(currentEstimate.id); closeMenu()"
+                class="block w-full text-left px-4 py-2 text-sm text-green-300 hover:bg-green-700/30">Gerar Fatura</button>
+              <button v-if="currentEstimate && currentEstimate.invoice_id" @click.prevent="goToInvoice(currentEstimate.invoice_id); closeMenu()"
+                class="block w-full text-left px-4 py-2 text-sm text-blue-300 hover:bg-blue-700/30">Ver Fatura</button>
               <button v-if="currentEstimate" @click.prevent="confirmDelete(currentEstimate.id); closeMenu()"
                 class="block w-full text-left px-4 py-2 text-sm text-red-300 hover:bg-red-700/30">Deletar</button>
             </div>
@@ -208,12 +214,14 @@
 <script setup lang="ts">
 import { Head, router, usePage } from '@inertiajs/vue3'
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, defineAsyncComponent } from 'vue'
+import { useToast } from 'vue-toastification'
 
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 const DateRangePicker = defineAsyncComponent(() => import('@/components/DateRangePicker.vue'))
 const PaginationControl = defineAsyncComponent(() => import('@/components/PaginationControl.vue'))
 
 const page = usePage()
+const toast = useToast()
 
 const DEFAULT_META = { current_page: 1, last_page: 1, total: 0, per_page: 10, from: 0, to: 0 }
 
@@ -366,6 +374,45 @@ function changePage(pageNum: number) {
 function goToCreate() { router.visit('/admin/estimates/create') }
 function goToEdit(id: number) { router.visit(`/admin/estimates/${id}/edit`) }
 function goToView(hash: string) { if (hash) { window.open(`/estimates/${hash}`, '_blank') } }
+function goToInvoice(invoiceId: number) { router.visit(`/admin/invoices/${invoiceId}/edit`) }
+
+async function generateInvoice(estimateId: number) {
+  // Se for um lead, abre a página pública (Ver) igual ao botão Ver
+  const estimate = estimates.data?.find((e: any) => e.id === estimateId)
+  if (estimate && estimate.lead_id && !estimate.company_id) {
+    // É um lead - abrir página pública em nova aba (mesma função do Ver)
+    goToView(estimate.hash)
+    return
+  }
+
+  try {
+    const response = await fetch(`/admin/estimates/${estimateId}/generate-invoice`, {
+      method: 'POST',
+      headers: {
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+        'Content-Type': 'application/json'
+      }
+    })
+
+    if (response.ok) {
+      const data = await response.json()
+      if (data.success) {
+        toast.success('Fatura gerada com sucesso!')
+        // Recarregar a página para atualizar a lista com o novo status (Aceito) e invoice_id
+        setTimeout(() => {
+          changePage(metaSafe.current_page || 1)
+        }, 500)
+      } else {
+        toast.error(data.error || 'Erro ao gerar fatura')
+      }
+    } else {
+      const error = await response.json()
+      toast.error(error.error || 'Erro ao gerar fatura')
+    }
+  } catch (error: any) {
+    toast.error('Erro ao gerar fatura: ' + error.message)
+  }
+}
 
 // menu state
 const openMenuId = ref<number | null>(null)

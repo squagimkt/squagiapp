@@ -87,7 +87,7 @@ function isAcceptedStatus(status: any): boolean {
   return s === 'accepted' || s === 'aceito'
 }
 
-// Aceitar orçamento: converter em fatura
+// Aceitar orçamento: converter em fatura ou abrir formulário se for lead
 const processing = ref(false)
 
 async function acceptEstimate() {
@@ -95,15 +95,39 @@ async function acceptEstimate() {
   if (processing.value) return
   processing.value = true
   try {
+    // Debug log para verificar os valores
+    console.log('=== DEBUG ACCEPT ===')
+    console.log('estimate.company_id:', estimate.company_id)
+    console.log('estimate.lead_id:', estimate.lead_id)
+    console.log('estimate.company:', estimate.company)
+    console.log('estimate.lead:', estimate.lead)
     
-    // Chama endpoint para converter orçamento em fatura
-    const response = await fetch(`/admin/estimates/${estimate.id}/accept`, { method: 'POST' })
+    // Verifica se é um lead (não tem company_id E tem lead_id)
+    if (!estimate.company_id && estimate.lead_id) {
+      console.log('→ LEAD DETECTED: Abrindo formulário')
+      // É um lead, abre formulário de aceitar com dados
+      router.visit(`/admin/estimates/${estimate.id}/accept-form`)
+      return
+    }
+
+    console.log('→ EMPRESA DETECTED: Gerando fatura automaticamente')
+    // É uma empresa, gera fatura automaticamente
+    const response = await fetch(`/admin/estimates/${estimate.id}/generate-invoice`, { 
+      method: 'POST',
+      headers: {
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+        'Content-Type': 'application/json'
+      }
+    })
     const data = await response.json()
     if (data && data.invoice_id) {
       // Atualiza o objeto local para que o botão mude para "Fatura"
       estimate.invoice_id = data.invoice_id
       estimate.invoice_hash = data.invoice_hash || null
       if (data.status) estimate.status = data.status
+      // Redireciona para a fatura
+      window.location.href = `/admin/invoices/${data.invoice_id}/edit`
+      return
     }
   } catch (e) {
     alert('Erro ao aceitar orçamento.')

@@ -150,7 +150,7 @@ class CompanyController extends Controller
             'type' => 'nullable|string',
             'dateStart' => 'nullable|date',
             'dateEnd' => 'nullable|date',
-            'perPage' => 'nullable|integer|in:0,10,25,50,100',
+            'perPage' => 'nullable|integer|in:0,10,25,50,100,1000',
         ]);
 
         $filters = [
@@ -349,7 +349,7 @@ class CompanyController extends Controller
             'type' => 'nullable|string',
             'dateStart' => 'nullable|date',
             'dateEnd' => 'nullable|date',
-            'perPage' => 'nullable|integer|in:0,10,25,50,100',
+            'perPage' => 'nullable|integer|in:0,10,25,50,100,1000',
         ]);
 
         $filters = [
@@ -490,7 +490,7 @@ class CompanyController extends Controller
             'type' => 'nullable|string',
             'dateStart' => 'nullable|date',
             'dateEnd' => 'nullable|date',
-            'perPage' => 'nullable|integer|in:0,10,25,50,100',
+            'perPage' => 'nullable|integer|in:0,10,25,50,100,1000',
         ]);
 
         $filters = [

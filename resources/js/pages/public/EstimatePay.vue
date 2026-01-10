@@ -241,10 +241,10 @@
           </span>
 
           <!-- Button behavior:
-               - Show 'Fatura' only if invoice exists (use invoice hash)
+               - Show 'Fatura' if invoice exists or is paid
                - Otherwise show 'Aceitar' so client can accept (server will create invoice)
           -->
-          <template v-if="estimate.invoice_id">
+          <template v-if="estimate.invoice_id || isInvoicePaid()">
             <button @click.prevent="goToInvoice" class="px-4 py-2 text-white rounded transition-colors bg-green-600 hover:bg-green-700">
               Fatura
             </button>
@@ -282,6 +282,20 @@
             <div class="mt-4 space-y-1 text-sm">
               <div class="text-neutral-400">Data do Orçamento: <span class="text-white">{{ formatDate(estimate.date) }}</span></div>
               <div class="text-neutral-400">Data de Validade: <span class="text-white">{{ formatDate(estimate.duedate) }}</span></div>
+              <div class="text-neutral-400">Tipo: <span class="text-white inline-flex items-center gap-2">
+                {{ getEstimateType(estimate) }}
+                <span class="relative group cursor-help">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-neutral-500 hover:text-neutral-300 transition-colors" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                  </svg>
+                  <!-- Tooltip -->
+                  <div class="invisible group-hover:visible absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-neutral-700 text-neutral-100 text-xs rounded whitespace-nowrap shadow-lg z-50">
+                    {{ getEstimateTypeDescription(estimate) }}
+                    <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-neutral-700"></div>
+                  </div>
+                </span>
+              </span></div>
+              <div v-if="estimate.user" class="text-neutral-400">Vendedor: <span class="text-white">{{ estimate.user.name }}</span></div>
             </div>
           </div>
         </div>
@@ -336,11 +350,16 @@
         </div>
       </div>
 
+      <!-- Client Note Section -->
+      <div v-if="estimate.client_note" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+        <h3 class="text-lg font-semibold text-white mb-3">Nota</h3>
+        <div class="text-neutral-300 whitespace-pre-wrap">{{ estimate.client_note }}</div>
+      </div>
 
       <!-- Comprador removido conforme solicitado -->
 
       <!-- Accept Section -->
-      <div v-if="!estimate.invoice_id" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+      <div v-if="!estimate.invoice_id && !isInvoicePaid()" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
         <div class="flex justify-between items-center">
           <div class="text-2xl font-bold text-white">
             Total: {{ formatCurrency(estimate.total) }}
@@ -464,6 +483,12 @@ function isAccepted() {
   return s === 'aceito' || s === 'accepted'
 }
 
+function isInvoicePaid(): boolean {
+  if (!estimate.invoice) return false
+  const status = String(estimate.invoice.status || '').trim().toLowerCase()
+  return status === 'paid' || status === 'pago'
+}
+
 function getStatusClass(status: string): string {
   const statusLower = String(status || '').trim().toLowerCase() || 'pending'
   const statusMap: Record<string, string> = {
@@ -523,7 +548,38 @@ function hasCompleteLeadData(): boolean {
 }
 
 // Auto-accept if lead has all data, otherwise show form
+// ✅ NOVO: Se é empresa, não mostra formulário, vai direto para o servidor
 async function autoAcceptIfComplete() {
+  // ✅ NOVO: Se é uma EMPRESA (tem company_id e não tem lead), gera fatura automaticamente
+  if (estimate.company_id && !estimate.lead_id) {
+    // É uma empresa - chama o endpoint que vai gerar fatura automaticamente
+    processing.value = true
+    try {
+      const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+      const res = await fetch(`/estimates/${estimate.hash}/accept`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' }
+      })
+
+      const json = await res.json().catch(() => null)
+      
+      if (res.ok && json && (json.invoice_hash || json.invoice_id)) {
+        toast.success('Fatura gerada! Redirecionando para pagamento...')
+        setTimeout(() => {
+          window.location.href = `/invoices/${json.invoice_hash || json.invoice_id}`
+        }, 500)
+      } else {
+        toast.error('Erro ao gerar fatura')
+        processing.value = false
+      }
+      return
+    } catch (e) {
+      toast.error('Erro ao processar: ' + e.message)
+      processing.value = false
+      return
+    }
+  }
+
   if (!hasCompleteLeadData()) {
     // Missing fields - show form for user to complete
     showAcceptPopup.value = true
@@ -938,6 +994,105 @@ async function submitAcceptance() {
   } finally {
     submitting.value = false
   }
+}
+
+// Get estimate type with formatting
+function getEstimateType(estimate: any): string {
+  // Se existe campo 'type' preenchido, usar diretamente
+  if (estimate.type) {
+    const typeValue = String(estimate.type).trim()
+    
+    // Se é Parcelamento e tem total_cycles, mostrar a quantidade
+    if (typeValue === 'Parcelamento' && estimate.total_cycles && estimate.total_cycles > 0) {
+      return `Parcelamento (${estimate.total_cycles}x)`
+    }
+    
+    // Retornar o tipo conforme está armazenado
+    return typeValue
+  }
+  
+  // Fallback: se não tiver 'type', deduzir pela recorrência (para compatibilidade)
+  const isRecurring = estimate.is_recurring
+  const recurrencePeriod = estimate.recurrence_period
+  
+  // Se não é recorrente, é avulso
+  if (!isRecurring || recurrencePeriod === 'none' || !recurrencePeriod) {
+    return 'Avulso'
+  }
+  
+  const infiniteRecurrence = estimate.infinite_recurrence
+  const totalCycles = estimate.total_cycles
+  
+  // Assinatura: infinita
+  if (infiniteRecurrence) {
+    return 'Assinatura'
+  }
+  
+  // Parcelamento: múltiplos ciclos
+  if (totalCycles && totalCycles > 0) {
+    return `Parcelamento (${totalCycles}x)`
+  }
+  
+  return 'Recorrente'
+}
+
+// Get detailed description for tooltip
+function getEstimateTypeDescription(estimate: any): string {
+  const typeValue = estimate.type ? String(estimate.type).trim() : ''
+  
+  // Helper function to translate recurrence_period
+  const getPeriodLabel = (period: string): string => {
+    if (!period) return 'mensalmente'
+    const p = String(period).toLowerCase().trim()
+    
+    // Mapeamento de todos os períodos disponíveis no sistema
+    const periodMap: Record<string, string> = {
+      // Inglês
+      'daily': 'diariamente',
+      'weekly': 'semanalmente',
+      'biweekly': 'quinzenalmente',
+      'monthly': 'mensalmente',
+      'bimonthly': 'bimestralmente',
+      'quarterly': 'trimestralmente',
+      'semiannual': 'semestralmente',
+      'yearly': 'anualmente',
+      'annual': 'anualmente',
+      // Português
+      'diário': 'diariamente',
+      'semanal': 'semanalmente',
+      'quinzenal': 'quinzenalmente',
+      'mensal': 'mensalmente',
+      'bimestral': 'bimestralmente',
+      'trimestral': 'trimestralmente',
+      'semestral': 'semestralmente',
+      'anual': 'anualmente',
+    }
+    
+    return periodMap[p] || 'mensalmente'
+  }
+  
+  if (typeValue === 'Avulso') {
+    return 'Pagamento único'
+  }
+  
+  if (typeValue === '50/50') {
+    return '50% para iniciar o serviço e 50% para entregar o serviço'
+  }
+  
+  if (typeValue === 'Assinatura') {
+    const period = estimate.recurrence_period || 'mensal'
+    const periodLabel = getPeriodLabel(period)
+    return `Valor que será cobrado ${periodLabel}`
+  }
+  
+  if (typeValue === 'Parcelamento') {
+    const cycles = estimate.total_cycles || 'x'
+    const period = estimate.recurrence_period || 'mensal'
+    const periodLabel = getPeriodLabel(period)
+    return `Valor que será cobrado parcelado de ${cycles} parcelas ${periodLabel}`
+  }
+  
+  return 'Tipo de orçamento'
 }
 </script>
 

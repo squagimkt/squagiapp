@@ -54,6 +54,7 @@
                       <option value="Avulso">Avulso</option>
                       <option value="50/50">50/50</option>
                       <option value="Assinatura">Assinatura</option>
+                      <option value="Parcelamento">Parcelamento</option>
                     </select>
                   </div>
                 </div>
@@ -71,7 +72,9 @@
 
               <div>
                 <label class="block text-sm text-neutral-300">Fatura recorrente?</label>
-                <select v-model="form.recurrence_period" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                <select v-model="form.recurrence_period" 
+                  :disabled="form.type === 'Avulso' || form.type === '50/50'"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed">
                   <option value="none">Não</option>
                   <option value="semanal">Semanal</option>
                   <option value="quinzenal">Quinzenal</option>
@@ -83,12 +86,14 @@
                 </select>
 
                 <div v-if="form.recurrence_period !== 'none'" class="mt-2 space-y-2">
-                  <label class="inline-flex items-center gap-2 text-sm text-neutral-300">
+                  <label v-if="form.type !== 'Parcelamento' && form.type !== 'Assinatura'" class="inline-flex items-center gap-2 text-sm text-neutral-300">
                     <input type="checkbox" v-model="form.infinite_recurrence" /> <span>Recorrência infinita</span>
                   </label>
                   <div v-if="!form.infinite_recurrence">
                     <label class="text-sm text-neutral-300">Total de ciclos</label>
-                    <input type="number" v-model.number="form.total_cycles" min="1" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                    <input type="number" v-model.number="form.total_cycles" min="2" 
+                      @blur="form.total_cycles = Math.max(2, form.total_cycles || 2)"
+                      class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
                   </div>
                 </div>
               </div>
@@ -309,17 +314,26 @@ watch(() => form.recurrence_period, (val) => {
     form.total_cycles = 1
   } else {
     // when user selects a recurrence, default to infinite recurrence
-    form.infinite_recurrence = true
+    // UNLESS it's Parcelamento type (which should stay false)
+    if (form.type !== 'Parcelamento') {
+      form.infinite_recurrence = true
+    }
   }
 })
 
-// Watch form.type to auto-set recurrence when Assinatura is selected
+// Watch form.type to auto-set recurrence when Assinatura/Parcelamento is selected
 watch(() => form.type, (newType) => {
   if (newType === 'Assinatura') {
     // Automatically set recurrence to monthly for subscriptions
     form.recurrence_period = 'mensal'
     form.is_recurring = true
     form.infinite_recurrence = true
+  } else if (newType === 'Parcelamento') {
+    // Automatically set recurrence to monthly with 2 cycles for installments
+    form.recurrence_period = 'mensal'
+    form.is_recurring = true
+    form.infinite_recurrence = false
+    form.total_cycles = 2
   } else if (newType === '50/50' || newType === 'Avulso') {
     // Reset recurrence for non-subscription types
     form.recurrence_period = 'none'
@@ -1108,6 +1122,11 @@ async function submit(registerPayment: boolean = false) {
   if (processing.value === true) {
     console.warn('[Invoice] Requisição já em andamento - múltiplo clique ignorado')
     return
+  }
+
+  // Ensure minimum 2 cycles for non-infinite recurrence
+  if (!form.infinite_recurrence && form.total_cycles != null && form.total_cycles < 2) {
+    form.total_cycles = 2
   }
 
   if (!form.company_id) {

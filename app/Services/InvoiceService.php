@@ -259,4 +259,116 @@ class InvoiceService
         }
         return (float) $value;
     }
+
+    /**
+     * Generate recurring invoices for Parcelamento/Assinatura types.
+     * Creates child invoices for each cycle after the first one.
+     */
+    public function generateRecurringInvoices(Invoice $invoice): void
+    {
+        // Only generate if is_recurring and has total_cycles or infinite_recurrence
+        if (!$invoice->is_recurring || !$invoice->recurrence_period || $invoice->recurrence_period === 'none') {
+            return;
+        }
+
+        // For Parcelamento or manual recurrence with total_cycles > 1
+        if ($invoice->infinite_recurrence) {
+            // Infinite recurrence - for now, only generate the first invoice
+            // This can be handled by scheduled tasks later
+            return;
+        }
+
+        // Only generate cycles for non-infinite recurrence with total_cycles > 1
+        if (!$invoice->total_cycles || $invoice->total_cycles <= 1) {
+            return;
+        }
+
+        $totalCycles = (int)$invoice->total_cycles;
+        
+        // Generate child invoices for cycles 2, 3, ... N
+        for ($cycleNum = 2; $cycleNum <= $totalCycles; $cycleNum++) {
+            $this->createChildInvoice($invoice, $cycleNum);
+        }
+    }
+
+    /**
+     * Create a child invoice for a specific cycle.
+     */
+    private function createChildInvoice(Invoice $parent, int $cycleNumber): Invoice
+    {
+        return DB::transaction(function () use ($parent, $cycleNumber) {
+            // Calculate the due date for this cycle based on recurrence_period
+            $childDueDate = $this->calculateCycleDueDate($parent->duedate, $parent->recurrence_period, $cycleNumber - 1);
+
+            // Create the child invoice with same data as parent
+            $child = Invoice::create([
+                'company_id' => $parent->company_id,
+                'lead_id' => $parent->lead_id,
+                'user_company_id' => $parent->user_company_id,
+                'type' => $parent->type,
+                'date' => $childDueDate, // Set invoice date to the same as due date for clarity
+                'duedate' => $childDueDate,
+                'parent_invoice_id' => $parent->id,
+                'cycle_number' => $cycleNumber,
+                'is_recurring' => false, // Child is not recurring itself
+                'recurrence_period' => null,
+                'infinite_recurrence' => false,
+                'total_cycles' => null,
+                'coupon_id' => $parent->coupon_id,
+                'discount_type' => $parent->discount_type,
+                'discount' => $parent->discount,
+                'coupon_discount' => $parent->coupon_discount ?? 0,
+                'clientnote' => $parent->clientnote,
+                'adminnote' => $parent->adminnote,
+                'subtotal' => $parent->subtotal,
+                'total_tax' => $parent->total_tax,
+                'total' => $parent->total,
+                'value' => $parent->value,
+                'hash' => bin2hex(random_bytes(16)), // Generate unique hash
+                'status' => StatusEnum::INVOICE_PENDING,
+                'addedfrom' => $parent->addedfrom,
+                'collaborator_id' => $parent->collaborator_id,
+            ]);
+
+            // Copy items from parent to child
+            foreach ($parent->items as $parentItem) {
+                InvoiceItem::create([
+                    'invoice_id' => $child->id,
+                    'name' => $parentItem->name,
+                    'description' => $parentItem->description,
+                    'unit' => $parentItem->unit,
+                    'value' => $parentItem->value,
+                    'tax_id' => $parentItem->tax_id,
+                    'item_order' => $parentItem->item_order,
+                ]);
+            }
+
+            return $child;
+        });
+    }
+
+    /**
+     * Calculate the due date for a specific cycle based on recurrence_period.
+     */
+    private function calculateCycleDueDate(string $startDate, string $recurrencePeriod, int $cyclesOffset): string
+    {
+        $date = new \DateTime($startDate);
+
+        $interval = match ($recurrencePeriod) {
+            'semanal' => new \DateInterval('P7D'),
+            'quinzenal' => new \DateInterval('P14D'),
+            'mensal' => new \DateInterval('P1M'),
+            'bimestral' => new \DateInterval('P2M'),
+            'trimestral' => new \DateInterval('P3M'),
+            'semestral' => new \DateInterval('P6M'),
+            'anual' => new \DateInterval('P1Y'),
+            default => new \DateInterval('P1M'),
+        };
+
+        for ($i = 0; $i < $cyclesOffset; $i++) {
+            $date->add($interval);
+        }
+
+        return $date->format('Y-m-d');
+    }
 }

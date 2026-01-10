@@ -30,6 +30,14 @@
               <li v-if="isSubscription() && !isCanceledSubscription()">
                 <button @click.prevent="cancelSubscription()" :disabled="processing" class="w-full text-left px-4 py-2 hover:bg-orange-100 disabled:opacity-50 text-orange-600 font-semibold">{{ processing ? 'Cancelando...' : 'Cancelar Assinatura' }}</button>
               </li>
+              <!-- Cancel child invoice -->
+              <li v-if="invoice?.parent_invoice_id && invoice?.status !== 'cancelado' && !isPaid()">
+                <button @click.prevent="cancelChildInvoice()" :disabled="processing" class="w-full text-left px-4 py-2 hover:bg-orange-100 disabled:opacity-50 text-orange-600 font-semibold">{{ processing ? 'Cancelando...' : 'Cancelar Parcela/Fatura' }}</button>
+              </li>
+              <!-- Delete parent invoice with warning -->
+              <li v-if="!invoice?.parent_invoice_id">
+                <button @click.prevent="showDeleteConfirmation()" :disabled="processing" class="w-full text-left px-4 py-2 hover:bg-red-100 disabled:opacity-50 text-red-600 font-semibold">{{ processing ? 'Deletando...' : 'Deletar Fatura' }}</button>
+              </li>
               <li>
                 <button @click.prevent="goBack()" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Voltar</button>
               </li>
@@ -65,11 +73,13 @@
 
               <div>
                 <label class="block text-sm text-neutral-300">Tipo</label>
-                <select v-model="form.type" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                <select v-model="form.type" :disabled="invoice.is_child" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed">
                   <option value="Avulso">Avulso</option>
                   <option value="50/50">50/50</option>
                   <option value="Assinatura">Assinatura</option>
+                  <option value="Parcelamento">Parcelamento</option>
                 </select>
+                <p v-if="invoice.is_child" class="text-xs text-red-400 mt-1">Campo desabilitado para faturas filhas</p>
               </div>
             </div>
             <!-- merged metadata: dates, recurrence and discount inside same panel -->
@@ -85,7 +95,9 @@
 
               <div>
                 <label class="block text-sm text-neutral-300">Fatura recorrente?</label>
-                <select v-model="form.recurrence_period" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                <select v-model="form.recurrence_period" 
+                  :disabled="form.type === 'Avulso' || form.type === '50/50' || invoice.is_child"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed">
                   <option value="none">Não</option>
                   <option value="semanal">Semanal</option>
                   <option value="quinzenal">Quinzenal</option>
@@ -95,14 +107,19 @@
                   <option value="semestral">Semestral</option>
                   <option value="anual">Anual</option>
                 </select>
+                <p v-if="invoice.is_child" class="text-xs text-red-400 mt-1">Campo desabilitado para faturas filhas</p>
 
                 <div v-if="form.recurrence_period !== 'none'" class="mt-2 space-y-2">
-                  <label class="inline-flex items-center gap-2 text-sm text-neutral-300">
+                  <label v-if="form.type !== 'Parcelamento' && form.type !== 'Assinatura'" class="inline-flex items-center gap-2 text-sm text-neutral-300">
                     <input type="checkbox" v-model="form.infinite_recurrence" /> <span>Recorrência infinita</span>
                   </label>
                   <div v-if="!form.infinite_recurrence">
                     <label class="text-sm text-neutral-300">Total de ciclos</label>
-                    <input type="number" v-model.number="form.total_cycles" min="1" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                    <input type="number" v-model.number="form.total_cycles" min="2" 
+                      :disabled="invoice.is_child"
+                      @blur="form.total_cycles = Math.max(2, form.total_cycles || 2)"
+                      class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed" />
+                    <p v-if="invoice.is_child" class="text-xs text-red-400 mt-1">Campo desabilitado para faturas filhas</p>
                   </div>
                 </div>
               </div>
@@ -110,10 +127,11 @@
               <div>
                 <label class="block text-sm text-neutral-300">Agente de Venda</label>
                 <div>
-                  <select v-model="form.agent_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                  <select v-model="form.agent_id" :disabled="invoice.is_child" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed">
                     <option value="">Nenhum</option>
                     <option v-for="a in agentsList" :key="a.id" :value="a.id">{{ a.name || a.email || a.id }}</option>
                   </select>
+                  <p v-if="invoice.is_child" class="text-xs text-red-400 mt-1">Campo desabilitado para faturas filhas</p>
                 </div>
               </div>
             </div>
@@ -570,16 +588,24 @@ watch(() => form.recurrence_period, (val) => {
     form.total_cycles = 1
   } else {
     // when user selects a recurrence, default to infinite recurrence
-    form.infinite_recurrence = true
+    // UNLESS it's Parcelamento type (which should stay false)
+    if (form.type !== 'Parcelamento') {
+      form.infinite_recurrence = true
+    }
   }
 })
 
-// Watch form.type to auto-set recurrence when Assinatura is selected
+// Watch form.type to auto-set recurrence when Assinatura/Parcelamento is selected
 watch(() => form.type, (newType) => {
   if (newType === 'Assinatura') {
     // Automatically set recurrence to monthly for subscriptions
     form.recurrence_period = 'mensal'
     form.infinite_recurrence = true
+  } else if (newType === 'Parcelamento') {
+    // Automatically set recurrence to monthly with 2 cycles for installments
+    form.recurrence_period = 'mensal'
+    form.infinite_recurrence = false
+    form.total_cycles = 2
   } else if (newType === '50/50' || newType === 'Avulso') {
     // Reset recurrence for non-subscription types
     form.recurrence_period = 'none'
@@ -1244,6 +1270,11 @@ async function submit(registerPayment: boolean = false) {
     return
   }
   
+  // Ensure minimum 2 cycles for non-infinite recurrence
+  if (!form.infinite_recurrence && form.total_cycles != null && form.total_cycles < 2) {
+    form.total_cycles = 2
+  }
+  
   // Teste simples primeiro - apenas campos básicos
   console.log('=== INÍCIO DEBUG SUBMIT ===')
   console.log('Invoice ID:', invoice.id)
@@ -1593,6 +1624,147 @@ function goBack() {
   window.location.href = '/admin/invoices'
 }
 
+/**
+ * Cancel child invoice (parcela/fatura filha)
+ * Cascades cancellation to future parcelas if parcelamento
+ * Disables recurring if assinatura
+ */
+async function cancelChildInvoice() {
+  if (!invoice || !invoice.id) {
+    toast.error('ID da fatura não encontrado')
+    return
+  }
+
+  if (!invoice.parent_invoice_id) {
+    toast.error('Apenas faturas filhas podem ser canceladas')
+    return
+  }
+
+  const parentType = invoice.parent_invoice?.type || 'unknown'
+  let confirmMsg = 'Tem certeza que deseja cancelar esta fatura filha?'
+  
+  if (parentType === 'Parcelamento') {
+    confirmMsg += '\n\nIsso também cancelará todas as parcelas futuras.'
+  } else if (parentType === 'Assinatura') {
+    confirmMsg += '\n\nIsso desativará a assinatura e nenhuma nova fatura será gerada.'
+  }
+
+  if (!confirm(confirmMsg)) {
+    return
+  }
+
+  processing.value = true
+  try {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    const res = await fetch(`/admin/invoices/${invoice.id}/cancel`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': token
+      }
+    })
+
+    const data = await res.json()
+    if (res.ok) {
+      toast.success(data.message || 'Fatura cancelada com sucesso!')
+      
+      // Recarregar após 1.5 segundos
+      setTimeout(() => {
+        window.location.reload()
+      }, 1500)
+    } else {
+      toast.error(data.error || data.message || 'Erro ao cancelar fatura')
+    }
+  } catch (error) {
+    toast.error('Erro ao cancelar fatura: ' + (error instanceof Error ? error.message : 'Erro desconhecido'))
+  } finally {
+    processing.value = false
+    updateDropdownOpen.value = false
+  }
+}
+
+/**
+ * Show delete confirmation with cascade warning
+ */
+function showDeleteConfirmation() {
+  if (!invoice || !invoice.id) {
+    toast.error('ID da fatura não encontrado')
+    return
+  }
+
+  // Get related invoices count
+  const relatedCount = relatedInvoices.value.length
+
+  let confirmMsg = 'Tem certeza que deseja deletar esta fatura?'
+  
+  if (invoice.type === 'Parcelamento' && relatedCount > 0) {
+    confirmMsg = `Tem certeza que deseja deletar este parcelamento?\n\n⚠️ ATENÇÃO: Todas as ${relatedCount} parcelas vinculadas também serão deletadas!`
+  } else if (invoice.type === 'Assinatura' && relatedCount > 0) {
+    confirmMsg = `Tem certeza que deseja deletar esta assinatura?\n\n⚠️ ATENÇÃO: Todas as ${relatedCount} faturas vinculadas também serão deletadas!`
+  }
+
+  confirmMsg += '\n\nEsta ação não pode ser desfeita!'
+
+  if (!confirm(confirmMsg)) {
+    return
+  }
+
+  deleteInvoice()
+}
+
+/**
+ * Delete invoice (parent only)
+ * Cascades deletion to child invoices
+ */
+async function deleteInvoice() {
+  if (!invoice || !invoice.id) {
+    toast.error('ID da fatura não encontrado')
+    return
+  }
+
+  if (invoice.parent_invoice_id) {
+    toast.error('Faturas filhas não podem ser deletadas. Use "Cancelar" para faturas filhas.')
+    return
+  }
+
+  processing.value = true
+  try {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    const res = await fetch(`/admin/invoices/${invoice.id}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': token
+      }
+    })
+
+    const data = await res.json()
+    if (res.ok) {
+      toast.success(data.message || 'Fatura deletada com sucesso!')
+      
+      // Recarregar após 1.5 segundos
+      setTimeout(() => {
+        window.location.href = '/admin/invoices'
+      }, 1500)
+    } else {
+      toast.error(data.error || data.message || 'Erro ao deletar fatura')
+    }
+  } catch (error) {
+    toast.error('Erro ao deletar fatura: ' + (error instanceof Error ? error.message : 'Erro desconhecido'))
+  } finally {
+    processing.value = false
+    updateDropdownOpen.value = false
+  }
+}
+
+/**
+ * Check if invoice is paid
+ */
+function isPaid(): boolean {
+  if (!invoice) return false
+  const status = String(invoice.status || '').toLowerCase()
+  return status === 'paid' || status === 'pago'
+}
 
 function formatPaymentDate(date: string | Date): string {
   if (!date) return '—'

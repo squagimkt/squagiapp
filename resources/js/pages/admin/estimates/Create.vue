@@ -74,6 +74,7 @@
                   <option value="Avulso">Avulso</option>
                   <option value="50/50">50/50</option>
                   <option value="Assinatura">Assinatura</option>
+                  <option value="Parcelamento">Parcelamento</option>
                 </select>
               </div>
             </div>
@@ -95,7 +96,8 @@
               <div>
                 <label class="block text-sm text-neutral-300">Orçamento recorrente?</label>
                 <select v-model="form.recurrence_period"
-                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700">
+                  :disabled="form.type === 'Avulso' || form.type === '50/50'"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed">
                   <option value="none">Não</option>
                   <option value="semanal">Semanal</option>
                   <option value="quinzenal">Quinzenal</option>
@@ -107,12 +109,13 @@
                 </select>
 
                 <div v-if="form.recurrence_period !== 'none'" class="mt-2 space-y-2">
-                  <label class="inline-flex items-center gap-2 text-sm text-neutral-300">
+                  <label v-if="form.type !== 'Parcelamento' && form.type !== 'Assinatura'" class="inline-flex items-center gap-2 text-sm text-neutral-300">
                     <input type="checkbox" v-model="form.infinite_recurrence" /> <span>Recorrência infinita</span>
                   </label>
                   <div v-if="!form.infinite_recurrence">
                     <label class="text-sm text-neutral-300">Total de ciclos</label>
-                    <input type="number" v-model.number="form.total_cycles" min="1"
+                    <input type="number" v-model.number="form.total_cycles" min="2"
+                      @blur="form.total_cycles = Math.max(2, form.total_cycles || 2)"
                       class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
                   </div>
                 </div>
@@ -130,7 +133,6 @@
               </div>
             </div>
           </div>
-
 
           <!-- removed top editor block per request; select moved to bottom items panel -->
         </div>
@@ -378,7 +380,10 @@ watch(() => form.recurrence_period, (val) => {
     form.infinite_recurrence = false
     form.total_cycles = 1
   } else {
-    form.infinite_recurrence = true
+    // Não sobrescrever infinite_recurrence se for Parcelamento (já configurado como false)
+    if (form.type !== 'Parcelamento') {
+      form.infinite_recurrence = true
+    }
   }
 })
 
@@ -387,6 +392,11 @@ watch(() => form.type, (newType) => {
     form.recurrence_period = 'mensal'
     form.is_recurring = true
     form.infinite_recurrence = true
+  } else if (newType === 'Parcelamento') {
+    form.recurrence_period = 'mensal'
+    form.is_recurring = true
+    form.infinite_recurrence = false
+    form.total_cycles = 2
   } else if (newType === '50/50' || newType === 'Avulso') {
     form.recurrence_period = 'none'
     form.is_recurring = false
@@ -488,24 +498,32 @@ if (initialCompanies && initialCompanies.length) companySuggestions.value = init
 
 async function loadAllCompanies() {
   companyLoading.value = true
+  console.log('[DEBUG] Iniciando carregamento de companies e leads...')
   try {
     // fetch companies and leads to allow selecting either as client
     const [cRes, lRes] = await Promise.all([
       fetch('/admin/companies?perPage=1000', { headers: { Accept: 'application/json' } }),
       fetch('/admin/leads?perPage=1000', { headers: { Accept: 'application/json' } })
     ])
+    
+    console.log('[DEBUG] cRes status:', cRes?.status, 'lRes status:', lRes?.status)
+    
     const companiesList: any[] = []
     const leadsList: any[] = []
     if (cRes && cRes.ok) {
       const payload = await cRes.json().catch(() => null)
+      console.log('[DEBUG] Companies payload:', payload)
       const list = (payload && payload.data) ? payload.data : payload
       companiesList.push(...(list || []))
     }
     if (lRes && lRes.ok) {
       const payload = await lRes.json().catch(() => null)
+      console.log('[DEBUG] Leads payload:', payload)
       const list = (payload && payload.data) ? payload.data : payload
       leadsList.push(...(list || []))
     }
+
+    console.log('[DEBUG] Companies count:', companiesList.length, 'Leads count:', leadsList.length)
 
     // Merge and label leads so user can distinguish
     // Filter leads: only show those WITHOUT company_id (not yet converted to customer)
@@ -513,8 +531,15 @@ async function loadAllCompanies() {
     const mappedLeads = leadsList
       .filter((l: any) => !l.company_id) // Only leads without company_id
       .map((l: any) => ({ type: 'lead', id: l.id, name: `${l.first_name || ''} ${l.last_name || ''}`.trim() || (l.email || ('Lead #' + l.id)) }))
+    
+    console.log('[DEBUG] Mapped Companies:', mappedCompanies.length, 'Mapped Leads:', mappedLeads.length)
+    console.log('[DEBUG] Mapped Leads:', mappedLeads)
+    
     companySuggestions.value = [...mappedCompanies, ...mappedLeads]
-  } catch (e) { }
+    console.log('[DEBUG] Total suggestions:', companySuggestions.value.length)
+  } catch (e) { 
+    console.error('[DEBUG] Erro ao carregar companies/leads:', e)
+  }
   companyLoading.value = false
 }
 
@@ -567,7 +592,27 @@ function onCompanySearch() {
   companySearchTimer = window.setTimeout(async () => {
     const q = String(companySearch.value || '').trim()
     if (!q) {
-      if (initialCompanies && initialCompanies.length) { companySuggestions.value = initialCompanies.map((c: any) => ({ type: 'company', id: c.id, name: c.name })); return }
+      // Se não tem busca, mostra tudo (companies + leads sem company_id)
+      if (initialCompanies && initialCompanies.length) { 
+        // Se tem initialCompanies, precisa carregar os leads também
+        try {
+          const lRes = await fetch(`/admin/leads?perPage=1000`, { headers: { Accept: 'application/json' } })
+          const leadsList = []
+          if (lRes && lRes.ok) {
+            const payload = await lRes.json().catch(() => null)
+            const list = (payload && payload.data) ? payload.data : payload
+            leadsList.push(...(list || []))
+          }
+          const mappedCompanies = initialCompanies.map((c: any) => ({ type: 'company', id: c.id, name: c.name }))
+          const mappedLeads = leadsList
+            .filter((l: any) => !l.company_id)
+            .map((l: any) => ({ type: 'lead', id: l.id, name: `${l.first_name || ''} ${l.last_name || ''}`.trim() || (l.email || ('Lead #' + l.id)) }))
+          companySuggestions.value = [...mappedCompanies, ...mappedLeads]
+        } catch (e) {
+          companySuggestions.value = initialCompanies.map((c: any) => ({ type: 'company', id: c.id, name: c.name }))
+        }
+        return 
+      }
     }
     try {
       companyLoading.value = true
@@ -602,7 +647,7 @@ function selectCompany(c: { type: string; id: number; name: string }) {
   companySearch.value = c.name
   companyDropdownOpen.value = false
 }
-function openCompanyDropdown() { companyDropdownOpen.value = !companyDropdownOpen.value; if (companyDropdownOpen.value) { if (!companySuggestions.value.length) loadAllCompanies(); nextTick(() => { const el = document.getElementById('company-search-input') as HTMLInputElement | null; if (el) el.focus() }) } }
+function openCompanyDropdown() { companyDropdownOpen.value = !companyDropdownOpen.value; if (companyDropdownOpen.value) { loadAllCompanies().then(() => { onCompanySearch(); nextTick(() => { const el = document.getElementById('company-search-input') as HTMLInputElement | null; if (el) el.focus() }) }) } }
 function clearCompany() { form.company_id = null; form.lead_id = null; companySearch.value = ''; if (initialCompanies && initialCompanies.length) companySuggestions.value = initialCompanies.map((c: any) => ({ type: 'company', id: c.id, name: c.name })); else loadAllCompanies() }
 
 function handleDocClick(ev: MouseEvent) {
@@ -704,6 +749,11 @@ function formatCurrency(v: any) {
 }
 
 async function submit(registerPayment: boolean = false) {
+  // Validar total_cycles antes de submeter
+  if (!form.infinite_recurrence && form.total_cycles != null && form.total_cycles < 2) {
+    form.total_cycles = 2
+  }
+
   if (!form.company_id && !form.lead_id) { toast.error('Informe a empresa emissora ou selecione um lead'); return }
   if (!form.due_date) { toast.error('Data de vencimento é obrigatória'); return }
   if (form.type === 'Assinatura' && form.recurrence_period === 'none') { toast.error('Orçamentos do tipo "Assinatura" devem ter recorrência definida'); return }
@@ -781,6 +831,10 @@ async function submit(registerPayment: boolean = false) {
       })),
     }
 
+    // Se é LEAD e tentou "Criar e Gerar Fatura", vai apenas criar e redirecionar para lista
+    // (não pode gerar fatura sem completar cadastro)
+    const isLeadTryingToGenerateInvoice = registerPayment && form.lead_id && !form.company_id
+
     console.log('=== ESTIMATE PAYLOAD ===', payload)
     console.log('Items being sent:', payload.items)
 
@@ -793,13 +847,17 @@ async function submit(registerPayment: boolean = false) {
       if (res.ok) {
         toast.success('Orçamento atualizado')
         const data = await res.json().catch(() => null)
-        if (registerPayment && data && data.id) {
+        if (registerPayment && data && data.id && !isLeadTryingToGenerateInvoice) {
           const invoiceRes = await fetch(`/admin/estimates/${data.id}/generate-invoice`, { method: 'POST', headers: { 'X-CSRF-TOKEN': token } })
           if (invoiceRes.redirected) { window.location.href = invoiceRes.url; return }
           if (invoiceRes.ok) {
             toast.success('Fatura gerada com sucesso')
             return
           }
+        }
+        // Se é lead tentando gerar fatura, mostra mensagem
+        if (isLeadTryingToGenerateInvoice) {
+          toast.error('Leads precisam completar o cadastro antes de gerar fatura. Use a página pública para completar os dados.')
         }
         router.visit('/admin/estimates')
         return
@@ -816,13 +874,17 @@ async function submit(registerPayment: boolean = false) {
       if (res.ok) {
         toast.success('Orçamento criado')
         const data = await res.json().catch(() => null)
-        if (registerPayment && data && data.id) {
+        if (registerPayment && data && data.id && !isLeadTryingToGenerateInvoice) {
           const invoiceRes = await fetch(`/admin/estimates/${data.id}/generate-invoice`, { method: 'POST', headers: { 'X-CSRF-TOKEN': token } })
           if (invoiceRes.redirected) { window.location.href = invoiceRes.url; return }
           if (invoiceRes.ok) {
             toast.success('Fatura gerada com sucesso')
             return
           }
+        }
+        // Se é lead tentando gerar fatura, mostra mensagem
+        if (isLeadTryingToGenerateInvoice) {
+          toast.error('Leads precisam completar o cadastro antes de gerar fatura. Use a página pública para completar os dados.')
         }
         router.visit('/admin/estimates')
         return
