@@ -146,6 +146,15 @@
               <span class="nav-text-sm">Pagamentos</span>
             </Link>
           </li>
+          <li>
+            <Link 
+              href="/admin/finances/statement"
+              class="nav-btn"
+              :class="{ 'nav-btn--active': currentPath === '/admin/finances/statement', 'nav-btn--compact': collapsed }"
+            >
+              <span class="nav-text-sm">Extrato</span>
+            </Link>
+          </li>
         </ul>
       </li>
 
@@ -486,7 +495,8 @@ const isFinanceiroRoute = computed(() => {
     (path.startsWith('/admin/expenses') && !path.startsWith('/admin/expenses/categories')) || 
     path.startsWith('/admin/invoices') ||
     path.startsWith('/admin/estimates') ||
-    path.startsWith('/admin/payments')
+    path.startsWith('/admin/payments') ||
+    path.startsWith('/admin/finances')
 })
 
 // Watch para expandir automaticamente o menu Financeiro quando estiver em rotas do financeiro

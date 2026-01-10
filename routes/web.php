@@ -223,6 +223,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Financial Reports
     Route::get('/reports', [\App\Http\Controllers\Admin\ReportsController::class, 'index'])->name('reports.index');
 
+    // Financial Statement
+    Route::get('/finances/statement', function () {
+        return Inertia::render('admin/finances/Statement', [
+            'initialData' => []
+        ]);
+    })->name('finances.statement');
+
     // Admin Invoices
     Route::get('/invoices', [\App\Http\Controllers\Admin\InvoiceController::class, 'index'])->name('invoices.index');
     Route::get('/invoices/create', [\App\Http\Controllers\Admin\InvoiceController::class, 'create'])->name('invoices.create');
@@ -392,4 +399,13 @@ Route::middleware(['auth', 'admin'])->get('/financeiro/orcamentos', function () 
 // Backwards compatibility: redirect old /leads path to /admin/leads
 Route::middleware(['auth', 'admin'])->get('/leads', function () {
     return redirect('/admin/leads');
+});
+
+// ========== API ROUTES (using web auth) ==========
+use App\Http\Controllers\Api\FinancialStatementController;
+
+Route::prefix('api/financial')->middleware(['auth:web'])->group(function () {
+    // Extrato financeiro (faturas pagas + despesas pagas)
+    Route::get('/statement', [FinancialStatementController::class, 'statement'])
+        ->name('api.financial.statement');
 });

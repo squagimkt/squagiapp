@@ -43,9 +43,9 @@ const getStatusClass = computed(() => {
     case 'Pago':
       return 'px-2 py-1 rounded bg-green-900/50 text-green-400 text-xs font-medium'
     case 'Cancelado':
-      return 'px-2 py-1 rounded bg-gray-900/50 text-gray-400 text-xs font-medium'
+      return 'px-2 py-1 rounded bg-red-900/50 text-red-400 text-xs font-medium'
     default:
-      return 'px-2 py-1 rounded bg-gray-900/50 text-gray-400 text-xs font-medium'
+      return 'px-2 py-1 rounded bg-neutral-700/50 text-neutral-400 text-xs font-medium'
   }
 })
 </script>

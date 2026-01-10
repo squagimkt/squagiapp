@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\InvoiceAsaasController;
 use App\Http\Controllers\Admin\SafeInvoiceController;
+use App\Http\Controllers\Api\FinancialStatementController;
 use App\Http\Controllers\Public\EstimateController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,4 +34,11 @@ Route::prefix('invoices')->middleware(['auth:sanctum', 'throttle:60,1'])->group(
     // Retentar criação com novo idempotency_key
     Route::post('/retry', [SafeInvoiceController::class, 'retryCreate'])
         ->name('api.invoice.retry');
+});
+
+// ========== ROTAS FINANCEIRAS ==========
+Route::prefix('financial')->middleware('auth:web')->group(function () {
+    // Extrato financeiro (faturas pagas + despesas pagas)
+    Route::get('/statement', [FinancialStatementController::class, 'statement'])
+        ->name('api.financial.statement');
 });

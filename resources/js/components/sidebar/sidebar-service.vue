@@ -215,6 +215,15 @@
       <ul v-show="financeiroOpen" class="mt-1 ml-4">
         <li>
           <Link 
+            href="/financeiro/extrato"
+            class="nav-btn"
+            :class="{ 'nav-btn--active': currentPath === '/financeiro/extrato', 'nav-btn--compact': collapsed }"
+          >
+            <span class="nav-text-sm">Extrato</span>
+          </Link>
+        </li>
+        <li>
+          <Link 
             href="/financeiro/comprar-creditos"
             class="nav-btn"
             :class="{ 'nav-btn--active': currentPath === '/financeiro/comprar-creditos', 'nav-btn--compact': collapsed }"

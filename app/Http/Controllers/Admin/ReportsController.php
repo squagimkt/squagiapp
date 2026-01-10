@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\InvoicePayment;
 use App\Models\Expense;
 use App\Models\Lead;
+use App\Models\Estimate;
 use App\Models\EstimateItem;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -83,6 +84,14 @@ class ReportsController extends Controller
         // Comparação anual de ganhos
         $yearComparison = $this->getYearComparison($companyId);
 
+        // ===== NOVO: Dashboard Completo =====
+        $base = $this->getBaseMetrics($companyId, $startDate, $endDate);
+        $geral = $this->getGeralMetrics($companyId, $startDate, $endDate);
+        $leads = $this->getLeadsMetrics($companyId, $startDate, $endDate);
+        $orcamentos = $this->getOrcamentosMetrics($companyId, $startDate, $endDate);
+        $assinatura = $this->getAssinaturaMetrics($companyId, $startDate, $endDate);
+        $grafico = $this->getGraficoMensalAtual($companyId, $startDate, $endDate);
+
         return Inertia::render('admin/reports/FinancialReports', [
             'monthlyComparison' => $monthlyComparison,
             'revenueTrend' => $revenueTrend,
@@ -103,6 +112,13 @@ class ReportsController extends Controller
                 'end_date' => $endDate->format('Y-m-d'),
             ],
             'granularity' => $granularity,
+            // ===== NOVO: Dashboard Completo =====
+            'base' => $base,
+            'geral' => $geral,
+            'leads' => $leads,
+            'orcamentos' => $orcamentos,
+            'assinatura' => $assinatura,
+            'grafico' => $grafico,
         ]);
     }
 
@@ -816,6 +832,253 @@ class ReportsController extends Controller
         $query = $this->applyCompanyFilter($query, $companyId);
 
         return $query->sum('value') ?? 0;
+    }
+
+    /**
+     * Dashboard Completo - Todas as métricas solicitadas
+     */
+    /**
+     * Métricas Base
+     * Receita total, Despesa total, Lucro líquido, Ticket médio
+     */
+    private function getBaseMetrics($companyId, $startDate, $endDate)
+    {
+        // Faturas pagas
+        $receitaTotal = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->where('status', 'paid')
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->sum('total');
+
+        // Despesas pagas
+        $despesaTotal = $this->applyCompanyFilter(Expense::query(), $companyId)
+            ->where('status', 'paid')
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->sum('value');
+
+        $lucroLiquido = $receitaTotal - $despesaTotal;
+
+        // Ticket médio = faturamento pago total ÷ quantidade de faturas pagas
+        $faturasOagas = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->where('status', 'paid')
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->count();
+
+        $ticketMedio = $faturasOagas > 0 ? $receitaTotal / $faturasOagas : 0;
+
+        return [
+            'receita_total' => (float)$receitaTotal,
+            'despesa_total' => (float)$despesaTotal,
+            'lucro_liquido' => (float)$lucroLiquido,
+            'ticket_medio' => (float)$ticketMedio,
+        ];
+    }
+
+    /**
+     * Métricas Geral
+     * Faturado, Recebido, Pendente, Cancelado
+     */
+    private function getGeralMetrics($companyId, $startDate, $endDate)
+    {
+        // Faturado (todas faturas independente do status)
+        $faturado = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->sum('total');
+
+        // Recebido (faturas status pago)
+        $recebido = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->where('status', 'paid')
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->sum('total');
+
+        // Pendente (fatura em aberto ou atrasado)
+        $pendente = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->whereIn('status', ['pending', 'overdue'])
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->sum('total');
+
+        // Cancelado (fatura cancelada)
+        $cancelado = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->where('status', 'canceled')
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->sum('total');
+
+        return [
+            'faturado' => (float)$faturado,
+            'recebido' => (float)$recebido,
+            'pendente' => (float)$pendente,
+            'cancelado' => (float)$cancelado,
+        ];
+    }
+
+    /**
+     * Métricas Leads
+     * Total de leads, Convertidos, Taxa de conversão
+     */
+    private function getLeadsMetrics($companyId, $startDate, $endDate)
+    {
+        // Total de leads com status diferente de concluído ou perdido
+        $totalLeads = $this->applyCompanyFilter(Lead::query(), $companyId)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->count();
+
+        // Convertidos no mês (assumindo que "concluído" significa aceito_at preenchido)
+        $convertidos = $this->applyCompanyFilter(Lead::query(), $companyId)
+            ->whereNotNull('accepted_at')
+            ->whereDate('accepted_at', '>=', $startDate)
+            ->whereDate('accepted_at', '<=', $endDate)
+            ->count();
+
+        // Taxa de conversão
+        $taxa = $totalLeads > 0 ? ($convertidos / $totalLeads) * 100 : 0;
+
+        return [
+            'total' => $totalLeads,
+            'convertidos' => $convertidos,
+            'taxa' => round($taxa, 2),
+        ];
+    }
+
+    /**
+     * Métricas Orçamentos
+     * Total (pendente), Aceitos, Ticket médio
+     */
+    private function getOrcamentosMetrics($companyId, $startDate, $endDate)
+    {
+        // Total = orçamentos pendente
+        $total = $this->applyCompanyFilter(Estimate::query(), $companyId)
+            ->where('status', 'pending')
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->count();
+
+        // Aceitos
+        $aceitos = $this->applyCompanyFilter(Estimate::query(), $companyId)
+            ->where('status', 'approved')
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->count();
+
+        // Ticket médio dos aceitos
+        $valorAceitos = $this->applyCompanyFilter(Estimate::query(), $companyId)
+            ->where('status', 'approved')
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->sum('total');
+
+        $ticketMedio = $aceitos > 0 ? $valorAceitos / $aceitos : 0;
+
+        return [
+            'total' => $total,
+            'aceitos' => $aceitos,
+            'ticket_medio' => (float)$ticketMedio,
+        ];
+    }
+
+    /**
+     * Métricas Assinatura
+     * Total (ativo), Valor, Ticket médio, Cancelamento
+     */
+    private function getAssinaturaMetrics($companyId, $startDate, $endDate)
+    {
+        // Total Ativo = Mestres (pai) não cancelados E que não têm filhos cancelados
+        $totalAtivos = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->where('type', 'Assinatura')
+            ->where('status', '!=', 'canceled')
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->whereNull('parent_invoice_id')
+            ->whereDoesntHave('childInvoices', function ($query) {
+                $query->where('status', 'canceled');
+            })
+            ->count();
+
+        // Valor = Soma de TODOS (mestres + filhas) que estão PAGOS no período
+        $valor = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->where('type', 'Assinatura')
+            ->where('status', 'paid')
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->sum('total');
+
+        // Ticket Médio = Soma de todos os pagos / Quantidade de todos os pagos (mestres + filhas)
+        $countPagos = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->where('type', 'Assinatura')
+            ->where('status', 'paid')
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->count();
+
+        $ticketMedio = $countPagos > 0 ? $valor / $countPagos : 0;
+
+        // Cancelamento = Quantidade de faturas canceladas do tipo assinatura no período (mestres + filhas)
+        $cancelamento = $this->applyCompanyFilter(Invoice::query(), $companyId)
+            ->where('type', 'Assinatura')
+            ->where('status', 'canceled')
+            ->whereDate('date', '>=', $startDate)
+            ->whereDate('date', '<=', $endDate)
+            ->count();
+
+        return [
+            'total' => $totalAtivos,
+            'valor' => (float)$valor,
+            'ticket_medio' => (float)$ticketMedio,
+            'cancelamento' => $cancelamento,
+        ];
+    }
+
+    /**
+     * Gráfico: Receita, Despesa e Lucro do mês
+     * Mostra dias do 1 até o último dia do mês somente
+     */
+    private function getGraficoMensalAtual($companyId, $startDate, $endDate)
+    {
+        // Se o período inclui o mês atual, usa mês atual, senão usa o primeiro mês do período
+        $mesGrafico = $endDate->copy();
+        
+        // Se a data final for anterior ao fim do mês atual, usa apenas o mês da data final
+        $primeiroDialMes = $mesGrafico->copy()->startOfMonth();
+        $ultimoDiaMes = $mesGrafico->copy()->endOfMonth();
+
+        $dias = [];
+        $current = $primeiroDialMes->copy();
+
+        while ($current <= $ultimoDiaMes) {
+            $dayKey = $current->format('Y-m-d');
+
+            // Receita do dia (faturas pagas)
+            $receita = $this->applyCompanyFilter(Invoice::query(), $companyId)
+                ->where('status', 'paid')
+                ->whereDate('date', $dayKey)
+                ->sum('total');
+
+            // Despesa do dia (despesas pagas)
+            $despesa = $this->applyCompanyFilter(Expense::query(), $companyId)
+                ->where('status', 'paid')
+                ->whereDate('created_at', $dayKey)
+                ->sum('value');
+
+            $lucro = $receita - $despesa;
+
+            $dias[] = [
+                'dia' => (int)$current->format('d'),
+                'data' => $dayKey,
+                'receita' => (float)$receita,
+                'despesa' => (float)$despesa,
+                'lucro' => (float)$lucro,
+            ];
+
+            $current->addDay();
+        }
+
+        return $dias;
     }
 }
 

@@ -59,7 +59,7 @@
 
       <!-- Filtros similares à página de despesas -->
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
-        <div class="w-full sm:flex sm:items-center gap-3 sm:flex-1">
+        <div class="w-full flex flex-col sm:flex-row sm:items-center gap-3 sm:flex-1">
           <select v-model="filters.perPage" @change="search"
             class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto"
             :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }">

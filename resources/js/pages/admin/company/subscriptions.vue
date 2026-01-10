@@ -186,26 +186,25 @@ function getPeriodLabel(period: string | null | undefined): string {
  * Get CSS class for status badge
  */
 function getStatusClass(status: string | null | undefined): string {
-  if (!status) return 'inline-block px-3 py-1 text-xs font-medium rounded text-neutral-300 bg-neutral-700'
+  if (!status) return 'px-2 py-1 rounded bg-neutral-700/50 text-neutral-400'
   
   const s = String(status).toLowerCase().trim()
-  const baseClass = 'inline-block px-3 py-1 text-xs font-medium rounded'
   
   switch (s) {
     case 'paid':
     case 'pago':
-      return `${baseClass} text-green-900 bg-green-500`
+      return 'px-2 py-1 rounded bg-green-900/50 text-green-400'
     case 'pending':
     case 'pendente':
-      return `${baseClass} text-yellow-900 bg-yellow-400`
+      return 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400'
     case 'partial':
     case 'parcial':
-      return `${baseClass} text-orange-900 bg-orange-400`
+      return 'px-2 py-1 rounded bg-blue-900/50 text-blue-400'
     case 'canceled':
     case 'cancelado':
-      return `${baseClass} text-red-900 bg-red-500`
+      return 'px-2 py-1 rounded bg-red-900/50 text-red-400'
     default:
-      return `${baseClass} text-neutral-300 bg-neutral-700`
+      return 'px-2 py-1 rounded bg-neutral-700/50 text-neutral-400'
   }
 }
 

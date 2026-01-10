@@ -686,11 +686,14 @@ class CompanyController extends Controller
      */
     public function subscriptions(Request $request, Company $company)
     {
-        // Get only master invoices with infinite recurrence (active subscriptions)
+        // Get only master invoices (active subscriptions) that don't have canceled children
         $subscriptions = $company->invoices()
             ->where('type', 'Assinatura')
-            ->where('infinite_recurrence', true)
+            ->where('status', '!=', 'canceled')
             ->whereNull('parent_invoice_id')  // Only masters
+            ->whereDoesntHave('childInvoices', function ($query) {
+                $query->where('status', 'canceled');
+            })
             ->with(['payments', 'asaas', 'childInvoices.payments'])
             ->orderBy('created_at', 'desc')
             ->get();
