@@ -37,8 +37,8 @@ Route::prefix('invoices')->middleware(['auth:sanctum', 'throttle:60,1'])->group(
 });
 
 // ========== ROTAS FINANCEIRAS ==========
-// Usa auth:sanctum para aceitar tokens Bearer corretamente
-Route::middleware('auth:sanctum')->prefix('financial')->group(function () {
+// Usa auth (sessão web) para requisições do frontend
+Route::middleware('auth')->prefix('financial')->group(function () {
     // Extrato financeiro (faturas pagas + despesas pagas)
     Route::get('/statement', [FinancialStatementController::class, 'statement'])
         ->name('api.financial.statement');
