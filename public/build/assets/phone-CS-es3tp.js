@@ -1,0 +1,1 @@
+function e(e){if(!e)return"";const n=String(e).replace(/\D/g,"");if(!n)return"";if(n.length<=2)return`(${n}`;const r=n.slice(0,2);if(11===n.length){return`(${r}) ${n.slice(2,7)}-${n.slice(7)}`}const t=n.slice(2);if(t.length<=4)return`(${r}) ${t}`;return`(${r}) ${t.slice(0,4)}-${t.slice(4)}`}export{e as f};
