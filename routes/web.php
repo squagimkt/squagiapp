@@ -224,11 +224,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/reports', [\App\Http\Controllers\Admin\ReportsController::class, 'index'])->name('reports.index');
 
     // Financial Statement
-    Route::get('/finances/statement', function () {
-        return Inertia::render('admin/finances/Statement', [
-            'initialData' => []
-        ]);
-    })->name('finances.statement');
+    Route::get('/finances/statement', [\App\Http\Controllers\Admin\FinancialStatementController::class, 'index'])->name('finances.statement');
+    Route::get('/finances/statement/json', [\App\Http\Controllers\Admin\FinancialStatementController::class, 'listJson'])->name('finances.statement.json');
 
     // Admin Invoices
     Route::get('/invoices', [\App\Http\Controllers\Admin\InvoiceController::class, 'index'])->name('invoices.index');

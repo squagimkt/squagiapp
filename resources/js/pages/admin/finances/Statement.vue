@@ -229,8 +229,25 @@ async function fetchStatement() {
       params.append('page', filters.value.page)
     }
 
-    const response = await fetch(`/api/financial/statement?${params.toString()}`)
+    const url = `/admin/finances/statement/json?${params.toString()}`
+    console.log('📡 Fetching:', url)
+    
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+      }
+    })
+    
+    console.log('📊 Response Status:', response.status)
+    
+    if (!response.ok) {
+      console.error('❌ HTTP Error:', response.status, response.statusText)
+      throw new Error(`HTTP Error: ${response.status}`)
+    }
+    
     const data = await response.json()
+    console.log('📥 Data received:', data)
     
     if (data.data) {
       statements.value = data.data
@@ -240,11 +257,13 @@ async function fetchStatement() {
         per_page: data.per_page || 25,
         total: data.total || 0,
       }
+      console.log('✅ Statements loaded:', statements.value.length)
     } else {
       statements.value = data || []
+      console.warn('⚠️ No data field in response')
     }
   } catch (error) {
-    console.error('Error fetching statement:', error)
+    console.error('❌ Error fetching statement:', error)
     statements.value = []
   } finally {
     loading.value = false

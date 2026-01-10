@@ -18,8 +18,18 @@ class FinancialStatementController extends Controller
     {
         $user = Auth::user();
         
+        // Log the request for debugging
+        \Illuminate\Support\Facades\Log::info('FinancialStatement - Request received', [
+            'user' => $user ? $user->email : null,
+            'user_id' => $user ? $user->id : null,
+            'method' => $request->method(),
+            'path' => $request->path(),
+            'query_params' => $request->query(),
+        ]);
+        
         // Validar autenticação
         if (!$user) {
+            \Illuminate\Support\Facades\Log::error('FinancialStatement - No authenticated user');
             return response()->json(['error' => 'Unauthorized'], 401);
         }
         
