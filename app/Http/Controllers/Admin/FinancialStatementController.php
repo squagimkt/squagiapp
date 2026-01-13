@@ -69,9 +69,9 @@ class FinancialStatementController extends Controller
         $startDate = $request->input('start_date', '');
         $endDate = $request->input('end_date', '');
 
-        // Get paid invoices
+        // Get paid invoices (status can be 'paid', 'pago' or 'Pago')
         $invoices = Invoice::whereIn('company_id', $companyIds)
-            ->where('status', 'paid')
+            ->whereIn('status', ['paid', 'pago', 'Pago'])
             ->select('id', 'company_id', 'date', 'value', 'status', 'clientnote', 'type as invoice_type')
             ->get()
             ->map(function ($invoice) {
@@ -86,9 +86,9 @@ class FinancialStatementController extends Controller
                 ];
             });
 
-        // Get paid expenses
+        // Get paid expenses (status can be 'paid', 'pago' or 'Pago')
         $expenses = Expense::whereIn('company_id', $companyIds)
-            ->where('status', 'paid')
+            ->whereIn('status', ['paid', 'pago', 'Pago'])
             ->with('payments')
             ->select('id', 'name', 'company_id', 'payment_limit_date', 'value', 'status')
             ->get()
@@ -106,7 +106,15 @@ class FinancialStatementController extends Controller
                         ];
                     });
                 }
-                return [];
+                // If no payments, return the expense itself
+                return [[
+                    'id' => $expense->id,
+                    'type' => 'expense',
+                    'date' => $expense->payment_limit_date,
+                    'description' => $expense->name ?: "Expense #{$expense->id}",
+                    'amount' => floatval($expense->value),
+                    'client_name' => null,
+                ]];
             });
 
         // Combine and sort by date
@@ -178,22 +186,22 @@ class FinancialStatementController extends Controller
         }
 
         $totalIncome = Invoice::whereIn('company_id', $companyIds)
-            ->where('status', 'paid')
+            ->whereIn('status', ['paid', 'pago', 'Pago'])
             ->whereBetween('date', [$startDate, $endDate])
             ->sum('value');
 
         $totalExpense = Expense::whereIn('company_id', $companyIds)
-            ->where('status', 'paid')
+            ->whereIn('status', ['paid', 'pago', 'Pago'])
             ->whereBetween('payment_limit_date', [$startDate, $endDate])
             ->sum('value');
 
         $incomeCount = Invoice::whereIn('company_id', $companyIds)
-            ->where('status', 'paid')
+            ->whereIn('status', ['paid', 'pago', 'Pago'])
             ->whereBetween('date', [$startDate, $endDate])
             ->count();
 
         $expenseCount = Expense::whereIn('company_id', $companyIds)
-            ->where('status', 'paid')
+            ->whereIn('status', ['paid', 'pago', 'Pago'])
             ->whereBetween('payment_limit_date', [$startDate, $endDate])
             ->count();
 
