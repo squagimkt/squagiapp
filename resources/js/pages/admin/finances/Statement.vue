@@ -184,6 +184,8 @@ onMounted(() => {
   }
   fetchStatement()
 })
+
+const summary = computed(() => {
   const totalIncome = statements.value
     .filter(item => item.type === 'invoice')
     .reduce((sum, item) => sum + item.amount, 0)
