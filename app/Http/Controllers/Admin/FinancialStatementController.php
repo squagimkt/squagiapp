@@ -88,7 +88,9 @@ class FinancialStatementController extends Controller
 
         // Get paid expenses (status can be 'paid', 'pago' or 'Pago')
         // Show ALL paid expenses, regardless of whether they have payment records
-        $expenses = Expense::whereIn('company_id', $companyIds)
+        $expenses = Expense::where(function ($q) use ($companyIds) {
+                $q->whereIn('company_id', $companyIds)->orWhereNull('company_id');
+            })
             ->whereIn('status', ['paid', 'pago', 'Pago'])
             ->select('id', 'name', 'company_id', 'payment_limit_date', 'value', 'status')
             ->get()
