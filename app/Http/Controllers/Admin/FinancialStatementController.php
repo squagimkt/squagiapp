@@ -87,34 +87,20 @@ class FinancialStatementController extends Controller
             });
 
         // Get paid expenses (status can be 'paid', 'pago' or 'Pago')
+        // Show ALL paid expenses, regardless of whether they have payment records
         $expenses = Expense::whereIn('company_id', $companyIds)
             ->whereIn('status', ['paid', 'pago', 'Pago'])
-            ->with('payments')
             ->select('id', 'name', 'company_id', 'payment_limit_date', 'value', 'status')
             ->get()
-            ->flatMap(function ($expense) {
-                // If expense has payments, create entry for each payment
-                if ($expense->payments && $expense->payments->count() > 0) {
-                    return $expense->payments->map(function ($payment) use ($expense) {
-                        return [
-                            'id' => $expense->id,
-                            'type' => 'expense',
-                            'date' => $payment->date ?? $expense->payment_limit_date,
-                            'description' => $expense->name ?: "Expense #{$expense->id}",
-                            'amount' => floatval($payment->value ?? $expense->value),
-                            'client_name' => null,
-                        ];
-                    });
-                }
-                // If no payments, return the expense itself
-                return [[
+            ->map(function ($expense) {
+                return [
                     'id' => $expense->id,
                     'type' => 'expense',
                     'date' => $expense->payment_limit_date,
                     'description' => $expense->name ?: "Expense #{$expense->id}",
                     'amount' => floatval($expense->value),
                     'client_name' => null,
-                ]];
+                ];
             });
 
         // Combine and sort by date
