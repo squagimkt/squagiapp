@@ -134,9 +134,10 @@
 <script setup>
 import AppLayout from '@/layouts/AppLayout.vue'
 import DateRangePicker from '@/components/DateRangePicker.vue'
-import { Head } from '@inertiajs/vue3'
+import { Head, usePage } from '@inertiajs/vue3'
 import { ref, computed, onMounted, defineAsyncComponent } from 'vue'
 
+const page = usePage()
 const PaginationControl = defineAsyncComponent(() => import('@/components/PaginationControl.vue'))
 
 const statements = ref([])
@@ -149,6 +150,8 @@ const meta = ref({
   total: 0,
 })
 
+const route = useRoute()
+
 const filters = ref({
   q: '',
   perPage: '25',
@@ -158,7 +161,29 @@ const filters = ref({
   page: 1,
 })
 
-const summary = computed(() => {
+// Initialize with query parameters if available
+onMounted(() => {
+  const params = new URLSearchParams(window.location.search)
+  if (params.has('start_date')) {
+    filters.value.dateStart = params.get('start_date')
+  }
+  if (params.has('end_date')) {
+    filters.value.dateEnd = params.get('end_date')
+  }
+  if (params.has('type')) {
+    filters.value.type = params.get('type')
+  }
+  if (params.has('q')) {
+    filters.value.q = params.get('q')
+  }
+  if (params.has('per_page')) {
+    filters.value.perPage = params.get('per_page')
+  }
+  if (params.has('page')) {
+    filters.value.page = parseInt(params.get('page'))
+  }
+  fetchStatement()
+})
   const totalIncome = statements.value
     .filter(item => item.type === 'invoice')
     .reduce((sum, item) => sum + item.amount, 0)
@@ -231,6 +256,7 @@ async function fetchStatement() {
 
     const url = `/admin/finances/statement/json?${params.toString()}`
     console.log('📡 Fetching:', url)
+    console.log('📅 Date filters:', { start: filters.value.dateStart, end: filters.value.dateEnd })
     
     const response = await fetch(url, {
       method: 'GET',
@@ -278,8 +304,4 @@ function changePage(page) {
 function goToInvoice(invoiceId) {
   window.location.href = `/admin/invoices/${invoiceId}`
 }
-
-onMounted(() => {
-  fetchStatement()
-})
 </script>
