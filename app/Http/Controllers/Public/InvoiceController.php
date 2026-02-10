@@ -79,27 +79,78 @@ class InvoiceController extends Controller
                             $qrCodeImage = 'data:image/png;base64,' . $data['encodedImage'];
                         }
                     } else {
-                        // Asaas API error - improve error message
-                        $errorMsg = $result['error'] ?? 'Erro desconhecido ao gerar QR Code';
+                        // Asaas API error - try to fallback to Mercado Pago
+                        $asaasError = $result['error'] ?? 'Erro desconhecido ao gerar QR Code';
                         
-                        // Provide user-friendly error based on status code
-                        if ($result['status'] === 404) {
-                            $qrCodeError = '⚠️ Chave Asaas pode estar inválida ou expirada. Verifique as configurações de pagamento.';
-                        } elseif ($result['status'] === 401) {
-                            $qrCodeError = '❌ Sem autorização. Verifique sua chave de API Asaas.';
-                        } elseif ($result['status'] >= 500) {
-                            $qrCodeError = '⚕️ Servidor Asaas indisponível. Tente novamente em alguns minutos.';
-                        } else {
-                            $qrCodeError = 'Erro ao gerar QR Code: ' . $errorMsg;
-                        }
-                        
-                        \Log::error('Asaas API returned error for QR Code:', [
+                        \Log::warning('Asaas API returned error, attempting fallback to Mercado Pago:', [
                             'invoice_id' => $invoice->id,
                             'amount' => $pendingAmount,
                             'status' => $result['status'] ?? null,
-                            'error' => $result['error'],
-                            'data' => $result['data'] ?? null,
+                            'error' => $asaasError,
                         ]);
+                        
+                        // Try fallback to Mercado Pago
+                        $mercadopagoConfig = PaymentMethodsConfig::where('provider', 'mercadopago')
+                            ->where('is_active', true)
+                            ->first();
+                        
+                        if ($mercadopagoConfig) {
+                            $client = new MercadopagoClient();
+                            $description = 'Fatura #' . $invoice->hash;
+                            $mpResult = $client->createPaymentLink($pendingAmount, $description, $invoice->hash);
+                            
+                            if ($mpResult['success'] && !empty($mpResult['data'])) {
+                                $data = $mpResult['data'];
+                                $paymentLink = $data['init_point'] ?? null;
+                                
+                                // Save Mercadopago record for tracking
+                                $invoice->mercadopago()->updateOrCreate(
+                                    ['invoice_id' => $invoice->id],
+                                    [
+                                        'company_id' => $invoice->company_id,
+                                        'preference_id' => $data['id'] ?? null,
+                                        'payment_link' => $paymentLink,
+                                        'status' => 'pending',
+                                        'payload' => $data,
+                                        'link_expires_at' => Carbon::now()->addDays(7),
+                                    ]
+                                );
+                                
+                                if ($paymentLink) {
+                                    $qrCodeImage = $paymentLink;
+                                    $qrCodeError = null;
+                                    $paymentMethod = 'mercadopago';
+                                    
+                                    \Log::info('Asaas failed, fallback to Mercado Pago successful', [
+                                        'invoice_id' => $invoice->id,
+                                        'amount' => $pendingAmount,
+                                        'preference_id' => $data['id'] ?? null,
+                                    ]);
+                                } else {
+                                    $qrCodeError = 'Asaas fora de serviço. Mercado Pago: Não foi possível gerar link de pagamento.';
+                                }
+                            } else {
+                                $mpError = $mpResult['error'] ?? 'Erro desconhecido';
+                                $qrCodeError = 'Asaas fora de serviço. Mercado Pago também indisponível: ' . $mpError;
+                                
+                                \Log::error('Both Asaas and Mercado Pago failed for QR Code:', [
+                                    'invoice_id' => $invoice->id,
+                                    'asaas_error' => $asaasError,
+                                    'mercadopago_error' => $mpError,
+                                ]);
+                            }
+                        } else {
+                            // Provide user-friendly error based on status code
+                            if ($result['status'] === 404) {
+                                $qrCodeError = '⚠️ Chave Asaas pode estar inválida ou expirada. Verifique as configurações de pagamento.';
+                            } elseif ($result['status'] === 401) {
+                                $qrCodeError = '❌ Sem autorização. Verifique sua chave de API Asaas.';
+                            } elseif ($result['status'] >= 500) {
+                                $qrCodeError = '⚕️ Servidor Asaas indisponível. Tente novamente em alguns minutos.';
+                            } else {
+                                $qrCodeError = 'Erro ao gerar QR Code: ' . $asaasError;
+                            }
+                        }
                     }
                 } elseif ($defaultPaymentMethod === 'mercadopago') {
                     // Use Payment Link (Checkout/Preferences endpoint - correct for e-commerce)
