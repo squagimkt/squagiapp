@@ -1,0 +1,217 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Invoice;
+use App\Models\Mercadopago;
+use App\Services\MercadopagoClient;
+use App\Services\InvoiceService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
+
+class InvoiceMercadopagoController extends Controller
+{
+    /**
+     * @var MercadopagoClient
+     */
+    protected $mercadopagoClient;
+
+    public function __construct(MercadopagoClient $mercadopagoClient)
+    {
+        $this->mercadopagoClient = $mercadopagoClient;
+    }
+
+    /**
+     * Create or refresh a Mercado Pago payment link for a pending invoice.
+     */
+    public function createLink(Invoice $invoice, Request $request)
+    {
+        if (!$invoice->canReceivePayments()) {
+            return response()->json(['message' => 'Esta fatura não pode receber link de pagamento.'], 422);
+        }
+
+        $value = (float) $invoice->total;
+        $description = 'Fatura #' . $invoice->number;
+
+        $api = $this->mercadopagoClient->createPaymentLink($value, $description, $invoice->hash);
+
+        if (!$api['success']) {
+            return response()->json([
+                'message' => 'Falha ao criar link de pagamento Mercado Pago',
+                'error' => $api['error'],
+                'data' => $api['data']
+            ], 500);
+        }
+
+        $paymentData = $api['data'];
+        $preferenceId = $paymentData['id'] ?? null;
+        $paymentLink = $paymentData['init_point'] ?? null;
+        $status = $paymentData['status'] ?? null;
+
+        // Persist fields in Mercadopago table
+        $mercadopago = Mercadopago::updateOrCreate(
+            ['invoice_id' => $invoice->id],
+            [
+                'company_id' => $invoice->company_id,
+                'preference_id' => $preferenceId,
+                'payment_link' => $paymentLink,
+                'status' => $status,
+                'payload' => $paymentData,
+                'link_expires_at' => now()->addDays(30),
+            ]
+        );
+
+        return response()->json([
+            'success' => true,
+            'link' => $paymentLink,
+            'preference_id' => $preferenceId,
+            'status' => $status,
+        ]);
+    }
+
+    /**
+     * Webhook endpoint to receive payment status updates from Mercado Pago.
+     * Automatically updates invoice payment status when payment is received.
+     */
+    public function webhook(Request $request)
+    {
+        $payload = $request->all();
+        
+        Log::info('Mercado Pago webhook received', ['payload' => $payload]);
+
+        // Validate payload structure
+        if (empty($payload['type']) || empty($payload['data'])) {
+            Log::warning('Mercado Pago webhook invalid payload', ['payload' => $payload]);
+            return response()->json(['message' => 'Invalid payload'], 422);
+        }
+
+        try {
+            $type = $payload['type'];
+            $data = $payload['data'];
+
+            // Only process payment notifications
+            if ($type !== 'payment') {
+                Log::info('Mercado Pago webhook ignored non-payment type', ['type' => $type]);
+                return response()->json(['message' => 'Not a payment notification'], 200);
+            }
+
+            $paymentId = $data['id'] ?? null;
+            if (!$paymentId) {
+                Log::warning('Mercado Pago webhook missing payment ID');
+                return response()->json(['message' => 'Missing payment ID'], 422);
+            }
+
+            // Get payment details from Mercado Pago
+            $paymentDetails = $this->mercadopagoClient->getPayment($paymentId);
+            
+            if (!$paymentDetails['success']) {
+                Log::warning('Failed to fetch Mercado Pago payment details', ['payment_id' => $paymentId]);
+                return response()->json(['message' => 'Failed to fetch payment details'], 500);
+            }
+
+            $payment = $paymentDetails['data'];
+            $externalReference = $payment['external_reference'] ?? null;
+            $newStatus = strtolower($payment['status'] ?? '');
+            $amount = $payment['transaction_amount'] ?? null;
+
+            // Find invoice by external_reference (hash)
+            $invoice = Invoice::where('hash', $externalReference)->first();
+            if (!$invoice) {
+                Log::warning('Mercado Pago invoice not found by external_reference', [
+                    'external_reference' => $externalReference,
+                    'payment_id' => $paymentId
+                ]);
+                return response()->json(['message' => 'Invoice not found'], 404);
+            }
+
+            // Find or create Mercado Pago record
+            $mercadopago = Mercadopago::where('invoice_id', $invoice->id)->first();
+            if (!$mercadopago) {
+                $mercadopago = new Mercadopago();
+                $mercadopago->invoice_id = $invoice->id;
+                $mercadopago->company_id = $invoice->company_id;
+            }
+
+            $mercadopago->payment_id = $paymentId;
+            $mercadopago->status = $newStatus;
+            $mercadopago->payload = $payment;
+            $mercadopago->save();
+
+            // Update invoice payment status
+            $this->updateInvoicePayment($invoice, $newStatus, $amount, $paymentId);
+
+            return response()->json(['success' => true, 'message' => 'Payment processed']);
+        } catch (\Exception $e) {
+            Log::error('Mercado Pago webhook error', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            return response()->json(['message' => 'Internal server error'], 500);
+        }
+    }
+
+    /**
+     * Update invoice payment status based on Mercado Pago status
+     */
+    private function updateInvoicePayment(Invoice $invoice, string $mercadopagoStatus, ?float $amount, string $paymentId)
+    {
+        $statusMap = Mercadopago::paymentStatusMap();
+        $invoiceStatus = $statusMap[$mercadopagoStatus] ?? 'pending';
+
+        // Status that indicate payment received
+        $paidStatuses = ['approved'];
+        $pendingStatuses = ['pending', 'authorized', 'in_process', 'in_mediation'];
+        $failedStatuses = ['rejected', 'cancelled'];
+        $refundedStatuses = ['refunded', 'charge_back'];
+
+        if (in_array($mercadopagoStatus, $paidStatuses)) {
+            if ($invoice->canReceivePayments()) {
+                $paymentAmount = $amount ?? $invoice->total;
+
+                Log::info('Recording payment for invoice', [
+                    'invoice_id' => $invoice->id,
+                    'amount' => $paymentAmount,
+                    'payment_id' => $paymentId,
+                    'mercadopago_status' => $mercadopagoStatus
+                ]);
+
+                try {
+                    $service = app(InvoiceService::class);
+
+                    $service->recordPayment($invoice, [
+                        'value' => $paymentAmount,
+                        'paymentmethod' => 'mercadopago_link',
+                        'paymentmode' => 'mercadopago',
+                        'transactionid' => $paymentId,
+                        'note' => "Pagamento Mercado Pago automático (status: {$mercadopagoStatus})"
+                    ]);
+
+                    Log::info('Payment recorded successfully', [
+                        'invoice_id' => $invoice->id,
+                        'payment_id' => $paymentId
+                    ]);
+                } catch (\Exception $e) {
+                    Log::error('Failed to record payment', [
+                        'invoice_id' => $invoice->id,
+                        'error' => $e->getMessage()
+                    ]);
+                }
+            }
+        } elseif (in_array($mercadopagoStatus, $failedStatuses)) {
+            Log::warning('Payment rejected or cancelled', [
+                'invoice_id' => $invoice->id,
+                'payment_id' => $paymentId,
+                'status' => $mercadopagoStatus
+            ]);
+        } elseif (in_array($mercadopagoStatus, $refundedStatuses)) {
+            Log::warning('Payment refunded or charged back', [
+                'invoice_id' => $invoice->id,
+                'payment_id' => $paymentId,
+                'status' => $mercadopagoStatus
+            ]);
+        }
+    }
+}

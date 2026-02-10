@@ -105,6 +105,7 @@ use App\Http\Controllers\Admin\CompanyController as AdminCompanyController;
 use App\Http\Controllers\Admin\CompanyUserController as AdminCompanyUserController;
 use App\Http\Controllers\Admin\ExpenseCategoryController;
 use App\Http\Controllers\Admin\InvoiceAsaasController;
+use App\Http\Controllers\Admin\InvoiceMercadopagoController;
 
 
 // Route::get('/health-check', function () {
@@ -115,6 +116,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Asaas link creation for invoice (admin)
     Route::post('/invoices/{invoice}/asaas/link', [InvoiceAsaasController::class, 'createLink'])
         ->name('admin.invoices.asaas.create_link');
+    // Mercado Pago link creation for invoice (admin)
+    Route::post('/invoices/{invoice}/mercadopago/link', [InvoiceMercadopagoController::class, 'createLink'])
+        ->name('admin.invoices.mercadopago.create_link');
     // Users listing page (expects Inertia view handled in controller)
     Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
     // Create user page (frontend route used by the "Novo" button)
@@ -337,6 +341,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('/webhooks/send-expiring-invoices', [\App\Http\Controllers\Admin\WebhookController::class, 'sendExpiringInvoicesManually'])->name('admin.webhooks.send-expiring-invoices');
     Route::post('/webhooks/send-expiring-estimates', [\App\Http\Controllers\Admin\WebhookController::class, 'sendExpiringEstimatesManually'])->name('admin.webhooks.send-expiring-estimates');
 
+    // Payment Methods Config API
+    Route::get('/api/payment-methods/{provider}', [\App\Http\Controllers\Admin\PaymentMethodsConfigController::class, 'show'])->name('api.payment-methods.show');
+    Route::post('/api/payment-methods/{provider}', [\App\Http\Controllers\Admin\PaymentMethodsConfigController::class, 'store'])->name('api.payment-methods.store');
+    Route::post('/api/payment-methods/{provider}/test', [\App\Http\Controllers\Admin\PaymentMethodsConfigController::class, 'test'])->name('api.payment-methods.test');
+
     // Payment Methods Settings
     Route::get('/settings/payment-methods', function () {
         return \Inertia\Inertia::render('admin/settings/PaymentMethods');
@@ -374,6 +383,12 @@ Route::get('/receipts/{hash}', [\App\Http\Controllers\Admin\InvoicePaymentContro
 // Asaas webhook (public, no auth). Secure with shared secret header.
 Route::post('/webhooks/asaas', [InvoiceAsaasController::class, 'webhook'])
     ->name('webhooks.asaas')
+    ->withoutMiddleware(['web', 'auth']);
+
+// Mercado Pago webhook (public, no auth)
+use App\Http\Controllers\Admin\InvoiceMercadopagoController;
+Route::post('/webhooks/mercadopago', [InvoiceMercadopagoController::class, 'webhook'])
+    ->name('webhooks.mercadopago')
     ->withoutMiddleware(['web', 'auth']);
 
 // Public estimate view (reuses invoice public view for identical layout)

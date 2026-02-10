@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\PaymentMethodsConfig;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -17,11 +18,27 @@ class AsaasClient
 
     public function __construct()
     {
-        $config = config('services.asaas');
-        $this->apiKey = $config['api_key'] ?? '';
-        $this->baseUrl = rtrim($config['base_url'] ?? 'https://api.asaas.com', '/');
+        // 1. Tentar carregar da configuração salva no banco
+        $dbConfig = PaymentMethodsConfig::getByProvider('asaas');
+        
+        if ($dbConfig && $dbConfig->is_active && $dbConfig->api_key) {
+            $this->apiKey = $dbConfig->api_key;
+            $baseUrlDefault = $dbConfig->environment === 'production'
+                ? 'https://api.asaas.com'
+                : 'https://sandbox.asaas.com';
+            Log::info('Using Asaas config from database', ['environment' => $dbConfig->environment]);
+        } else {
+            // 2. Fallback para configuração do .env
+            $config = config('services.asaas');
+            $this->apiKey = $config['api_key'] ?? '';
+            $baseUrlDefault = $config['base_url'] ?? 'https://api.asaas.com';
+            Log::info('Using Asaas config from .env');
+        }
+
+        $this->baseUrl = rtrim($baseUrlDefault, '/');
+        
         // Normalize verify option: allow 'false'/'true' strings or a path to cacert bundle
-        $verifyCfg = $config['verify'] ?? true;
+        $verifyCfg = config('services.asaas.verify') ?? true;
         if (is_string($verifyCfg)) {
             $v = strtolower(trim($verifyCfg));
             if (in_array($v, ['false', '0', 'no'], true)) {
