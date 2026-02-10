@@ -22,11 +22,10 @@ class AsaasClient
         $dbConfig = PaymentMethodsConfig::getByProvider('asaas');
         
         if ($dbConfig && $dbConfig->is_active && $dbConfig->api_key) {
+            // Use only production credentials
             $this->apiKey = $dbConfig->api_key;
-            $baseUrlDefault = $dbConfig->environment === 'production'
-                ? 'https://api.asaas.com'
-                : 'https://sandbox.asaas.com';
-            Log::info('Using Asaas config from database', ['environment' => $dbConfig->environment]);
+            $baseUrlDefault = 'https://api.asaas.com';
+            Log::info('Using Asaas config from database');
         } else {
             // 2. Fallback para configuração do .env
             $config = config('services.asaas');
@@ -39,7 +38,12 @@ class AsaasClient
         
         // Normalize verify option: allow 'false'/'true' strings or a path to cacert bundle
         $verifyCfg = config('services.asaas.verify') ?? true;
-        if (is_string($verifyCfg)) {
+        
+        // In local environment, default to verify=false to avoid SSL issues
+        if (app()->environment('local') && $verifyCfg === true) {
+            $this->verify = false;
+            Log::info('Local environment detected, SSL verification disabled');
+        } elseif (is_string($verifyCfg)) {
             $v = strtolower(trim($verifyCfg));
             if (in_array($v, ['false', '0', 'no'], true)) {
                 $this->verify = false;
@@ -74,29 +78,37 @@ class AsaasClient
             throw new \RuntimeException('Missing ASAAS_API_KEY');
         }
 
-        // Ensure /api prefix for v3 endpoints (sandbox requirement)
-        // $uri = preg_replace('#^v3/#', 'api/v3/', $uri);
-        // CORREÇÃO: Garante que o prefixo /api/v3 esteja no URI
-        // Verifica se a URL base já termina em /v3 ou /api/v3
-        $needsPrefix = !preg_match('#/v3$|/api/v3$#i', $this->baseUrl);
+        // Ensure /v3 prefix for endpoints
+        // Check if URL already ends with /v3
+        $needsPrefix = !preg_match('#/v3$#i', $this->baseUrl);
 
-        // Se a URL base for só o domínio (https://sandbox.asaas.com), adicionamos o /api/v3/
+        // Add /v3/ prefix if not already present
         if ($needsPrefix) {
-            $uri = 'api/v3/' . ltrim($uri, '/');
+            $uri = 'v3/' . ltrim($uri, '/');
         }
         $url = $this->baseUrl . '/' . ltrim($uri, '/');
 
         try {
-            $response = Http::withOptions([
-                'verify' => $this->verify,
-            ])->withHeaders([
+            // Build the HTTP request with SSL verification control
+            $httpClient = Http::withHeaders([
                 'Content-Type' => 'application/json',
                 'Accept' => 'application/json',
                 'access_token' => $this->apiKey,
-            ])->$method($url, $payload);
+            ]);
+
+            // Apply SSL verification setting
+            if ($this->verify === false) {
+                $httpClient = $httpClient->withoutVerifying();
+                Log::debug('Asaas HTTP request without SSL verification', ['url' => $url, 'method' => $method, 'payload' => $payload]);
+            } else {
+                Log::debug('Asaas HTTP request with SSL verification', ['url' => $url, 'method' => $method, 'verify' => $this->verify, 'payload' => $payload]);
+                $httpClient = $httpClient->withOptions(['verify' => $this->verify]);
+            }
+
+            $response = $httpClient->$method($url, $payload);
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
             // cURL/Guzzle network/SSL errors
-            Log::error('Asaas connection error', ['url' => $url, 'exception' => $e->getMessage()]);
+            Log::error('Asaas connection error', ['url' => $url, 'error' => $e->getMessage(), 'verify' => $this->verify]);
             return [
                 'success' => false,
                 'status' => 0,
@@ -119,14 +131,16 @@ class AsaasClient
                 'method' => $method,
                 'url' => $url,
                 'status' => $response->status(),
-                'body' => $response->json(),
+                'headers' => $response->headers(),
+                'body' => $response->body(),
+                'json' => $response->json(),
             ]);
 
             return [
                 'success' => false,
                 'status' => $response->status(),
                 'data' => $response->json(),
-                'error' => $response->json('errors') ?? $response->json('error') ?? 'API request failed'
+                'error' => $response->json('errors') ?? $response->json('error') ?? $response->body() ?? 'API request failed'
             ];
         }
 

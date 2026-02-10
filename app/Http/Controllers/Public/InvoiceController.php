@@ -7,7 +7,10 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Invoice;
 use App\Models\Asaas;
+use App\Models\Setting;
+use App\Models\PaymentMethodsConfig;
 use App\Services\AsaasClient;
+use App\Services\MercadopagoClient;
 use Carbon\Carbon;
 
 class InvoiceController extends Controller
@@ -15,7 +18,7 @@ class InvoiceController extends Controller
     // Show public invoice page by hash
     public function show($hash)
     {
-        $invoice = Invoice::where('hash', $hash)->with(['items','payments','company','lead','clientCompany','asaas','user','estimate','parentInvoice'])->firstOrFail();
+        $invoice = Invoice::where('hash', $hash)->with(['items','payments','company','lead','clientCompany','asaas','mercadopago','user','estimate','parentInvoice'])->firstOrFail();
         
         // For child invoices in parcelamento, inherit total_cycles from parent if not set
         if ($invoice->type === 'Parcelamento' && !$invoice->total_cycles && $invoice->parentInvoice) {
@@ -30,41 +33,145 @@ class InvoiceController extends Controller
             $invoice->status_label = $invoice->status;
         }
 
-        // Generate static QR Code from Asaas using system PIX key
+        // Determine which payment method to use
+        $defaultPaymentMethod = Setting::getDefaultPaymentMethod();
+        
+        // Check if default payment method is active
+        $defaultConfig = PaymentMethodsConfig::where('provider', $defaultPaymentMethod)
+            ->where('is_active', true)
+            ->first();
+        
+        // If default is not active, try the other method
+        if (!$defaultConfig) {
+            $alternativeMethod = $defaultPaymentMethod === 'mercadopago' ? 'asaas' : 'mercadopago';
+            $defaultConfig = PaymentMethodsConfig::where('provider', $alternativeMethod)
+                ->where('is_active', true)
+                ->first();
+            if ($defaultConfig) {
+                $defaultPaymentMethod = $alternativeMethod;
+            }
+        }
+
+        // Generate payment QR Code or link based on selected method
         $qrCode = null;
         $qrCodeImage = null;
+        $qrCodeError = null;
+        $paymentMethod = $defaultPaymentMethod;
+        
         try {
             $pendingAmount = max(0, $invoice->total - $paidValue);
             
             if ($pendingAmount > 0) {
-                // Use the fixed PIX key from the system (30375461000100)
-                $pixKey = '30375461000100';
-                
-                // Set expiration date (recommended: 7 days from now)
-                $expirationDate = Carbon::now()->addDays(7)->format('Y-m-d H:i:s');
-                
-                $client = new AsaasClient();
-                $result = $client->generateStaticQrCodeWithExpiration($pendingAmount, $pixKey, $expirationDate);
-                
-                if ($result['success'] && !empty($result['data'])) {
-                    $data = $result['data'];
-                    // Asaas API returns 'payload' as the PIX string and 'encodedImage' as Base64 image
-                    $qrCode = $data['payload'] ?? null;
-                    // Convert Base64 to data URI for direct embedding in HTML
-                    if (!empty($data['encodedImage'])) {
-                        $qrCodeImage = 'data:image/png;base64,' . $data['encodedImage'];
+                if ($defaultPaymentMethod === 'asaas') {
+                    // Generate QR Code from Asaas using system PIX key
+                    $pixKey = '30375461000100';
+                    $expirationDate = Carbon::now()->addDays(7)->format('Y-m-d H:i:s');
+                    
+                    $client = new AsaasClient();
+                    $result = $client->generateStaticQrCodeWithExpiration($pendingAmount, $pixKey, $expirationDate);
+                    
+                    if ($result['success'] && !empty($result['data'])) {
+                        $data = $result['data'];
+                        // Asaas API returns 'payload' as the PIX string and 'encodedImage' as Base64 image
+                        $qrCode = $data['payload'] ?? null;
+                        // Convert Base64 to data URI for direct embedding in HTML
+                        if (!empty($data['encodedImage'])) {
+                            $qrCodeImage = 'data:image/png;base64,' . $data['encodedImage'];
+                        }
+                    } else {
+                        // Asaas API error - improve error message
+                        $errorMsg = $result['error'] ?? 'Erro desconhecido ao gerar QR Code';
+                        
+                        // Provide user-friendly error based on status code
+                        if ($result['status'] === 404) {
+                            $qrCodeError = '⚠️ Chave Asaas pode estar inválida ou expirada. Verifique as configurações de pagamento.';
+                        } elseif ($result['status'] === 401) {
+                            $qrCodeError = '❌ Sem autorização. Verifique sua chave de API Asaas.';
+                        } elseif ($result['status'] >= 500) {
+                            $qrCodeError = '⚕️ Servidor Asaas indisponível. Tente novamente em alguns minutos.';
+                        } else {
+                            $qrCodeError = 'Erro ao gerar QR Code: ' . $errorMsg;
+                        }
+                        
+                        \Log::error('Asaas API returned error for QR Code:', [
+                            'invoice_id' => $invoice->id,
+                            'amount' => $pendingAmount,
+                            'status' => $result['status'] ?? null,
+                            'error' => $result['error'],
+                            'data' => $result['data'] ?? null,
+                        ]);
+                    }
+                } elseif ($defaultPaymentMethod === 'mercadopago') {
+                    // Use Payment Link (Checkout/Preferences endpoint - correct for e-commerce)
+                    $client = new MercadopagoClient();
+                    $description = 'Fatura #' . $invoice->hash;
+                    
+                    // Create payment link with PIX QR Code
+                    $result = $client->createPaymentLink($pendingAmount, $description, $invoice->hash);
+                    
+                    if ($result['success'] && !empty($result['data'])) {
+                        $data = $result['data'];
+                        $paymentLink = $data['init_point'] ?? null;
+                        
+                        // Save Mercadopago record for tracking
+                        $invoice->mercadopago()->updateOrCreate(
+                            ['invoice_id' => $invoice->id],
+                            [
+                                'company_id' => $invoice->company_id,
+                                'preference_id' => $data['id'] ?? null,
+                                'payment_link' => $paymentLink,
+                                'status' => 'pending',
+                                'payload' => $data,
+                                'link_expires_at' => Carbon::now()->addDays(7),
+                            ]
+                        );
+                        
+                        if ($paymentLink) {
+                            $qrCodeImage = $paymentLink;
+                            $qrCodeError = null;
+                            
+                            \Log::info('Mercado Pago: Payment link created successfully', [
+                                'invoice_id' => $invoice->id,
+                                'amount' => $pendingAmount,
+                                'preference_id' => $data['id'] ?? null,
+                            ]);
+                        } else {
+                            $qrCodeError = 'Mercado Pago: Não foi possível gerar link de pagamento - init_point não retornado';
+                        }
+                    } else {
+                        $errorDetail = $result['error'] ?? 'Erro desconhecido';
+                        
+                        // Provide better user messages for specific errors
+                        if (strpos($errorDetail, 'UNAUTHORIZED') !== false || strpos($errorDetail, '403') !== false) {
+                            $qrCodeError = 'Erro ao gerar link de pagamento: Mercado Pago retornou erro de autenticação. Por favor, contacte o administrador do sistema para verificar as configurações de integração.';
+                        } elseif (strpos($errorDetail, 'credenciais') !== false) {
+                            $qrCodeError = 'Erro ao gerar link de pagamento: Credenciais do Mercado Pago não estão configuradas corretamente. Por favor, contacte o administrador.';
+                        } else {
+                            $qrCodeError = 'Mercado Pago: ' . $errorDetail;
+                        }
+                        
+                        \Log::error('Mercado Pago: Payment link generation failed', [
+                            'invoice_id' => $invoice->id,
+                            'amount' => $pendingAmount,
+                            'error' => $result['error'] ?? 'Unknown error',
+                            'data' => $result['data'] ?? [],
+                        ]);
                     }
                 }
             }
         } catch (\Exception $e) {
             // Log error but don't fail the page
-            \Log::warning('Failed to generate Asaas QR Code for invoice ' . $invoice->id, ['error' => $e->getMessage()]);
+            $qrCodeError = 'Erro ao gerar link de pagamento: ' . $e->getMessage();
+            \Log::warning('Failed to generate payment link for invoice ' . $invoice->id, [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
         }
         
         return Inertia::render('public/InvoicePay', [
             'invoice' => $invoice,
             'qrCode' => $qrCode,
             'qrCodeImage' => $qrCodeImage,
+            'qrCodeError' => $qrCodeError,
         ]);
-    }
-}
+    }}

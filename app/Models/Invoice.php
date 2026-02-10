@@ -124,6 +124,14 @@ class Invoice extends Model
     }
 
     /**
+     * Relacionamento com Mercado Pago
+     */
+    public function mercadopago()
+    {
+        return $this->hasOne(Mercadopago::class);
+    }
+
+    /**
      * Relacionamento com a fatura pai (recorrência)
      */
     public function parentInvoice()

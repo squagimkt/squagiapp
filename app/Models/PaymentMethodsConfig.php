@@ -13,7 +13,10 @@ class PaymentMethodsConfig extends Model
         'provider',
         'api_key',
         'secret_key',
+        'test_api_key',
+        'test_secret_key',
         'environment',
+        'current_environment',
         'is_active',
         'webhook_config',
     ];
@@ -23,7 +26,7 @@ class PaymentMethodsConfig extends Model
         'webhook_config' => 'array',
     ];
 
-    protected $hidden = ['api_key', 'secret_key'];
+    protected $hidden = ['api_key', 'secret_key', 'test_api_key', 'test_secret_key'];
 
     /**
      * Obter a configuração por provider

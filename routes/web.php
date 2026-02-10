@@ -5,7 +5,6 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\AsaasController;
 use App\Http\Controllers\SecurityDashboardController;
 use App\Http\Controllers\CronController;
 
@@ -37,8 +36,6 @@ Route::middleware('guest')->group(function () {
 
     // Rota que processa a redefinição de senha
     Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
-    Route::get('/asaas/test/webhook-local', [AsaasController::class, 'testWebhookLocal']);
-    Route::get('/asaas/test/customer', [AsaasController::class, 'testCustomerCreation']);
 });
 
 // Dashboard (protected)
@@ -119,6 +116,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Mercado Pago link creation for invoice (admin)
     Route::post('/invoices/{invoice}/mercadopago/link', [InvoiceMercadopagoController::class, 'createLink'])
         ->name('admin.invoices.mercadopago.create_link');
+    // Mercado Pago transparent PIX (Orders API - no redirect)
+    Route::post('/invoices/{invoice}/mercadopago/pix-transparent', [InvoiceMercadopagoController::class, 'createPixTransparent'])
+        ->name('admin.invoices.mercadopago.pix_transparent');
     // Users listing page (expects Inertia view handled in controller)
     Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
     // Create user page (frontend route used by the "Novo" button)
@@ -346,9 +346,18 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('/api/payment-methods/{provider}', [\App\Http\Controllers\Admin\PaymentMethodsConfigController::class, 'store'])->name('api.payment-methods.store');
     Route::post('/api/payment-methods/{provider}/test', [\App\Http\Controllers\Admin\PaymentMethodsConfigController::class, 'test'])->name('api.payment-methods.test');
 
+    // Mercado Pago Advanced Settings
+    Route::post('/api/payment-methods/mercadopago/advanced', [\App\Http\Controllers\Admin\PaymentMethodsConfigController::class, 'saveMercadopagoAdvanced'])->name('api.payment-methods.mercadopago.advanced');
+
+    // General Payment Settings API
+    Route::get('/api/payment-settings/general', [\App\Http\Controllers\Admin\PaymentMethodsConfigController::class, 'getGeneralSettings'])->name('api.payment-settings.general');
+    Route::post('/api/payment-settings/general', [\App\Http\Controllers\Admin\PaymentMethodsConfigController::class, 'storeGeneralSettings'])->name('api.payment-settings.general.store');
+
     // Payment Methods Settings
     Route::get('/settings/payment-methods', function () {
-        return \Inertia\Inertia::render('admin/settings/PaymentMethods');
+        return \Inertia\Inertia::render('admin/settings/PaymentMethods', [
+            'env' => config('app.env'),
+        ]);
     })->name('admin.settings.payment-methods');
 });
 
@@ -370,8 +379,10 @@ use App\Http\Controllers\Public\InvoiceController as PublicInvoiceController;
 //     ->name('public.invoices.pay');
 // Route::get('/invoices/{hash}', [PublicInvoiceController::class, 'show'])->name('public.invoices.show');
 Route::get('/invoices/{invoice:hash}', [PublicInvoiceController::class, 'show'])->name('public.invoices.show');
+// Public PIX Transparent payment generation (no auth required, but validates invoice hash)
+Route::post('/invoices/{invoice:hash}/mercadopago/pix-transparent', [InvoiceMercadopagoController::class, 'createPixTransparent'])
+    ->name('public.invoices.mercadopago.pix_transparent');
 // Route::post('/invoices/{hash}/pay', [PublicInvoiceController::class, 'pay'])->name('public.invoices.pay');
-Route::get('/asaas/test/payment', [AsaasController::class, 'testPaymentCreation']);
 //Route::post('/asaas/webhook/invoice', [InvoiceAsaasController::class, 'webhook']);
 
 // A URL final será: /api/webhooks/asaas
@@ -386,7 +397,6 @@ Route::post('/webhooks/asaas', [InvoiceAsaasController::class, 'webhook'])
     ->withoutMiddleware(['web', 'auth']);
 
 // Mercado Pago webhook (public, no auth)
-use App\Http\Controllers\Admin\InvoiceMercadopagoController;
 Route::post('/webhooks/mercadopago', [InvoiceMercadopagoController::class, 'webhook'])
     ->name('webhooks.mercadopago')
     ->withoutMiddleware(['web', 'auth']);

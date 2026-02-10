@@ -130,7 +130,33 @@
       </div>
 
       <!-- QR Code Section -->
-      <div v-if="qrCode && qrCodeImage" data-qr-section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+      <!-- Loading state when generating transparent PIX -->
+      <div v-if="loadingTransparentPix && isMercadopagoProvider" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6 mb-6">
+        <div class="flex items-center gap-3 justify-center">
+          <svg class="animate-spin h-6 w-6 text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <span class="text-blue-400 font-semibold">Gerando QR Code PIX...</span>
+        </div>
+      </div>
+
+      <!-- Error message if QR generation failed -->
+      <div v-if="pixTransparentError && isMercadopagoProvider" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6 mb-6">
+        <div class="bg-red-900/20 border border-red-600/30 rounded-lg p-4 flex gap-4">
+          <svg class="flex-shrink-0 w-6 h-6 text-red-400" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+          </svg>
+          <div class="flex-1">
+            <h4 class="text-red-400 font-semibold mb-1">Erro ao Gerar QR Code</h4>
+            <p class="text-red-300 text-sm">{{ pixTransparentError }}</p>
+            <p class="text-red-300 text-xs mt-2 opacity-75">Por favor, tente novamente mais tarde ou entre em contato com o suporte.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- QR Code for Asaas PIX -->
+      <div v-if="qrCodeImage && qrCodeImage.startsWith('data:')" data-asaas-qr class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
         <h3 class="text-white font-semibold text-lg mb-6">Pagar com PIX</h3>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -140,8 +166,8 @@
               <img :src="qrCodeImage" alt="QR Code PIX" class="w-64 h-64 object-contain">
             </div>
             
-            <!-- Input para Copiar Código -->
-            <div class="w-full">
+            <!-- Input para Copiar Código PIX -->
+            <div v-if="qrCode" class="w-full">
               <label class="text-neutral-400 text-xs mb-2 block">Código PIX</label>
               <div class="flex gap-2">
                 <input 
@@ -186,16 +212,92 @@
                   </li>
                 </ol>
               </div>
+            </div>
 
-              <div class="bg-blue-900/20 border border-blue-600/30 rounded-lg p-4">
-                <p class="text-blue-400 text-sm">
-                  <strong>Importante:</strong> O pagamento pode levar alguns minutos para ser processado. Você receberá uma confirmação por email.
+            <!-- Footer com informações -->
+            <div class="space-y-3">
+              <div class="bg-blue-900/20 border border-blue-600/30 rounded-lg p-3">
+                <p class="text-blue-300 text-xs">
+                  <span class="font-semibold">Dica:</span> Você também pode copiar o código PIX acima e colar na sua operadora bancária
                 </p>
+              </div>
+              <p class="text-neutral-500 text-xs text-center">
+                Conversão de moeda pode aplicar. O pagamento será confirmado automaticamente.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QR Code for Transparent PIX (generated dynamically) -->
+      <div v-if="pixTransparentQrImage" data-pix-transparent-qr class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+        <h3 class="text-white font-semibold text-lg mb-6">Pagar com PIX</h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- QR Code à Esquerda -->
+          <div class="flex flex-col items-center space-y-4">
+            <div class="bg-white p-4 rounded-lg">
+              <img :src="pixTransparentQrImage" alt="QR Code PIX" class="w-64 h-64 object-contain">
+            </div>
+            
+            <!-- Input para Copiar Código PIX -->
+            <div v-if="pixTransparentQr" class="w-full">
+              <label class="text-neutral-400 text-xs mb-2 block">Código PIX</label>
+              <div class="flex gap-2">
+                <input 
+                  ref="qrCodeInput"
+                  type="text" 
+                  :value="pixTransparentQr" 
+                  readonly
+                  class="flex-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-neutral-300 text-xs font-mono"
+                >
+                <button 
+                  @click="copyQrCode"
+                  class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors font-medium"
+                  :class="{ 'bg-green-600 hover:bg-green-700': copiedQr }"
+                >
+                  {{ copiedQr ? '✓ Copiado' : 'Copiar' }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Instruções à Direita -->
+          <div class="flex flex-col justify-between">
+            <div class="space-y-4">
+              <div class="bg-neutral-800 rounded-lg p-4">
+                <h4 class="text-white font-semibold mb-3">Como pagar:</h4>
+                <ol class="space-y-3 text-neutral-300 text-sm">
+                  <li class="flex gap-3">
+                    <span class="flex-shrink-0 w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">1</span>
+                    <span>Abra seu aplicativo de banco ou wallet</span>
+                  </li>
+                  <li class="flex gap-3">
+                    <span class="flex-shrink-0 w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">2</span>
+                    <span>Selecione a opção de pagar com PIX QR Code</span>
+                  </li>
+                  <li class="flex gap-3">
+                    <span class="flex-shrink-0 w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">3</span>
+                    <span>Aponte a câmera para o QR Code ou copie e cole o código</span>
+                  </li>
+                  <li class="flex gap-3">
+                    <span class="flex-shrink-0 w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">4</span>
+                    <span>Confirme os dados e complete o pagamento</span>
+                  </li>
+                </ol>
               </div>
             </div>
 
-            <div class="text-neutral-400 text-xs pt-4">
-              <p>Valor a pagar: <span class="text-white font-semibold">{{ formatCurrency(pendingAmount) }}</span></p>
+            <!-- Footer com informações -->
+            <div class="space-y-3">
+              <div class="bg-blue-900/20 border border-blue-600/30 rounded-lg p-3">
+                <p class="text-blue-300 text-xs">
+                  <span class="font-semibold">Dica:</span> Você também pode copiar o código PIX acima e colar na sua operadora bancária
+                </p>
+              </div>
+              <p class="text-neutral-500 text-xs text-center">
+                Conversão de moeda pode aplicar. O pagamento será confirmado automaticamente.
+              </p>
             </div>
           </div>
         </div>
@@ -265,21 +367,43 @@
 
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3'
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 
 const toast = useToast()
-const props = defineProps(['invoice', 'qrCode', 'qrCodeImage'])
+const props = defineProps(['invoice', 'qrCode', 'qrCodeImage', 'qrCodeError'])
 
 const processing = ref(false)
 const showLogo = ref(true)
 const copiedQr = ref(false)
 const qrCodeInput = ref<HTMLInputElement | null>(null)
 
+// PIX Transparente state
+const pixTransparentQr = ref<string | null>(null)
+const pixTransparentQrImage = ref<string | null>(null)
+const pixTransparentError = ref<string | null>(null)
+const loadingTransparentPix = ref(false)
+
+// Watch pixTransparentQrImage for debug
+watch(pixTransparentQrImage, (newVal) => {
+  console.log('pixTransparentQrImage updated:', {
+    hasValue: !!newVal,
+    length: newVal?.length ?? 0,
+    preview: newVal?.substring(0, 50) ?? 'null',
+    timestamp: new Date().toISOString(),
+  })
+})
+
 // Extrair valores dos props de forma reativa
 const invoice = computed(() => props.invoice)
 const qrCode = computed(() => props.qrCode)
-const qrCodeUrl = computed(() => props.qrCodeUrl)
+const qrCodeImage = computed(() => props.qrCodeImage)
+const qrCodeError = computed(() => props.qrCodeError)
+
+// Check if current payment method is Mercado Pago with Payment Link
+const isMercadopagoProvider = computed(() => {
+  return qrCodeImage.value && !qrCodeImage.value.startsWith('data:')
+})
 
 // Computed properties para regras condicionais
 const hasDiscount = computed(() => {
@@ -326,10 +450,22 @@ onMounted(() => {
   // Debug: Check QR Code data
   console.log('InvoicePay mounted:', {
     qrCode: qrCode.value,
-    qrCodeUrl: qrCodeUrl.value,
+    qrCodeImage: qrCodeImage.value ? '(base64 image)' : null,
+    qrCodeError: qrCodeError.value,
     invoice: invoice.value?.id,
-    invoiceTotal: invoice.value?.total
+    invoiceTotal: invoice.value?.total,
+    isMercadopagoProvider: isMercadopagoProvider.value,
+    isPaid: isPaid.value,
   })
+
+  // Gerar PIX Transparente automaticamente para Mercado Pago se não já está pago
+  if (isMercadopagoProvider.value && !isPaid.value) {
+    console.warn('🔵 Auto-generating Transparent PIX on mount')
+    // Pequeno delay para garantir que o DOM está pronto
+    setTimeout(() => {
+      generateTransparentPix()
+    }, 500)
+  }
 })
 
 onUnmounted(() => {
@@ -631,6 +767,103 @@ function copyQrCode() {
     setTimeout(() => {
       copiedQr.value = false
     }, 2000)
+  }
+}
+
+// Generate transparent PIX from Mercado Pago Orders API
+async function generateTransparentPix() {
+  console.warn('🔵 generateTransparentPix called - START')
+  
+  if (!invoice.value?.hash) {
+    pixTransparentError.value = 'Hash da fatura não encontrado'
+    console.warn('❌ invoice.value.hash not found')
+    return
+  }
+
+  console.warn('✅ invoice hash:', invoice.value.hash)
+  loadingTransparentPix.value = true
+  pixTransparentError.value = null
+  pixTransparentQr.value = null
+  pixTransparentQrImage.value = null
+
+  try {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+    console.warn('✅ CSRF token extracted:', token.substring(0, 20) + '...')
+    
+    const url = `/invoices/${invoice.value.hash}/mercadopago/pix-transparent`
+    console.warn('✅ POST URL:', url)
+    
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-TOKEN': token,
+      },
+    })
+
+    console.warn('✅ Response received, status:', response.status)
+
+    if (!response.ok) {
+      const errorData = await response.json()
+      console.error('❌ Response NOT OK:', errorData)
+      throw new Error(errorData.error || `HTTP ${response.status}: ${response.statusText}`)
+    }
+
+    const data = await response.json()
+
+    console.warn('🔍 Full API Response:', data)
+
+    if (!data.success) {
+      console.error('❌ data.success is false:', data)
+      throw new Error(data.error || 'Falha ao gerar QR Code')
+    }
+
+    console.warn('✅ API returned success')
+
+    // Store QR code image (base64)
+    if (data.qr_code_base64) {
+      const imageData = 'data:image/png;base64,' + data.qr_code_base64
+      console.warn('✅ qr_code_base64 found, length:', data.qr_code_base64.length)
+      console.warn('✅ Setting pixTransparentQrImage, data URI length:', imageData.length)
+      pixTransparentQrImage.value = imageData
+      console.warn('✅ pixTransparentQrImage.value set, current value exists:', !!pixTransparentQrImage.value)
+    } else {
+      console.error('❌ No qr_code_base64 in response:', Object.keys(data))
+    }
+
+    // Store copy-paste code
+    if (data.copy_paste_code) {
+      pixTransparentQr.value = data.copy_paste_code
+      console.warn('✅ copy_paste_code set:', data.copy_paste_code)
+    } else {
+      console.warn('⚠️ No copy_paste_code in response')
+    }
+
+    toast.success('QR Code PIX gerado com sucesso!')
+
+    // Scroll to show the result
+    setTimeout(() => {
+      const qrSection = document.querySelector('[data-pix-transparent-qr]') as HTMLElement
+      console.warn('🔍 Looking for [data-pix-transparent-qr], found:', !!qrSection)
+      if (qrSection) {
+        console.warn('✅ Scrolling to QR section')
+        qrSection.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      } else {
+        console.error('❌ QR section not found in DOM')
+      }
+    }, 300)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Erro desconhecido'
+    pixTransparentError.value = `Erro ao gerar PIX Transparente: ${message}`
+
+    console.error('❌ Exception in generateTransparentPix:', {
+      error: message,
+      invoice_id: invoice.value?.id,
+    })
+  } finally {
+    loadingTransparentPix.value = false
+    console.warn('🔴 generateTransparentPix - END')
   }
 }
 </script>

@@ -55,15 +55,54 @@
             <div class="space-y-4">
               <div>
                 <label class="block text-sm text-neutral-300 mb-2">Meio de Pagamento Padrão</label>
-                <select class="w-full px-3 py-2 bg-neutral-700 text-neutral-100 border border-neutral-600 rounded">
-                  <option>Selecione um meio de pagamento</option>
-                  <option>Mercado Pago</option>
-                  <option>Asaas</option>
+                <select 
+                  v-model="generalSettings.default_payment_method"
+                  class="w-full px-3 py-2 bg-neutral-700 text-neutral-100 border border-neutral-600 rounded"
+                >
+                  <option value="mercadopago">Mercado Pago</option>
+                  <option value="asaas">Asaas</option>
                 </select>
+                <p class="text-xs text-neutral-400 mt-1">
+                  Este será o meio de pagamento padrão para novas transações
+                </p>
               </div>
+
+              <!-- Status da Configuração -->
+              <div class="bg-neutral-700/50 p-4 rounded border border-neutral-600">
+                <p class="text-sm text-neutral-300">
+                  <strong>Meio padrão ativo:</strong>
+                  <span :class="[
+                    'inline-block ml-2 px-2 py-1 rounded text-xs font-medium',
+                    generalSettings.default_payment_method === 'mercadopago' && mercadopagoConfig.is_active && mercadopagoConfig.has_api_key
+                      || generalSettings.default_payment_method === 'asaas' && asaasConfig.is_active && asaasConfig.has_api_key
+                          ? 'bg-green-500/20 text-green-300'
+                          : 'bg-yellow-500/20 text-yellow-300'
+                  ]">
+                    {{ generalSettings.default_payment_method === 'mercadopago' ? 'Mercado Pago' : 'Asaas' }}
+                  </span>
+                </p>
+              </div>
+
+              <!-- Erros e Mensagens -->
+              <div v-if="general.errorMessage" class="bg-red-500/20 border border-red-500 text-red-300 px-4 py-3 rounded">
+                {{ general.errorMessage }}
+              </div>
+              <div v-if="general.successMessage" class="bg-green-500/20 border border-green-500 text-green-300 px-4 py-3 rounded">
+                {{ general.successMessage }}
+              </div>
+
               <div class="pt-4">
-                <button class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
-                  Salvar Configurações
+                <button 
+                  @click="saveGeneralSettings"
+                  :disabled="general.isSaving || isLoading"
+                  :class="[
+                    'px-4 py-2 rounded text-white',
+                    general.isSaving || isLoading
+                      ? 'bg-gray-600 cursor-not-allowed'
+                      : 'bg-blue-600 hover:bg-blue-700'
+                  ]"
+                >
+                  {{ general.isSaving ? 'Salvando...' : 'Salvar Configurações' }}
                 </button>
               </div>
             </div>
@@ -72,54 +111,48 @@
           <!-- Aba Mercado Pago -->
           <div v-if="activeTab === 'mercadopago'" class="bg-neutral-800 rounded-lg p-6">
             <h2 class="text-xl font-bold text-neutral-100 mb-4">Configuração Mercado Pago</h2>
-            <div class="space-y-4">
-              <!-- Access Token -->
-              <div>
-                <label class="block text-sm text-neutral-300 mb-2">Access Token</label>
-                <input
-                  v-model="mercadopagoForm.api_key"
-                  type="password"
-                  placeholder="Seu token de acesso do Mercado Pago"
-                  class="w-full px-3 py-2 bg-neutral-700 text-neutral-100 border border-neutral-600 rounded"
-                />
-                <p class="text-xs text-neutral-400 mt-1">
-                  Encontre seu token em: <a href="https://www.mercadopago.com.br/developers/panel/app" target="_blank" class="text-blue-400 hover:underline">Painel do Desenvolvedor</a>
-                </p>
-                <p v-if="mercadopagoConfig.has_api_key && !mercadopagoForm.api_key" class="text-xs text-green-400 mt-1">
-                  ✓ Token já está salvo (deixe em branco para manter o atual)
-                </p>
-              </div>
+            
+            <!-- Info Alert -->
+            <div class="mb-4 bg-blue-500/20 border border-blue-500 text-blue-300 px-4 py-3 rounded">
+              ℹ️ <strong>Modo Produção:</strong> Configurar suas credenciais de produção do Mercado Pago abaixo.
+            </div>
 
-              <!-- Status e Ativo -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-sm text-neutral-300 mb-2">Ativar Mercado Pago</label>
-                  <div class="flex items-center gap-3">
-                    <input
-                      v-model="mercadopagoForm.is_active"
-                      type="checkbox"
-                      class="w-4 h-4 rounded"
-                    />
-                    <span :class="[
-                      'text-sm',
-                      mercadopagoForm.is_active ? 'text-green-400' : 'text-red-400'
-                    ]">
-                      {{ mercadopagoForm.is_active ? 'Ativo' : 'Inativo' }}
-                    </span>
-                  </div>
+            <div class="space-y-6">
+              <!-- CREDENCIAIS DE PRODUÇÃO -->
+              <div class="bg-neutral-700/30 p-4 rounded border border-green-500/30">
+                <h3 class="text-lg font-bold text-green-400 mb-4">🟢 Credenciais de Produção</h3>
+                
+                <!-- Prod Public Key -->
+                <div class="mb-4">
+                  <label class="block text-sm text-neutral-300 mb-2">
+                    Public Key (Produção)
+                    <span v-if="mercadopagoConfig.has_secret_key" class="text-green-400 text-xs ml-2">✓ Salvo</span>
+                  </label>
+                  <input
+                    v-model="mercadopagoForm.secret_key"
+                    type="text"
+                    :placeholder="mercadopagoConfig.secret_key_preview || 'Sua Public Key do Mercado Pago (Produção)'"
+                    class="w-full px-3 py-2 bg-neutral-700 text-neutral-100 border border-neutral-600 rounded"
+                  />
+                  <p class="text-xs text-neutral-400 mt-1">
+                    {{ mercadopagoConfig.has_secret_key ? '✓ Deixe em branco para manter o valor atual' : 'Obrigatório para usar Mercado Pago' }}
+                  </p>
                 </div>
 
-                <div class="bg-neutral-700/50 p-4 rounded border border-neutral-600">
-                  <p class="text-sm text-neutral-300">
-                    <strong>Status Geral:</strong>
-                    <span :class="[
-                      'inline-block ml-2 px-2 py-1 rounded text-xs font-medium',
-                      mercadopagoConfig.is_active && mercadopagoConfig.has_api_key
-                        ? 'bg-green-500/20 text-green-300'
-                        : 'bg-red-500/20 text-red-300'
-                    ]">
-                      {{ mercadopagoConfig.is_active && mercadopagoConfig.has_api_key ? '✓ Configurado' : '✗ Não Configurado' }}
-                    </span>
+                <!-- Prod Access Token -->
+                <div>
+                  <label class="block text-sm text-neutral-300 mb-2">
+                    Access Token (Produção)
+                    <span v-if="mercadopagoConfig.has_api_key" class="text-green-400 text-xs ml-2">✓ Salvo</span>
+                  </label>
+                  <input
+                    v-model="mercadopagoForm.api_key"
+                    type="text"
+                    :placeholder="mercadopagoConfig.api_key_preview || 'Seu Access Token do Mercado Pago (Produção - secret)'"
+                    class="w-full px-3 py-2 bg-neutral-700 text-neutral-100 border border-neutral-600 rounded"
+                  />
+                  <p class="text-xs text-neutral-400 mt-1">
+                    {{ mercadopagoConfig.has_api_key ? '✓ Deixe em branco para manter o valor atual' : 'Obrigatório para usar Mercado Pago' }}
                   </p>
                 </div>
               </div>
@@ -148,13 +181,14 @@
                 </button>
                 <button 
                   @click="testMercadopagoConnection"
-                  :disabled="!mercadopagoConfig.has_api_key || mercadopago.isTesting || isLoading"
+                  :disabled="!mercadopagoConfig.has_api_key || mercadopago.isTesting || isLoading || isProduction"
                   :class="[
                     'px-4 py-2 rounded text-white',
-                    !mercadopagoConfig.has_api_key || mercadopago.isTesting || isLoading
+                    !mercadopagoConfig.has_api_key || mercadopago.isTesting || isLoading || isProduction
                       ? 'bg-gray-600 cursor-not-allowed'
                       : 'bg-neutral-700 hover:bg-neutral-600'
                   ]"
+                  :title="isProduction ? 'Testes não estão disponíveis em produção' : ''"
                 >
                   {{ mercadopago.isTesting ? 'Testando...' : 'Testar Conexão' }}
                 </button>
@@ -165,22 +199,33 @@
           <!-- Aba Asaas -->
           <div v-if="activeTab === 'asaas'" class="bg-neutral-800 rounded-lg p-6">
             <h2 class="text-xl font-bold text-neutral-100 mb-4">Configuração Asaas</h2>
-            <div class="space-y-4">
-              <!-- API Key -->
-              <div>
-                <label class="block text-sm text-neutral-300 mb-2">API Key</label>
-                <input
-                  v-model="asaasForm.api_key"
-                  type="password"
-                  placeholder="Sua chave de API do Asaas"
-                  class="w-full px-3 py-2 bg-neutral-700 text-neutral-100 border border-neutral-600 rounded"
-                />
-                <p class="text-xs text-neutral-400 mt-1">
-                  Encontre sua chave em: <a href="https://app.asaas.com/settings/account" target="_blank" class="text-blue-400 hover:underline">Configurações da Conta</a>
-                </p>
-                <p v-if="asaasConfig.has_api_key && !asaasForm.api_key" class="text-xs text-green-400 mt-1">
-                  ✓ Chave já está salva (deixe em branco para manter a atual)
-                </p>
+            
+            <!-- Info Alert -->
+            <div class="mb-4 bg-blue-500/20 border border-blue-500 text-blue-300 px-4 py-3 rounded">
+              ℹ️ <strong>Modo Produção:</strong> Configurar suas credenciais de produção do Asaas abaixo.
+            </div>
+
+            <div class="space-y-6">
+              <!-- CREDENCIAIS DE PRODUÇÃO -->
+              <div class="bg-neutral-700/30 p-4 rounded border border-green-500/30">
+                <h3 class="text-lg font-bold text-green-400 mb-4">🟢 Credenciais de Produção</h3>
+                
+                <!-- Prod API Key -->
+                <div>
+                  <label class="block text-sm text-neutral-300 mb-2">
+                    API Key (Produção)
+                    <span v-if="asaasConfig.has_api_key" class="text-green-400 text-xs ml-2">✓ Salvo</span>
+                  </label>
+                  <input
+                    v-model="asaasForm.api_key"
+                    type="text"
+                    :placeholder="asaasConfig.api_key_preview || 'Sua chave de API do Asaas (Produção)'"
+                    class="w-full px-3 py-2 bg-neutral-700 text-neutral-100 border border-neutral-600 rounded"
+                  />
+                  <p class="text-xs text-neutral-400 mt-1">
+                    Encontre em: <a href="https://app.asaas.com/settings/account" target="_blank" class="text-blue-400 hover:underline">Configurações da Conta</a> | {{ asaasConfig.has_api_key ? '✓ Deixe em branco para manter' : 'Obrigatório' }}
+                  </p>
+                </div>
               </div>
 
               <!-- Webhook URL (Auto-generated) -->
@@ -196,54 +241,8 @@
                   </button>
                 </div>
                 <p class="text-xs text-neutral-400 mt-1">
-                  Esta URL será usada para receber notificações de mudanças de status de pagamento do Asaas
+                  Esta URL será usada para receber notificações do Asaas
                 </p>
-              </div>
-
-              <!-- Ambiente -->
-              <div>
-                <label class="block text-sm text-neutral-300 mb-2">Ambiente</label>
-                <select v-model="asaasForm.environment" class="w-full px-3 py-2 bg-neutral-700 text-neutral-100 border border-neutral-600 rounded">
-                  <option value="sandbox">Sandbox (Testes)</option>
-                  <option value="production">Produção</option>
-                </select>
-                <p class="text-xs text-neutral-400 mt-1">
-                  Use Sandbox para testes e Produção para ambiente real
-                </p>
-              </div>
-
-              <!-- Status e Ativo -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-sm text-neutral-300 mb-2">Ativar Asaas</label>
-                  <div class="flex items-center gap-3">
-                    <input
-                      v-model="asaasForm.is_active"
-                      type="checkbox"
-                      class="w-4 h-4 rounded"
-                    />
-                    <span :class="[
-                      'text-sm',
-                      asaasForm.is_active ? 'text-green-400' : 'text-red-400'
-                    ]">
-                      {{ asaasForm.is_active ? 'Ativo' : 'Inativo' }}
-                    </span>
-                  </div>
-                </div>
-
-                <div class="bg-neutral-700/50 p-4 rounded border border-neutral-600">
-                  <p class="text-sm text-neutral-300">
-                    <strong>Status Geral:</strong>
-                    <span :class="[
-                      'inline-block ml-2 px-2 py-1 rounded text-xs font-medium',
-                      asaasConfig.is_active && asaasConfig.has_api_key
-                        ? 'bg-green-500/20 text-green-300'
-                        : 'bg-red-500/20 text-red-300'
-                    ]">
-                      {{ asaasConfig.is_active && asaasConfig.has_api_key ? '✓ Configurado' : '✗ Não Configurado' }}
-                    </span>
-                  </p>
-                </div>
               </div>
 
               <!-- Erros e Mensagens -->
@@ -270,13 +269,14 @@
                 </button>
                 <button 
                   @click="testAsaasConnection"
-                  :disabled="!asaasConfig.has_api_key || isTesting || isLoading"
+                  :disabled="!asaasConfig.has_api_key || isTesting || isLoading || isProduction"
                   :class="[
                     'px-4 py-2 rounded text-white',
-                    !asaasConfig.has_api_key || isTesting || isLoading
+                    !asaasConfig.has_api_key || isTesting || isLoading || isProduction
                       ? 'bg-gray-600 cursor-not-allowed'
                       : 'bg-neutral-700 hover:bg-neutral-600'
                   ]"
+                  :title="isProduction ? 'Testes não estão disponíveis em produção' : ''"
                 >
                   {{ isTesting ? 'Testando...' : 'Testar Conexão' }}
                 </button>
@@ -297,27 +297,45 @@ import AppLayout from '@/layouts/AppLayout.vue'
 const page = usePage()
 const activeTab = ref('general')
 
+// Production check
+const isProduction = computed(() => page.props.env === 'production')
+
 // Asaas Configuration
 const asaasForm = ref({
   api_key: '',
-  environment: 'sandbox',
   is_active: false,
 })
 
 const asaasConfig = ref({
   is_active: false,
   has_api_key: false,
+  api_key_preview: null,
 })
 
 // Mercado Pago Configuration
 const mercadopagoForm = ref({
   api_key: '',
+  secret_key: '',
   is_active: false,
 })
 
 const mercadopagoConfig = ref({
   is_active: false,
   has_api_key: false,
+  has_secret_key: false,
+  api_key_preview: null,
+  secret_key_preview: null,
+})
+
+// General Settings
+const generalSettings = ref({
+  default_payment_method: 'mercadopago',
+})
+
+const general = ref({
+  isSaving: false,
+  errorMessage: '',
+  successMessage: '',
 })
 
 // Loading states
@@ -328,6 +346,7 @@ const isTesting = ref(false)
 // Messages
 const successMessage = ref('')
 const errorMessage = ref('')
+const warningMessage = ref('')
 
 // Mercado Pago messages (separate instance)
 const mercadopago = ref({
@@ -335,6 +354,7 @@ const mercadopago = ref({
   isTesting: false,
   errorMessage: '',
   successMessage: '',
+  warningMessage: '',
 })
 
 // Webhook URL (gerado automaticamente)
@@ -342,6 +362,58 @@ const webhookUrl = computed(() => {
   const origin = window.location.origin
   return `${origin}/webhooks/asaas`
 })
+
+/**
+ * Carregar configurações gerais
+ */
+async function loadGeneralSettings() {
+  try {
+    const response = await fetch('/admin/api/payment-settings/general')
+    const data = await response.json()
+
+    if (data.success && data.data) {
+      generalSettings.value = data.data
+    }
+  } catch (error) {
+    console.error('Erro ao carregar configurações gerais:', error)
+  }
+}
+
+/**
+ * Salvar configurações gerais
+ */
+async function saveGeneralSettings() {
+  try {
+    general.value.isSaving = true
+    general.value.errorMessage = ''
+    general.value.successMessage = ''
+
+    const response = await fetch('/admin/api/payment-settings/general', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+      },
+      body: JSON.stringify({
+        default_payment_method: generalSettings.value.default_payment_method,
+      }),
+    })
+
+    const data = await response.json()
+
+    if (data.success) {
+      general.value.successMessage = '✓ Configurações gerais salvas com sucesso!'
+      await loadGeneralSettings()
+    } else {
+      general.value.errorMessage = data.message || 'Erro ao salvar configurações'
+    }
+  } catch (error) {
+    console.error('Erro ao salvar:', error)
+    general.value.errorMessage = 'Erro ao salvar configurações'
+  } finally {
+    general.value.isSaving = false
+  }
+}
 
 /**
  * Carregar configurações do Asaas
@@ -353,8 +425,8 @@ async function loadAsaasConfig() {
 
     if (data.success && data.data) {
       asaasConfig.value = data.data
-      asaasForm.value.environment = data.data.environment || 'sandbox'
       asaasForm.value.is_active = data.data.is_active || false
+      // Don't load the actual keys (for security), just clear the form
       asaasForm.value.api_key = ''
     }
   } catch (error) {
@@ -374,7 +446,9 @@ async function loadMercadopagoConfig() {
     if (data.success && data.data) {
       mercadopagoConfig.value = data.data
       mercadopagoForm.value.is_active = data.data.is_active || false
+      // Don't load the actual keys (for security), just clear the form
       mercadopagoForm.value.api_key = ''
+      mercadopagoForm.value.secret_key = ''
     }
   } catch (error) {
     console.error('Erro ao carregar Mercado Pago:', error)
@@ -391,12 +465,9 @@ async function saveAsaasConfig() {
     successMessage.value = ''
 
     const payload = {
-      environment: asaasForm.value.environment,
       is_active: asaasForm.value.is_active,
-    }
-
-    if (asaasForm.value.api_key) {
-      payload.api_key = asaasForm.value.api_key
+      // Production credentials
+      api_key: asaasForm.value.api_key || '',
     }
 
     const response = await fetch('/admin/api/payment-methods/asaas', {
@@ -436,10 +507,9 @@ async function saveMercadopagoConfig() {
 
     const payload = {
       is_active: mercadopagoForm.value.is_active,
-    }
-
-    if (mercadopagoForm.value.api_key) {
-      payload.api_key = mercadopagoForm.value.api_key
+      // Production credentials
+      api_key: mercadopagoForm.value.api_key || '',
+      secret_key: mercadopagoForm.value.secret_key || '',
     }
 
     const response = await fetch('/admin/api/payment-methods/mercadopago', {
@@ -456,6 +526,7 @@ async function saveMercadopagoConfig() {
     if (data.success) {
       mercadopago.value.successMessage = '✓ Configurações salvas com sucesso!'
       mercadopagoForm.value.api_key = ''
+      mercadopagoForm.value.secret_key = ''
       await loadMercadopagoConfig()
     } else {
       mercadopago.value.errorMessage = data.message || 'Erro ao salvar configurações'
@@ -476,6 +547,7 @@ async function testAsaasConnection() {
     isTesting.value = true
     errorMessage.value = ''
     successMessage.value = ''
+    warningMessage.value = ''
 
     const response = await fetch('/admin/api/payment-methods/asaas/test', {
       method: 'POST',
@@ -489,6 +561,9 @@ async function testAsaasConnection() {
 
     if (data.success) {
       successMessage.value = '✓ Conexão com Asaas bem-sucedida!'
+      if (data.warning) {
+        warningMessage.value = data.warning
+      }
     } else {
       errorMessage.value = data.message || 'Erro ao conectar com Asaas'
     }
@@ -549,6 +624,7 @@ function copyWebhookUrl() {
 onMounted(async () => {
   try {
     await Promise.all([
+      loadGeneralSettings(),
       loadAsaasConfig(),
       loadMercadopagoConfig(),
     ])

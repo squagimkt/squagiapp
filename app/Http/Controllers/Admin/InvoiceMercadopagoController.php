@@ -73,6 +73,74 @@ class InvoiceMercadopagoController extends Controller
     }
 
     /**
+     * Create a transparent PIX payment (Orders API - no redirect)
+     */
+    public function createPixTransparent(Invoice $invoice, Request $request)
+    {
+        if (!$invoice->canReceivePayments()) {
+            return response()->json(['message' => 'Esta fatura não pode receber pagamento via PIX.'], 422);
+        }
+
+        $value = (float) $invoice->total;
+        $description = 'Fatura #' . $invoice->number;
+
+        $api = $this->mercadopagoClient->createPixOrder([
+            'amount' => $value,
+            'description' => $description,
+            'external_reference' => $invoice->hash,
+            'product_id' => 'invoice-' . $invoice->id,
+            'payer_email' => $invoice->company?->user?->email ?? 'customer@example.com',
+        ]);
+
+        Log::info('createPixTransparent API Response', [
+            'success' => $api['success'],
+            'data' => $api['data'] ?? null,
+            'error' => $api['error'] ?? null,
+        ]);
+
+        if (!$api['success']) {
+            return response()->json([
+                'message' => 'Falha ao criar QR Code PIX',
+                'error' => $api['error'],
+                'data' => $api['data']
+            ], 500);
+        }
+
+        $paymentData = $api['data'];
+        $orderId = $paymentData['order_id'] ?? null;
+        $paymentId = $paymentData['payment_id'] ?? null;
+
+        Log::info('createPixTransparent Payment Data', [
+            'qr_code' => $paymentData['qr_code'] ?? 'MISSING',
+            'qr_code_base64' => $paymentData['qr_code_base64'] ? 'EXISTS (length: ' . strlen($paymentData['qr_code_base64']) . ')' : 'MISSING',
+            'copy_paste_code' => $paymentData['copy_paste_code'] ?? 'MISSING',
+        ]);
+
+        // Persist fields in Mercadopago table
+        $mercadopago = Mercadopago::updateOrCreate(
+            ['invoice_id' => $invoice->id],
+            [
+                'company_id' => $invoice->company_id,
+                'payment_id' => $paymentId,
+                'order_id' => $orderId,
+                'status' => $paymentData['status'] ?? 'pending',
+                'payload' => $paymentData,
+                'link_expires_at' => $paymentData['expires_at'] ? \Carbon\Carbon::parse($paymentData['expires_at']) : now()->addHours(1),
+            ]
+        );
+
+        return response()->json([
+            'success' => true,
+            'order_id' => $orderId,
+            'payment_id' => $paymentId,
+            'qr_code' => $paymentData['qr_code'],
+            'qr_code_base64' => $paymentData['qr_code_base64'],
+            'copy_paste_code' => $paymentData['copy_paste_code'],
+            'expires_at' => $paymentData['expires_at'],
+        ]);
+    }
+
+    /**
      * Webhook endpoint to receive payment status updates from Mercado Pago.
      * Automatically updates invoice payment status when payment is received.
      */

@@ -26,21 +26,23 @@ export default defineConfig({
         }),
         // Compressão Gzip para melhor compatibilidade
         compression({
-            verbose: true,
+            verbose: false,
             disable: false,
             threshold: 10240, // 10KB mínimo
             algorithm: 'gzip',
             ext: '.gz',
             deleteOriginFile: false,
+            suppressErrors: true, // Suprimir avisos de compressão
         }),
         // Compressão Brotli para navegadores modernos (melhor taxa)
         compression({
-            verbose: true,
+            verbose: false,
             disable: false,
             threshold: 10240,
             algorithm: 'brotli',
             ext: '.br',
             deleteOriginFile: false,
+            suppressErrors: true, // Suprimir avisos de compressão
         }),
     ],
     build: {
