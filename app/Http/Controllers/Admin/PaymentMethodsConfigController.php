@@ -36,8 +36,6 @@ class PaymentMethodsConfigController extends Controller
             'success' => true,
             'data' => [
                 'provider' => $config->provider,
-                'environment' => $config->environment,
-                'current_environment' => $config->current_environment,
                 'is_active' => $config->is_active,
                 'webhook_config' => $config->webhook_config,
                 // Retornar preview mascarado das credenciais (seguro + informativo)
@@ -82,25 +80,17 @@ class PaymentMethodsConfigController extends Controller
             // Update production credentials if provided
             if (!empty($validated['api_key'])) {
                 $config->api_key = $validated['api_key'];
+                // If credentials are provided, ALWAYS activate the provider
+                $config->is_active = true;
             }
             if (!empty($validated['secret_key'])) {
                 $config->secret_key = $validated['secret_key'];
             }
 
-            // Always use production environment
-            $config->current_environment = 'production';
-
-            // If credentials are provided, ALWAYS activate the provider
-            if (!empty($validated['api_key'])) {
-                $config->is_active = true;
-            } else {
-                $config->is_active = $validated['is_active'] ?? false;
-            }
             $config->save();
 
             Log::info("Payment method config updated", [
                 'provider' => $provider,
-                'current_environment' => $config->current_environment,
                 'is_active' => $config->is_active,
             ]);
 
@@ -109,7 +99,6 @@ class PaymentMethodsConfigController extends Controller
                 'message' => 'Configuração salva com sucesso',
                 'data' => [
                     'provider' => $config->provider,
-                    'current_environment' => $config->current_environment,
                     'is_active' => $config->is_active,
                     'has_api_key' => !empty($config->api_key),
                 ],
@@ -153,35 +142,16 @@ class PaymentMethodsConfigController extends Controller
 
             // Para Asaas, fazer uma requisição simples de teste
             if ($provider === 'asaas') {
-                $selectedUrl = $config->environment === 'sandbox'
-                    ? 'https://sandbox.asaas.com/v3/customers?limit=1'
-                    : 'https://api.asaas.com/v3/customers?limit=1';
+                $testUrl = 'https://api.asaas.com/v3/customers?limit=1';
                 
                 $response = \Illuminate\Support\Facades\Http::withHeaders([
                     'access_token' => $config->api_key,
-                ])->timeout(5)->withoutVerifying()->get($selectedUrl);
+                ])->timeout(5)->withoutVerifying()->get($testUrl);
 
                 if ($response->successful()) {
-                    // Agora testar o ambiente OPOSTO para validar se a chave é do ambiente certo
-                    $oppositeUrl = $config->environment === 'sandbox'
-                        ? 'https://api.asaas.com/v3/customers?limit=1'
-                        : 'https://sandbox.asaas.com/v3/customers?limit=1';
-                    
-                    $oppositeResponse = \Illuminate\Support\Facades\Http::withHeaders([
-                        'access_token' => $config->api_key,
-                    ])->timeout(5)->withoutVerifying()->get($oppositeUrl);
-                    
-                    $message = 'Conexão com Asaas bem-sucedida';
-                    $warning = null;
-                    
-                    // Se funcionar em AMBOS os ambientes, avisar o usuário
-                    if ($oppositeResponse->successful()) {
-                        $warning = 'ATENÇÃO: A chave está funcionando em ambos os ambientes (sandbox e produção). Verifique se está usando a chave CORRETA para o ambiente ' . strtoupper($config->environment) . '.';
-                    }
-                    
                     return response()->json([
                         'success' => true,
-                        'message' => $message,
+                        'message' => 'Conexão com Asaas bem-sucedida',
                         'warning' => $warning,
                         'environment' => $config->environment,
                         'data' => $response->json(),
@@ -189,7 +159,7 @@ class PaymentMethodsConfigController extends Controller
                 } else {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Erro ao conectar com Asaas: ' . $response->status() . '. Verifique se a chave é do ambiente "' . $config->environment . '" selecionado.',
+                        'message' => 'Erro ao conectar com Asaas: ' . $response->status() . '. Verifique a chave de API da produção.',
                     ], 400);
                 }
             }

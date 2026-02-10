@@ -303,7 +303,6 @@ const isProduction = computed(() => page.props.env === 'production')
 // Asaas Configuration
 const asaasForm = ref({
   api_key: '',
-  is_active: false,
 })
 
 const asaasConfig = ref({
@@ -316,7 +315,6 @@ const asaasConfig = ref({
 const mercadopagoForm = ref({
   api_key: '',
   secret_key: '',
-  is_active: false,
 })
 
 const mercadopagoConfig = ref({
@@ -425,7 +423,6 @@ async function loadAsaasConfig() {
 
     if (data.success && data.data) {
       asaasConfig.value = data.data
-      asaasForm.value.is_active = data.data.is_active || false
       // Don't load the actual keys (for security), just clear the form
       asaasForm.value.api_key = ''
     }
@@ -445,7 +442,6 @@ async function loadMercadopagoConfig() {
 
     if (data.success && data.data) {
       mercadopagoConfig.value = data.data
-      mercadopagoForm.value.is_active = data.data.is_active || false
       // Don't load the actual keys (for security), just clear the form
       mercadopagoForm.value.api_key = ''
       mercadopagoForm.value.secret_key = ''
@@ -465,7 +461,8 @@ async function saveAsaasConfig() {
     successMessage.value = ''
 
     const payload = {
-      is_active: asaasForm.value.is_active,
+      // Always activate if API key is provided, backend will handle this
+      is_active: true,
       // Production credentials
       api_key: asaasForm.value.api_key || '',
     }
@@ -506,7 +503,8 @@ async function saveMercadopagoConfig() {
     mercadopago.value.successMessage = ''
 
     const payload = {
-      is_active: mercadopagoForm.value.is_active,
+      // Always activate if API key is provided, backend will handle this
+      is_active: true,
       // Production credentials
       api_key: mercadopagoForm.value.api_key || '',
       secret_key: mercadopagoForm.value.secret_key || '',

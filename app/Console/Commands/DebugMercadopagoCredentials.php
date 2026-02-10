@@ -21,41 +21,25 @@ class DebugMercadopagoCredentials extends Command
             return;
         }
 
-        $currentEnv = $config->current_environment ?? 'production';
-        $this->info("Current Environment: {$currentEnv}");
+        $this->info("Current Configuration - Production Only");
 
         $this->table(['Field', 'Value'], [
             ['Is Active', $config->is_active ? 'YES' : 'NO'],
-            ['Current Environment', $currentEnv],
-            ['Production API Key (first 50 chars)', substr($config->api_key ?? 'NULL', 0, 50)],
-            ['Production API Key Exists', !empty($config->api_key) ? 'YES' : 'NO'],
-            ['Test API Key (first 50 chars)', substr($config->test_api_key ?? 'NULL', 0, 50)],
-            ['Test API Key Exists', !empty($config->test_api_key) ? 'YES' : 'NO'],
+            ['API Key (first 50 chars)', substr($config->api_key ?? 'NULL', 0, 50)],
+            ['API Key Exists', !empty($config->api_key) ? 'YES' : 'NO'],
         ]);
-
-        // Show which key will be used
-        $this->newLine();
-        if ($currentEnv === 'sandbox' && !empty($config->test_api_key)) {
-            $keyUsed = $config->test_api_key;
-            $keyType = 'TEST';
-            $this->info("✓ Will use TEST credentials (Token Type: {$keyType})");
-        } else {
-            $keyUsed = $config->api_key;
-            $keyType = 'PRODUCTION';
-            $this->info("✓ Will use PRODUCTION credentials (Token Type: {$keyType})");
-        }
 
         // Show full key for inspection
         $this->newLine();
-        $this->line("<fg=yellow>Full Key Being Used ($keyType):</>");
-        $this->line("<fg=cyan>{$keyUsed}</>");
+        $this->info('Production API Token:');
+        $this->line("<fg=cyan>{$config->api_key}</>");
         
         // Test the key by checking with Mercado Pago
         $this->newLine();
         $this->info('Testing credentials with Mercado Pago API...');
         
         $response = \Illuminate\Support\Facades\Http::withHeaders([
-            'Authorization' => "Bearer {$keyUsed}",
+            'Authorization' => "Bearer {$config->api_key}",
         ])->timeout(5)->withoutVerifying()->get('https://api.mercadopago.com/v1/users/me');
 
         if ($response->successful()) {
