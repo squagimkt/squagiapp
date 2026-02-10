@@ -156,7 +156,7 @@
       </div>
 
       <!-- QR Code for Asaas PIX -->
-      <div v-if="qrCodeImage && qrCodeImage.startsWith('data:')" data-asaas-qr class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+      <div v-if="qrCodeImage && qrCodeImage.startsWith('data:')" data-asaas-qr data-qr-section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
         <h3 class="text-white font-semibold text-lg mb-6">Pagar com PIX</h3>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -230,7 +230,7 @@
       </div>
 
       <!-- QR Code for Transparent PIX (generated dynamically) -->
-      <div v-if="pixTransparentQrImage" data-pix-transparent-qr class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+      <div v-if="pixTransparentQrImage" data-pix-transparent-qr data-qr-section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
         <h3 class="text-white font-semibold text-lg mb-6">Pagar com PIX</h3>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -751,10 +751,20 @@ function format(v: number) {
 }
 
 async function scrollToQrCode() {
-  // Rolar até a seção de QR Code
-  const qrSection = document.querySelector('[data-qr-section]')
+  // Rolar até a seção de QR Code. Se for Mercado Pago e o PIX transparente ainda
+  // não existir, tentamos gerá-lo antes de rolar.
+  if (isMercadopagoProvider.value && !isPaid.value && !pixTransparentQrImage.value) {
+    try {
+      await generateTransparentPix()
+    } catch (e) {
+      // Ignorar erros de geração ao rolar
+      console.warn('Erro ao gerar PIX transparente antes do scroll:', e)
+    }
+  }
+
+  const qrSection = document.querySelector('[data-qr-section]') || document.querySelector('[data-asaas-qr]') || document.querySelector('[data-pix-transparent-qr]')
   if (qrSection) {
-    qrSection.scrollIntoView({ behavior: 'smooth' })
+    qrSection.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 }
 
