@@ -12,12 +12,16 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('invoices', function (Blueprint $table) {
-            $table->boolean('infinite_recurrence')->default(false)->after('collaborator_id');
-            $table->string('recurrence_period', 50)->nullable()->after('infinite_recurrence');
-            $table->unsignedInteger('total_cycles')->nullable()->after('recurrence_period');
-            $table->foreignId('parent_invoice_id')->nullable()->constrained('invoices')->nullOnDelete()->after('total_cycles');
-            $table->boolean('is_recurring')->default(false)->after('parent_invoice_id');
-            $table->unsignedInteger('cycle_number')->nullable()->after('is_recurring');
+            // Adicionar apenas campos que não existem (defensivo)
+            if (!Schema::hasColumn('invoices', 'total_cycles')) {
+                $table->unsignedInteger('total_cycles')->nullable()->after('recurrence_period');
+            }
+            if (!Schema::hasColumn('invoices', 'is_recurring')) {
+                $table->boolean('is_recurring')->default(false)->after('parent_invoice_id');
+            }
+            if (!Schema::hasColumn('invoices', 'cycle_number')) {
+                $table->unsignedInteger('cycle_number')->nullable()->after('is_recurring');
+            }
         });
     }
 
@@ -27,7 +31,11 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('invoices', function (Blueprint $table) {
-            $table->dropConstrainedForeignId('parent_invoice_id');
+            $table->dropColumnIfExists('total_cycles');
+            $table->dropColumnIfExists('is_recurring');
+            $table->dropColumnIfExists('cycle_number');
+        });
+    }
             $table->dropColumn([
                 'infinite_recurrence', 
                 'recurrence_period', 

@@ -20,7 +20,7 @@ class SetupMercadopagoConfig extends Command
             $this->error('All fields are required');
             return 1;
         }
-
+ 
         try {
             $config = PaymentMethodsConfig::updateOrCreate(
                 ['provider' => 'mercadopago'],

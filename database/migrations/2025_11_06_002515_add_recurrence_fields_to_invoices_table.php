@@ -12,7 +12,24 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('invoices', function (Blueprint $table) {
-            //
+            // Adicionar campos de recorrência se não existirem
+            if (!Schema::hasColumn('invoices', 'infinite_recurrence')) {
+                $table->boolean('infinite_recurrence')->default(false)->after('status');
+            }
+            if (!Schema::hasColumn('invoices', 'recurrence_period')) {
+                $table->string('recurrence_period')->nullable()->after('infinite_recurrence')->comment('daily, weekly, monthly, quarterly, yearly');
+            }
+            if (!Schema::hasColumn('invoices', 'parent_invoice_id')) {
+                $table->foreignId('parent_invoice_id')->nullable()->constrained('invoices')->nullOnDelete()->after('recurrence_period');
+            }
+            
+            // Adicionar índices
+            if (!Schema::hasIndex('invoices', 'invoices_infinite_recurrence_index')) {
+                $table->index('infinite_recurrence');
+            }
+            if (!Schema::hasIndex('invoices', 'invoices_parent_invoice_id_index')) {
+                $table->index('parent_invoice_id');
+            }
         });
     }
 
@@ -22,7 +39,10 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('invoices', function (Blueprint $table) {
-            //
+            $table->dropColumnIfExists('infinite_recurrence');
+            $table->dropColumnIfExists('recurrence_period');
+            $table->dropForeignKeyIfExists(['parent_invoice_id']);
+            $table->dropColumnIfExists('parent_invoice_id');
         });
     }
 };

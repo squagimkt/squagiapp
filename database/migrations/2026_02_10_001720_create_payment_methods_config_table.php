@@ -20,14 +20,21 @@ return new class extends Migration
             // Dados sensíveis (será criptografado)
             $table->longText('api_key')->nullable();
             $table->longText('secret_key')->nullable();
+            $table->longText('test_api_key')->nullable();
+            $table->longText('test_secret_key')->nullable();
             
             // Configurações públicas
             $table->string('environment')->default('sandbox'); // production, sandbox
+            $table->string('current_environment')->default('sandbox')->nullable();
             $table->boolean('is_active')->default(false);
             $table->json('webhook_config')->nullable(); // Configurações adicionais de webhook
             
             // Rastreamento
             $table->timestamps();
+            
+            // Índices
+            $table->index('provider');
+            $table->index('is_active');
         });
     }
 
