@@ -90,7 +90,12 @@ class PaymentMethodsConfigController extends Controller
             // Always use production environment
             $config->current_environment = 'production';
 
-            $config->is_active = $validated['is_active'] ?? false;
+            // If credentials are provided, ALWAYS activate the provider
+            if (!empty($validated['api_key'])) {
+                $config->is_active = true;
+            } else {
+                $config->is_active = $validated['is_active'] ?? false;
+            }
             $config->save();
 
             Log::info("Payment method config updated", [

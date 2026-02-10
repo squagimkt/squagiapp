@@ -83,13 +83,21 @@ class InvoiceMercadopagoController extends Controller
 
         $value = (float) $invoice->total;
         $description = 'Fatura #' . $invoice->number;
+        
+        // Get payer email from related records
+        $payerEmail = 'customer@example.com';
+        if ($invoice->company && $invoice->company->user && $invoice->company->user->email) {
+            $payerEmail = $invoice->company->user->email;
+        } elseif ($invoice->lead && $invoice->lead->email) {
+            $payerEmail = $invoice->lead->email;
+        }
 
         $api = $this->mercadopagoClient->createPixOrder([
             'amount' => $value,
             'description' => $description,
             'external_reference' => $invoice->hash,
             'product_id' => 'invoice-' . $invoice->id,
-            'payer_email' => $invoice->company?->user?->email ?? 'customer@example.com',
+            'payer_email' => $payerEmail,
         ]);
 
         Log::info('createPixTransparent API Response', [
