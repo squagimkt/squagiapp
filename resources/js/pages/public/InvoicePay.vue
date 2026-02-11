@@ -230,7 +230,7 @@
       </div>
 
       <!-- QR Code for Transparent PIX (generated dynamically) -->
-      <div v-if="pixTransparentQrImage" data-pix-transparent-qr data-qr-section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+      <div v-if="isMercadopagoProvider" data-pix-transparent-qr data-qr-section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
         <h3 class="text-white font-semibold text-lg mb-6">Pagar com PIX</h3>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
