@@ -241,19 +241,20 @@
             </div>
             
             <!-- Input para Copiar Código PIX -->
-            <div v-if="pixTransparentQr" class="w-full">
+            <div class="w-full">
               <label class="text-neutral-400 text-xs mb-2 block">Código PIX</label>
               <div class="flex gap-2">
                 <input 
                   ref="qrCodeInput"
                   type="text" 
-                  :value="pixTransparentQr" 
+                  :value="pixTransparentQr || 'Carregando código...'" 
                   readonly
                   class="flex-1 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-neutral-300 text-xs font-mono"
                 >
                 <button 
                   @click="copyQrCode"
-                  class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors font-medium whitespace-nowrap"
+                  :disabled="!pixTransparentQr"
+                  class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                   :class="{ 'bg-green-600 hover:bg-green-700': copiedQr }"
                 >
                   {{ copiedQr ? '✓ Copiado' : 'Copiar' }}
@@ -408,8 +409,9 @@ const isMercadopagoProvider = computed(() => {
   // Check if invoice has mercadopago record to confirm it's Mercado Pago
   if (qrCodeImage.value && qrCodeImage.value.startsWith('data:')) {
     // Check if invoice has mercadopago relationship with payment data
-    return invoice.value?.mercadopago && 
-           (invoice.value.mercadopago.payment_id || invoice.value.mercadopago.order_id)
+    // Note: mercadopago is an array, we check the first element
+    const mercadopagoData = invoice.value?.mercadopago?.[0]
+    return !!mercadopagoData && (mercadopagoData.payment_id || mercadopagoData.order_id)
   }
   return false
 })
