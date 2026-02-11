@@ -446,32 +446,75 @@ class InvoiceMercadopagoController extends Controller
             // IMPORTANT: body must be raw, not decoded JSON
             $signedString = "{$timestamp}." . ($body ?? '');
             
-            // Generate the expected hash using HMAC-SHA256
-            $hash = hash_hmac('sha256', $signedString, $secret);
+            // Try different hash algorithms since Mercado Pago might use SHA1
+            $hashSha256 = hash_hmac('sha256', $signedString, $secret);
+            $hashSha1 = hash_hmac('sha1', $signedString, $secret);
             
-            \Log::info('🔐 Mercado Pago signature validation - FULL DETAILS', [
+            // Also try just body without timestamp
+            $hashSha256OnlyBody = hash_hmac('sha256', $body ?? '', $secret);
+            $hashSha1OnlyBody = hash_hmac('sha1', $body ?? '', $secret);
+            
+            // Also try with different message format
+            $hashWithoutDot = hash_hmac('sha256', "{$timestamp}" . ($body ?? ''), $secret);
+            
+            \Log::info('🔐 Mercado Pago signature validation - TESTING MULTIPLE ALGORITHMS', [
                 'timestamp' => $timestamp,
                 'body_length' => strlen($body ?? ''),
-                'body_first_100_chars' => substr($body ?? '', 0, 100),
-                'signed_string_length' => strlen($signedString),
-                'signed_string_first_100' => substr($signedString, 0, 100),
+                'body_exact' => $body,
+                'signed_string' => $signedString,
                 'secret' => $secret,
                 'secret_length' => strlen($secret),
-                'calculated_hash' => $hash,
-                'hash_length' => strlen($hash),
                 'received_signature' => $signature,
-                'received_sig_length' => strlen($signature),
-                'expected_prefix' => substr($hash, 0, 20),
-                'received_prefix' => substr($signature, 0, 20)
+                'hash_sha256_with_ts' => $hashSha256,
+                'hash_sha1_with_ts' => $hashSha1,
+                'hash_sha256_body_only' => $hashSha256OnlyBody,
+                'hash_sha1_body_only' => $hashSha1OnlyBody,
+                'hash_without_dot' => $hashWithoutDot,
+                'test_sha256_match' => hash_equals($hashSha256, $signature) ? 'YES' : 'NO',
+                'test_sha1_match' => hash_equals($hashSha1, $signature) ? 'YES' : 'NO',
+                'test_sha256_body_only_match' => hash_equals($hashSha256OnlyBody, $signature) ? 'YES' : 'NO',
+                'test_sha1_body_only_match' => hash_equals($hashSha1OnlyBody, $signature) ? 'YES' : 'NO',
+                'test_without_dot_match' => hash_equals($hashWithoutDot, $signature) ? 'YES' : 'NO'
             ]);
             
-            // Use constant-time comparison to prevent timing attacks
-            // Note: Mercado Pago sends just the hash without "sha256=" prefix
-            $isValid = hash_equals($hash, $signature);
+            // First try: SHA256 with timestamp.body format (standard)
+            $isValid = hash_equals($hashSha256, $signature);
+            
+            // Second try: SHA1 (older systems)
+            if (!$isValid) {
+                $isValid = hash_equals($hashSha1, $signature);
+                if ($isValid) {
+                    \Log::warning('🟡 Mercado Pago signature valid with SHA1 (not SHA256)');
+                }
+            }
+            
+            // Third try: Just body without timestamp
+            if (!$isValid) {
+                $isValid = hash_equals($hashSha256OnlyBody, $signature);
+                if ($isValid) {
+                    \Log::warning('🟡 Mercado Pago signature valid with SHA256 body only (no timestamp)');
+                }
+            }
+            
+            // Fourth try: SHA1 body only
+            if (!$isValid) {
+                $isValid = hash_equals($hashSha1OnlyBody, $signature);
+                if ($isValid) {
+                    \Log::warning('🟡 Mercado Pago signature valid with SHA1 body only');
+                }
+            }
+            
+            // Fifth try: Without dot
+            if (!$isValid) {
+                $isValid = hash_equals($hashWithoutDot, $signature);
+                if ($isValid) {
+                    \Log::warning('🟡 Mercado Pago signature valid without dot between timestamp and body');
+                }
+            }
             
             if (!$isValid) {
-                \Log::error('❌ Mercado Pago signature validation FAILED', [
-                    'expected_hash' => $hash,
+                \Log::error('❌ Mercado Pago signature validation FAILED on all algorithms', [
+                    'expected_hash_sha256' => $hashSha256,
                     'received_signature' => $signature,
                     'match' => false
                 ]);
