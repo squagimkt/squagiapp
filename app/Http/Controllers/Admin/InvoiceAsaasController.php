@@ -150,17 +150,45 @@ class InvoiceAsaasController extends Controller
             //     ]);
             //     return response()->json(['message' => 'Payment record not found'], 404);
             // }
-            // 5. FIND ASAAS RECORD
+            // 5. FIND ASAAS RECORD by payment_id or external_reference
             $asaasRecord = Asaas::where('asaas_payment_id', $paymentId)->first();
+            
+            // Fallback: try to find by external_reference (for static QR codes)
+            if (!$asaasRecord) {
+                $externalRef = $payload['payment']['externalReference'] ?? $payload['payment']['description'] ?? null;
+                if ($externalRef) {
+                    $asaasRecord = Asaas::where('external_reference', $externalRef)->first();
+                    
+                    if ($asaasRecord) {
+                        Log::info('✓ Found Asaas record by external_reference', [
+                            'payment_id' => $paymentId,
+                            'external_reference' => $externalRef,
+                            'invoice_id' => $asaasRecord->invoice_id,
+                        ]);
+                    }
+                }
+            }
 
             if (!$asaasRecord) {
                 Log::warning('Asaas payment not found - Returning 200 to clear queue', [
                     'payment_id' => $paymentId,
-                    'status' => $newStatus
+                    'status' => $newStatus,
+                    'external_reference' => $payload['payment']['externalReference'] ?? null,
                 ]);
 
                 // MUDANÇA AQUI: Retorne 200 em vez de 404 para limpar o "lixo" antigo da fila
                 return response()->json(['message' => 'Payment record not found, ignored.'], 200);
+            }
+            
+            // If we found record by external_reference but don't have asaas_payment_id yet, save it
+            if (!$asaasRecord->asaas_payment_id && $paymentId) {
+                $asaasRecord->asaas_payment_id = $paymentId;
+                $asaasRecord->save();
+                
+                Log::info('✓ Updated asaas_payment_id from webhook', [
+                    'asaas_id' => $asaasRecord->id,
+                    'asaas_payment_id' => $paymentId,
+                ]);
             }
 
             // 6. FIND INVOICE

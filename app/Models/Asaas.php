@@ -13,10 +13,14 @@ class Asaas extends Model
         'invoice_id',
         'company_id',
         'asaas_payment_id',
+        'asaas_qrcode_id',
         'asaas_customer_id',
         'asaas_invoice_url',
+        'external_reference',
         'status',
         'payload',
+        'qrcode_payload',
+        'qrcode_image',
         'link_expires_at',
     ];
 

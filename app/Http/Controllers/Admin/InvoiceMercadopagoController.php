@@ -124,18 +124,27 @@ class InvoiceMercadopagoController extends Controller
             'copy_paste_code' => $paymentData['copy_paste_code'] ?? 'MISSING',
         ]);
 
-        // Persist fields in Mercadopago table
+        // Persist fields in Mercadopago table with external reference
         $mercadopago = Mercadopago::updateOrCreate(
             ['invoice_id' => $invoice->id],
             [
                 'company_id' => $invoice->company_id,
                 'payment_id' => $paymentId,
                 'order_id' => $orderId,
+                'external_reference' => $invoice->hash,
+                'qr_code' => $paymentData['qr_code'] ?? null,
+                'qr_code_url' => $paymentData['qr_code_base64'] ?? null,
                 'status' => $paymentData['status'] ?? 'pending',
                 'payload' => $paymentData,
                 'link_expires_at' => $paymentData['expires_at'] ? \Carbon\Carbon::parse($paymentData['expires_at']) : now()->addHours(1),
             ]
         );
+
+        Log::info('✓ Mercadopago PIX QR Code saved to database', [
+            'invoice_id' => $invoice->id,
+            'order_id' => $orderId,
+            'external_reference' => $invoice->hash,
+        ]);
 
         return response()->json([
             'success' => true,

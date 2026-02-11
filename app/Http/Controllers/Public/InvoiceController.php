@@ -78,6 +78,30 @@ class InvoiceController extends Controller
                         if (!empty($data['encodedImage'])) {
                             $qrCodeImage = 'data:image/png;base64,' . $data['encodedImage'];
                         }
+                        
+                        // ✅ SAVE QR CODE RECORD for webhook tracking
+                        $qrCodeId = $data['id'] ?? null;
+                        if ($qrCodeId) {
+                            Asaas::updateOrCreate(
+                                ['invoice_id' => $invoice->id, 'asaas_qrcode_id' => $qrCodeId],
+                                [
+                                    'company_id' => $invoice->company_id,
+                                    'asaas_qrcode_id' => $qrCodeId,
+                                    'external_reference' => $invoice->hash,
+                                    'qrcode_payload' => $qrCode,
+                                    'qrcode_image' => $data['encodedImage'] ?? null,
+                                    'status' => 'pending',
+                                    'payload' => $data,
+                                    'link_expires_at' => Carbon::parse($expirationDate),
+                                ]
+                            );
+                            
+                            \Log::info('✓ Asaas QR Code saved to database', [
+                                'invoice_id' => $invoice->id,
+                                'qrcode_id' => $qrCodeId,
+                                'amount' => $pendingAmount,
+                            ]);
+                        }
                     } else {
                         // Asaas API error - try to fallback to Mercado Pago
                         $asaasError = $result['error'] ?? 'Erro desconhecido ao gerar QR Code';
@@ -110,6 +134,7 @@ class InvoiceController extends Controller
                                         'company_id' => $invoice->company_id,
                                         'preference_id' => $data['id'] ?? null,
                                         'payment_link' => $paymentLink,
+                                        'external_reference' => $invoice->hash,
                                         'status' => 'pending',
                                         'payload' => $data,
                                         'link_expires_at' => Carbon::now()->addDays(7),
@@ -171,6 +196,7 @@ class InvoiceController extends Controller
                                 'company_id' => $invoice->company_id,
                                 'preference_id' => $data['id'] ?? null,
                                 'payment_link' => $paymentLink,
+                                'external_reference' => $invoice->hash,
                                 'status' => 'pending',
                                 'payload' => $data,
                                 'link_expires_at' => Carbon::now()->addDays(7),

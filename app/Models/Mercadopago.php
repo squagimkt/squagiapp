@@ -17,6 +17,7 @@ class Mercadopago extends Model
         'preference_id',
         'payment_id',
         'payment_link',
+        'external_reference',
         'qr_code',
         'qr_code_url',
         'order_id',
