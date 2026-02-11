@@ -150,12 +150,12 @@ class InvoiceAsaasController extends Controller
             //     ]);
             //     return response()->json(['message' => 'Payment record not found'], 404);
             // }
-            // 5. FIND ASAAS RECORD by payment_id or external_reference
+            // 5. FIND ASAAS RECORD - Multiple strategies
             $asaasRecord = Asaas::where('asaas_payment_id', $paymentId)->first();
             
-            // Fallback: try to find by external_reference (for static QR codes)
+            // Strategy 2: Try to find by external_reference
             if (!$asaasRecord) {
-                $externalRef = $payload['payment']['externalReference'] ?? $payload['payment']['description'] ?? null;
+                $externalRef = $payload['payment']['externalReference'] ?? null;
                 if ($externalRef) {
                     $asaasRecord = Asaas::where('external_reference', $externalRef)->first();
                     
@@ -163,6 +163,22 @@ class InvoiceAsaasController extends Controller
                         Log::info('✓ Found Asaas record by external_reference', [
                             'payment_id' => $paymentId,
                             'external_reference' => $externalRef,
+                            'invoice_id' => $asaasRecord->invoice_id,
+                        ]);
+                    }
+                }
+            }
+            
+            // Strategy 3: Try to find by pixQrCodeId (for static QR codes!)
+            if (!$asaasRecord) {
+                $pixQrCodeId = $payload['payment']['pixQrCodeId'] ?? null;
+                if ($pixQrCodeId) {
+                    $asaasRecord = Asaas::where('asaas_qrcode_id', $pixQrCodeId)->first();
+                    
+                    if ($asaasRecord) {
+                        Log::info('✓ Found Asaas record by pixQrCodeId (STATIC QR CODE)', [
+                            'payment_id' => $paymentId,
+                            'pixQrCodeId' => $pixQrCodeId,
                             'invoice_id' => $asaasRecord->invoice_id,
                         ]);
                     }

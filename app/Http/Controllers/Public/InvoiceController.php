@@ -63,41 +63,62 @@ class InvoiceController extends Controller
             
             if ($pendingAmount > 0) {
                 if ($defaultPaymentMethod === 'asaas') {
-                    // Generate QR Code from Asaas using system PIX key
-                    $pixKey = '30375461000100';
-                    $expirationDate = Carbon::now()->addDays(7)->format('Y-m-d H:i:s');
+                    // 1. CHECK IF QR CODE ALREADY EXISTS AND IS STILL VALID
+                    $existingQrCode = $invoice->asaas()
+                        ->where('status', 'pending')
+                        ->where('link_expires_at', '>', now())
+                        ->latest('created_at')
+                        ->first();
                     
-                    $client = new AsaasClient();
-                    $result = $client->generateStaticQrCodeWithExpiration($pendingAmount, $pixKey, $expirationDate);
-                    
-                    if ($result['success'] && !empty($result['data'])) {
-                        $data = $result['data'];
-                        // Asaas API returns 'payload' as the PIX string and 'encodedImage' as Base64 image
-                        $qrCode = $data['payload'] ?? null;
-                        // Convert Base64 to data URI for direct embedding in HTML
-                        if (!empty($data['encodedImage'])) {
-                            $qrCodeImage = 'data:image/png;base64,' . $data['encodedImage'];
-                        }
+                    if ($existingQrCode && $existingQrCode->qrcode_image) {
+                        // ✅ USE EXISTING QR CODE (don't generate new one)
+                        $qrCode = $existingQrCode->qrcode_payload;
+                        $qrCodeImage = 'data:image/png;base64,' . $existingQrCode->qrcode_image;
                         
-                        // ✅ SAVE QR CODE RECORD for webhook tracking
-                        $qrCodeId = $data['id'] ?? null;
-                        if ($qrCodeId) {
-                            Asaas::updateOrCreate(
-                                ['invoice_id' => $invoice->id, 'asaas_qrcode_id' => $qrCodeId],
-                                [
-                                    'company_id' => $invoice->company_id,
-                                    'asaas_qrcode_id' => $qrCodeId,
-                                    'external_reference' => $invoice->hash,
-                                    'qrcode_payload' => $qrCode,
-                                    'qrcode_image' => $data['encodedImage'] ?? null,
-                                    'status' => 'pending',
-                                    'payload' => $data,
-                                    'link_expires_at' => Carbon::parse($expirationDate),
-                                ]
-                            );
+                        \Log::info('✓ Using existing valid Asaas QR Code', [
+                            'invoice_id' => $invoice->id,
+                            'qrcode_id' => $existingQrCode->asaas_qrcode_id,
+                            'expires_at' => $existingQrCode->link_expires_at,
+                        ]);
+                    } else {
+                        // 2. GENERATE NEW QR CODE from Asaas
+                        $pixKey = '30375461000100';
+                        $expirationDate = Carbon::now()->addDays(7)->format('Y-m-d H:i:s');
+                        
+                        $client = new AsaasClient();
+                        $result = $client->generateStaticQrCodeWithExpiration($pendingAmount, $pixKey, $expirationDate);
+                        
+                        if ($result['success'] && !empty($result['data'])) {
+                            $data = $result['data'];
+                            // Asaas API returns 'payload' as the PIX string and 'encodedImage' as Base64 image
+                            $qrCode = $data['payload'] ?? null;
+                            // Convert Base64 to data URI for direct embedding in HTML
+                            if (!empty($data['encodedImage'])) {
+                                $qrCodeImage = 'data:image/png;base64,' . $data['encodedImage'];
+                            }
                             
-                            \Log::info('✓ Asaas QR Code saved to database', [
-                                'invoice_id' => $invoice->id,
+                            // ✅ SAVE QR CODE RECORD for webhook tracking
+                            $qrCodeId = $data['id'] ?? null;
+                            if ($qrCodeId) {
+                                Asaas::updateOrCreate(
+                                    ['invoice_id' => $invoice->id, 'asaas_qrcode_id' => $qrCodeId],
+                                    [
+                                        'company_id' => $invoice->company_id,
+                                        'asaas_qrcode_id' => $qrCodeId,
+                                        'external_reference' => $invoice->hash,
+                                        'qrcode_payload' => $qrCode,
+                                        'qrcode_image' => $data['encodedImage'] ?? null,
+                                        'status' => 'pending',
+                                        'payload' => $data,
+                                        'link_expires_at' => Carbon::parse($expirationDate),
+                                    ]
+                                );
+                                
+                                \Log::info('✓ Generated NEW Asaas QR Code', [
+                                    'invoice_id' => $invoice->id,
+                                    'qrcode_id' => $qrCodeId,
+                                ]);
+                            }
                                 'qrcode_id' => $qrCodeId,
                                 'amount' => $pendingAmount,
                             ]);
