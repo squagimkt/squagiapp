@@ -430,12 +430,18 @@ class InvoiceMercadopagoController extends Controller
             $hash = hash_hmac('sha256', $signedString, $secret);
             $expectedSignature = "sha256={$hash}";
             
-            \Log::debug('Mercado Pago signature validation details', [
+            \Log::info('🔐 Mercado Pago signature validation - FULL DETAILS', [
                 'timestamp' => $timestamp,
                 'body_length' => strlen($body ?? ''),
+                'body_first_100_chars' => substr($body ?? '', 0, 100),
                 'signed_string_length' => strlen($signedString),
+                'signed_string_first_100' => substr($signedString, 0, 100),
+                'secret' => $secret,
                 'secret_length' => strlen($secret),
+                'hash' => $hash,
                 'hash_length' => strlen($hash),
+                'expected_signature' => $expectedSignature,
+                'received_signature' => $signature,
                 'expected_sig_length' => strlen($expectedSignature),
                 'received_sig_length' => strlen($signature),
                 'expected_prefix' => substr($expectedSignature, 0, 20),
@@ -446,10 +452,14 @@ class InvoiceMercadopagoController extends Controller
             $isValid = hash_equals($expectedSignature, $signature);
             
             if (!$isValid) {
-                \Log::warning('Mercado Pago signature validation FAILED', [
+                \Log::error('❌ Mercado Pago signature validation FAILED', [
                     'expected' => $expectedSignature,
                     'received' => $signature,
-                    'match' => false
+                    'match' => false,
+                    'signature_mismatch_details' => [
+                        'expected_hash_only' => $hash,
+                        'received_without_prefix' => substr($signature, 7) // Remove 'sha256=' prefix
+                    ]
                 ]);
             } else {
                 \Log::info('✅ Mercado Pago signature valid');
