@@ -368,7 +368,25 @@ class InvoiceMercadopagoController extends Controller
             }
 
             // Both paths reach here with valid $mercadopago and $invoice
-            $payment = $paymentDetails['data'] ?? $mercadopago->payload;
+            // CRITICAL: Always fetch the current payment status from Mercado Pago API
+            // This ensures we have the latest status, not just what was in the webhook payload
+            $currentPaymentDetails = $this->mercadopagoClient->getPayment($paymentId);
+            
+            if ($currentPaymentDetails['success']) {
+                $payment = $currentPaymentDetails['data'];
+                Log::info('✓ Fetched current payment status from API', [
+                    'payment_id' => $paymentId,
+                    'status_from_api' => $payment['status'] ?? 'unknown'
+                ]);
+            } else {
+                // Fallback to stored payload if API unavailable
+                $payment = $paymentDetails['data'] ?? $mercadopago->payload;
+                Log::warning('Could not fetch from API - using stored payload', [
+                    'payment_id' => $paymentId,
+                    'api_error' => $currentPaymentDetails['error'] ?? 'Unknown'
+                ]);
+            }
+            
             $newStatus = strtolower($payment['status'] ?? '');
             $amount = $payment['transaction_amount'] ?? null;
 
