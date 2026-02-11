@@ -380,14 +380,30 @@ class InvoiceMercadopagoController extends Controller
         }
         
         // In production, verify the signature
-        $secret = config('services.mercadopago.webhook_secret');
+        // Try to get secret from database first, then from .env
+        $secret = null;
+        
+        // Load from database PaymentMethodsConfig first
+        $paymentConfig = \App\Models\PaymentMethodsConfig::where('provider', 'mercadopago')
+            ->where('is_active', true)
+            ->first();
+            
+        if ($paymentConfig && !empty($paymentConfig->webhook_config['webhook_secret'])) {
+            $secret = $paymentConfig->webhook_config['webhook_secret'];
+            \Log::info('Using webhook secret from database');
+        } else {
+            // Fallback to .env
+            $secret = config('services.mercadopago.webhook_secret');
+            if (!$secret) {
+                \Log::warning('Webhook secret not found in database, also not in .env');
+            }
+        }
         
         // If no secret is configured in production, LOG AND ALLOW
-        // User MUST configure MERCADOPAGO_WEBHOOK_SECRET in .env for production
         if (!$secret) {
-            \Log::error('🔴 CRITICAL: MERCADOPAGO_WEBHOOK_SECRET not configured in production environment!', [
+            \Log::error('🔴 CRITICAL: MERCADOPAGO_WEBHOOK_SECRET not configured anywhere!', [
                 'message' => 'Webhooks will NOT be validated for authenticity',
-                'action_required' => 'Configure MERCADOPAGO_WEBHOOK_SECRET in .env from Mercado Pago dashboard'
+                'action_required' => 'Configure webhook_config in payment_methods_config or MERCADOPAGO_WEBHOOK_SECRET in .env'
             ]);
             // Allow processing but flag in logs - operator needs to configure secret
             // Better to process webhooks than block all payments
