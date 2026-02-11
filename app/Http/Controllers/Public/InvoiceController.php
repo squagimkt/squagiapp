@@ -178,42 +178,58 @@ class InvoiceController extends Controller
                         }
                     }
                 } elseif ($defaultPaymentMethod === 'mercadopago') {
-                    // Use Payment Link (Checkout/Preferences endpoint - correct for e-commerce)
+                    // Use PIX Transparente (Direct Payments API - Checkout Transparente)
                     $client = new MercadopagoClient();
                     $description = 'Fatura #' . $invoice->hash;
                     
-                    // Create payment link with PIX QR Code
-                    $result = $client->createPaymentLink($pendingAmount, $description, $invoice->hash);
+                    // Get payer email from related records
+                    $payerEmail = 'customer@example.com';
+                    if ($invoice->company && $invoice->company->user && $invoice->company->user->email) {
+                        $payerEmail = $invoice->company->user->email;
+                    } elseif ($invoice->lead && $invoice->lead->email) {
+                        $payerEmail = $invoice->lead->email;
+                    }
+                    
+                    // Create PIX transparente (with QR Code)
+                    $result = $client->createPixOrder([
+                        'amount' => $pendingAmount,
+                        'description' => $description,
+                        'external_reference' => $invoice->hash,
+                        'payer_email' => $payerEmail,
+                    ]);
                     
                     if ($result['success'] && !empty($result['data'])) {
                         $data = $result['data'];
-                        $paymentLink = $data['init_point'] ?? null;
+                        $qrCodeBase64 = $data['qr_code_base64'] ?? null;
                         
-                        // Save Mercadopago record for tracking
+                        // Save Mercadopago PIX record for tracking (for webhook lookup)
                         $invoice->mercadopago()->updateOrCreate(
                             ['invoice_id' => $invoice->id],
                             [
                                 'company_id' => $invoice->company_id,
-                                'preference_id' => $data['id'] ?? null,
-                                'payment_link' => $paymentLink,
+                                'payment_id' => $data['payment_id'] ?? null,
+                                'order_id' => $data['order_id'] ?? null,
                                 'external_reference' => $invoice->hash,
+                                'qr_code' => $data['copy_paste_code'] ?? null,
+                                'qr_code_url' => $qrCodeBase64,
                                 'status' => 'pending',
                                 'payload' => $data,
-                                'link_expires_at' => Carbon::now()->addDays(7),
+                                'link_expires_at' => $data['expires_at'] ? Carbon::parse($data['expires_at']) : Carbon::now()->addHours(1),
                             ]
                         );
                         
-                        if ($paymentLink) {
-                            $qrCodeImage = $paymentLink;
+                        if ($qrCodeBase64) {
+                            // Convert to data URI for embedding
+                            $qrCodeImage = 'data:image/png;base64,' . $qrCodeBase64;
                             $qrCodeError = null;
                             
-                            \Log::info('Mercado Pago: Payment link created successfully', [
+                            \Log::info('✓ Mercado Pago: PIX transparente QR Code created successfully', [
                                 'invoice_id' => $invoice->id,
                                 'amount' => $pendingAmount,
-                                'preference_id' => $data['id'] ?? null,
+                                'payment_id' => $data['payment_id'] ?? null,
                             ]);
                         } else {
-                            $qrCodeError = 'Mercado Pago: Não foi possível gerar link de pagamento - init_point não retornado';
+                            $qrCodeError = 'Mercado Pago: Não foi possível gerar QR Code PIX - qr_code_base64 não retornado';
                         }
                     } else {
                         $errorDetail = $result['error'] ?? 'Erro desconhecido';
