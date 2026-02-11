@@ -120,7 +120,7 @@ class Invoice extends Model
      */
     public function asaas()
     {
-        return $this->hasOne(Asaas::class);
+        return $this->hasMany(Asaas::class);
     }
 
     /**
@@ -128,7 +128,7 @@ class Invoice extends Model
      */
     public function mercadopago()
     {
-        return $this->hasOne(Mercadopago::class);
+        return $this->hasMany(Mercadopago::class);
     }
 
     /**

@@ -287,7 +287,7 @@ class PaymentMethodsConfigController extends Controller
 
                 $deletedCount = 0;
                 foreach ($invoices as $invoice) {
-                    $asaasRecords = $invoice->asaas;
+                    $asaasRecords = $invoice->asaas()->get();
                     foreach ($asaasRecords as $record) {
                         $record->delete();
                         $deletedCount++;
@@ -308,7 +308,7 @@ class PaymentMethodsConfigController extends Controller
 
                 $deletedCount = 0;
                 foreach ($invoices as $invoice) {
-                    $mercadopagoRecords = $invoice->mercadopago;
+                    $mercadopagoRecords = $invoice->mercadopago()->get();
                     foreach ($mercadopagoRecords as $record) {
                         $record->delete();
                         $deletedCount++;
