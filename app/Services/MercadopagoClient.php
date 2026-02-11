@@ -20,15 +20,23 @@ class MercadopagoClient
             ->where('is_active', true)
             ->first();
 
-        if ($config) {
-            // Use only production credentials
+        if ($config && $config->api_key) {
+            // Use database credentials
             $this->apiKey = $config->api_key;
             $this->baseUrl = 'https://api.mercadopago.com';
             
             $this->userId = $config->webhook_config['user_id'] ?? null;
             $this->posId = $config->webhook_config['pos_id'] ?? null;
+            
+            Log::info('MercadopagoClient: Using credentials from database');
         } else {
             // Fallback to .env
+            Log::warning('MercadopagoClient: Database config not found or inactive, using .env', [
+                'config_exists' => $config ? 'yes' : 'no',
+                'is_active' => $config ? ($config->is_active ? 'yes' : 'no') : 'n/a',
+                'has_api_key' => $config && $config->api_key ? 'yes' : 'no'
+            ]);
+            
             $this->apiKey = config('services.mercadopago.access_token', '');
             $this->userId = config('services.mercadopago.user_id');
             $this->posId = config('services.mercadopago.pos_id');
@@ -38,6 +46,7 @@ class MercadopagoClient
 
         Log::info('Mercado Pago Client Initialized', [
             'base_url' => $this->baseUrl,
+            'has_api_key' => !empty($this->apiKey) ? 'yes' : 'NO - EMPTY!' 
         ]);
     }
 
