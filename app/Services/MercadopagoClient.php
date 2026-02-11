@@ -192,6 +192,14 @@ class MercadopagoClient
     }
 
     /**
+     * Get order details
+     */
+    public function getOrder(string $orderId): array
+    {
+        return $this->request('get', "/v1/merchant_orders/{$orderId}");
+    }
+
+    /**
      * Get preference details
      */
     public function getPreference(string $preferenceId): array

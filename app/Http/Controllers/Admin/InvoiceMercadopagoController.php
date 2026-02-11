@@ -188,8 +188,14 @@ class InvoiceMercadopagoController extends Controller
                 if (config('app.env') !== 'production') {
                     return response()->json(['message' => 'Webhook received (test mode)'], 200);
                 }
-                \Log::error('Production webhook rejected due to invalid signature');
-                return response()->json(['message' => 'Unauthorized'], 401);
+                \Log::error('Production webhook rejected due to invalid signature', [
+                    'payment_id' => $payload['data']['id'] ?? 'unknown',
+                    'signature_present' => (bool) $signature,
+                    'timestamp_present' => (bool) $timestamp
+                ]);
+                // Return 401 to indicate auth failure
+                // Check MERCADOPAGO_WEBHOOK_SECRET in your .env
+                return response()->json(['message' => 'Unauthorized - check MERCADOPAGO_WEBHOOK_SECRET'], 401);
             }
 
             $payload = $request->all();
@@ -205,16 +211,45 @@ class InvoiceMercadopagoController extends Controller
             $type = $payload['type'];
             $data = $payload['data'];
 
-            // Only process payment notifications
-            if ($type !== 'payment') {
-                Log::info('Mercado Pago webhook ignored non-payment type', ['type' => $type]);
-                return response()->json(['message' => 'Not a payment notification'], 200);
+            // Support both `payment` (legacy) and `order` (Orders API) notification types
+            // Documentation: https://www.mercadopago.com.br/developers/pt/docs/your-integrations/notifications/webhooks
+            if (!in_array($type, ['payment', 'order'])) {
+                Log::info('Mercado Pago webhook ignored non-payment/order type', ['type' => $type]);
+                return response()->json(['message' => 'Not a payment/order notification'], 200);
             }
 
             $paymentId = $data['id'] ?? null;
             if (!$paymentId) {
-                Log::warning('Mercado Pago webhook missing payment ID');
-                return response()->json(['message' => 'Missing payment ID - cleared'], 200);
+                Log::warning('Mercado Pago webhook missing payment/order ID');
+                return response()->json(['message' => 'Missing payment/order ID - cleared'], 200);
+            }
+
+            // If this is an ORDER notification, fetch the order and extract payment ID
+            if ($type === 'order') {
+                Log::info('Mercado Pago order webhook received', ['order_id' => $paymentId]);
+                
+                // Call API to get order details
+                $orderDetails = $this->mercadopagoClient->getOrder($paymentId);
+                
+                if (!$orderDetails['success']) {
+                    Log::warning('Failed to fetch Mercado Pago order details', ['order_id' => $paymentId]);
+                    // Try to find by order_id in database
+                    $mercadopago = Mercadopago::where('order_id', $paymentId)->first();
+                    if (!$mercadopago) {
+                        return response()->json(['message' => 'Order details unavailable - will retry'], 200);
+                    }
+                } else {
+                    // Extract payment ID from order
+                    $order = $orderDetails['data'];
+                    if (empty($order['payments']) || empty($order['payments'][0]['id'])) {
+                        Log::warning('No payment found in Mercado Pago order', ['order_id' => $paymentId]);
+                        return response()->json(['message' => 'No payment in order - cleared'], 200);
+                    }
+                    
+                    // Use the payment ID from the order
+                    $paymentId = $order['payments'][0]['id'];
+                    Log::info('Extracted payment ID from order', ['order_id' => $data['id'], 'payment_id' => $paymentId]);
+                }
             }
 
             // 1. TRY FIND BY payment_id or order_id IN TABLE FIRST (FAST PATH)
@@ -321,20 +356,25 @@ class InvoiceMercadopagoController extends Controller
         // In production, verify the signature
         $secret = config('services.mercadopago.webhook_secret');
         
-        // If no secret is configured, log warning but allow (will validate with empty secret)
-        // This ensures we don't crash in production
+        // If no secret is configured in production, LOG AND ALLOW
+        // User MUST configure MERCADOPAGO_WEBHOOK_SECRET in .env for production
         if (!$secret) {
-            \Log::warning('MERCADOPAGO_WEBHOOK_SECRET not configured in production!');
-            // Return true to process anyway - better to process unsigned than crash
-            // In real scenarios, Mercado Pago webhooks WILL have signatures
+            \Log::error('🔴 CRITICAL: MERCADOPAGO_WEBHOOK_SECRET not configured in production environment!', [
+                'message' => 'Webhooks will NOT be validated for authenticity',
+                'action_required' => 'Configure MERCADOPAGO_WEBHOOK_SECRET in .env from Mercado Pago dashboard'
+            ]);
+            // Allow processing but flag in logs - operator needs to configure secret
+            // Better to process webhooks than block all payments
             return true;
         }
         
         // If signature or timestamp is missing in production, reject securely
         if (!$signature || !$timestamp) {
-            \Log::warning('Mercado Pago webhook missing signature or timestamp in production', [
+            \Log::warning('Mercado Pago webhook missing signature or timestamp', [
                 'has_signature' => (bool) $signature,
-                'has_timestamp' => (bool) $timestamp
+                'has_timestamp' => (bool) $timestamp,
+                'signature_length' => strlen($signature ?? ''),
+                'timestamp_value' => $timestamp
             ]);
             return false;
         }
@@ -348,18 +388,29 @@ class InvoiceMercadopagoController extends Controller
             $hash = hash_hmac('sha256', $signedString, $secret);
             $expectedSignature = "sha256={$hash}";
             
+            \Log::debug('Mercado Pago signature validation details', [
+                'timestamp' => $timestamp,
+                'body_length' => strlen($body ?? ''),
+                'signed_string_length' => strlen($signedString),
+                'secret_length' => strlen($secret),
+                'hash_length' => strlen($hash),
+                'expected_sig_length' => strlen($expectedSignature),
+                'received_sig_length' => strlen($signature),
+                'expected_prefix' => substr($expectedSignature, 0, 20),
+                'received_prefix' => substr($signature, 0, 20)
+            ]);
+            
             // Use constant-time comparison to prevent timing attacks
             $isValid = hash_equals($expectedSignature, $signature);
             
             if (!$isValid) {
-                \Log::warning('Mercado Pago signature validation failed', [
-                    'expected_length' => strlen($expectedSignature),
-                    'received_length' => strlen($signature),
-                    'expected_prefix' => substr($expectedSignature, 0, 20),
-                    'received_prefix' => substr($signature, 0, 20)
+                \Log::warning('Mercado Pago signature validation FAILED', [
+                    'expected' => $expectedSignature,
+                    'received' => $signature,
+                    'match' => false
                 ]);
             } else {
-                \Log::info('✓ Mercado Pago signature valid');
+                \Log::info('✅ Mercado Pago signature valid');
             }
             
             return $isValid;
@@ -367,6 +418,8 @@ class InvoiceMercadopagoController extends Controller
             // Never crash on signature validation
             \Log::error('Mercado Pago signature validation exception', [
                 'error' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
                 'trace' => $e->getTraceAsString()
             ]);
             // In production, fail securely (reject if we can't validate)
