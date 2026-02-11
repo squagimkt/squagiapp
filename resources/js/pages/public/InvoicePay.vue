@@ -402,17 +402,23 @@ const qrCodeImage = computed(() => props.qrCodeImage)
 const qrCodeError = computed(() => props.qrCodeError)
 
 // Check if current payment method is Mercado Pago (with transparent PIX)
-// Mercado Pago sends base64 encoded images that start with 'data:image'
-// Asaas also sends base64, but we differentiate by checking invoice mercadopago relationship
+// Check if invoice has mercadopago record directly - don't depend on qrCodeImage
+// which may not be loaded yet on first page render
 const isMercadopagoProvider = computed(() => {
-  // If there's a qrCodeImage starting with 'data:', it could be from either provider
-  // Check if invoice has mercadopago record to confirm it's Mercado Pago
-  if (qrCodeImage.value && qrCodeImage.value.startsWith('data:')) {
-    // Check if invoice has mercadopago relationship with payment data
-    // Note: mercadopago is an array, we check the first element
-    const mercadopagoData = invoice.value?.mercadopago?.[0]
-    return !!mercadopagoData && (mercadopagoData.payment_id || mercadopagoData.order_id)
+  // Primary check: Does invoice have mercadopago relationship?
+  const mercadopagoData = invoice.value?.mercadopago?.[0]
+  if (mercadopagoData && (mercadopagoData.payment_id || mercadopagoData.order_id)) {
+    return true
   }
+  
+  // Fallback: Check if qrCodeImage is from Mercado Pago
+  // (in case mercadopago relationship is not loaded yet)
+  if (qrCodeImage.value && qrCodeImage.value.startsWith('data:')) {
+    // This could be from either provider, so we only return true
+    // if we have other evidence it's Mercado Pago
+    return !!pixTransparentQrImage.value
+  }
+  
   return false
 })
 
