@@ -155,8 +155,8 @@
         </div>
       </div>
 
-      <!-- QR Code for Asaas PIX -->
-      <div v-if="qrCodeImage && qrCodeImage.startsWith('data:')" data-asaas-qr data-qr-section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+      <!-- QR Code for Asaas PIX (ONLY if NOT Mercado Pago) -->
+      <div v-if="qrCodeImage && qrCodeImage.startsWith('data:') && !isMercadopagoProvider" data-asaas-qr data-qr-section class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
         <h3 class="text-white font-semibold text-lg mb-6">Pagar com PIX</h3>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -253,7 +253,7 @@
                 >
                 <button 
                   @click="copyQrCode"
-                  class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors font-medium"
+                  class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors font-medium whitespace-nowrap"
                   :class="{ 'bg-green-600 hover:bg-green-700': copiedQr }"
                 >
                   {{ copiedQr ? '✓ Copiado' : 'Copiar' }}
@@ -400,9 +400,18 @@ const qrCode = computed(() => props.qrCode)
 const qrCodeImage = computed(() => props.qrCodeImage)
 const qrCodeError = computed(() => props.qrCodeError)
 
-// Check if current payment method is Mercado Pago with Payment Link
+// Check if current payment method is Mercado Pago (with transparent PIX)
+// Mercado Pago sends base64 encoded images that start with 'data:image'
+// Asaas also sends base64, but we differentiate by checking invoice mercadopago relationship
 const isMercadopagoProvider = computed(() => {
-  return qrCodeImage.value && !qrCodeImage.value.startsWith('data:')
+  // If there's a qrCodeImage starting with 'data:', it could be from either provider
+  // Check if invoice has mercadopago record to confirm it's Mercado Pago
+  if (qrCodeImage.value && qrCodeImage.value.startsWith('data:')) {
+    // Check if invoice has mercadopago relationship with payment data
+    return invoice.value?.mercadopago && 
+           (invoice.value.mercadopago.payment_id || invoice.value.mercadopago.order_id)
+  }
+  return false
 })
 
 // Computed properties para regras condicionais
@@ -849,8 +858,6 @@ async function generateTransparentPix() {
     } else {
       console.warn('⚠️ No copy_paste_code in response')
     }
-
-    toast.success('QR Code PIX gerado com sucesso!')
 
     // Scroll to show the result
     setTimeout(() => {

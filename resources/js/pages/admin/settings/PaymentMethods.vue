@@ -157,6 +157,23 @@
                 </div>
               </div>
 
+              <!-- Webhook URL (Auto-generated) -->
+              <div>
+                <label class="block text-sm text-neutral-300 mb-2">Webhook URL (Gerado Automaticamente)</label>
+                <div class="bg-neutral-700/50 p-3 rounded border border-neutral-600">
+                  <code class="text-xs text-neutral-300 break-all">{{ mercadopagoWebhookUrl }}</code>
+                  <button 
+                    @click="copyMercadopagoWebhookUrl"
+                    class="ml-2 text-blue-400 hover:text-blue-300 text-xs"
+                  >
+                    Copiar
+                  </button>
+                </div>
+                <p class="text-xs text-neutral-400 mt-1">
+                  Esta URL será usada para receber notificações do Mercado Pago. Configure nos webhooks do seu painel Mercado Pago.
+                </p>
+              </div>
+
               <!-- Erros e Mensagens (Mercado Pago) -->
               <div v-if="mercadopago.errorMessage" class="bg-red-500/20 border border-red-500 text-red-300 px-4 py-3 rounded">
                 {{ mercadopago.errorMessage }}
@@ -359,6 +376,11 @@ const mercadopago = ref({
 const webhookUrl = computed(() => {
   const origin = window.location.origin
   return `${origin}/webhooks/asaas`
+})
+
+const mercadopagoWebhookUrl = computed(() => {
+  const origin = window.location.origin
+  return `${origin}/webhooks/mercadopago`
 })
 
 /**
@@ -613,6 +635,14 @@ function copyWebhookUrl() {
   successMessage.value = '✓ URL copiada para área de transferência!'
   setTimeout(() => {
     successMessage.value = ''
+  }, 3000)
+}
+
+function copyMercadopagoWebhookUrl() {
+  navigator.clipboard.writeText(mercadopagoWebhookUrl.value)
+  mercadopago.successMessage = '✓ Webhook URL copiada para área de transferência!'
+  setTimeout(() => {
+    mercadopago.successMessage = ''
   }, 3000)
 }
 

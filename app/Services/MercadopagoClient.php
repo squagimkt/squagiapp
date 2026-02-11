@@ -285,6 +285,10 @@ class MercadopagoClient
     /**
      * Create a PIX payment using Payments API (Transparent Checkout - no redirect)
      * Returns QR code and copy-paste code directly
+     * 
+     * IMPORTANTE: Este método requer permissões especiais na conta Mercado Pago
+     * Para Transparent Checkout com PIX funcionar, a conta deve estar habilitada
+     * e a chave deve estar em Produção (não Sandbox)
      */
     public function createPixOrder(array $orderData): array
     {
@@ -293,18 +297,17 @@ class MercadopagoClient
             $appUrl = rtrim(config('app.url'), '/');
             $notificationUrl = $appUrl . '/webhooks/mercadopago';
             
+            // Para Transparent Checkout com PIX, use dados mínimos
+            // Não inclua dados de identidade fictícios (CPF 00000000000)
+            // pois o Mercado Pago rejeita
             $payload = [
                 'transaction_amount' => (float) $orderData['amount'],
                 'description' => $orderData['description'] ?? 'Pagamento de Fatura',
                 'payment_method_id' => 'pix',
                 'payer' => [
                     'email' => $orderData['payer_email'] ?? 'customer@example.com',
-                    'first_name' => 'Customer',
-                    'last_name' => 'Payment',
-                    'identification' => [
-                        'type' => 'CPF',
-                        'number' => '00000000000',
-                    ],
+                    'first_name' => 'Cliente',
+                    'last_name' => 'SQUAGI',
                 ],
                 'external_reference' => $orderData['external_reference'] ?? null,
                 'notification_url' => $notificationUrl,

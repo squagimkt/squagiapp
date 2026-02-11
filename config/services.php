@@ -48,4 +48,13 @@ return [
         'verify' => env('ASAAS_VERIFY', true),
     ],
 
+    // Mercado Pago (Transparent Checkout with PIX)
+    'mercadopago' => [
+        'access_token' => env('MERCADOPAGO_ACCESS_TOKEN'),
+        'user_id' => env('MERCADOPAGO_USER_ID'),
+        'pos_id' => env('MERCADOPAGO_POS_ID'),
+        'sandbox' => env('MERCADOPAGO_SANDBOX', false),
+        'webhook_secret' => env('MERCADOPAGO_WEBHOOK_SECRET'),
+    ],
+
 ];

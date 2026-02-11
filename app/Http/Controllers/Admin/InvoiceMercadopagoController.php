@@ -164,6 +164,18 @@ class InvoiceMercadopagoController extends Controller
      */
     public function webhook(Request $request)
     {
+        // Validate webhook signature for security
+        $signature = $request->header('x-signature');
+        $timestamp = $request->header('x-timestamp');
+        
+        if (!$this->verifyMercadopagoSignature($request->getContent(), $signature, $timestamp)) {
+            Log::warning('Invalid Mercado Pago webhook signature', [
+                'ip' => $request->ip(),
+                'signature' => $signature
+            ]);
+            return response()->json(['message' => 'Unauthorized'], 401);
+        }
+
         $payload = $request->all();
         
         Log::info('Mercado Pago webhook received', ['payload' => $payload]);
@@ -270,6 +282,38 @@ class InvoiceMercadopagoController extends Controller
             ]);
             return response()->json(['message' => 'Internal server error'], 500);
         }
+    }
+
+    /**
+     * Verify Mercado Pago webhook signature using HMAC-SHA256
+     * https://www.mercadopago.com.br/developers/pt/docs/checkout-api/how-tos/webhook-signature-validation
+     */
+    private function verifyMercadopagoSignature(?string $body, ?string $signature, ?string $timestamp): bool
+    {
+        $secret = config('services.mercadopago.webhook_secret');
+        
+        // If no secret is configured, allow the request (backward compatibility)
+        // but log a warning
+        if (!$secret) {
+            Log::warning('MERCADOPAGO_WEBHOOK_SECRET not configured. Set it in .env for security.');
+            return true;
+        }
+        
+        // If signature or timestamp is missing, reject
+        if (!$signature || !$timestamp) {
+            Log::warning('Mercado Pago webhook missing signature or timestamp');
+            return false;
+        }
+
+        // Create the signed string: timestamp.body
+        $signedString = "{$timestamp}.{$body}";
+        
+        // Generate the expected hash using HMAC-SHA256
+        $hash = hash_hmac('sha256', $signedString, $secret);
+        $expectedSignature = "sha256={$hash}";
+        
+        // Use constant-time comparison to prevent timing attacks
+        return hash_equals($expectedSignature, $signature);
     }
 
     /**
