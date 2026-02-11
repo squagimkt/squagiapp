@@ -117,15 +117,12 @@ class InvoiceController extends Controller
                                 \Log::info('✓ Generated NEW Asaas QR Code', [
                                     'invoice_id' => $invoice->id,
                                     'qrcode_id' => $qrCodeId,
+                                    'amount' => $pendingAmount,
                                 ]);
                             }
-                                'qrcode_id' => $qrCodeId,
-                                'amount' => $pendingAmount,
-                            ]);
-                        }
-                    } else {
-                        // Asaas API error - try to fallback to Mercado Pago
-                        $asaasError = $result['error'] ?? 'Erro desconhecido ao gerar QR Code';
+                        } else {
+                            // Asaas API error - try to fallback to Mercado Pago
+                            $asaasError = $result['error'] ?? 'Erro desconhecido ao gerar QR Code';
                         
                         \Log::warning('Asaas API returned error, attempting fallback to Mercado Pago:', [
                             'invoice_id' => $invoice->id,
@@ -198,7 +195,8 @@ class InvoiceController extends Controller
                             }
                         }
                     }
-                } elseif ($defaultPaymentMethod === 'mercadopago') {
+                    }
+                } else if ($defaultPaymentMethod === 'mercadopago') {
                     // Use PIX Transparente (Direct Payments API - Checkout Transparente)
                     $client = new MercadopagoClient();
                     $description = 'Fatura #' . $invoice->hash;
