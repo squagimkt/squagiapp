@@ -172,14 +172,32 @@ class InvoiceMercadopagoController extends Controller
             \Log::info('Body Length:', ['length' => strlen($request->getContent())]);
             \Log::info('Payload:', $request->all());
             
-            // Validate webhook signature for security
-            $signature = $request->header('x-signature');
-            $timestamp = $request->header('x-timestamp');
+            // Parse Mercado Pago signature format: ts=TIMESTAMP,v1=SIGNATURE
+            $xSignatureHeader = $request->header('x-signature');
             
-            \Log::info('Signature check:', [
-                'signature_header_exists' => $signature ? 'yes' : 'no',
-                'timestamp_header_exists' => $timestamp ? 'yes' : 'no',
-                'signature_value' => $signature ? substr($signature, 0, 20) . '...' : 'none'
+            \Log::info('Raw signature header:', [
+                'x-signature' => $xSignatureHeader,
+                'exists' => $xSignatureHeader ? 'yes' : 'no'
+            ]);
+            
+            $timestamp = null;
+            $signature = null;
+            
+            if ($xSignatureHeader) {
+                // Parse format: ts=1770784350,v1=d3d...
+                $parts = explode(',', $xSignatureHeader);
+                foreach ($parts as $part) {
+                    if (strpos($part, 'ts=') === 0) {
+                        $timestamp = substr($part, 3);
+                    } elseif (strpos($part, 'v1=') === 0) {
+                        $signature = substr($part, 3);
+                    }
+                }
+            }
+            
+            \Log::info('Parsed signature parts:', [
+                'timestamp' => $timestamp,
+                'signature' => $signature ? substr($signature, 0, 20) . '...' : 'none'
             ]);
             
             if (!$this->verifyMercadopagoSignature($request->getContent(), $signature, $timestamp)) {
@@ -189,7 +207,7 @@ class InvoiceMercadopagoController extends Controller
                     return response()->json(['message' => 'Webhook received (test mode)'], 200);
                 }
                 \Log::error('Production webhook rejected due to invalid signature', [
-                    'payment_id' => $payload['data']['id'] ?? 'unknown',
+                    'payment_id' => $request->input('data.id') ?? 'unknown',
                     'signature_present' => (bool) $signature,
                     'timestamp_present' => (bool) $timestamp
                 ]);
@@ -422,13 +440,14 @@ class InvoiceMercadopagoController extends Controller
         }
 
         try {
+            // Mercado Pago signature format: ts=TIMESTAMP,v1=SIGNATURE
+            // Validation: HMAC-SHA256(timestamp.body, secret)
             // Create the signed string: timestamp.body
             // IMPORTANT: body must be raw, not decoded JSON
             $signedString = "{$timestamp}." . ($body ?? '');
             
             // Generate the expected hash using HMAC-SHA256
             $hash = hash_hmac('sha256', $signedString, $secret);
-            $expectedSignature = "sha256={$hash}";
             
             \Log::info('🔐 Mercado Pago signature validation - FULL DETAILS', [
                 'timestamp' => $timestamp,
@@ -438,28 +457,23 @@ class InvoiceMercadopagoController extends Controller
                 'signed_string_first_100' => substr($signedString, 0, 100),
                 'secret' => $secret,
                 'secret_length' => strlen($secret),
-                'hash' => $hash,
+                'calculated_hash' => $hash,
                 'hash_length' => strlen($hash),
-                'expected_signature' => $expectedSignature,
                 'received_signature' => $signature,
-                'expected_sig_length' => strlen($expectedSignature),
                 'received_sig_length' => strlen($signature),
-                'expected_prefix' => substr($expectedSignature, 0, 20),
+                'expected_prefix' => substr($hash, 0, 20),
                 'received_prefix' => substr($signature, 0, 20)
             ]);
             
             // Use constant-time comparison to prevent timing attacks
-            $isValid = hash_equals($expectedSignature, $signature);
+            // Note: Mercado Pago sends just the hash without "sha256=" prefix
+            $isValid = hash_equals($hash, $signature);
             
             if (!$isValid) {
                 \Log::error('❌ Mercado Pago signature validation FAILED', [
-                    'expected' => $expectedSignature,
-                    'received' => $signature,
-                    'match' => false,
-                    'signature_mismatch_details' => [
-                        'expected_hash_only' => $hash,
-                        'received_without_prefix' => substr($signature, 7) // Remove 'sha256=' prefix
-                    ]
+                    'expected_hash' => $hash,
+                    'received_signature' => $signature,
+                    'match' => false
                 ]);
             } else {
                 \Log::info('✅ Mercado Pago signature valid');
