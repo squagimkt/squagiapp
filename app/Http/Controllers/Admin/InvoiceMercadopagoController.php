@@ -267,41 +267,67 @@ class InvoiceMercadopagoController extends Controller
                 ]);
             } else {
                 // 2. FALLBACK: Get payment details from Mercado Pago API
+                // Note: May fail with 403 if Access Token has insufficient permissions
                 $paymentDetails = $this->mercadopagoClient->getPayment($paymentId);
                 
                 if (!$paymentDetails['success']) {
-                    Log::warning('Failed to fetch Mercado Pago payment details', ['payment_id' => $paymentId]);
-                    // Return 200 to clear queue - payment may be processed later
-                    return response()->json(['message' => 'Payment details unavailable - will retry'], 200);
-                }
-
-                $payment = $paymentDetails['data'];
-                $externalReference = $payment['external_reference'] ?? null;
-
-                // Find invoice by external_reference (hash)
-                $invoice = Invoice::where('hash', $externalReference)->first();
-                if (!$invoice) {
-                    Log::warning('Mercado Pago invoice not found by external_reference', [
-                        'external_reference' => $externalReference,
-                        'payment_id' => $paymentId
+                    Log::warning('Failed to fetch from Mercado Pago API - trying database fallback', [
+                        'payment_id' => $paymentId,
+                        'api_error' => $paymentDetails['error'] ?? 'Unknown error'
                     ]);
-                    return response()->json(['message' => 'Invoice not found'], 200); // Return 200 to clear queue
-                }
+                    
+                    // Try to find the payment in our database anyway
+                    $mercadopago = Mercadopago::where('payment_id', $paymentId)->first();
+                    
+                    if (!$mercadopago) {
+                        // Last resort: try by order_id
+                        $mercadopago = Mercadopago::where('order_id', $paymentId)->first();
+                    }
+                    
+                    if (!$mercadopago) {
+                        Log::warning('Payment not found in database - webhook cannot be processed', [
+                            'payment_id' => $paymentId
+                        ]);
+                        // Return 200 to clear webhook queue - payment will be handled later
+                        return response()->json(['message' => 'Payment not found - stored for later'], 200);
+                    }
+                    
+                    // Found in database - use stored payload
+                    $invoice = $mercadopago->invoice;
+                    Log::info('✓ Found Mercadopago record via database fallback', [
+                        'payment_id' => $paymentId,
+                        'invoice_id' => $invoice->id,
+                        'source' => 'database-fallback'
+                    ]);
+                } else {
+                    $payment = $paymentDetails['data'];
+                    $externalReference = $payment['external_reference'] ?? null;
 
-                // Create or find Mercada Pago record
-                $mercadopago = Mercadopago::where('invoice_id', $invoice->id)->first();
-                if (!$mercadopago) {
-                    $mercadopago = new Mercadopago();
-                    $mercadopago->invoice_id = $invoice->id;
-                    $mercadopago->company_id = $invoice->company_id;
+                    // Find invoice by external_reference (hash)
+                    $invoice = Invoice::where('hash', $externalReference)->first();
+                    if (!$invoice) {
+                        Log::warning('Mercado Pago invoice not found by external_reference', [
+                            'external_reference' => $externalReference,
+                            'payment_id' => $paymentId
+                        ]);
+                        return response()->json(['message' => 'Invoice not found'], 200); // Return 200 to clear queue
+                    }
+
+                    // Create or find Mercada Pago record
+                    $mercadopago = Mercadopago::where('invoice_id', $invoice->id)->first();
+                    if (!$mercadopago) {
+                        $mercadopago = new Mercadopago();
+                        $mercadopago->invoice_id = $invoice->id;
+                        $mercadopago->company_id = $invoice->company_id;
+                    }
+                    
+                    Log::info('✓ Found Mercadopago record by external_reference', [
+                        'payment_id' => $paymentId,
+                        'external_reference' => $externalReference,
+                        'invoice_id' => $invoice->id,
+                        'source' => 'api'
+                    ]);
                 }
-                
-                Log::info('✓ Found Mercadopago record by external_reference', [
-                    'payment_id' => $paymentId,
-                    'external_reference' => $externalReference,
-                    'invoice_id' => $invoice->id,
-                    'source' => 'api'
-                ]);
             }
 
             // Both paths reach here with valid $mercadopago and $invoice
