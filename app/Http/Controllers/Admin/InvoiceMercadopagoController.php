@@ -227,8 +227,20 @@ class InvoiceMercadopagoController extends Controller
             
             Log::info('Mercado Pago webhook received', ['payload' => $payload]);
 
+            // Support both Mercado Pago webhook formats:
+            // Format 1: {"type": "payment", "data": {"id": "..."}}
+            // Format 2: {"topic": "payment", "resource": "..."}
+            
+            // Normalize payload to standard format
+            if (!isset($payload['type']) && isset($payload['topic'])) {
+                // Format 2: Convert to Format 1
+                $payload['type'] = $payload['topic'];
+                $payload['data'] = ['id' => $payload['resource'] ?? $payload['id'] ?? null];
+                Log::info('Normalized Mercado Pago webhook format', ['normalized' => $payload]);
+            }
+
             // Validate payload structure - return 200 to clear queue if invalid
-            if (empty($payload['type']) || empty($payload['data'])) {
+            if (empty($payload['type']) || empty($payload['data']) || empty($payload['data']['id'])) {
                 Log::warning('Mercado Pago webhook invalid payload', ['payload' => $payload]);
                 return response()->json(['message' => 'Invalid payload - cleared'], 200);
             }
