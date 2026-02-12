@@ -286,4 +286,29 @@ class InvoiceController extends Controller
             'qrCodeImage' => $qrCodeImage,
             'qrCodeError' => $qrCodeError,
         ]);
-    }}
+    }
+
+    /**
+     * Get invoice status for polling (lightweight, fast response)
+     * Used by frontend to check if payment has been received
+     */
+    public function getStatus(Invoice $invoice)
+    {
+        // Calculate paid amount
+        $paidAmount = $invoice->payments ? $invoice->payments->sum('value') : 0;
+        
+        // Determine status
+        $status = $invoice->status;
+        $isPaid = strtolower($status) === 'paid' || strtolower($status) === 'pago';
+        
+        // Return minimal payload for fast polling
+        return response()->json([
+            'success' => true,
+            'status' => $status,
+            'is_paid' => $isPaid,
+            'total' => $invoice->total,
+            'paid_amount' => $paidAmount,
+            'balance_amount' => max(0, $invoice->total - $paidAmount),
+        ]);
+    }
+}

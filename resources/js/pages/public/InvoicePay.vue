@@ -385,6 +385,10 @@ const pixTransparentQrImage = ref<string | null>(null)
 const pixTransparentError = ref<string | null>(null)
 const loadingTransparentPix = ref(false)
 
+// Polling state
+const pollingInterval = ref<ReturnType<typeof setInterval> | null>(null)
+const isPolling = ref(false)
+
 // Watch pixTransparentQrImage for debug
 watch(pixTransparentQrImage, (newVal) => {
   console.log('pixTransparentQrImage updated:', {
@@ -483,10 +487,30 @@ onMounted(() => {
       generateTransparentPix()
     }, 500)
   }
+
+  // 🔄 Start polling for payment status updates
+  if (!isPaid.value && invoice.value?.hash) {
+    console.log('🔄 Starting payment status polling...')
+    isPolling.value = true
+    
+    // Check immediately on mount
+    checkPaymentStatus()
+    
+    // Then check every 10 seconds
+    pollingInterval.value = setInterval(() => {
+      checkPaymentStatus()
+    }, 10000)
+  }
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
+  
+  // 🛑 Stop polling
+  if (pollingInterval.value) {
+    clearInterval(pollingInterval.value)
+    console.log('🛑 Payment polling stopped')
+  }
 })
 
 // Helper functions
@@ -794,6 +818,65 @@ function copyQrCode() {
     setTimeout(() => {
       copiedQr.value = false
     }, 2000)
+  }
+}
+
+// 🔄 Check payment status via API polling
+async function checkPaymentStatus() {
+  if (!invoice.value?.hash || !isPolling.value) {
+    return
+  }
+
+  try {
+    const response = await fetch(`/api/invoices/${invoice.value.hash}/status`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
+
+    if (!response.ok) {
+      console.warn('⚠️ Status check failed:', response.status)
+      return
+    }
+
+    const data = await response.json()
+
+    if (!data.success) {
+      console.warn('⚠️ Status check failed:', data)
+      return
+    }
+
+    console.log('✓ Payment status check:', {
+      status: data.status,
+      is_paid: data.is_paid,
+      paid_amount: data.paid_amount,
+      balance_amount: data.balance_amount,
+    })
+
+    // ✅ Payment received! Reload page to show updated invoice
+    if (data.is_paid && !isPaid.value) {
+      console.log('🎉 Payment detected! Reloading page...')
+      
+      // Show success toast
+      toast.success('✅ Pagamento recebido! A página será recarregada em breve...', {
+        timeout: 3000,
+      })
+
+      // Stop polling
+      if (pollingInterval.value) {
+        clearInterval(pollingInterval.value)
+      }
+      isPolling.value = false
+
+      // Reload page after a short delay
+      setTimeout(() => {
+        window.location.reload()
+      }, 2000)
+    }
+  } catch (error) {
+    console.error('❌ Error checking payment status:', error)
+    // Don't stop polling on error, just log it
   }
 }
 

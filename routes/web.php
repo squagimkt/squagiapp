@@ -413,6 +413,9 @@ Route::post('/estimates/accept-with-data', [PublicEstimateController::class, 'ac
 // API endpoint: get invoice hash from invoice_id (public, no auth needed)
 Route::get('/api/invoices/{invoiceId}/hash', [PublicEstimateController::class, 'getInvoiceHash'])->name('api.invoices.hash');
 
+// API endpoint: get invoice status for polling (public, lightning-fast)
+Route::get('/api/invoices/{invoice:hash}/status', [PublicInvoiceController::class, 'getStatus'])->name('api.invoices.status');
+
 // Backwards-compatibility: legacy frontend path for financeiro/orcamentos -> admin estimates
 Route::middleware(['auth', 'admin'])->get('/financeiro/orcamentos', function () {
     return redirect('/admin/estimates');
