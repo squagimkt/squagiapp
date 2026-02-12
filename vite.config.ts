@@ -2,7 +2,6 @@ import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
-import compression from 'vite-plugin-compression';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -23,26 +22,6 @@ export default defineConfig({
         }),
         wayfinder({
             formVariants: true,
-        }),
-        // Compressão Gzip para melhor compatibilidade
-        compression({
-            verbose: false,
-            disable: false,
-            threshold: 10240, // 10KB mínimo
-            algorithm: 'gzip',
-            ext: '.gz',
-            deleteOriginFile: false,
-            suppressErrors: true, // Suprimir avisos de compressão
-        }),
-        // Compressão Brotli para navegadores modernos (melhor taxa)
-        compression({
-            verbose: false,
-            disable: false,
-            threshold: 10240,
-            algorithm: 'brotli',
-            ext: '.br',
-            deleteOriginFile: false,
-            suppressErrors: true, // Suprimir avisos de compressão
         }),
     ],
     build: {
