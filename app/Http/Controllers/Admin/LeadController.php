@@ -104,10 +104,30 @@ class LeadController extends Controller
     public function kanban()
     {
         $stages = LeadStage::with(['leads' => function ($q) {
-            $q->orderBy('created_at', 'desc');
+            $q->with('source')->orderBy('created_at', 'desc');
         }])->orderBy('position')->get();
+        $sources = \App\Models\LeadSource::orderBy('position')->get();
         return Inertia::render('admin/leads/Kanban', [
             'stages' => $stages,
+            'sources' => $sources,
+        ]);
+    }
+
+    public function show(Lead $lead)
+    {
+        $stages = LeadStage::orderBy('position')->get();
+        $sources = \App\Models\LeadSource::orderBy('position')->get();
+        return Inertia::render('admin/leads/Show', [
+            'lead' => $lead,
+            'stages' => $stages,
+            'sources' => $sources,
+        ]);
+    }
+
+    public function company(Lead $lead)
+    {
+        return Inertia::render('admin/leads/Company', [
+            'lead' => $lead,
         ]);
     }
 
@@ -130,14 +150,29 @@ class LeadController extends Controller
         }
 
         $data = $request->validate([
+            // Personal info
             'first_name' => 'sometimes|required|string|max:120',
             'last_name' => 'nullable|string|max:120',
             'email' => 'nullable|email|max:190',
             'phone' => 'nullable|string|max:50',
             'stage_id' => 'sometimes|required|exists:lead_stages,id',
+            'source_id' => 'nullable|exists:lead_sources,id',
+            // Company info
+            'company_name' => 'nullable|string|max:255',
+            'company_document' => 'nullable|string|max:50',
+            'company_email' => 'nullable|email|max:190',
+            'company_phone' => 'nullable|string|max:50',
+            'company_niche' => 'nullable|string|max:255',
+            'company_country' => 'nullable|string|max:100',
+            'company_state' => 'nullable|string|max:100',
+            'company_city' => 'nullable|string|max:100',
         ]);
 
         $lead->update($data);
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'lead' => $lead->fresh()]);
+        }
 
         return redirect()->route('admin.leads.index');
     }
@@ -176,5 +211,254 @@ class LeadController extends Controller
     private function isLeadLocked(Lead $lead): bool
     {
         return $lead->full_data_filled && $lead->user_id && $lead->company_id;
+    }
+
+    /**
+     * API: Check for duplicate company data (email/phone/document)
+     * Only checks against companies and other leads company_* fields
+     */
+    public function checkCompanyDuplicates(Request $request)
+    {
+        $email = $request->input('company_email');
+        $phone = $request->input('company_phone');
+        $document = $request->input('company_document');
+        $leadId = $request->input('lead_id'); // Current lead ID to exclude
+
+        $emailCompany = null;
+        $phoneCompany = null;
+        $documentCompany = null;
+        $emailLead = null;
+        $phoneLead = null;
+        $documentLead = null;
+
+        // Check email in companies
+        if (!empty($email)) {
+            $emailCompany = \App\Models\Company::where('email', $email)->first();
+        }
+
+        // Check phone in companies
+        if (!empty($phone)) {
+            $phoneCompany = \App\Models\Company::where('phone', $phone)->first();
+        }
+
+        // Check document in companies
+        if (!empty($document)) {
+            $documentCompany = \App\Models\Company::where('document', $document)->first();
+        }
+
+        // Check email in leads company_email (exclude current lead)
+        if (!empty($email) && !$emailCompany) {
+            $emailLead = Lead::where('company_email', $email)
+                ->when($leadId, fn($q) => $q->where('id', '!=', $leadId))
+                ->first();
+        }
+
+        // Check phone in leads company_phone (exclude current lead)
+        if (!empty($phone) && !$phoneCompany) {
+            $phoneLead = Lead::where('company_phone', $phone)
+                ->when($leadId, fn($q) => $q->where('id', '!=', $leadId))
+                ->first();
+        }
+
+        // Check document in leads company_document (exclude current lead)
+        if (!empty($document) && !$documentCompany) {
+            $documentLead = Lead::where('company_document', $document)
+                ->when($leadId, fn($q) => $q->where('id', '!=', $leadId))
+                ->first();
+        }
+
+        // Format response
+        $conflicts = [];
+
+        if ($emailCompany) {
+            $conflicts['company_email'] = [
+                'type' => 'company',
+                'id' => $emailCompany->id,
+                'name' => $emailCompany->name,
+                'email' => $emailCompany->email,
+                'phone' => $emailCompany->phone,
+                'document' => $emailCompany->document,
+                'url' => url("/admin/companies/{$emailCompany->id}/view"),
+            ];
+        } elseif ($emailLead) {
+            $conflicts['company_email'] = [
+                'type' => 'lead',
+                'id' => $emailLead->id,
+                'name' => $emailLead->first_name . ' ' . $emailLead->last_name,
+                'email' => $emailLead->company_email,
+                'phone' => $emailLead->company_phone,
+                'document' => $emailLead->company_document,
+                'url' => url("/admin/leads/{$emailLead->id}/company"),
+            ];
+        }
+
+        if ($phoneCompany) {
+            $conflicts['company_phone'] = [
+                'type' => 'company',
+                'id' => $phoneCompany->id,
+                'name' => $phoneCompany->name,
+                'email' => $phoneCompany->email,
+                'phone' => $phoneCompany->phone,
+                'document' => $phoneCompany->document,
+                'url' => url("/admin/companies/{$phoneCompany->id}/view"),
+            ];
+        } elseif ($phoneLead) {
+            $conflicts['company_phone'] = [
+                'type' => 'lead',
+                'id' => $phoneLead->id,
+                'name' => $phoneLead->first_name . ' ' . $phoneLead->last_name,
+                'email' => $phoneLead->company_email,
+                'phone' => $phoneLead->company_phone,
+                'document' => $phoneLead->company_document,
+                'url' => url("/admin/leads/{$phoneLead->id}/company"),
+            ];
+        }
+
+        if ($documentCompany) {
+            $conflicts['company_document'] = [
+                'type' => 'company',
+                'id' => $documentCompany->id,
+                'name' => $documentCompany->name,
+                'email' => $documentCompany->email,
+                'phone' => $documentCompany->phone,
+                'document' => $documentCompany->document,
+                'url' => url("/admin/companies/{$documentCompany->id}/view"),
+            ];
+        } elseif ($documentLead) {
+            $conflicts['company_document'] = [
+                'type' => 'lead',
+                'id' => $documentLead->id,
+                'name' => $documentLead->first_name . ' ' . $documentLead->last_name,
+                'email' => $documentLead->company_email,
+                'phone' => $documentLead->company_phone,
+                'document' => $documentLead->company_document,
+                'url' => url("/admin/leads/{$documentLead->id}/company"),
+            ];
+        }
+
+        if (!empty($conflicts)) {
+            return response()->json(['conflicts' => $conflicts], 200);
+        }
+
+        return response()->json(['conflicts' => []], 200);
+    }
+
+    /**
+     * API: Check for duplicate email/phone in Users, Companies, or Leads
+     * Returns conflicts with URLs for viewing the conflicting record
+     */
+    public function checkDuplicates(Request $request)
+    {
+        $email = $request->input('email');
+        $phone = $request->input('phone');
+        $leadId = $request->input('lead_id'); // Current lead ID to exclude from check
+
+        $emailUser = null;
+        $phoneUser = null;
+        $emailCompany = null;
+        $phoneCompany = null;
+        $emailLead = null;
+        $phoneLead = null;
+
+        // Check email in users
+        if (!empty($email)) {
+            $emailUser = \App\Models\User::where('email', $email)->first();
+        }
+
+        // Check phone in users
+        if (!empty($phone)) {
+            $phoneUser = \App\Models\User::where('phone', $phone)->first();
+        }
+
+        // Check email in companies
+        if (!empty($email) && !$emailUser) {
+            $emailCompany = \App\Models\Company::where('email', $email)->first();
+        }
+
+        // Check phone in companies
+        if (!empty($phone) && !$phoneUser) {
+            $phoneCompany = \App\Models\Company::where('phone', $phone)->first();
+        }
+
+        // Check email in leads (exclude current lead)
+        if (!empty($email) && !$emailUser && !$emailCompany) {
+            $emailLead = Lead::where('email', $email)
+                ->when($leadId, fn($q) => $q->where('id', '!=', $leadId))
+                ->first();
+        }
+
+        // Check phone in leads (exclude current lead)
+        if (!empty($phone) && !$phoneUser && !$phoneCompany) {
+            $phoneLead = Lead::where('phone', $phone)
+                ->when($leadId, fn($q) => $q->where('id', '!=', $leadId))
+                ->first();
+        }
+
+        // Format response
+        $conflicts = [];
+
+        if ($emailUser) {
+            $conflicts['email'] = [
+                'type' => 'user',
+                'id' => $emailUser->id,
+                'name' => $emailUser->first_name . ' ' . $emailUser->last_name,
+                'email' => $emailUser->email,
+                'phone' => $emailUser->phone,
+                'url' => url("/admin/users/{$emailUser->id}/view"),
+            ];
+        } elseif ($emailCompany) {
+            $conflicts['email'] = [
+                'type' => 'company',
+                'id' => $emailCompany->id,
+                'name' => $emailCompany->name,
+                'email' => $emailCompany->email,
+                'phone' => $emailCompany->phone,
+                'url' => url("/admin/companies/{$emailCompany->id}/view"),
+            ];
+        } elseif ($emailLead) {
+            $conflicts['email'] = [
+                'type' => 'lead',
+                'id' => $emailLead->id,
+                'name' => $emailLead->first_name . ' ' . $emailLead->last_name,
+                'email' => $emailLead->email,
+                'phone' => $emailLead->phone,
+                'url' => url("/admin/leads/{$emailLead->id}/show"),
+            ];
+        }
+
+        if ($phoneUser) {
+            $conflicts['phone'] = [
+                'type' => 'user',
+                'id' => $phoneUser->id,
+                'name' => $phoneUser->first_name . ' ' . $phoneUser->last_name,
+                'email' => $phoneUser->email,
+                'phone' => $phoneUser->phone,
+                'url' => url("/admin/users/{$phoneUser->id}/view"),
+            ];
+        } elseif ($phoneCompany) {
+            $conflicts['phone'] = [
+                'type' => 'company',
+                'id' => $phoneCompany->id,
+                'name' => $phoneCompany->name,
+                'email' => $phoneCompany->email,
+                'phone' => $phoneCompany->phone,
+                'url' => url("/admin/companies/{$phoneCompany->id}/view"),
+            ];
+        } elseif ($phoneLead) {
+            $conflicts['phone'] = [
+                'type' => 'lead',
+                'id' => $phoneLead->id,
+                'name' => $phoneLead->first_name . ' ' . $phoneLead->last_name,
+                'email' => $phoneLead->email,
+                'phone' => $phoneLead->phone,
+                'url' => url("/admin/leads/{$phoneLead->id}/show"),
+            ];
+        }
+
+        if (!empty($conflicts)) {
+            return response()->json(['conflicts' => $conflicts], 200);
+        }
+
+        return response()->json(['conflicts' => []], 200);
     }
 }

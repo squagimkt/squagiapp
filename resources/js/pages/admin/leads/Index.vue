@@ -2,88 +2,148 @@
   <AppLayout>
     <Head title="Leads" />
 
-    <section class="p-4 md:p-6">
-      <div class="flex items-center justify-between mb-4">
-        <h1 class="text-2xl font-bold text-neutral-100">Leads</h1>
-        <div class="flex gap-2">
-          <Link href="/admin/leads/kanban" title="Modo Kanban" class="p-2 rounded bg-blue-600 text-white hover:bg-blue-700 cursor-pointer transition">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125Z" />
-            </svg>
-          </Link>
-          <button @click="openCreate()" class="px-3 py-2 rounded bg-white text-black hover:bg-neutral-100 border border-neutral-200">Novo</button>
+    <section class="p-3 md:p-4">
+      <!-- Desktop Header -->
+      <div class="hidden md:block">
+        <!-- Title Row with Kanban and Novo buttons -->
+        <div class="flex items-center justify-between gap-3 mb-4">
+          <h1 class="text-xl md:text-2xl font-bold text-neutral-100">Leads</h1>
+          <div class="flex gap-2 items-center">
+            <Link href="/admin/leads/kanban" title="Modo Kanban" class="p-2 rounded bg-blue-600 text-white hover:bg-blue-700 cursor-pointer transition">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125Z" />
+              </svg>
+            </Link>
+            <button @click="openCreate()" class="px-3 py-2 rounded bg-green-600 text-white hover:bg-green-700">Novo Lead</button>
+          </div>
+        </div>
+        
+        <!-- Filters Row -->
+        <div class="flex items-center justify-between gap-3 mb-4">
+          <!-- Left side: Size and Search -->
+          <div class="flex gap-2 items-center">
+            <select v-model="filters.perPage" @change="search" class="form-select filter-control rounded px-3 py-2 border" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }">
+              <option value="10">10</option>
+              <option value="25" selected>25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+              <option value="0">Todos</option>
+            </select>
+            <input v-model="filters.q" @keyup.enter="handleSearchEnter" @blur="handleSearchBlur" placeholder="Pesquisar" class="pl-3 pr-3 py-2 rounded filter-control w-48 border" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
+          </div>
+          
+          <!-- Right side: Stage and Source -->
+          <div class="flex gap-2 items-center">
+            <select v-model="filters.stage_id" @change="search(true)" class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
+              <option :value="''">Todas as etapas</option>
+              <option v-for="s in stages" :key="s.id" :value="s.id">{{ s.name }}</option>
+            </select>
+            <select v-model="filters.source_id" @change="search(true)" class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
+              <option :value="''">Todas as fontes</option>
+              <option v-for="src in (props.sources || [])" :key="src.id" :value="src.id">{{ src.name }}</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      <div class="flex flex-col sm:flex-row gap-3 mb-4 items-stretch sm:items-center">
-        <div class="flex items-center gap-3 flex-1">
-          <select v-model="filters.perPage" @change="search" class="form-select filter-control rounded px-3 py-2 border w-full sm:w-auto" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a', minWidth: '3.25rem' }">
-            <option value="10">10</option>
-            <option value="25" selected>25</option>
-            <option value="50">50</option>
-            <option value="100">100</option>
-            <option value="0">Todos</option>
-          </select>
-
-          <input v-model="filters.q" @keyup.enter="handleSearchEnter" @blur="handleSearchBlur" placeholder="Pesquisar" class="pl-3 pr-3 py-2 rounded filter-control w-full md:w-50 border" :style="{ background: '#262626', color: '#818081', borderColor: '#3a3a3a' }" />
-        </div>
-
-        <div class="flex items-center gap-3">
-          <select v-model="filters.stage_id" @change="search(true)" class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
+      <!-- Mobile View: Cards with Filters -->
+      <div class="block md:hidden">
+        <!-- Mobile Filters -->
+        <div class="flex flex-col gap-2 items-stretch mb-4">
+          <input v-model="filters.q" @keyup.enter="handleSearchEnter" @blur="handleSearchBlur" placeholder="Pesquisar..." class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 focus:outline-none focus:border-blue-600 text-sm" />
+          <select v-model="filters.stage_id" @change="search(true)" class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 focus:outline-none focus:border-blue-600 text-sm">
             <option :value="''">Todas as etapas</option>
             <option v-for="s in stages" :key="s.id" :value="s.id">{{ s.name }}</option>
           </select>
-          <select v-model="filters.source_id" @change="search(true)" class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700">
+          <select v-model="filters.source_id" @change="search(true)" class="px-3 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 focus:outline-none focus:border-blue-600 text-sm">
             <option :value="''">Todas as fontes</option>
             <option v-for="src in (props.sources || [])" :key="src.id" :value="src.id">{{ src.name }}</option>
           </select>
+          <div class="flex gap-2">
+            <Link href="/admin/leads/kanban" title="Modo Kanban" class="hidden flex-1 p-2 rounded bg-blue-600 text-white hover:bg-blue-700 cursor-pointer transition text-center">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5 inline">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125Z" />
+              </svg>
+            </Link>
+            <button @click="openCreate()" class="w-full px-3 py-2 rounded bg-green-600 text-white hover:bg-green-700 text-sm">Novo Lead</button>
+          </div>
         </div>
+        <!-- Mobile Cards -->
+        <div class="space-y-3 mb-4">
+          <div v-for="lead in leads.data" :key="lead.id" class="bg-neutral-800 border border-neutral-700 rounded p-3 cursor-pointer hover:border-blue-600 transition" @click="goToShow(lead.id)">
+            <h3 class="text-neutral-100 font-semibold text-sm truncate mb-2">{{ lead.first_name }} {{ lead.last_name }}</h3>
+            <div class="space-y-1 text-xs">
+              <p v-if="lead.email" class="text-neutral-300 truncate cursor-pointer hover:text-blue-400" @click.stop="copyToClipboard(lead.email)">{{ lead.email }}</p>
+              <p v-if="lead.phone" class="text-neutral-300 truncate cursor-pointer hover:text-blue-400" @click.stop="copyToClipboard(lead.phone)">{{ lead.phone }}</p>
+              <p class="text-neutral-400">Etapa: {{ lead.stage?.name }}</p>
+              <p v-if="lead.source?.name" class="text-neutral-400">Fonte: {{ lead.source.name }}</p>
+              <p class="text-neutral-500">Criado: {{ formatDateShort(lead.created_at) }}</p>
+            </div>
+          </div>
+          <div v-if="!leads.data || leads.data.length === 0" class="text-center py-8 text-neutral-400">
+            Nenhum lead encontrado
+          </div>
+        </div>
+        <!-- Mobile Pagination -->
+        <PaginationControl 
+          :meta="{ 
+            current_page: leads.current_page,
+            last_page: leads.last_page,
+            total: leads.total,
+            per_page: parseInt(filters.perPage) > 0 ? parseInt(filters.perPage) : leads.total,
+            from: (leads.current_page - 1) * parseInt(filters.perPage) + 1,
+            to: Math.min(leads.current_page * parseInt(filters.perPage), leads.total)
+          }" 
+          @pagechange="changePage"
+        />
       </div>
 
-      <div class="bg-neutral-800 rounded-lg overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full">
+      <!-- Desktop View: Table -->
+      <div class="hidden md:block">
+        <div class="bg-neutral-800 rounded-lg overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full">
             <thead class="bg-neutral-700">
               <tr>
                 <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Nome</th>
                 <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Email</th>
                 <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Telefone</th>
                 <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Etapa</th>
-                <th class="px-4 py-3 text-center text-sm font-semibold text-neutral-300">Ações</th>
+                <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Fonte</th>
+                <th class="px-4 py-3 text-left text-sm font-semibold text-neutral-300">Criado</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-neutral-700">
               <tr v-for="l in leads.data" :key="l.id">
-                <td class="px-4 py-3 text-neutral-100">{{ l.first_name }} {{ l.last_name }}</td>
-                <td class="px-4 py-3 text-neutral-300">{{ l.email || '-' }}</td>
-                <td class="px-4 py-3 text-neutral-300">{{ l.phone || '-' }}</td>
+                <td class="px-4 py-3 text-neutral-100"><a @click="goToShow(l.id)" class="cursor-pointer hover:text-blue-400 transition">{{ l.first_name }} {{ l.last_name }}</a></td>
+                <td class="px-4 py-3 text-neutral-300" @click="copyToClipboard(l.email)" :class="l.email ? 'cursor-pointer hover:text-neutral-200 transition' : ''">{{ l.email || '-' }}</td>
+                <td class="px-4 py-3 text-neutral-300" @click="copyToClipboard(l.phone)" :class="l.phone ? 'cursor-pointer hover:text-neutral-200 transition' : ''">{{ l.phone || '-' }}</td>
                 <td class="px-4 py-3 text-neutral-300">{{ l.stage?.name }}</td>
-                <td class="px-4 py-3 text-center">
-                  <button @click="editLead(l)" class="px-2 py-1 rounded bg-neutral-700 text-neutral-200 hover:bg-neutral-600">Editar</button>
-                  <button @click="removeLead(l)" class="ml-2 px-2 py-1 rounded bg-red-700 text-white hover:bg-red-600">Excluir</button>
-                </td>
+                <td class="px-4 py-3 text-neutral-300">{{ l.source?.name || '-' }}</td>
+                <td class="px-4 py-3 text-neutral-300 text-xs">{{ formatDateShort(l.created_at) }}</td>
               </tr>
               <tr v-if="!leads.data || leads.data.length===0">
-                <td colspan="5" class="px-4 py-6 text-center text-neutral-400">Nenhum lead encontrado</td>
+                <td colspan="6" class="px-4 py-6 text-center text-neutral-400">Nenhum lead encontrado</td>
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
-      </div>
 
-      <!-- Paginação -->
-      <PaginationControl 
-        v-if="parseInt(filters.perPage) > 0"
-        :meta="{ 
-          current_page: leads.current_page,
-          last_page: leads.last_page,
-          total: leads.total,
-          per_page: parseInt(filters.perPage),
-          from: (leads.current_page - 1) * parseInt(filters.perPage) + 1,
-          to: Math.min(leads.current_page * parseInt(filters.perPage), leads.total)
-        }" 
-        @pagechange="changePage"
-      />
+        <!-- Desktop Pagination -->
+        <PaginationControl 
+          v-if="parseInt(filters.perPage) > 0"
+          :meta="{ 
+            current_page: leads.current_page,
+            last_page: leads.last_page,
+            total: leads.total,
+            per_page: parseInt(filters.perPage),
+            from: (leads.current_page - 1) * parseInt(filters.perPage) + 1,
+            to: Math.min(leads.current_page * parseInt(filters.perPage), leads.total)
+          }" 
+          @pagechange="changePage"
+        />
+      </div>
     </section>
 
     <!-- Modal simples de criar/editar -->
@@ -265,4 +325,26 @@ async function save(){
 }
 
 function removeLead(l:any){ if(confirm('Excluir este lead?')) router.delete(`/admin/leads/${l.id}`, { preserveScroll: true, onSuccess: () => toast.success('Lead excluído com sucesso!') }) }
+
+function goToShow(id: number) {
+  router.visit(`/admin/leads/${id}/show`)
+}
+
+function copyToClipboard(text: string) {
+  if (!text) return
+  navigator.clipboard.writeText(text).then(() => {
+    toast.success('Copiado!')
+  }).catch(() => {
+    toast.error('Erro ao copiar')
+  })
+}
+
+function formatDateShort(date: string): string {
+  if (!date) return '-'
+  const d = new Date(date)
+  const day = String(d.getDate()).padStart(2, '0')
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const year = d.getFullYear()
+  return `${day}/${month}/${year}`
+}
 </script>

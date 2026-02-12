@@ -279,10 +279,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Leads (CRM simples)
     Route::get('/leads', [\App\Http\Controllers\Admin\LeadController::class, 'index'])->name('leads.index');
     Route::get('/leads/kanban', [\App\Http\Controllers\Admin\LeadController::class, 'kanban'])->name('leads.kanban');
+    Route::get('/leads/{lead}/show', [\App\Http\Controllers\Admin\LeadController::class, 'show'])->name('leads.show');
+    Route::get('/leads/{lead}/company', [\App\Http\Controllers\Admin\LeadController::class, 'company'])->name('leads.company');
     Route::post('/leads', [\App\Http\Controllers\Admin\LeadController::class, 'store'])->name('leads.store');
     Route::patch('/leads/{lead}', [\App\Http\Controllers\Admin\LeadController::class, 'update'])->name('leads.update');
     Route::delete('/leads/{lead}', [\App\Http\Controllers\Admin\LeadController::class, 'destroy'])->name('leads.destroy');
     Route::post('/leads/{lead}/move', [\App\Http\Controllers\Admin\LeadController::class, 'move'])->name('leads.move');
+    Route::post('/leads/check-duplicates', [\App\Http\Controllers\Admin\LeadController::class, 'checkDuplicates'])->name('leads.check-duplicates');
+    Route::post('/leads/check-company-duplicates', [\App\Http\Controllers\Admin\LeadController::class, 'checkCompanyDuplicates'])->name('leads.check-company-duplicates');
     // Lead Stages management
     Route::get('/leads/stages', [\App\Http\Controllers\Admin\LeadStageController::class, 'index'])->name('leads.stages.index');
     Route::post('/leads/stages', [\App\Http\Controllers\Admin\LeadStageController::class, 'store'])->name('leads.stages.store');
