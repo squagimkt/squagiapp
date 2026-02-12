@@ -859,7 +859,7 @@ async function checkPaymentStatus() {
       console.log('🎉 Payment detected! Reloading page...')
       
       // Show success toast
-      toast.success('✅ Pagamento recebido! A página será recarregada em breve...', {
+      toast.success('Pagamento recebido!', {
         timeout: 3000,
       })
 
