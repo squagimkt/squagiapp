@@ -22,10 +22,10 @@ class StoreLeadRequest extends FormRequest
         return [
             'first_name' => 'required|string|max:120',
             'last_name' => 'nullable|string|max:120',
-            'email' => 'nullable|email|max:190',
-            'phone' => 'nullable|string|max:50',
+            'email' => 'nullable|required_without_all:phone|email|max:190',
+            'phone' => 'nullable|required_without_all:email|string|max:50',
             'stage_id' => 'required|exists:lead_stages,id',
-            'source_id' => 'nullable|exists:lead_sources,id',
+            'source_id' => 'required|exists:lead_sources,id',
         ];
     }
 

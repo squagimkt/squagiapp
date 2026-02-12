@@ -16,6 +16,7 @@
                 <label class="block text-neutral-300 text-sm font-medium mb-2">Nome</label>
                 <input 
                   v-model="form.first_name" 
+                  @input="formatName('first_name', $event)"
                   placeholder="Digite o nome" 
                   class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 focus:border-blue-500 focus:outline-none transition"
                   :class="errors.first_name ? 'border-red-600' : ''"
@@ -27,6 +28,7 @@
                 <label class="block text-neutral-300 text-sm font-medium mb-2">Sobrenome</label>
                 <input 
                   v-model="form.last_name" 
+                  @input="formatName('last_name', $event)"
                   placeholder="Digite o sobrenome" 
                   class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 focus:border-blue-500 focus:outline-none transition"
                   :class="errors.last_name ? 'border-red-600' : ''"
@@ -134,6 +136,16 @@ function saveLead() {
       }
     }
   })
+}
+
+function formatName(field: 'first_name' | 'last_name', event: Event) {
+  const input = event.target as HTMLInputElement
+  // Remove espaços (não permite espaços)
+  let value = input.value.replace(/\s+/g, '')
+  // Primeira letra maiúscula, resto minúsculo
+  value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()
+  form.value[field] = value
+  input.value = value
 }
 
 function confirmDelete() {

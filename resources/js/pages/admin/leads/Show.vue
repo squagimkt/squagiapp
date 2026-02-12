@@ -51,6 +51,7 @@
               <span class="text-sm text-neutral-400">Primeiro Nome</span>
               <input 
                 v-model="form.first_name" 
+                @input="formatName('first_name', $event)"
                 type="text" 
                 class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
                 required
@@ -64,6 +65,7 @@
               <span class="text-sm text-neutral-400">Sobrenome</span>
               <input 
                 v-model="form.last_name" 
+                @input="formatName('last_name', $event)"
                 type="text" 
                 class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
               />
@@ -257,6 +259,16 @@ async function checkForDuplicates(): Promise<boolean> {
   } finally {
     processingValidation.value = false
   }
+}
+
+function formatName(field: 'first_name' | 'last_name', event: Event) {
+  const input = event.target as HTMLInputElement
+  // Remove espaços (não permite espaços)
+  let value = input.value.replace(/\s+/g, '')
+  // Primeira letra maiúscula, resto minúsculo
+  value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()
+  form.value[field] = value
+  input.value = value
 }
 
 function formatDate(date: string): string {

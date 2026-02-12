@@ -179,11 +179,11 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3">
           <div>
-            <input v-model="formCreate.first_name" placeholder="Nome" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border text-sm" :class="formErrors.first_name ? 'border-red-600' : 'border-neutral-700'" />
+            <input v-model="formCreate.first_name" @input="formatName('first_name', $event)" placeholder="Nome" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border text-sm" :class="formErrors.first_name ? 'border-red-600' : 'border-neutral-700'" />
             <p v-if="formErrors.first_name" class="text-xs text-red-400 mt-1">{{ Array.isArray(formErrors.first_name) ? formErrors.first_name[0] : formErrors.first_name }}</p>
           </div>
           <div>
-            <input v-model="formCreate.last_name" placeholder="Sobrenome" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border text-sm" :class="formErrors.last_name ? 'border-red-600' : 'border-neutral-700'" />
+            <input v-model="formCreate.last_name" @input="formatName('last_name', $event)" placeholder="Sobrenome" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border text-sm" :class="formErrors.last_name ? 'border-red-600' : 'border-neutral-700'" />
             <p v-if="formErrors.last_name" class="text-xs text-red-400 mt-1">{{ Array.isArray(formErrors.last_name) ? formErrors.last_name[0] : formErrors.last_name }}</p>
           </div>
           <div class="md:col-span-2">
@@ -423,7 +423,8 @@ async function checkForDuplicates(): Promise<boolean> {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { 'X-CSRF-TOKEN': token } : {}),
+        'X-XSRF-TOKEN': token || '',
+        'X-Requested-With': 'XMLHttpRequest',
       },
       body: JSON.stringify({
         email: formCreate.value.email || null,
@@ -448,6 +449,37 @@ async function checkForDuplicates(): Promise<boolean> {
 }
 
 async function createLead() { 
+  // Validação customizada
+  const validationErrors: Record<string, string> = {}
+  
+  if (!formCreate.value.first_name || !formCreate.value.first_name.trim()) {
+    validationErrors.first_name = 'Primeiro nome é obrigatório'
+  }
+  
+  if (!formCreate.value.stage_id) {
+    validationErrors.stage_id = 'Etapa é obrigatória'
+  }
+  
+  if (!formCreate.value.source_id) {
+    validationErrors.source_id = 'Fonte é obrigatória'
+  }
+  
+  // Email OU Telefone é obrigatório (pelo menos um)
+  if (!formCreate.value.email && !formCreate.value.phone) {
+    validationErrors.email = 'Email ou telefone é obrigatório (pelo menos um dos dois)'
+  }
+  
+  if (Object.keys(validationErrors).length > 0) {
+    formErrors.value = validationErrors as any
+    const firstError = Object.values(validationErrors)[0]
+    toast.error(firstError)
+    return
+  }
+  
+  // Clear errors if validation passes
+  formErrors.value = {}
+  duplicateConflicts.value = {}
+  
   const isValid = await checkForDuplicates()
   
   if (!isValid) {
@@ -457,14 +489,13 @@ async function createLead() {
   
   const payload = { ...formCreate.value }
   router.post('/admin/leads', payload, {
-    preserveScroll: true,
+    preserveState: false,
     onSuccess: () => {
       showCreateModal.value = false
       formErrors.value = {}
       duplicateConflicts.value = {}
       formCreate.value = { first_name: '', last_name: '', email: '', phone: '', stage_id: (localStages.value?.[0]?.id ?? null), source_id: null }
       toast.success('Lead criado com sucesso!')
-      router.visit('/admin/leads/kanban', { method: 'get' })
     },
     onError: (err: any) => {
       formErrors.value = err
@@ -474,6 +505,16 @@ async function createLead() {
       }
     }
   })
+}
+
+function formatName(field: 'first_name' | 'last_name', event: Event) {
+  const input = event.target as HTMLInputElement
+  // Remove espaços (não permite espaços)
+  let value = input.value.replace(/\s+/g, '')
+  // Primeira letra maiúscula, resto minúsculo
+  value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()
+  formCreate.value[field] = value
+  input.value = value
 }
 </script>
 

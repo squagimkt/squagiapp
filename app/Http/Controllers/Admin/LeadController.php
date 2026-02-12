@@ -137,7 +137,7 @@ class LeadController extends Controller
 
         $lead = Lead::create($data);
 
-        return redirect()->route('admin.leads.index');
+        return back();
     }
 
     public function update(Request $request, Lead $lead)

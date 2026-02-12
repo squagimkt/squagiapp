@@ -162,11 +162,11 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
-            <input v-model="form.first_name" placeholder="Nome" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border" :class="errors.first_name ? 'border-red-600' : 'border-neutral-700'" />
+            <input v-model="form.first_name" @input="formatName('first_name', $event)" placeholder="Nome" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border" :class="errors.first_name ? 'border-red-600' : 'border-neutral-700'" />
             <p v-if="errors.first_name" class="text-xs text-red-400 mt-1">{{ Array.isArray(errors.first_name) ? errors.first_name[0] : errors.first_name }}</p>
           </div>
           <div>
-            <input v-model="form.last_name" placeholder="Sobrenome" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border" :class="errors.last_name ? 'border-red-600' : 'border-neutral-700'" />
+            <input v-model="form.last_name" @input="formatName('last_name', $event)" placeholder="Sobrenome" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border" :class="errors.last_name ? 'border-red-600' : 'border-neutral-700'" />
             <p v-if="errors.last_name" class="text-xs text-red-400 mt-1">{{ Array.isArray(errors.last_name) ? errors.last_name[0] : errors.last_name }}</p>
           </div>
           <div class="md:col-span-2">
@@ -287,6 +287,36 @@ function editLead(l:any){ editing.value=true; currentId.value=l.id; errors.value
 function closeModal(){ showModal.value=false; errors.value={} }
 
 async function save(){
+  // Validação customizada
+  const validationErrors: Record<string, string> = {}
+  
+  if (!form.value.first_name || !form.value.first_name.trim()) {
+    validationErrors.first_name = 'Primeiro nome é obrigatório'
+  }
+  
+  if (!form.value.stage_id) {
+    validationErrors.stage_id = 'Etapa é obrigatória'
+  }
+  
+  if (!form.value.source_id) {
+    validationErrors.source_id = 'Fonte é obrigatória'
+  }
+  
+  // Email OU Telefone é obrigatório (pelo menos um)
+  if (!form.value.email && !form.value.phone) {
+    validationErrors.email = 'Email ou telefone é obrigatório (pelo menos um dos dois)'
+  }
+  
+  if (Object.keys(validationErrors).length > 0) {
+    errors.value = validationErrors as any
+    const firstError = Object.values(validationErrors)[0]
+    toast.error(firstError)
+    return
+  }
+  
+  // Clear errors if validation passes
+  errors.value = {}
+  
   const payload = { ...form.value }
   
   if (editing.value && currentId.value){
@@ -307,7 +337,7 @@ async function save(){
     })
   } else {
     router.post('/admin/leads', payload, { 
-      preserveScroll: true, 
+      preserveState: false,
       onSuccess: () => { 
         showModal.value=false
         errors.value={}
@@ -346,5 +376,15 @@ function formatDateShort(date: string): string {
   const month = String(d.getMonth() + 1).padStart(2, '0')
   const year = d.getFullYear()
   return `${day}/${month}/${year}`
+}
+
+function formatName(field: 'first_name' | 'last_name', event: Event) {
+  const input = event.target as HTMLInputElement
+  // Remove espaços (não permite espaços)
+  let value = input.value.replace(/\s+/g, '')
+  // Primeira letra maiúscula, resto minúsculo
+  value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()
+  form.value[field] = value
+  input.value = value
 }
 </script>
