@@ -945,6 +945,19 @@ class EstimateController extends Controller
     private function logEstimateActivity(\App\Models\Estimate $estimate, string $action): void
     {
         try {
+            // Skip logging for non-relevant changes
+            if ($action === 'updated') {
+                $changes = $estimate->getChanges();
+                $ignoredFields = ['accepted_at', 'rejected_at', 'updated_at', 'created_at'];
+                $changes = array_filter($changes, function ($key) use ($ignoredFields) {
+                    return !in_array($key, $ignoredFields);
+                }, ARRAY_FILTER_USE_KEY);
+                
+                if (empty($changes)) {
+                    return;
+                }
+            }
+            
             $leadId = $estimate->lead_id ?? null;
             $status = $this->translateStatus($estimate->status ?? 'pendente');
             $duedate = $estimate->duedate

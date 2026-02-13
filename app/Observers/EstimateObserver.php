@@ -38,6 +38,17 @@ class EstimateObserver
         
         $changes = $estimate->getChanges();
         
+        // Filter out internal fields that should not be logged
+        $ignoredFields = ['accepted_at', 'rejected_at', 'updated_at', 'created_at'];
+        $changes = array_filter($changes, function ($key) use ($ignoredFields) {
+            return !in_array($key, $ignoredFields);
+        }, ARRAY_FILTER_USE_KEY);
+        
+        // If no relevant changes, skip logging
+        if (empty($changes)) {
+            return;
+        }
+        
         DB::insert('INSERT INTO activity_logs (user_id, user_type, user_name, company_id, action, model_type, model_id, category, description, ip_address, user_agent, lead_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 auth()->id(),

@@ -1018,6 +1018,19 @@ class InvoiceController extends Controller
     private function logInvoiceActivity(Invoice $invoice, string $action): void
     {
         try {
+            // Skip logging for non-relevant changes
+            if ($action === 'updated') {
+                $changes = $invoice->getChanges();
+                $ignoredFields = ['updated_at', 'created_at', 'idempotency_lock_at'];
+                $changes = array_filter($changes, function ($key) use ($ignoredFields) {
+                    return !in_array($key, $ignoredFields);
+                }, ARRAY_FILTER_USE_KEY);
+                
+                if (empty($changes)) {
+                    return;
+                }
+            }
+            
             $leadId = $invoice->lead_id ?? null;
             $status = $this->translateStatus($invoice->status ?? 'aberta');
             $duedate = $invoice->duedate

@@ -37,6 +37,17 @@ class InvoiceObserver
         $leadId = $invoiceFromDb ? $invoiceFromDb->lead_id : $invoice->lead_id;
         
         $changes = $invoice->getChanges();
+        
+        // Filter out internal fields that should not be logged
+        $ignoredFields = ['updated_at', 'created_at', 'idempotency_lock_at'];
+        $changes = array_filter($changes, function ($key) use ($ignoredFields) {
+            return !in_array($key, $ignoredFields);
+        }, ARRAY_FILTER_USE_KEY);
+        
+        // If no relevant changes, skip logging
+        if (empty($changes)) {
+            return;
+        }
 
         DB::insert('INSERT INTO activity_logs (user_id, user_type, user_name, company_id, action, model_type, model_id, category, description, ip_address, user_agent, lead_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [

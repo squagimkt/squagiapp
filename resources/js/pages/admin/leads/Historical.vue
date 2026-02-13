@@ -132,6 +132,14 @@ function cleanTitle(title: string): string {
 function getTitleAction(title: string, event?: any): string {
   if (!title) return ''
   
+  // For estimates and invoices: check if it's a status update to "accepted"
+  if ((event?.category === 'estimate' || event?.category === 'invoice') && event?.action === 'updated') {
+    // Check if description contains "Status: Aceito"
+    if (event?.description && event.description.includes('Status: Aceito')) {
+      return 'Aceito'
+    }
+  }
+  
   // Extract action from title  
   const match = title.match(/\b(criado|criada|atualizado|atualizada|deletado|deletada|lembrado|lembrada)\b/i)
   
