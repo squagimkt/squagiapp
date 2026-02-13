@@ -714,6 +714,21 @@ class LeadController extends Controller
     }
 
     /**
+     * Edit note page
+     */
+    public function editNote(Note $note)
+    {
+        $this->authorize('update', $note);
+
+        $lead = $note->lead;
+
+        return Inertia::render('admin/leads/EditNote', [
+            'lead' => $lead,
+            'note' => $note,
+        ]);
+    }
+
+    /**
      * Update a note
      */
     public function updateNote(Request $request, Note $note)

@@ -299,6 +299,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Notes
     Route::get('/leads/{lead}/notes', [\App\Http\Controllers\Admin\LeadController::class, 'notes'])->name('leads.notes');
     Route::post('/leads/{lead}/notes', [\App\Http\Controllers\Admin\LeadController::class, 'storeNote'])->name('leads.notes.store');
+    Route::get('/notes/{note}/edit', [\App\Http\Controllers\Admin\LeadController::class, 'editNote'])->name('notes.edit');
     Route::put('/notes/{note}', [\App\Http\Controllers\Admin\LeadController::class, 'updateNote'])->name('notes.update');
     Route::delete('/notes/{note}', [\App\Http\Controllers\Admin\LeadController::class, 'destroyNote'])->name('notes.destroy');
     

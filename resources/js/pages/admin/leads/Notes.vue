@@ -44,61 +44,25 @@
         <!-- Lista de notas -->
         <div v-if="notes.length > 0" class="space-y-2 sm:space-y-3 md:space-y-4 w-full overflow-x-hidden">
           <template v-for="note in notes" :key="note.id">
-            <div 
-              @click="selectNote(note)"
-              class="p-2 sm:p-3 md:p-4 rounded border transition bg-neutral-800 border-neutral-700 hover:border-neutral-600 hover:bg-neutral-750 cursor-pointer w-full overflow-x-hidden"
+            <Link
+              :href="`/admin/notes/${note.id}/edit`"
+              class="block no-underline w-full"
             >
-              <div class="flex flex-col gap-2 mb-2 sm:mb-3 w-full">
-                <p class="text-neutral-100 text-xs sm:text-sm md:text-base break-words w-full whitespace-pre-wrap">{{ note.description }}</p>
-                <div v-if="note.task" class="flex items-center gap-2 text-xs">
-                  <span class="px-2 py-1 rounded bg-blue-900/30 text-blue-300">📋 {{ note.task.title }}</span>
+              <div 
+                class="p-2 sm:p-3 md:p-4 rounded border transition cursor-pointer hover:shadow-lg bg-neutral-800 border-neutral-700 hover:border-neutral-600 w-full overflow-x-hidden"
+              >
+                <div class="flex flex-col gap-2 mb-2 sm:mb-3 w-full">
+                  <p class="text-neutral-100 text-xs sm:text-sm md:text-base break-words w-full whitespace-pre-wrap">{{ note.description }}</p>
+                  <div v-if="note.task" class="flex items-center gap-2 text-xs">
+                    <span class="px-2 py-1 rounded bg-blue-900/30 text-blue-300">📋 {{ note.task.title }}</span>
+                  </div>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 text-xs">
+                  <span class="text-neutral-400 break-words flex-1 min-w-0">{{ formatDateTime(note.updated_at) }}</span>
                 </div>
               </div>
-              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 text-xs">
-                <span class="text-neutral-400 break-words flex-1 min-w-0">
-                  {{ formatDateTime(note.updated_at) }}
-                </span>
-              </div>
-            </div>
+            </Link>
           </template>
-        </div>
-
-        <!-- Modal de Edição -->
-        <div v-if="selectedNote" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div class="bg-neutral-800 border border-neutral-700 rounded p-4 sm:p-6 w-full max-w-sm mx-2 overflow-y-auto max-h-full">
-            <h2 class="text-white font-semibold mb-4 text-sm sm:text-base">Editar Nota</h2>
-            
-            <form @submit.prevent="updateNote" class="space-y-4">
-              <div>
-                <label class="block">
-                  <span class="text-xs sm:text-sm text-neutral-400">Descrição</span>
-                  <textarea 
-                    v-model="selectedNote.description"
-                    class="mt-1 w-full px-2 sm:px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-white text-xs sm:text-sm box-border"
-                    placeholder="Escreva sua nota..."
-                    rows="4"
-                    required
-                  />
-                </label>
-              </div>
-
-              <div class="text-xs text-neutral-400">
-                Atualizado em: {{ formatDateTime(selectedNote.updated_at) }}
-              </div>
-
-              <div class="flex gap-2 pt-2">
-                <button type="submit" class="flex-1 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition text-xs sm:text-sm font-medium">
-                  Atualizar
-                </button>
-                <button type="button" @click="deleteCurrentNote" class="flex-1 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded transition text-xs sm:text-sm font-medium">
-                  Deletar
-                </button>
-                <button type="button" @click="selectedNote = null" class="flex-1 px-3 py-2 bg-neutral-700 hover:bg-neutral-600 text-white rounded transition text-xs sm:text-sm font-medium">
-                  Cancelar
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
 
         <!-- Mensagem vazia -->
@@ -113,12 +77,11 @@
 </template>
 
 <script setup lang="ts">
-import { Head, router, usePage } from '@inertiajs/vue3'
+import { Head, router, Link } from '@inertiajs/vue3'
 import { defineAsyncComponent, ref, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 
 const toast = useToast()
-const page = usePage()
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 const LeadLayout = defineAsyncComponent(() => import('@/components/LeadLayout.vue'))
 
@@ -129,7 +92,6 @@ const props = defineProps<{
 
 const showAddNote = ref(false)
 const notes = ref<any[]>(props.notes || [])
-const selectedNote = ref<any>(null)
 
 const newNote = ref({
   description: ''
@@ -151,12 +113,10 @@ function addNote() {
     onSuccess: (page) => {
       toast.success('Nota adicionada com sucesso!')
       
-      // Atualizar a lista de notas com os dados do servidor
       if (page.props.notes) {
         notes.value = page.props.notes
       }
       
-      // Reset form
       newNote.value = {
         description: ''
       }
@@ -166,49 +126,6 @@ function addNote() {
       toast.error('Erro ao adicionar nota')
     }
   })
-}
-
-function selectNote(note: any) {
-  selectedNote.value = { ...note }
-}
-
-function updateNote() {
-  if (!selectedNote.value?.description.trim()) {
-    toast.error('Descrição é obrigatória')
-    return
-  }
-
-  router.put(`/admin/notes/${selectedNote.value.id}`, {
-    description: selectedNote.value.description,
-  }, {
-    onSuccess: (page) => {
-      toast.success('Nota atualizada com sucesso!')
-      
-      if (page.props.notes) {
-        notes.value = page.props.notes
-      }
-      
-      selectedNote.value = null
-    },
-    onError: () => {
-      toast.error('Erro ao atualizar nota')
-    }
-  })
-}
-
-function deleteCurrentNote() {
-  if (selectedNote.value && confirm('Tem certeza que deseja deletar esta nota?')) {
-    router.delete(`/admin/notes/${selectedNote.value.id}`, {
-      onSuccess: () => {
-        toast.success('Nota deletada com sucesso!')
-        notes.value = notes.value.filter(n => n.id !== selectedNote.value.id)
-        selectedNote.value = null
-      },
-      onError: () => {
-        toast.error('Erro ao deletar nota')
-      }
-    })
-  }
 }
 
 function formatDateTime(datetime: string): string {
