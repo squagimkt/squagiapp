@@ -35,15 +35,15 @@
               Empresa
             </Link>
             <Link
-              :href="`/admin/leads/${lead.id}/history`"
+              :href="`/admin/leads/${lead.id}/notes`"
               :class="[
                 'px-2.5 py-2 rounded text-sm text-left transition-colors',
-                current === 'history'
+                current === 'notes'
                   ? 'bg-neutral-900 text-white'
                   : 'text-neutral-300 hover:bg-neutral-800'
               ]"
             >
-              Histórico
+              Notas
             </Link>
             <Link
               :href="`/admin/leads/${lead.id}/reminders`"
@@ -66,6 +66,17 @@
               ]"
             >
               Orçamentos
+            </Link>
+            <Link
+              :href="`/admin/leads/${lead.id}/history`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'history'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Histórico
             </Link>
             <button
               @click="handleDelete"
@@ -109,15 +120,15 @@
               Empresa
             </Link>
             <Link
-              :href="`/admin/leads/${lead.id}/history`"
+              :href="`/admin/leads/${lead.id}/notes`"
               :class="[
                 'px-2 sm:px-3 py-1.5 rounded text-xs sm:text-sm transition-colors w-full',
-                current === 'history'
+                current === 'notes'
                   ? 'bg-neutral-800 text-white'
                   : 'text-neutral-400 hover:text-white hover:bg-neutral-800'
               ]"
             >
-              Histórico
+              Notas
             </Link>
             <Link
               :href="`/admin/leads/${lead.id}/reminders`"
@@ -140,6 +151,17 @@
               ]"
             >
               Orçamentos
+            </Link>
+            <Link
+              :href="`/admin/leads/${lead.id}/history`"
+              :class="[
+                'px-2 sm:px-3 py-1.5 rounded text-xs sm:text-sm transition-colors w-full',
+                current === 'history'
+                  ? 'bg-neutral-800 text-white'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800'
+              ]"
+            >
+              Histórico
             </Link>
             <button
               @click="handleDelete"
