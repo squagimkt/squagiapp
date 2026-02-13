@@ -30,24 +30,9 @@
               </label>
             </div>
 
-            <div class="w-full">
-              <label class="block w-full">
-                <span class="text-xs sm:text-sm text-neutral-400">Tarefa (Opcional)</span>
-                <select 
-                  v-model="newNote.task_id"
-                  class="mt-1 w-full px-2 sm:px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white text-xs sm:text-sm box-border"
-                >
-                  <option value="">Nenhuma tarefa</option>
-                  <option v-for="task in availableTasks" :key="task.id" :value="task.id">
-                    {{ task.title }}
-                  </option>
-                </select>
-              </label>
-            </div>
-
             <div class="flex flex-col sm:flex-row gap-2 pt-2 sm:pt-4 w-full">
               <button type="submit" class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition text-xs sm:text-sm font-medium">
-                Salvar Nota
+                Salvar
               </button>
               <button type="button" @click="showAddNote = false" class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-neutral-700 text-white rounded hover:bg-neutral-600 transition text-xs sm:text-sm font-medium">
                 Cancelar
