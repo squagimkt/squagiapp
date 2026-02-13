@@ -794,14 +794,24 @@ function getStatusLabel(status: string | null | undefined): string {
   const labels: Record<string,string> = {
     'pending': 'Pendente',
     'pendente': 'Pendente',
-    'paid': 'Pago',
+    'accepted': 'Paga',
+    'paid': 'Paga',
     'pago': 'Pago',
-    'canceled': 'Cancelado',
+    'paga': 'Paga',
+    'rejected': 'Recusada',
+    'recusada': 'Recusada',
+    'expired': 'Expirada',
+    'expirada': 'Expirada',
+    'canceled': 'Cancelada',
+    'cancelada': 'Cancelada',
     'cancelado': 'Cancelado',
     'refund': 'Reembolso',
     'reembolso': 'Reembolso',
     'partial': 'Parcial',
-    'parcial': 'Parcial'
+    'parcial': 'Parcial',
+    'draft': 'Rascunho',
+    'unpaid': 'Não Paga',
+    'overdue': 'Vencida',
   }
   return labels[s] || status || '-'
 }

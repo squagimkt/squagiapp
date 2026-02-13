@@ -101,9 +101,7 @@ return new class extends Migration
             if (Schema::hasIndex('invoices', 'invoices_company_id_index')) {
                 $table->dropIndex('invoices_company_id_index');
             }
-            if (Schema::hasIndex('invoices', 'invoices_lead_id_index')) {
-                $table->dropIndex('invoices_lead_id_index');
-            }
+            // Note: Don't drop lead_id_index as it's needed for the foreign key constraint
             if (Schema::hasIndex('invoices', 'invoices_created_at_index')) {
                 $table->dropIndex('invoices_created_at_index');
             }
@@ -116,9 +114,7 @@ return new class extends Migration
             if (Schema::hasIndex('estimates', 'estimates_company_id_index')) {
                 $table->dropIndex('estimates_company_id_index');
             }
-            if (Schema::hasIndex('estimates', 'estimates_lead_id_index')) {
-                $table->dropIndex('estimates_lead_id_index');
-            }
+            // Note: Don't drop lead_id_index as it's needed for the foreign key constraint
             if (Schema::hasIndex('estimates', 'estimates_created_at_index')) {
                 $table->dropIndex('estimates_created_at_index');
             }
@@ -128,36 +124,20 @@ return new class extends Migration
             if (Schema::hasIndex('expenses', 'expenses_status_index')) {
                 $table->dropIndex('expenses_status_index');
             }
-            if (Schema::hasIndex('expenses', 'expenses_category_id_index')) {
-                $table->dropIndex('expenses_category_id_index');
-            }
-            if (Schema::hasIndex('expenses', 'expenses_company_id_index')) {
-                $table->dropIndex('expenses_company_id_index');
-            }
+            // Note: Don't drop category_id_index as it's needed for the foreign key constraint
+            // Note: Don't drop company_id_index as it's needed for the foreign key constraint
         });
 
         Schema::table('leads', function (Blueprint $table) {
-            if (Schema::hasIndex('leads', 'leads_stage_id_index')) {
-                $table->dropIndex('leads_stage_id_index');
-            }
-            if (Schema::hasIndex('leads', 'leads_source_id_index')) {
-                $table->dropIndex('leads_source_id_index');
-            }
+            // Note: Don't drop stage_id_index and source_id_index as they're needed for foreign key constraints
             if (Schema::hasIndex('leads', 'leads_email_index')) {
                 $table->dropIndex('leads_email_index');
             }
-            if (Schema::hasIndex('leads', 'leads_company_id_index')) {
-                $table->dropIndex('leads_company_id_index');
-            }
+            // Note: Don't drop company_id_index as it's needed for the foreign key constraint
         });
 
         Schema::table('company_users', function (Blueprint $table) {
-            if (Schema::hasIndex('company_users', 'company_users_user_id_index')) {
-                $table->dropIndex('company_users_user_id_index');
-            }
-            if (Schema::hasIndex('company_users', 'company_users_company_id_index')) {
-                $table->dropIndex('company_users_company_id_index');
-            }
+            // Note: Don't drop user_id and company_id indexes as they're needed for foreign key constraints
         });
     }
 };

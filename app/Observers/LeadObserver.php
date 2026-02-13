@@ -39,6 +39,17 @@ class LeadObserver
             return;
         }
 
+        // Ignore system fields and timestamp action fields BEFORE processing
+        $ignoredFields = ['updated_at', 'created_at', 'accepted_at', 'rejected_at', 'approved_at', 'webhook_sent_at', 'email_verified_at', 'last_triggered_at', 'last_failed_at', 'link_expires_at', 'attempted_at', 'idempotency_lock_at'];
+        $relevantChanges = array_filter($changes, function($field) use ($ignoredFields) {
+            return !in_array($field, $ignoredFields);
+        }, ARRAY_FILTER_USE_KEY);
+
+        // If no relevant changes remain, skip logging completely
+        if (empty($relevantChanges)) {
+            return;
+        }
+
         // Mapa de campos legíveis com labels descritivas
         $fieldNames = [
             'first_name' => 'Nome',
@@ -80,19 +91,17 @@ class LeadObserver
             'lead_id' => $lead->id,  // IMPORTANT: This is used for filtering in historical
         ]);
 
-        // Create ActivityLogChange records for each changed field
-        foreach ($changes as $field => $newValue) {
-            if ($field !== 'updated_at' && $field !== 'created_at') {
-                $oldValue = $lead->getOriginal($field);
-                $fieldName = $fieldNames[$field] ?? ucfirst(str_replace('_', ' ', $field));
-                
-                ActivityLogChange::create([
-                    'activity_log_id' => $log->id,
-                    'field_name' => $fieldName,
-                    'old_value' => $oldValue,
-                    'new_value' => $newValue,
-                ]);
-            }
+        // Create ActivityLogChange records for each relevant changed field
+        foreach ($relevantChanges as $field => $newValue) {
+            $oldValue = $lead->getOriginal($field);
+            $fieldName = $fieldNames[$field] ?? ucfirst(str_replace('_', ' ', $field));
+            
+            ActivityLogChange::create([
+                'activity_log_id' => $log->id,
+                'field_name' => $fieldName,
+                'old_value' => $oldValue,
+                'new_value' => $newValue,
+            ]);
         }
     }
 

@@ -39,10 +39,15 @@ return new class extends Migration
     {
         if (Schema::hasTable('payment_methods_config')) {
             Schema::table('payment_methods_config', function (Blueprint $table) {
-                $table->dropColumnIfExists('test_api_key');
-                $table->dropColumnIfExists('test_secret_key');
-                $table->dropColumnIfExists('current_environment');
-                $table->dropIndexIfExists('payment_methods_config_is_active_index');
+                if (Schema::hasColumn('payment_methods_config', 'test_api_key')) {
+                    $table->dropColumn('test_api_key');
+                }
+                if (Schema::hasColumn('payment_methods_config', 'test_secret_key')) {
+                    $table->dropColumn('test_secret_key');
+                }
+                if (Schema::hasColumn('payment_methods_config', 'current_environment')) {
+                    $table->dropColumn('current_environment');
+                }
             });
         }
     }

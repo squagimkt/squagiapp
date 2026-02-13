@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Note extends Model
 {
     protected $fillable = [
-        'description',
-        'user_id',
         'lead_id',
+        'user_id',
         'company_id',
         'task_id',
+        'description',
     ];
 
     protected $casts = [

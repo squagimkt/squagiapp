@@ -11,12 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Modify the enum to include 'expiring'
-        Schema::table('webhook_events', function (Blueprint $table) {
-            $table->enum('action', ['created', 'updated', 'deleted', 'status_changed', 'payment_received', 'rejected', 'failed', 'refunded', 'expiring'])
-                ->comment('Tipo de ação')
-                ->change();
-        });
+        // Modify the enum to include 'expiring' if table exists
+        if (Schema::hasTable('webhook_events')) {
+            Schema::table('webhook_events', function (Blueprint $table) {
+                $table->enum('action', ['created', 'updated', 'deleted', 'status_changed', 'payment_received', 'rejected', 'failed', 'refunded', 'expiring'])
+                    ->comment('Tipo de ação')
+                    ->change();
+            });
+        }
     }
 
     /**
@@ -25,10 +27,12 @@ return new class extends Migration
     public function down(): void
     {
         // Revert enum to original values
-        Schema::table('webhook_events', function (Blueprint $table) {
-            $table->enum('action', ['created', 'updated', 'deleted', 'status_changed', 'payment_received', 'rejected', 'failed', 'refunded'])
-                ->comment('Tipo de ação')
-                ->change();
-        });
+        if (Schema::hasTable('webhook_events')) {
+            Schema::table('webhook_events', function (Blueprint $table) {
+                $table->enum('action', ['created', 'updated', 'deleted', 'status_changed', 'payment_received', 'rejected', 'failed', 'refunded'])
+                    ->comment('Tipo de ação')
+                    ->change();
+            });
+        }
     }
 };

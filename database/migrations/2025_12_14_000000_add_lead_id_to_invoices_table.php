@@ -17,8 +17,12 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('invoices', function (Blueprint $table) {
-            $table->dropForeignKeyIfExists(['lead_id']);
-            $table->dropColumn('lead_id');
+            if (Schema::hasColumn('invoices', 'lead_id')) {
+                try {
+                    $table->dropForeign(['lead_id']);
+                } catch (\Exception $e) {}
+                $table->dropColumn('lead_id');
+            }
         });
     }
 };

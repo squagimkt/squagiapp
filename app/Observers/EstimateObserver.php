@@ -39,7 +39,7 @@ class EstimateObserver
         $changes = $estimate->getChanges();
         
         // Filter out internal fields that should not be logged
-        $ignoredFields = ['accepted_at', 'rejected_at', 'updated_at', 'created_at'];
+        $ignoredFields = ['accepted_at', 'rejected_at', 'updated_at', 'created_at', 'invoice_id'];
         $changes = array_filter($changes, function ($key) use ($ignoredFields) {
             return !in_array($key, $ignoredFields);
         }, ARRAY_FILTER_USE_KEY);

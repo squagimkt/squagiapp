@@ -3,6 +3,7 @@
 namespace App\Listeners;
 
 use App\Events\InvoicePaymentCreated;
+use App\Events\InvoicePaid;
 use App\Models\Invoice;
 use App\Services\Webhooks\WebhookDispatcher;
 use App\Services\InvoiceService;
@@ -79,15 +80,28 @@ class SendInvoicePaymentWebhook
 
     /**
      * Atualizar status da fatura sem disparar webhooks (silent update)
+     * Mas dispara o evento InvoicePaid se a fatura foi completamente paga
      */
     protected function updateInvoiceSilently(Invoice $invoice): void
     {
         try {
+            $wasPaid = $invoice->status === 'paid';
+            
             // Desabilitar disparo de eventos
             Invoice::withoutEvents(function () use ($invoice) {
                 $service = new InvoiceService();
-                $service->updateInvoiceStatus($invoice);
+                // Pass dispatchEvent = false to prevent duplicate dispatch
+                $service->updateInvoiceStatus($invoice, false);
             });
+            
+            // Recarregar para ter dados atualizados
+            $invoice->refresh();
+            
+            // Se a fatura acabou de ser paga, dispara o evento InvoicePaid manualmente UMA ÚNICA VEZ
+            if (!$wasPaid && $invoice->status === 'paid') {
+                Log::info("📤 Disparando InvoicePaid manualmente para Invoice #{$invoice->id} (pagamento registrado)");
+                InvoicePaid::dispatch($invoice);
+            }
         } catch (\Exception $e) {
             Log::warning('Erro ao atualizar status da fatura silenciosamente', [
                 'invoice_id' => $invoice->id,

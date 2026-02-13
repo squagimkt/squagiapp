@@ -18,8 +18,15 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('login_attempts', function (Blueprint $table) {
-            $table->dropColumn(['locked_until', 'lockout_type']);
-            $table->dropIndex(['locked_until']);
+            if (Schema::hasIndex('login_attempts', 'login_attempts_locked_until_index')) {
+                $table->dropIndex('login_attempts_locked_until_index');
+            }
+            if (Schema::hasColumn('login_attempts', 'locked_until')) {
+                $table->dropColumn('locked_until');
+            }
+            if (Schema::hasColumn('login_attempts', 'lockout_type')) {
+                $table->dropColumn('lockout_type');
+            }
         });
     }
 };

@@ -191,6 +191,11 @@
             </select>
             <p v-if="errors.source_id" class="text-xs text-red-400 mt-1">{{ Array.isArray(errors.source_id) ? errors.source_id[0] : errors.source_id }}</p>
           </div>
+
+          <div class="md:col-span-2">
+            <input v-model="form.lead_cost" type="text" inputmode="decimal" placeholder="Custo de aquisição do lead" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border" :class="errors.lead_cost ? 'border-red-600' : 'border-neutral-700'" />
+            <p v-if="errors.lead_cost" class="text-xs text-red-400 mt-1">{{ Array.isArray(errors.lead_cost) ? errors.lead_cost[0] : errors.lead_cost }}</p>
+          </div>
         </div>
         <div class="mt-4 flex justify-end gap-2">
           <button @click="closeModal" class="px-3 py-2 rounded bg-neutral-700 text-neutral-200 hover:bg-neutral-600">Cancelar</button>
@@ -280,10 +285,10 @@ const showModal = ref(false)
 const editing = ref(false)
 const currentId = ref<number | null>(null)
 const errors = ref<Record<string, string[]>>({})
-const form = ref({ first_name: '', last_name: '', email: '', phone: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: null })
+const form = ref({ first_name: '', last_name: '', email: '', phone: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: null, lead_cost: null })
 
-function openCreate(){ editing.value=false; currentId.value=null; errors.value={}; form.value = { first_name: '', last_name: '', email: '', phone: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: null }; showModal.value=true }
-function editLead(l:any){ editing.value=true; currentId.value=l.id; errors.value={}; form.value={ first_name: l.first_name||'', last_name: l.last_name||'', email: l.email||'', phone: l.phone||'', stage_id: l.stage_id, source_id: l.source_id || null }; showModal.value=true }
+function openCreate(){ editing.value=false; currentId.value=null; errors.value={}; form.value = { first_name: '', last_name: '', email: '', phone: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: null, lead_cost: null }; showModal.value=true }
+function editLead(l:any){ editing.value=true; currentId.value=l.id; errors.value={}; form.value={ first_name: l.first_name||'', last_name: l.last_name||'', email: l.email||'', phone: l.phone||'', stage_id: l.stage_id, source_id: l.source_id || null, lead_cost: l.lead_cost ? formatDecimalToBrazilian(l.lead_cost) : null }; showModal.value=true }
 function closeModal(){ showModal.value=false; errors.value={} }
 
 async function save(){
@@ -317,7 +322,10 @@ async function save(){
   // Clear errors if validation passes
   errors.value = {}
   
-  const payload = { ...form.value }
+  const payload = { 
+    ...form.value,
+    lead_cost: form.value.lead_cost ? formatCurrencyToDecimal(form.value.lead_cost) : null
+  }
   
   if (editing.value && currentId.value){
     router.patch(`/admin/leads/${currentId.value}`, payload, { 
@@ -386,5 +394,31 @@ function formatName(field: 'first_name' | 'last_name', event: Event) {
   value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()
   form.value[field] = value
   input.value = value
+}
+
+function formatCurrencyToDecimal(value: any): string {
+  if (!value && value !== 0) return ''
+  const strValue = String(value)
+  // Remove espaços
+  let cleanValue = strValue.trim()
+  // Se a string contém . e , vamos assumir que é 1.234,56 (brasileiro)
+  if (cleanValue.includes('.') && cleanValue.includes(',')) {
+    cleanValue = cleanValue.replace(/\./g, '').replace(',', '.')
+  } else if (cleanValue.includes(',')) {
+    // Se tem apenas vírgula, substitui por ponto
+    cleanValue = cleanValue.replace(',', '.')
+  }
+  // Converte para número e valida
+  const num = parseFloat(cleanValue)
+  return isNaN(num) ? '' : num.toString()
+}
+
+function formatDecimalToBrazilian(value: any): string {
+  if (!value && value !== 0) return ''
+  const strValue = String(value)
+  const num = parseFloat(strValue)
+  if (isNaN(num)) return ''
+  // Converte de 15.00 para 15,00
+  return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 </script>

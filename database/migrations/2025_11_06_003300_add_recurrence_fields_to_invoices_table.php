@@ -31,9 +31,15 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('invoices', function (Blueprint $table) {
-            $table->dropColumnIfExists('total_cycles');
-            $table->dropColumnIfExists('is_recurring');
-            $table->dropColumnIfExists('cycle_number');
+            if (Schema::hasColumn('invoices', 'total_cycles')) {
+                $table->dropColumn('total_cycles');
+            }
+            if (Schema::hasColumn('invoices', 'is_recurring')) {
+                $table->dropColumn('is_recurring');
+            }
+            if (Schema::hasColumn('invoices', 'cycle_number')) {
+                $table->dropColumn('cycle_number');
+            }
         });
     }
 };

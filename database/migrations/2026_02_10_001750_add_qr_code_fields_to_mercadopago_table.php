@@ -25,9 +25,15 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('mercadopago', function (Blueprint $table) {
-            $table->dropColumnIfExists('qr_code');
-            $table->dropColumnIfExists('qr_code_url');
-            $table->dropColumnIfExists('order_id');
+            if (Schema::hasColumn('mercadopago', 'qr_code')) {
+                $table->dropColumn('qr_code');
+            }
+            if (Schema::hasColumn('mercadopago', 'qr_code_url')) {
+                $table->dropColumn('qr_code_url');
+            }
+            if (Schema::hasColumn('mercadopago', 'order_id')) {
+                $table->dropColumn('order_id');
+            }
         });
     }
 };

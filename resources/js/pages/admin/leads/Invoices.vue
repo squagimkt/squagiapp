@@ -98,6 +98,9 @@
                 <option value="accepted">Paga</option>
                 <option value="rejected">Recusada</option>
                 <option value="expired">Expirada</option>
+                <option value="draft">Rascunho</option>
+                <option value="unpaid">Não Paga</option>
+                <option value="overdue">Vencida</option>
               </select>
 
               <!-- Filtro Tipo -->
@@ -325,8 +328,12 @@ function getStatusClass(status: string | null | undefined): string {
   const classes: Record<string, string> = {
     'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'accepted': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    'paid': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'rejected': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
+    'draft': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'unpaid': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    'overdue': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
   }
   return classes[s] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
@@ -338,8 +345,12 @@ function getStatusLabel(status: string | null | undefined): string {
   const labels: Record<string, string> = {
     'pending': 'Pendente',
     'accepted': 'Paga',
+    'paid': 'Paga',
     'rejected': 'Recusada',
     'expired': 'Expirada',
+    'draft': 'Rascunho',
+    'unpaid': 'Não Paga',
+    'overdue': 'Vencida',
   }
   
   return labels[s] || status

@@ -37,7 +37,7 @@
             <div v-else class="space-y-3">
               <div>
                 <h3 class="text-xs sm:text-sm font-semibold text-white break-words">
-                  {{ getTitleAction(event.title) }}
+                  {{ getTitleAction(event.title, event) }}
                   <span class="text-white text-xs ml-2 font-normal">
                     - {{ event.category ? translateCategory(event.category) : 'Atividade' }}
                   </span>
@@ -119,6 +119,7 @@ function getCardBorderColor(action: string): string {
     'created': 'border-l-green-600',
     'updated': 'border-l-blue-600',
     'deleted': 'border-l-red-600',
+    'status_changed': 'border-l-purple-600',
   }
   return colors[action] || 'border-l-neutral-700'
 }
@@ -130,36 +131,38 @@ function cleanTitle(title: string): string {
 }
 
 function getTitleAction(title: string, event?: any): string {
-  if (!title) return ''
+  if (!title) return 'Atualizado'
   
   // For estimates and invoices: check if it's a status change action
   if ((event?.category === 'estimate' || event?.category === 'invoice')) {
     // If action is status_changed, detect the new status from description
     if (event?.action === 'status_changed') {
-      // Check if description contains "Status: Aceito"
-      if (event?.description && event.description.includes('Status: Aceito')) {
+      // Check if description contains "Aceito"
+      if (event?.description && event.description.includes('Aceito')) {
         return 'Aceito'
       }
-      // Check if description contains "Status: Rejeitado"
-      if (event?.description && event.description.includes('Status: Rejeitado')) {
+      // Check if description contains "Rejeitado"
+      if (event?.description && event.description.includes('Rejeitado')) {
         return 'Rejeitado'
       }
+      // Fallback para status_changed
+      return 'Atualizado'
     }
     
     // Also support old format: check if it's an updated action with status change
     if (event?.action === 'updated') {
-      // Check if description contains "Status: Aceito"
-      if (event?.description && event.description.includes('Status: Aceito')) {
+      // Check if description contains "Aceito"
+      if (event?.description && event.description.includes('Aceito')) {
         return 'Aceito'
       }
       
       // Check if description contains status change to "accepted" in the field change format
-      if (event?.description && /depois:\s*accepted/i.test(event.description)) {
+      if (event?.description && /depois:\s*Aceito/i.test(event.description)) {
         return 'Aceito'
       }
       
       // Check if description contains status change to "rejected"
-      if (event?.description && /depois:\s*rejected/i.test(event.description)) {
+      if (event?.description && /depois:\s*Rejeitado/i.test(event.description)) {
         return 'Rejeitado'
       }
     }
@@ -213,12 +216,12 @@ function cleanActivityDescription(description: string): string {
   // Pattern 1: Backend new format with "Field alterado:\nAntes: X\nDepois: Y"
   // This is the new format from backend - just return as is
   if (cleaned.includes('alterado:') && cleaned.includes('Antes:') && cleaned.includes('Depois:')) {
-    return cleaned
+    return translateStatusValues(cleaned)
   }
   
   // Pattern 2: Old backend format with "Antes: X\nDepois: Y (Field)"
   if (cleaned.includes('Antes:') && cleaned.includes('Depois:')) {
-    return cleaned
+    return translateStatusValues(cleaned)
   }
   
   // Pattern 3: "Thalita Motocas > Thalita Motoca (Sobrenome alterado)"
@@ -243,6 +246,43 @@ function cleanActivityDescription(description: string): string {
   }
   
   return cleaned.trim()
+}
+
+function translateStatusValues(text: string): string {
+  if (!text) return ''
+  
+  const statusTranslations: Record<string, string> = {
+    'pending': 'Pendente',
+    'accepted': 'Aceito',
+    'rejected': 'Rejeitado',
+    'draft': 'Rascunho',
+    'approved': 'Aprovado',
+    'paid': 'Pago',
+    'paga': 'Paga',
+    'unpaid': 'Não Pago',
+    'overdue': 'Vencido',
+    'mercadopago': 'Mercado Pago',
+    'asaas': 'Asaas',
+    'manual': 'Baixa Manual',
+    'boleto': 'Boleto',
+    'cartao': 'Cartão',
+    'pix': 'PIX',
+    'deposito': 'Depósito',
+    'transferencia': 'Transferência',
+    'full_data_filled': 'Dados Preenchidos',
+    'full data filled': 'Dados Preenchidos',
+    'full_data_filled alterado': 'Dados Preenchidos alterado',
+    'full data filled alterado': 'Dados Preenchidos alterado',
+  }
+  
+  let result = text
+  for (const [en, pt] of Object.entries(statusTranslations)) {
+    // Replace whole words only
+    const regex = new RegExp(`\\b${en}\\b`, 'gi')
+    result = result.replace(regex, pt)
+  }
+  
+  return result
 }
 
 function translateCategory(category: string): string {

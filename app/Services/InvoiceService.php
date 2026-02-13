@@ -139,7 +139,7 @@ class InvoiceService
     /**
      * Update invoice status based on payments
      */
-    public function updateInvoiceStatus(Invoice $invoice): void
+    public function updateInvoiceStatus(Invoice $invoice, bool $dispatchEvent = true): void
     {
         $eventToDispatch = null;
 
@@ -176,7 +176,8 @@ class InvoiceService
         });
 
         // Disparar evento fora da transaction para garantir que o listener vê dados atualizados
-        if ($eventToDispatch) {
+        // Mas apenas se solicitado (dispatchEvent = false when called from webhook)
+        if ($dispatchEvent && $eventToDispatch) {
             \Log::info("📤 Disparando InvoicePaid para Invoice #{$eventToDispatch->id}");
             InvoicePaid::dispatch($eventToDispatch);
         }

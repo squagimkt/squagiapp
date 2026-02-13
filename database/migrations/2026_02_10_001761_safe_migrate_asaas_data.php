@@ -42,11 +42,21 @@ return new class extends Migration
 
             // Remover colunas do invoices se ainda existirem
             Schema::table('invoices', function (Blueprint $table) {
-                $table->dropColumnIfExists('asaas_payment_id');
-                $table->dropColumnIfExists('asaas_invoice_url');
-                $table->dropColumnIfExists('asaas_status');
-                $table->dropColumnIfExists('asaas_payload');
-                $table->dropColumnIfExists('asaas_link_expires_at');
+                if (Schema::hasColumn('invoices', 'asaas_payment_id')) {
+                    $table->dropColumn('asaas_payment_id');
+                }
+                if (Schema::hasColumn('invoices', 'asaas_invoice_url')) {
+                    $table->dropColumn('asaas_invoice_url');
+                }
+                if (Schema::hasColumn('invoices', 'asaas_status')) {
+                    $table->dropColumn('asaas_status');
+                }
+                if (Schema::hasColumn('invoices', 'asaas_payload')) {
+                    $table->dropColumn('asaas_payload');
+                }
+                if (Schema::hasColumn('invoices', 'asaas_link_expires_at')) {
+                    $table->dropColumn('asaas_link_expires_at');
+                }
             });
         }
     }

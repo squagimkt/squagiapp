@@ -39,10 +39,18 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('invoices', function (Blueprint $table) {
-            $table->dropColumnIfExists('infinite_recurrence');
-            $table->dropColumnIfExists('recurrence_period');
-            $table->dropForeignKeyIfExists(['parent_invoice_id']);
-            $table->dropColumnIfExists('parent_invoice_id');
+            if (Schema::hasColumn('invoices', 'infinite_recurrence')) {
+                $table->dropColumn('infinite_recurrence');
+            }
+            if (Schema::hasColumn('invoices', 'recurrence_period')) {
+                $table->dropColumn('recurrence_period');
+            }
+            if (Schema::hasColumn('invoices', 'parent_invoice_id')) {
+                try {
+                    $table->dropForeign(['parent_invoice_id']);
+                } catch (\Exception $e) {}
+                $table->dropColumn('parent_invoice_id');
+            }
         });
     }
 };

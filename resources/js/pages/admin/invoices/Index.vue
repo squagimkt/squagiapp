@@ -717,19 +717,27 @@ function getStatusClass(status: string): string {
 function getStatusLabel(status: string): string {
   const s = normalizeStatus(status)
   const labels: Record<string, string> = {
-    // Status base da Fatura (EXISTENTES)
+    // Status base da Fatura
     'pending': 'Pendente',
     'pendente': 'Pendente',
-    'paid': 'Pago',
+    'accepted': 'Paga',
+    'paid': 'Paga',
     'pago': 'Pago',
-    'canceled': 'Cancelado',
+    'paga': 'Paga',
+    'rejected': 'Recusada',
+    'recusada': 'Recusada',
+    'expired': 'Expirada',
+    'expirada': 'Expirada',
+    'canceled': 'Cancelada',
+    'cancelada': 'Cancelada',
     'cancelado': 'Cancelado',
     'refund': 'Reembolso',
     'reembolso': 'Reembolso',
-
-    // 🌟 CORREÇÃO CRÍTICA (ADICIONAR PARTIAL):
     'partial': 'Parcial',
-    'parcial': 'Parcial' // Para compatibilidade do normalizeStatus
+    'parcial': 'Parcial',
+    'draft': 'Rascunho',
+    'unpaid': 'Não Paga',
+    'overdue': 'Vencida',
   }
   return labels[s] || status
 }

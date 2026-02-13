@@ -26,6 +26,7 @@ class StoreLeadRequest extends FormRequest
             'phone' => 'nullable|required_without_all:email|string|max:50',
             'stage_id' => 'required|exists:lead_stages,id',
             'source_id' => 'required|exists:lead_sources,id',
+            'lead_cost' => 'nullable|numeric|min:0',
         ];
     }
 

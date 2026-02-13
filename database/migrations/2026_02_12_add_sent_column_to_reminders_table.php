@@ -11,9 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('reminders', function (Blueprint $table) {
-            $table->boolean('sent')->default(false)->after('reminder_datetime');
-        });
+        if (Schema::hasTable('reminders')) {
+            Schema::table('reminders', function (Blueprint $table) {
+                if (!Schema::hasColumn('reminders', 'sent')) {
+                    $table->boolean('sent')->default(false)->after('reminder_datetime');
+                }
+            });
+        }
     }
 
     /**

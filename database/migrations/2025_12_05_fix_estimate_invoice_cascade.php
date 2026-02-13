@@ -35,29 +35,40 @@ return new class extends Migration
             // ➡️ PASSO 1: REMOVER A FK EXISTENTE (CRUCIAL PARA O ERRO 121/1005)
             // Tenta remover a chave pelo nome que está causando conflito:
             if (Schema::hasColumn('estimates', 'invoice_id')) {
-                // Tenta remover a chave estrangeira pelo nome da coluna ou pelo nome explícito
-                $table->dropForeign(['invoice_id']); 
-                // OU, se a linha acima falhar:
-                // $table->dropForeign('estimates_invoice_id_foreign'); 
-            }
+                try {
+                    // Tenta remover a chave estrangeira pelo nome da coluna ou pelo nome explícito
+                    $table->dropForeign(['invoice_id']); 
+                } catch (\Exception $e) {
+                    // Se falhar, tenta pelo nome explícito
+                    try {
+                        $table->dropForeign('estimates_invoice_id_foreign');
+                    } catch (\Exception $e2) {}
+                }
 
-            // ➡️ PASSO 2: ADICIONAR A FK CORRETA
-            // Recria a chave estrangeira com a ação onDelete correta
-            $table->foreign('invoice_id')->references('id')->on('invoices')->onDelete('set null');
+                // ➡️ PASSO 2: ADICIONAR A FK CORRETA
+                // Recria a chave estrangeira com a ação onDelete correta
+                $table->foreign('invoice_id')->references('id')->on('invoices')->onDelete('set null');
+            }
         });
     }
 
     public function down(): void
     {
         Schema::table('estimates', function (Blueprint $table) {
-            $table->dropForeign(['invoice_id']);
+            try {
+                $table->dropForeign(['invoice_id']);
+            } catch (\Exception $e) {
+                // Foreign key might not exist
+            }
         });
 
         Schema::table('estimates', function (Blueprint $table) {
-            $table->foreignId('invoice_id')
-                ->nullable()
-                ->constrained('invoices')
-                ->cascadeOnDelete();
+            if (Schema::hasColumn('estimates', 'invoice_id')) {
+                $table->foreignId('invoice_id')
+                    ->nullable()
+                    ->constrained('invoices')
+                    ->cascadeOnDelete();
+            }
         });
     }
 };

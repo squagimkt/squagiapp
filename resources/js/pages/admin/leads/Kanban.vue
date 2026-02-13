@@ -208,6 +208,11 @@
             </select>
             <p v-if="formErrors.source_id" class="text-xs text-red-400 mt-1">{{ Array.isArray(formErrors.source_id) ? formErrors.source_id[0] : formErrors.source_id }}</p>
           </div>
+
+          <div class="md:col-span-2">
+            <input v-model="formCreate.lead_cost" type="text" inputmode="decimal" placeholder="Custo de aquisição do lead" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border text-sm" :class="formErrors.lead_cost ? 'border-red-600' : 'border-neutral-700'" />
+            <p v-if="formErrors.lead_cost" class="text-xs text-red-400 mt-1">{{ Array.isArray(formErrors.lead_cost) ? formErrors.lead_cost[0] : formErrors.lead_cost }}</p>
+          </div>
         </div>
         <div class="mt-4 flex flex-col md:flex-row justify-end gap-2">
           <button @click="showCreateModal=false" class="px-3 py-2 rounded bg-neutral-700 text-neutral-200 hover:bg-neutral-600 text-sm order-2 md:order-1">Cancelar</button>
@@ -292,7 +297,7 @@ const sourceFilter = ref<number | null>(null)
 const stageFilter = ref<number | null>(null)
 const currentPage = ref(1)
 const itemsPerPage = 10
-const formCreate = ref<any>({ first_name: '', last_name: '', email: '', phone: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: null })
+const formCreate = ref<any>({ first_name: '', last_name: '', email: '', phone: '', stage_id: (props.stages?.[0]?.id ?? null), source_id: null, lead_cost: null })
 const formErrors = ref<Record<string, string[]>>({})
 const duplicateConflicts = ref<any>({})
 const processingValidation = ref(false)
@@ -407,7 +412,7 @@ function formatDateShort(date: string): string {
 }
 function loadMoreLeads(stage:any){ toast.info('Carregando mais leads...'); router.reload({ only: ['stages'] }) }
 function editLead(l:any){ router.visit(`/admin/leads/${l.id}/show`) }
-function openCreateModal(){ showCreateModal.value=true; formErrors.value={}; duplicateConflicts.value={}; formCreate.value={ first_name: '', last_name: '', email: '', phone: '', stage_id: (localStages.value?.[0]?.id ?? null), source_id: null } }
+function openCreateModal(){ showCreateModal.value=true; formErrors.value={}; duplicateConflicts.value={}; formCreate.value={ first_name: '', last_name: '', email: '', phone: '', stage_id: (localStages.value?.[0]?.id ?? null), source_id: null, lead_cost: null } }
 
 async function checkForDuplicates(): Promise<boolean> {
   if (!formCreate.value.email && !formCreate.value.phone) {
@@ -487,14 +492,17 @@ async function createLead() {
     return
   }
   
-  const payload = { ...formCreate.value }
+  const payload = { 
+    ...formCreate.value,
+    lead_cost: formCreate.value.lead_cost ? formatCurrencyToDecimal(formCreate.value.lead_cost) : null
+  }
   router.post('/admin/leads', payload, {
     preserveState: false,
     onSuccess: () => {
       showCreateModal.value = false
       formErrors.value = {}
       duplicateConflicts.value = {}
-      formCreate.value = { first_name: '', last_name: '', email: '', phone: '', stage_id: (localStages.value?.[0]?.id ?? null), source_id: null }
+      formCreate.value = { first_name: '', last_name: '', email: '', phone: '', stage_id: (localStages.value?.[0]?.id ?? null), source_id: null, lead_cost: null }
       toast.success('Lead criado com sucesso!')
     },
     onError: (err: any) => {
@@ -515,6 +523,32 @@ function formatName(field: 'first_name' | 'last_name', event: Event) {
   value = value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()
   formCreate.value[field] = value
   input.value = value
+}
+
+function formatCurrencyToDecimal(value: any): string {
+  if (!value && value !== 0) return ''
+  const strValue = String(value)
+  // Remove espaços
+  let cleanValue = strValue.trim()
+  // Se a string contém . e , vamos assumir que é 1.234,56 (brasileiro)
+  if (cleanValue.includes('.') && cleanValue.includes(',')) {
+    cleanValue = cleanValue.replace(/\./g, '').replace(',', '.')
+  } else if (cleanValue.includes(',')) {
+    // Se tem apenas vírgula, substitui por ponto
+    cleanValue = cleanValue.replace(',', '.')
+  }
+  // Converte para número e valida
+  const num = parseFloat(cleanValue)
+  return isNaN(num) ? '' : num.toString()
+}
+
+function formatDecimalToBrazilian(value: any): string {
+  if (!value && value !== 0) return ''
+  const strValue = String(value)
+  const num = parseFloat(strValue)
+  if (isNaN(num)) return ''
+  // Converte de 15.00 para 15,00
+  return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 </script>
 

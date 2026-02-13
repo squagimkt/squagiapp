@@ -28,11 +28,13 @@ class Lead extends Model
         'company_city',
         'full_data_filled',
         'accepted_at',
+        'lead_cost',
     ];
 
     protected $casts = [
         'full_data_filled' => 'boolean',
         'accepted_at' => 'datetime',
+        'lead_cost' => 'decimal:2',
     ];
 
     public function stage()

@@ -70,17 +70,21 @@ class FinancialStatementController extends Controller
         $endDate = $request->input('end_date', '');
 
         // Get paid invoices (status can be 'paid', 'pago' or 'Pago')
+        // Use withSum to calculate total amount paid from invoice_payments
         $invoices = Invoice::whereIn('company_id', $companyIds)
             ->whereIn('status', ['paid', 'pago', 'Pago'])
             ->select('id', 'company_id', 'date', 'value', 'status', 'clientnote', 'type as invoice_type')
+            ->withSum('payments', 'value')
             ->get()
             ->map(function ($invoice) {
+                // Use the sum of invoice_payments.value instead of invoice.value
+                $paidAmount = floatval($invoice->payments_sum_value ?? 0);
                 return [
                     'id' => $invoice->id,
                     'type' => 'invoice',
                     'date' => $invoice->date,
                     'description' => $invoice->clientnote ?: "Invoice #{$invoice->id}",
-                    'amount' => floatval($invoice->value),
+                    'amount' => $paidAmount,
                     'client_name' => 'N/A',
                     'invoice_type' => $invoice->invoice_type,
                 ];

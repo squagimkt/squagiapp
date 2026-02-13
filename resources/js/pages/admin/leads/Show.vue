@@ -127,6 +127,20 @@
             </label>
           </div>
 
+          <div>
+            <label class="block">
+              <span class="text-sm text-neutral-400">Valor</span>
+              <input 
+                v-model="form.lead_cost" 
+                type="text" 
+                inputmode="decimal" 
+                placeholder="Custo de aquisição do lead"
+                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
+              />
+              <span v-if="errors?.lead_cost" class="text-red-500 text-xs mt-1">{{ errors.lead_cost[0] }}</span>
+            </label>
+          </div>
+
           <div v-if="lead.created_at" class="text-neutral-400 text-xs pt-2">
             Criado: {{ formatDate(lead.created_at) }}
           </div>
@@ -183,7 +197,8 @@ const form = ref({
   email: props.lead?.email || '',
   phone: props.lead?.phone || '',
   stage_id: props.lead?.stage_id || null,
-  source_id: props.lead?.source_id ? Number(props.lead.source_id) : null
+  source_id: props.lead?.source_id ? Number(props.lead.source_id) : null,
+  lead_cost: props.lead?.lead_cost ? formatDecimalToBrazilian(props.lead.lead_cost) : null
 })
 
 // Watch for prop changes to sync form
@@ -197,7 +212,8 @@ watch(() => props.lead, (newLead) => {
       email: newLead.email || '',
       phone: newLead.phone || '',
       stage_id: newLead.stage_id || null,
-      source_id: sourceId
+      source_id: sourceId,
+      lead_cost: newLead.lead_cost ? formatDecimalToBrazilian(newLead.lead_cost) : null
     }
   }
 }, { deep: true })
@@ -271,6 +287,32 @@ function formatName(field: 'first_name' | 'last_name', event: Event) {
   input.value = value
 }
 
+function formatCurrencyToDecimal(value: any): string {
+  if (!value && value !== 0) return ''
+  const strValue = String(value)
+  // Remove espaços
+  let cleanValue = strValue.trim()
+  // Se a string contém .e , vamos assumir que é 1.234,56 (brasileiro)
+  if (cleanValue.includes('.') && cleanValue.includes(',')) {
+    cleanValue = cleanValue.replace(/\./g, '').replace(',', '.')
+  } else if (cleanValue.includes(',')) {
+    // Se tem apenas vírgula, substitui por ponto
+    cleanValue = cleanValue.replace(',', '.')
+  }
+  // Converte para número e valida
+  const num = parseFloat(cleanValue)
+  return isNaN(num) ? '' : num.toString()
+}
+
+function formatDecimalToBrazilian(value: any): string {
+  if (!value && value !== 0) return ''
+  const strValue = String(value)
+  const num = parseFloat(strValue)
+  if (isNaN(num)) return ''
+  // Converte de 15.00 para 15,00
+  return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
 function formatDate(date: string): string {
   const created = new Date(date)
   const now = new Date()
@@ -294,7 +336,13 @@ async function saveLead() {
     return
   }
 
-  router.patch(`/admin/leads/${props.lead.id}`, form.value, {
+  // Prepare payload with formatted values
+  const payload = {
+    ...form.value,
+    lead_cost: form.value.lead_cost ? formatCurrencyToDecimal(form.value.lead_cost) : null
+  }
+
+  router.patch(`/admin/leads/${props.lead.id}`, payload, {
     onSuccess: () => {
       duplicateConflicts.value = {}
       toast.success('Lead atualizado com sucesso!')

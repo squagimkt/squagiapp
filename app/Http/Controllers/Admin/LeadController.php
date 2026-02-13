@@ -159,6 +159,7 @@ class LeadController extends Controller
             'phone' => 'nullable|string|max:50',
             'stage_id' => 'sometimes|required|exists:lead_stages,id',
             'source_id' => 'nullable|exists:lead_sources,id',
+            'lead_cost' => 'nullable|numeric|min:0',
             // Company info
             'company_name' => 'nullable|string|max:255',
             'company_document' => 'nullable|string|max:50',
@@ -795,6 +796,20 @@ class LeadController extends Controller
                 'created' => 'Criado',
                 'updated' => 'Atualizado',
                 'deleted' => 'Deletado',
+                'status_changed' => 
+                    $activity->changes && count($activity->changes) > 0 && isset($activity->changes[0]->new_value) 
+                    ? match(strtolower($activity->changes[0]->new_value)) {
+                        'accepted' => 'Aceito',
+                        'rejected' => 'Rejeitado',
+                        'pending' => 'Pendente',
+                        'draft' => 'Rascunho',
+                        'approved' => 'Aprovado',
+                        'paid' => 'Pago',
+                        'unpaid' => 'Não Pago',
+                        'overdue' => 'Vencido',
+                        default => ucfirst($activity->changes[0]->new_value)
+                    }
+                    : 'Status Alterado',
                 default => ucfirst($activity->action)
             };
 
@@ -812,7 +827,7 @@ class LeadController extends Controller
                 $title = "$categoryLabel - $title";
             }
 
-            // Format description with changes if this is an update
+            // Format description with changes if this is an update (not status_changed)
             $description = $activity->description;
             if ($activity->action === 'updated' && $activity->changes && count($activity->changes) > 0) {
                 $changesList = [];
@@ -820,6 +835,23 @@ class LeadController extends Controller
                     $fieldName = $change->field_name ?? 'Campo';
                     $oldValue = $change->old_value ?? '';
                     $newValue = $change->new_value ?? '';
+                    
+                    // Translate status values to Portuguese
+                    if (strtolower($fieldName) === 'status') {
+                        $statusTranslations = [
+                            'pending' => 'Pendente',
+                            'accepted' => 'Aceito',
+                            'rejected' => 'Rejeitado',
+                            'draft' => 'Rascunho',
+                            'approved' => 'Aprovado',
+                            'paid' => 'Pago',
+                            'unpaid' => 'Não Pago',
+                            'overdue' => 'Vencido',
+                        ];
+                        $oldValue = $statusTranslations[strtolower($oldValue)] ?? $oldValue;
+                        $newValue = $statusTranslations[strtolower($newValue)] ?? $newValue;
+                    }
+                    
                     // Format: "Field alterado:\nAntes: oldValue\nDepois: newValue"
                     $changesList[] = "$fieldName alterado:\nAntes: $oldValue\nDepois: $newValue";
                 }
@@ -864,7 +896,11 @@ class LeadController extends Controller
             $cache_key = "reminder_create_{$lead->id}_{$idempotency_key}";
             if (\Illuminate\Support\Facades\Cache::has($cache_key)) {
                 // Solicitação duplicada - retorna sucesso para parecer normal
-                return back();
+                $reminders = $lead->reminders()->orderBy('reminder_datetime', 'desc')->get();
+                return Inertia::render('admin/leads/Reminders', [
+                    'lead' => $lead,
+                    'reminders' => $reminders,
+                ]);
             }
             // Marca como processado por 1 hora
             \Illuminate\Support\Facades\Cache::put($cache_key, true, 3600);
@@ -883,7 +919,13 @@ class LeadController extends Controller
             'user_id' => auth()->id(),
         ]);
 
-        return back();
+        // Retornar com os reminders atualizados
+        $reminders = $lead->reminders()->orderBy('reminder_datetime', 'desc')->get();
+        
+        return Inertia::render('admin/leads/Reminders', [
+            'lead' => $lead,
+            'reminders' => $reminders,
+        ]);
     }
 
     public function destroyReminder(\App\Models\Reminder $reminder)
@@ -1016,7 +1058,10 @@ class LeadController extends Controller
             if (\Illuminate\Support\Facades\Cache::has($cache_key)) {
                 // Solicitação duplicada - retorna sucesso para parecer normal
                 $notes = $lead->notes()->with('task')->orderBy('created_at', 'desc')->get();
-                return back();
+                return Inertia::render('admin/leads/Notes', [
+                    'lead' => $lead,
+                    'notes' => $notes,
+                ]);
             }
             // Marca como processado por 1 hora
             \Illuminate\Support\Facades\Cache::put($cache_key, true, 3600);
@@ -1033,7 +1078,13 @@ class LeadController extends Controller
             'user_id' => auth()->id(),
         ]);
 
-        return back();
+        // Retornar com as notas atualizadas
+        $notes = $lead->notes()->with('task')->orderBy('created_at', 'desc')->get();
+        
+        return Inertia::render('admin/leads/Notes', [
+            'lead' => $lead,
+            'notes' => $notes,
+        ]);
     }
 
     /**

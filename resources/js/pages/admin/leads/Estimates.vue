@@ -340,6 +340,9 @@ function getStatusLabel(status: string | null | undefined): string {
     'accepted': 'Aceito',
     'rejected': 'Recusado',
     'expired': 'Expirado',
+    'draft': 'Rascunho',
+    'approved': 'Aprovado',
+    'paid': 'Pago',
   }
   
   return labels[s] || status

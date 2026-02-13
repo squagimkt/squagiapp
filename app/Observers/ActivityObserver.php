@@ -74,7 +74,7 @@ class ActivityObserver
         // Filter out ignored fields
         $changes = $this->filterIgnoredFields($changes);
 
-        // If no relevant changes, skip logging
+        // If no relevant changes, skip logging completely
         if (empty($changes)) {
             return;
         }
@@ -187,6 +187,17 @@ class ActivityObserver
             'deleted_at',
             'remember_token',
             'password',
+            // Timestamp fields that represent actions, not content changes
+            'accepted_at',
+            'rejected_at',
+            'approved_at',
+            'webhook_sent_at',
+            'email_verified_at',
+            'last_triggered_at',
+            'last_failed_at',
+            'link_expires_at',
+            'attempted_at',
+            'idempotency_lock_at',
         ];
 
         return in_array($field, $ignored);
