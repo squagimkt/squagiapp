@@ -296,6 +296,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::put('/reminders/{reminder}', [\App\Http\Controllers\Admin\LeadController::class, 'updateReminder'])->name('reminders.update');
     Route::delete('/reminders/{reminder}', [\App\Http\Controllers\Admin\LeadController::class, 'destroyReminder'])->name('reminders.destroy');
     
+    // Notes
+    Route::get('/leads/{lead}/notes', [\App\Http\Controllers\Admin\LeadController::class, 'notes'])->name('leads.notes');
+    Route::post('/leads/{lead}/notes', [\App\Http\Controllers\Admin\LeadController::class, 'storeNote'])->name('leads.notes.store');
+    Route::delete('/notes/{note}', [\App\Http\Controllers\Admin\LeadController::class, 'destroyNote'])->name('notes.destroy');
+    
     // Lead Stages management
     Route::get('/leads/stages', [\App\Http\Controllers\Admin\LeadStageController::class, 'index'])->name('leads.stages.index');
     Route::post('/leads/stages', [\App\Http\Controllers\Admin\LeadStageController::class, 'store'])->name('leads.stages.store');

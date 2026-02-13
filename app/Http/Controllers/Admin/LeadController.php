@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Lead;
 use App\Models\LeadStage;
+use App\Models\Note;
 use App\Http\Requests\StoreLeadRequest;
 
 class LeadController extends Controller
@@ -668,4 +669,47 @@ class LeadController extends Controller
 
         return back();
     }
+
+    /**
+     * View lead notes
+     */
+    public function notes(Lead $lead)
+    {
+        $notes = $lead->notes()->orderBy('created_at', 'desc')->get();
+        
+        return Inertia::render('admin/leads/Notes', [
+            'lead' => $lead,
+            'notes' => $notes,
+        ]);
+    }
+
+    /**
+     * Store a new note for the lead
+     */
+    public function storeNote(Request $request, Lead $lead)
+    {
+        $validated = $request->validate([
+            'description' => 'required|string|max:5000',
+        ]);
+
+        $note = $lead->notes()->create([
+            'description' => $validated['description'],
+            'user_id' => auth()->id(),
+        ]);
+
+        return back();
+    }
+
+    /**
+     * Delete a note
+     */
+    public function destroyNote(Note $note)
+    {
+        $this->authorize('delete', $note);
+        
+        $note->delete();
+
+        return redirect()->back();
+    }
 }
+
