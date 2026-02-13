@@ -36,13 +36,4 @@ return new class extends Migration
             $table->dropColumnIfExists('cycle_number');
         });
     }
-            $table->dropColumn([
-                'infinite_recurrence', 
-                'recurrence_period', 
-                'total_cycles',
-                'is_recurring',
-                'cycle_number'
-            ]);
-        });
-    }
 };

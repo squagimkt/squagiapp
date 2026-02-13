@@ -45,6 +45,28 @@
             >
               Histórico
             </Link>
+            <Link
+              :href="`/admin/leads/${lead.id}/reminders`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'reminders'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Lembretes
+            </Link>
+            <Link
+              :href="`/admin/leads/${lead.id}/quotes`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'quotes'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Orçamentos
+            </Link>
             <button
               @click="handleDelete"
               class="px-2.5 py-2 rounded text-sm text-left transition-colors text-red-400 hover:bg-red-900/30 w-full"
@@ -58,19 +80,19 @@
       <!-- Main content column -->
       <div class="flex-1">
         <!-- Mobile header (only visible on small screens) -->
-        <div class="px-4 md:hidden mb-4">
-          <h2 class="text-lg font-semibold text-white truncate mb-2">
+        <div class="px-2 sm:px-4 md:hidden mb-4 overflow-x-hidden w-full">
+          <h2 class="text-base sm:text-lg font-semibold text-white truncate mb-2">
             {{ lead.first_name }} {{ lead.last_name }}
           </h2>
 
-          <nav class="flex space-x-4">
+          <nav class="flex flex-col space-y-1 w-full bg-[#121212] border-b border-neutral-800/50 p-2 sm:p-3 rounded-sm">
             <Link
               :href="`/admin/leads/${lead.id}/show`"
               :class="[
-                'px-3 py-1.5 rounded text-sm transition-colors',
+                'px-2 sm:px-3 py-1.5 rounded text-xs sm:text-sm transition-colors w-full',
                 current === 'show'
                   ? 'bg-neutral-800 text-white'
-                  : 'text-neutral-400 hover:text-white'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800'
               ]"
             >
               Dados
@@ -78,10 +100,10 @@
             <Link
               :href="`/admin/leads/${lead.id}/company`"
               :class="[
-                'px-3 py-1.5 rounded text-sm transition-colors',
+                'px-2 sm:px-3 py-1.5 rounded text-xs sm:text-sm transition-colors w-full',
                 current === 'company'
                   ? 'bg-neutral-800 text-white'
-                  : 'text-neutral-400 hover:text-white'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800'
               ]"
             >
               Empresa
@@ -89,17 +111,39 @@
             <Link
               :href="`/admin/leads/${lead.id}/history`"
               :class="[
-                'px-3 py-1.5 rounded text-sm transition-colors',
+                'px-2 sm:px-3 py-1.5 rounded text-xs sm:text-sm transition-colors w-full',
                 current === 'history'
                   ? 'bg-neutral-800 text-white'
-                  : 'text-neutral-400 hover:text-white'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800'
               ]"
             >
               Histórico
             </Link>
+            <Link
+              :href="`/admin/leads/${lead.id}/reminders`"
+              :class="[
+                'px-2 sm:px-3 py-1.5 rounded text-xs sm:text-sm transition-colors w-full',
+                current === 'reminders'
+                  ? 'bg-neutral-800 text-white'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800'
+              ]"
+            >
+              Lembretes
+            </Link>
+            <Link
+              :href="`/admin/leads/${lead.id}/quotes`"
+              :class="[
+                'px-2 sm:px-3 py-1.5 rounded text-xs sm:text-sm transition-colors w-full',
+                current === 'quotes'
+                  ? 'bg-neutral-800 text-white'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800'
+              ]"
+            >
+              Orçamentos
+            </Link>
             <button
               @click="handleDelete"
-              class="px-3 py-1.5 rounded text-sm transition-colors text-red-400 hover:bg-red-900/30"
+              class="px-2 sm:px-3 py-1.5 rounded text-xs sm:text-sm transition-colors text-red-400 hover:bg-red-900/30 w-full text-left"
             >
               Deletar
             </button>

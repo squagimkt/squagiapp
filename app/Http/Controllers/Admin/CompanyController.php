@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Company;
+use App\Models\Invoice;
 use App\Enums\StatusEnum;
 
 class CompanyController extends Controller
@@ -322,12 +323,12 @@ class CompanyController extends Controller
         $allExpenses = $statsQuery->get();
         $statistics = [
             'total' => $allExpenses->count(),
-            'pending' => $allExpenses->where('status', StatusEnum::EXPENSE_PENDING)->count(),
-            'paid' => $allExpenses->where('status', StatusEnum::EXPENSE_PAID)->count(),
-            'overdue' => $allExpenses->where('status', StatusEnum::EXPENSE_PENDING)->where('payment_limit_date', '<', now())->count(),
+            'pending' => $allExpenses->filter(fn($exp) => $exp->status === StatusEnum::EXPENSE_PENDING)->count(),
+            'paid' => $allExpenses->filter(fn($exp) => $exp->status === StatusEnum::EXPENSE_PAID)->count(),
+            'overdue' => $allExpenses->filter(fn($exp) => $exp->status === StatusEnum::EXPENSE_PENDING && $exp->payment_limit_date < now())->count(),
             'total_value' => $allExpenses->sum('value'),
-            'pending_value' => $allExpenses->where('status', StatusEnum::EXPENSE_PENDING)->sum('value'),
-            'paid_value' => $allExpenses->where('status', StatusEnum::EXPENSE_PAID)->sum('value'),
+            'pending_value' => $allExpenses->filter(fn($exp) => $exp->status === StatusEnum::EXPENSE_PENDING)->sum('value'),
+            'paid_value' => $allExpenses->filter(fn($exp) => $exp->status === StatusEnum::EXPENSE_PAID)->sum('value'),
         ];
 
         return Inertia::render('admin/company/expenses', [
@@ -463,12 +464,12 @@ class CompanyController extends Controller
         $allEstimates = $statsQuery->get();
         $statistics = [
             'total' => $allEstimates->count(),
-            'pending' => $allEstimates->where('status', 'pending')->count(),
-            'approved' => $allEstimates->where('status', 'accepted')->count(),
-            'rejected' => $allEstimates->where('status', 'rejected')->count(),
+            'pending' => $allEstimates->filter(fn($est) => $est->status === 'pending')->count(),
+            'approved' => $allEstimates->filter(fn($est) => $est->status === 'accepted')->count(),
+            'rejected' => $allEstimates->filter(fn($est) => $est->status === 'rejected')->count(),
             'total_value' => $allEstimates->sum('total'),
-            'pending_value' => $allEstimates->where('status', 'pending')->sum('total'),
-            'approved_value' => $allEstimates->where('status', 'accepted')->sum('total'),
+            'pending_value' => $allEstimates->filter(fn($est) => $est->status === 'pending')->sum('total'),
+            'approved_value' => $allEstimates->filter(fn($est) => $est->status === 'accepted')->sum('total'),
         ];
 
         return Inertia::render('admin/company/estimates', [
@@ -477,6 +478,64 @@ class CompanyController extends Controller
             'statistics' => $statistics,
             'filters' => $filters,
         ]);
+    }
+
+    private function buildCompanyInvoicesQuery(Company $company, array $filters)
+    {
+        $query = $company->invoices();
+
+        // Search by id, hash, number or description
+        if ($filters['q']) {
+            $q = $filters['q'];
+            $query->where(function ($qb) use ($q) {
+                $qb->where('id', 'like', "%{$q}%")
+                    ->orWhere('hash', 'like', "%{$q}%")
+                    ->orWhere('clientnote', 'like', "%{$q}%")
+                    ->orWhere('adminnote', 'like', "%{$q}%");
+            });
+        }
+
+        // Filter by status
+        if ($filters['status']) {
+            $status = $filters['status'];
+            if ($status === 'atrasado') {
+                $query->where('status', StatusEnum::INVOICE_PENDING)
+                    ->where('duedate', '<', now());
+            } elseif ($status === 'partial' || $status === 'parcial') {
+                // Faturas com pagamentos parciais
+                $query->whereExists(function ($sub) {
+                    $sub->selectRaw('SUM(invoice_payments.value)')
+                        ->from('invoice_payments')
+                        ->whereColumn('invoice_payments.invoice_id', 'invoices.id')
+                        ->havingRaw('SUM(invoice_payments.value) > 0 AND SUM(invoice_payments.value) < invoices.total');
+                });
+            } elseif ($status === 'pending' || $status === 'pendente') {
+                // Pendente: inclui tanto pendentes quanto parciais
+                $query->where(function ($q) {
+                    $q->where('status', StatusEnum::INVOICE_PENDING)
+                        ->orWhereExists(function ($sub) {
+                            $sub->selectRaw('SUM(invoice_payments.value)')
+                                ->from('invoice_payments')
+                                ->whereColumn('invoice_payments.invoice_id', 'invoices.id')
+                                ->havingRaw('SUM(invoice_payments.value) > 0 AND SUM(invoice_payments.value) < invoices.total');
+                        });
+                });
+            } else {
+                $query->where('status', $status);
+            }
+        }
+
+        // Filter by type
+        if ($filters['type']) {
+            $query->where('type', $filters['type']);
+        }
+
+        // Filter by date range
+        if ($filters['dateStart'] && $filters['dateEnd']) {
+            $query->whereBetween('duedate', [$filters['dateStart'], $filters['dateEnd']]);
+        }
+
+        return $query;
     }
 
     /**
@@ -502,105 +561,30 @@ class CompanyController extends Controller
             'perPage' => (int) $request->input('perPage', 25),
         ];
 
-        $query = $company->invoices()->with(['payments', 'asaas']);
-
-        // Search by id, hash, number or description
-        if ($filters['q']) {
-            $q = $filters['q'];
-            $query->where(function ($qb) use ($q) {
-                $qb->where('id', 'like', "%{$q}%")
-                    ->orWhere('hash', 'like', "%{$q}%")
-                    ->orWhere('clientnote', 'like', "%{$q}%")
-                    ->orWhere('adminnote', 'like', "%{$q}%");
-            });
-        }
-
-        // Filter by status
-        if ($filters['status']) {
-            $status = $filters['status'];
-            if ($status === 'atrasado') {
-                $query->where('status', StatusEnum::INVOICE_PENDING)
-                    ->where('duedate', '<', now());
-            } elseif ($status === 'partial' || $status === 'parcial') {
-                // Faturas com pagamentos parciais (valor pago > 0 e < total)
-                $query->whereExists(function ($sub) {
-                    $sub->selectRaw('SUM(invoice_payments.value)')
-                        ->from('invoice_payments')
-                        ->whereColumn('invoice_payments.invoice_id', 'invoices.id')
-                        ->havingRaw('SUM(invoice_payments.value) > 0 AND SUM(invoice_payments.value) < invoices.total');
-                });
-            } elseif ($status === 'pending' || $status === 'pendente') {
-                // Pendente: inclui tanto pendentes quanto parciais (ambos têm pendência)
-                $query->where(function ($q) {
-                    // Status pending
-                    $q->where('status', StatusEnum::INVOICE_PENDING)
-                        // OU tenha pagamento parcial
-                        ->orWhereExists(function ($sub) {
-                            $sub->selectRaw('SUM(invoice_payments.value)')
-                                ->from('invoice_payments')
-                                ->whereColumn('invoice_payments.invoice_id', 'invoices.id')
-                                ->havingRaw('SUM(invoice_payments.value) > 0 AND SUM(invoice_payments.value) < invoices.total');
-                        });
-                });
-            } else {
-                $query->where('status', $status);
-            }
-        }
-
-        // Filter by type
-        if ($filters['type']) {
-            $query->where('type', $filters['type']);
-        }
-
-        // Filter by date range
-        if ($filters['dateStart'] && $filters['dateEnd']) {
-            $query->whereBetween('duedate', [$filters['dateStart'], $filters['dateEnd']]);
-        }
-
-        // Clone query AFTER filters for statistics
-        $statsQuery = clone $query;
-
-        $orderedQuery = $query->orderBy('duedate', 'desc');
+        // Build query with filters - use same relationships as InvoiceController
+        $query = $this->buildCompanyInvoicesQuery($company, $filters);
+        $orderedQuery = $query->with(['payments', 'asaas', 'company', 'lead'])->orderBy('created_at', 'desc');
 
         // Se perPage é 0 ou negativo, retorna todos os registros sem paginação
         if ($filters['perPage'] <= 0) {
             $invoicesCollection = $orderedQuery->get();
+            
+            // Map invoices to add calculated status_label (same as InvoiceController)
+            $invoicesCollection = $invoicesCollection->map(function ($invoice) {
+                $paidValue = $invoice->payments ? $invoice->payments->sum('value') : 0;
+                
+                // Determine status_label: calculates 'partial' if partially paid
+                $statusLabel = $invoice->status;
+                if ($statusLabel === StatusEnum::INVOICE_PENDING && $paidValue > 0.01 && $paidValue < $invoice->total) {
+                    $statusLabel = 'partial';
+                }
+                
+                $invoice->status_label = $statusLabel;
+                return $invoice;
+            });
 
-            $invoicesData = [
-                'data' => collect($invoicesCollection)->map(function ($invoice) {
-                    $balance = $invoice->total - $invoice->payments->sum('value');
-                    $paidValue = $invoice->payments->sum('value');
-                    
-                    // Determine status_label: calculates 'partial' if partially paid
-                    $statusLabel = $invoice->status;
-                    if ($statusLabel === StatusEnum::INVOICE_PENDING && $paidValue > 0.01 && $paidValue < $invoice->total) {
-                        $statusLabel = 'partial';
-                    }
-                    
-                    return [
-                        'id' => $invoice->id,
-                        'hash' => $invoice->hash,
-                        'type' => $invoice->type,
-                        'status' => $invoice->status,
-                        'status_label' => $statusLabel,
-                        'date' => $invoice->created_at,
-                        'duedate' => $invoice->duedate,
-                        'duedate_formatted' => $invoice->duedate 
-                            ? \Carbon\Carbon::parse($invoice->duedate)->format('d/m/Y') 
-                            : null,
-                        'total' => $invoice->total,
-                        'total_formatted' => 'R$ ' . number_format($invoice->total, 2, ',', '.'),
-                        'balance' => $balance,
-                        'balance_formatted' => 'R$ ' . number_format($balance, 2, ',', '.'),
-                        'paid_value' => $paidValue,
-                        'paid_value_formatted' => 'R$ ' . number_format($paidValue, 2, ',', '.'),
-                        'is_overdue' => $invoice->status === StatusEnum::INVOICE_PENDING && $invoice->duedate < now(),
-                        'asaas_status' => $invoice->asaas?->status ?? null,
-                        'asaas_url' => $invoice->asaas?->asaas_invoice_url ?? null,
-                        'client_note' => $invoice->clientnote,
-                        'admin_note' => $invoice->adminnote,
-                    ];
-                }),
+            $invoices = [
+                'data' => $invoicesCollection->toArray(),
                 'meta' => [
                     'current_page' => 1,
                     'last_page' => 1,
@@ -611,71 +595,68 @@ class CompanyController extends Controller
                 ],
             ];
         } else {
-            $paginatedInvoices = $orderedQuery->paginate($filters['perPage'], ['*'], 'page', max(1, (int) $request->input('page', 1)));
+            $invoices = $orderedQuery->paginate($filters['perPage'], ['*'], 'page', max(1, (int) $request->input('page', 1)));
+            
+            // Map invoices to add calculated status_label (same as InvoiceController)
+            $invoices->getCollection()->transform(function ($invoice) {
+                $paidValue = $invoice->payments ? $invoice->payments->sum('value') : 0;
+                
+                // Determine status_label: calculates 'partial' if partially paid
+                $statusLabel = $invoice->status;
+                if ($statusLabel === StatusEnum::INVOICE_PENDING && $paidValue > 0.01 && $paidValue < $invoice->total) {
+                    $statusLabel = 'partial';
+                }
+                
+                $invoice->status_label = $statusLabel;
+                return $invoice;
+            });
+        }
 
-            // Converter para o mesmo formato
-            $invoicesData = [
-                'data' => collect($paginatedInvoices->items())->map(function ($invoice) {
-                    $balance = $invoice->total - $invoice->payments->sum('value');
-                    $paidValue = $invoice->payments->sum('value');
-                    
-                    // Determine status_label: calculates 'partial' if partially paid
-                    $statusLabel = $invoice->status;
-                    if ($statusLabel === StatusEnum::INVOICE_PENDING && $paidValue > 0.01 && $paidValue < $invoice->total) {
-                        $statusLabel = 'partial';
-                    }
-                    
-                    return [
-                        'id' => $invoice->id,
-                        'hash' => $invoice->hash,
-                        'type' => $invoice->type,
-                        'status' => $invoice->status,
-                        'status_label' => $statusLabel,
-                        'date' => $invoice->created_at,
-                        'duedate' => $invoice->duedate,
-                        'duedate_formatted' => $invoice->duedate 
-                            ? \Carbon\Carbon::parse($invoice->duedate)->format('d/m/Y') 
-                            : null,
-                        'total' => $invoice->total,
-                        'total_formatted' => 'R$ ' . number_format($invoice->total, 2, ',', '.'),
-                        'balance' => $balance,
-                        'balance_formatted' => 'R$ ' . number_format($balance, 2, ',', '.'),
-                        'paid_value' => $paidValue,
-                        'paid_value_formatted' => 'R$ ' . number_format($paidValue, 2, ',', '.'),
-                        'is_overdue' => $invoice->status === StatusEnum::INVOICE_PENDING && $invoice->duedate < now(),
-                        'asaas_status' => $invoice->asaas?->status ?? null,
-                        'asaas_url' => $invoice->asaas?->asaas_invoice_url ?? null,
-                        'client_note' => $invoice->clientnote,
-                        'admin_note' => $invoice->adminnote,
-                    ];
-                }),
-                'meta' => [
-                    'current_page' => $paginatedInvoices->currentPage(),
-                    'last_page' => $paginatedInvoices->lastPage(),
-                    'per_page' => $paginatedInvoices->perPage(),
-                    'total' => $paginatedInvoices->total(),
-                    'from' => $paginatedInvoices->firstItem() ?? 0,
-                    'to' => $paginatedInvoices->lastItem() ?? 0,
-                ],
+        // Calculate statistics using the same filters
+        try {
+            $statsQuery = $this->buildCompanyInvoicesQuery($company, $filters);
+            
+            // Get total count
+            $total = (clone $statsQuery)->count();
+            
+            // Get stats by status using database queries
+            $pending = (clone $statsQuery)->where('status', StatusEnum::INVOICE_PENDING)->count();
+            $paid = (clone $statsQuery)->where('status', StatusEnum::INVOICE_PAID)->count();
+            $cancelled = (clone $statsQuery)->where('status', StatusEnum::INVOICE_CANCELED)->count();
+            
+            // Get overdue and sum calculations
+            $overdue = (clone $statsQuery)->where('status', StatusEnum::INVOICE_PENDING)->where('duedate', '<', now())->count();
+            $totalValue = (clone $statsQuery)->sum('total');
+            $pendingValue = (clone $statsQuery)->where('status', StatusEnum::INVOICE_PENDING)->sum('total');
+            $paidValue = (clone $statsQuery)->where('status', StatusEnum::INVOICE_PAID)->sum('total');
+            
+            $statistics = [
+                'total' => $total,
+                'pending' => $pending,
+                'paid' => $paid,
+                'cancelled' => $cancelled,
+                'overdue' => $overdue,
+                'total_value' => $totalValue,
+                'pending_value' => $pendingValue,
+                'paid_value' => $paidValue,
+            ];
+        } catch (\Exception $e) {
+            // Fallback if statistics calculation fails
+            $statistics = [
+                'total' => 0,
+                'pending' => 0,
+                'paid' => 0,
+                'cancelled' => 0,
+                'overdue' => 0,
+                'total_value' => 0,
+                'pending_value' => 0,
+                'paid_value' => 0,
             ];
         }
 
-        // Calculate statistics based on filters
-        $allInvoices = $statsQuery->get();
-        $statistics = [
-            'total' => $allInvoices->count(),
-            'pending' => $allInvoices->where('status', StatusEnum::INVOICE_PENDING)->count(),
-            'paid' => $allInvoices->where('status', StatusEnum::INVOICE_PAID)->count(),
-            'cancelled' => $allInvoices->where('status', StatusEnum::INVOICE_CANCELED)->count(),
-            'overdue' => $allInvoices->where('status', StatusEnum::INVOICE_PENDING)->where('duedate', '<', now())->count(),
-            'total_value' => $allInvoices->sum('total'),
-            'pending_value' => $allInvoices->where('status', StatusEnum::INVOICE_PENDING)->sum('total'),
-            'paid_value' => $allInvoices->where('status', StatusEnum::INVOICE_PAID)->sum('total'),
-        ];
-
         return Inertia::render('admin/company/invoices', [
             'company' => $company,
-            'invoices' => $invoicesData,
+            'invoices' => $invoices,
             'statistics' => $statistics,
             'filters' => $filters,
         ]);

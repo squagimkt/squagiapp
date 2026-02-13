@@ -170,16 +170,10 @@
 
         <!-- Paginação - Desabilitada quando perPage é 0 (Todos) -->
         <div v-if="invoices.meta.last_page > 1 && parseInt(filters.perPage) > 0" class="mt-4 flex justify-center">
-          <div class="flex flex-col items-center gap-3">
-            <div class="flex items-center gap-2">
-              <button @click="changePage(invoices.meta.current_page - 1)" :disabled="invoices.meta.current_page === 1" class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600" :class="invoices.meta.current_page === 1 ? 'text-neutral-500' : 'text-neutral-300 hover:bg-neutral-700'">«</button>
-              <div class="flex gap-2">
-                <button v-for="page in paginationPages" :key="page" @click="changePage(page)" class="w-8 h-8 flex items-center justify-center rounded text-sm font-medium" :class="page === invoices.meta.current_page ? 'bg-blue-600 text-white' : 'bg-transparent border border-neutral-600 text-neutral-300 hover:bg-neutral-700'">{{ page }}</button>
-              </div>
-              <button @click="changePage(invoices.meta.current_page + 1)" :disabled="invoices.meta.current_page === invoices.meta.last_page" class="w-8 h-8 flex items-center justify-center rounded text-sm disabled:opacity-30 disabled:cursor-not-allowed bg-transparent border border-neutral-600" :class="invoices.meta.current_page === invoices.meta.last_page ? 'text-neutral-500' : 'text-neutral-300 hover:bg-neutral-700'">»</button>
-            </div>
-            <div class="text-xs md:text-sm text-neutral-300 text-center">Mostrando {{ invoices.meta.from }}-{{ invoices.meta.to }} de {{ invoices.meta.total }} registros</div>
-          </div>
+          <PaginationControl 
+            :meta="{ current_page: metaSafe.current_page, last_page: metaSafe.last_page, total: metaSafe.total, per_page: metaSafe.per_page, from: metaSafe.from, to: metaSafe.to }" 
+            @pagechange="changePage"
+          />
         </div>
 
         <!-- Teleport actions menu -->
@@ -207,72 +201,167 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick, defineAsyncComponent } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import { Head } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/AppLayout.vue'
 import CompanyLayout from '@/components/CompanyLayout.vue'
 import DateRangePicker from '@/components/DateRangePicker.vue'
-import StatusBadge from '@/components/admin/StatusBadge.vue'
+import PaginationControl from '@/components/PaginationControl.vue'
 
 const page = usePage()
 const showStatistics = ref(false)
 
+const DEFAULT_INVOICES_META = { current_page: 1, last_page: 1, total: 0, per_page: 10, from: 0, to: 0 }
+
 const company = computed(() => (page.props as any).company || {})
+
+// Defensive invoices computed: normalize several possible paginator shapes
 const invoices = computed(() => {
-  const inv = (page.props as any).invoices || { data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 10, from: 0, to: 0 } }
-  // Debug: log primeiro item para verificar campos
-  if (inv.data && inv.data.length > 0) {
-    console.log('Invoice data sample:', inv.data[0])
-    console.log('Invoice keys:', Object.keys(inv.data[0]))
+  const p = (page.props as any).invoices
+  const meta = { ...DEFAULT_INVOICES_META }
+  let data: any[] = []
+
+  if (!p) return { data, meta }
+
+  // If already shaped like { data, meta }
+  if (Array.isArray(p.data)) {
+    data = p.data
+    const m = p.meta || {}
+    meta.current_page = m.current_page ?? m.currentPage ?? p.current_page ?? p.currentPage ?? meta.current_page
+    meta.last_page = m.last_page ?? m.lastPage ?? p.last_page ?? p.lastPage ?? meta.last_page
+    meta.per_page = m.per_page ?? m.perPage ?? p.per_page ?? p.perPage ?? meta.per_page
+    meta.total = m.total ?? p.total ?? meta.total
+    meta.from = m.from ?? p.from ?? meta.from
+    meta.to = m.to ?? p.to ?? meta.to
+    return { data, meta }
   }
-  return inv
+
+  // If `p` itself is an array
+  if (Array.isArray(p)) {
+    data = p
+    return { data, meta }
+  }
+
+  // Fallback: try to pull list from common keys
+  if (Array.isArray((p as any).results)) {
+    data = (p as any).results
+  } else if (Array.isArray((p as any).items)) {
+    data = (p as any).items
+  }
+
+  meta.current_page = p.current_page ?? p.currentPage ?? meta.current_page
+  meta.last_page = p.last_page ?? p.lastPage ?? meta.last_page
+  meta.per_page = p.per_page ?? p.perPage ?? meta.per_page
+  meta.total = p.total ?? meta.total
+  meta.from = p.from ?? meta.from
+  meta.to = p.to ?? meta.to
+
+  return { data, meta }
 })
-const statistics = computed(() => (page.props as any).statistics || { total: 0, pending: 0, paid: 0, overdue: 0 })
+
+// Safe meta wrapper to avoid undefined fields when backend returns different shapes
+const metaSafe = computed(() => {
+  const m = invoices.value.meta || {} as any
+  return {
+    current_page: m.current_page ?? m.currentPage ?? DEFAULT_INVOICES_META.current_page,
+    last_page: m.last_page ?? m.lastPage ?? DEFAULT_INVOICES_META.last_page,
+    per_page: m.per_page ?? m.perPage ?? DEFAULT_INVOICES_META.per_page,
+    total: m.total ?? DEFAULT_INVOICES_META.total,
+    from: m.from ?? DEFAULT_INVOICES_META.from,
+    to: m.to ?? DEFAULT_INVOICES_META.to,
+  }
+})
+
+const statistics = computed(() => (page.props as any).statistics || { total: 0, pending: 0, paid: 0, cancelled: 0, overdue: 0, total_value: 0, pending_value: 0, paid_value: 0 })
 
 const initFilters = (page.props as any).filters || {}
-const filters = ref({
-  q: initFilters.q || '',
-  status: initFilters.status || '',
-  type: initFilters.type || '',
-  dateStart: initFilters.dateStart || '',
-  dateEnd: initFilters.dateEnd || '',
-  perPage: initFilters.perPage !== undefined && initFilters.perPage !== null 
-    ? String(initFilters.perPage)
-    : '25'
-})
 
-watch(() => (page.props as any).filters, (newFilters: any) => {
+const getDefaultFilters = (serverFilters: any = {}) => {
+  const perPageValue = serverFilters.perPage !== undefined && serverFilters.perPage !== null 
+    ? String(serverFilters.perPage)
+    : '25'
+  
+  return {
+    q: serverFilters.q || '',
+    status: serverFilters.status || '',
+    type: serverFilters.type || '',
+    dateStart: serverFilters.dateStart || '',
+    dateEnd: serverFilters.dateEnd || '',
+    perPage: perPageValue
+  }
+}
+
+const filters = ref(getDefaultFilters(initFilters))
+
+watch(() => (page.props as any).filters, (newFilters) => {
   if (newFilters) {
-    const perPageValue = newFilters.perPage !== undefined && newFilters.perPage !== null 
-      ? String(newFilters.perPage)
-      : '25'
-    filters.value = {
-      q: newFilters.q || '',
-      status: newFilters.status || '',
-      type: newFilters.type || '',
-      dateStart: newFilters.dateStart || '',
-      dateEnd: newFilters.dateEnd || '',
-      perPage: perPageValue
-    }
+    filters.value = getDefaultFilters(newFilters)
   }
 }, { immediate: true })
 
-const paginationPages = computed(() => {
-  const total = invoices.value.meta.last_page
-  const current = invoices.value.meta.current_page
-  const pages: number[] = []
-  const maxPages = 5
-  let start = Math.max(1, current - Math.floor(maxPages / 2))
-  const end = Math.min(total, start + maxPages - 1)
-  if (end - start < maxPages - 1) {
-    start = Math.max(1, end - maxPages + 1)
+let searchTimer: number | undefined
+let lastSearchTime = 0
+
+function buildQuery() {
+  const data: Record<string, any> = {}
+  const f = filters.value as Record<string, any>
+
+  // Converter perPage para número - usar ?? em vez de || para permitir 0
+  const perPageNum = f.perPage !== undefined && f.perPage !== null && f.perPage !== '' 
+    ? parseInt(f.perPage) 
+    : 25
+  data.perPage = perPageNum
+  if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
+  if (f.status && String(f.status).trim() !== '') data.status = String(f.status).trim()
+  if (f.type && String(f.type).trim() !== '') data.type = String(f.type).trim()
+  if (f.dateStart) data.dateStart = f.dateStart
+  if (f.dateEnd) data.dateEnd = f.dateEnd
+
+  return data
+}
+
+function search(...args: any[]) {
+  const immediate = args[0] === true
+  if (searchTimer) window.clearTimeout(searchTimer)
+  const run = () => {
+    lastSearchTime = Date.now()
+    router.get(`/admin/companies/${company.value.id}/invoices`, { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
   }
-  for (let i = start; i <= end; i++) {
-    pages.push(i)
+  if (immediate) return run()
+  searchTimer = window.setTimeout(run, 200)
+}
+
+// Handler para ENTER: executa a busca imediatamente
+function handleSearchEnter() {
+  if (searchTimer) window.clearTimeout(searchTimer)
+  lastSearchTime = Date.now()
+  router.get(`/admin/companies/${company.value.id}/invoices`, { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
+}
+
+// Handler para BLUR: executa a busca apenas se não foi feita nos últimos 300ms (ENTER)
+function handleSearchBlur() {
+  const timeSinceLastSearch = Date.now() - lastSearchTime
+  if (timeSinceLastSearch > 300) {
+    if (searchTimer) window.clearTimeout(searchTimer)
+    router.get(`/admin/companies/${company.value.id}/invoices`, { ...buildQuery(), page: 1 }, { preserveState: false, preserveScroll: true, replace: true })
   }
-  return pages
-})
+}
+
+function changePage(pageNum: number) {
+  router.get(`/admin/companies/${company.value.id}/invoices`, { ...buildQuery(), page: pageNum }, { preserveState: false, preserveScroll: true, replace: true })
+}
+
+function goToCreate() { router.visit(`/admin/invoices/create?company_id=${company.value.id}`) }
+function goToEdit(id: number) { router.visit(`/admin/invoices/${id}/edit`) }
+function goToView(hash: string) {
+  if (hash) {
+    window.open(`/invoices/${hash}`, '_blank')
+  }
+}
+function goToCreatePayment(invoiceId: number) {
+  router.visit(`/admin/payments/${invoiceId}/create`)
+}
 
 // Actions menu state
 const openMenuId = ref<number | null>(null)
@@ -309,25 +398,54 @@ function toggleMenu(inv: any, e: MouseEvent) {
   const rect = target.getBoundingClientRect()
   nextTick(() => positionMenu(rect))
 }
-
 function closeMenu() { openMenuId.value = null; currentInvoice.value = null }
 
 const onKeyDown = (ev: KeyboardEvent) => { if (ev.key === 'Escape') closeMenu() }
 const onWindowChange = () => { if (openMenuId.value !== null) closeMenu() }
-
-onMounted(() => { 
+onMounted(() => {
   document.addEventListener('keydown', onKeyDown)
   window.addEventListener('scroll', onWindowChange, true)
   window.addEventListener('resize', onWindowChange)
+  
+  if (!filters.value.perPage) {
+    filters.value.perPage = '25'
+  }
 })
-
 onBeforeUnmount(() => { 
   document.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('scroll', onWindowChange, true)
   window.removeEventListener('resize', onWindowChange)
 })
 
+function normalizeStatus(input: any): string {
+  if (!input && input !== '') return ''
+  return String(input).toLowerCase()
+}
+
+function canPay(inv: any): boolean {
+  const s = normalizeStatus(inv.status_label || inv.status)
+  return s === 'pending' || s === 'pendente' || s === 'partial' || s === 'parcial'
+}
+
+function canDelete(inv: any): boolean {
+  const s = normalizeStatus(inv.status || inv.status_label)
+  return s !== 'paid' && s !== 'pago' && s !== 'canceled' && s !== 'cancelado'
+}
+
+function confirmDelete(id: number) {
+  if (confirm('Tem certeza que deseja excluir esta fatura?')) {
+    router.delete(`/admin/invoices/${id}`, { 
+      preserveScroll: true,
+      preserveState: false,
+      onSuccess: () => { 
+        router.get(`/admin/companies/${company.value.id}/invoices`, {}, { preserveState: false, preserveScroll: true })
+      }
+    })
+  }
+}
+
 function getStatusClass(status: string): string {
+  const s = normalizeStatus(status)
   const classes: Record<string, string> = {
     'pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
@@ -336,23 +454,24 @@ function getStatusClass(status: string): string {
     'canceled': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'cancelado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'partial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
-    'parcial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    'parcial': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400'
   }
-  return classes[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+  return classes[s] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
 
 function getStatusLabel(status: string): string {
-  const labels: Record<string, string> = { 
-    'pending': 'Pendente', 
+  const s = normalizeStatus(status)
+  const labels: Record<string, string> = {
+    'pending': 'Pendente',
     'pendente': 'Pendente',
-    'paid': 'Pago', 
+    'paid': 'Pago',
     'pago': 'Pago',
     'canceled': 'Cancelado',
     'cancelado': 'Cancelado',
     'partial': 'Parcial',
     'parcial': 'Parcial'
   }
-  return labels[status] || status
+  return labels[s] || status
 }
 
 function formatCurrency(value: number): string { 
@@ -362,15 +481,15 @@ function formatCurrency(value: number): string {
 function formatDateShort(date: string | null | undefined): string {
   if (!date) return '-'
   try {
-    // Se já vem formatado (dd/mm/yy ou dd/mm/yyyy), retorna direto
+    // If already formatted (dd/mm/yy or dd/mm/yyyy), return directly
     if (typeof date === 'string' && date.includes('/')) {
       return date
     }
     
-    // Tenta fazer parse da data
+    // Try to parse the date
     const d = new Date(date)
     if (isNaN(d.getTime())) {
-      // Se não conseguir fazer parse, tenta extrair a data se estiver em formato ISO
+      // If parsing fails, try to extract date if in ISO format
       const match = String(date).match(/(\d{4})-(\d{2})-(\d{2})/)
       if (match) {
         const [, year, month, day] = match
@@ -384,131 +503,7 @@ function formatDateShort(date: string | null | undefined): string {
     const yy = String(d.getFullYear()).slice(-2)
     return `${dd}/${mm}/${yy}`
   } catch (e) {
-    console.error('Error formatting date:', date, e)
     return '-'
   }
-}
-
-let searchTimer: number | undefined
-let lastSearchTime = 0
-let enterPressed = false
-
-function buildQuery() {
-  const data: Record<string, any> = {}
-  const f = filters.value as Record<string, any>
-
-  // Converter perPage para número - usar ?? em vez de || para permitir 0
-  const perPageNum = f.perPage !== undefined && f.perPage !== null && f.perPage !== '' 
-    ? parseInt(f.perPage) 
-    : 25
-  data.perPage = perPageNum
-  if (f.q && String(f.q).trim() !== '') data.q = String(f.q).trim()
-  if (f.status && String(f.status).trim() !== '') data.status = String(f.status).trim()
-  if (f.type && String(f.type).trim() !== '') data.type = String(f.type).trim()
-  if (f.dateStart) data.dateStart = f.dateStart
-  if (f.dateEnd) data.dateEnd = f.dateEnd
-  return data
-}
-
-function search(...args: any[]) {
-  const immediate = args[0] === true
-  if (searchTimer) window.clearTimeout(searchTimer)
-  const run = () => {
-    lastSearchTime = Date.now()
-    router.get(`/admin/companies/${company.value.id}/invoices`, { ...buildQuery(), page: 1 }, {
-      preserveState: false,
-      preserveScroll: true,
-      replace: true,
-      only: ['invoices', 'statistics', 'filters']
-    })
-  }
-  if (immediate) return run()
-  searchTimer = window.setTimeout(run, 150)
-}
-
-// Handler para ENTER: executa a busca imediatamente
-function handleSearchEnter() {
-  enterPressed = true
-  if (searchTimer) window.clearTimeout(searchTimer)
-  lastSearchTime = Date.now()
-  router.get(`/admin/companies/${company.value.id}/invoices`, { ...buildQuery(), page: 1 }, {
-    preserveState: false,
-    preserveScroll: true,
-    replace: true,
-    only: ['invoices', 'statistics', 'filters']
-  })
-}
-
-// Handler para BLUR: executa a busca apenas se ENTER não foi pressionado
-function handleSearchBlur() {
-  if (enterPressed) {
-    enterPressed = false
-    return
-  }
-  
-  if (searchTimer) window.clearTimeout(searchTimer)
-  lastSearchTime = Date.now()
-  router.get(`/admin/companies/${company.value.id}/invoices`, { ...buildQuery(), page: 1 }, {
-    preserveState: false,
-    preserveScroll: true,
-    replace: true,
-    only: ['invoices', 'statistics', 'filters']
-  })
-}
-
-function changePage(pageNum: number) {
-  router.get(`/admin/companies/${company.value.id}/invoices`, { ...buildQuery(), page: pageNum }, {
-    preserveState: false,
-    preserveScroll: true,
-    replace: true,
-    only: ['invoices', 'statistics', 'filters']
-  })
-}
-
-function goToEdit(id: number) {
-  router.visit(`/admin/invoices/${id}/edit`)
-}
-
-function goToCreate() {
-  router.visit('/admin/invoices/create')
-}
-
-function goToView(hash: string) {
-  if (hash) {
-    window.open(`/invoices/${hash}`, '_blank')
-  }
-}
-
-function goToCreatePayment(invoiceId: number) {
-  router.visit(`/admin/payments/${invoiceId}/create`)
-}
-
-function canPay(inv: any): boolean {
-  const status = String(inv.status_label || inv.status).toLowerCase()
-  return status === 'pending' || status === 'pendente' || status === 'partial' || status === 'parcial'
-}
-
-function canDelete(inv: any): boolean {
-  const status = String(inv.status).toLowerCase()
-  return status !== 'paid' && status !== 'pago'
-}
-
-function confirmDelete(id: number) {
-  if (confirm('Tem certeza que deseja excluir esta fatura?')) {
-    router.delete(`/admin/invoices/${id}`, { 
-      preserveScroll: true, 
-      onSuccess: () => { changePage(invoices.value.meta.current_page) } 
-    })
-  }
-}
-
-function clearFilters() {
-  filters.value = { q: '', status: '', type: '', dateStart: '', dateEnd: '', perPage: '25' }
-  router.get(`/admin/companies/${company.value.id}/invoices`, {}, {
-    preserveState: false,
-    preserveScroll: true,
-    replace: true,
-    only: ['invoices', 'statistics', 'filters']
-  })
 }
 </script>
