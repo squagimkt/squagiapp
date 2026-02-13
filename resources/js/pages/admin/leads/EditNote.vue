@@ -38,9 +38,6 @@
               <button type="button" @click="deleteNote" class="px-4 sm:px-6 py-2 bg-red-600 hover:bg-red-700 text-white rounded transition text-xs sm:text-sm font-medium">
                 Deletar
               </button>
-              <Link href="/admin/leads/kanban" class="px-4 sm:px-6 py-2 bg-neutral-700 hover:bg-neutral-600 text-white rounded transition text-xs sm:text-sm font-medium">
-                Cancelar
-              </Link>
             </div>
           </form>
         </div>
@@ -109,9 +106,7 @@ function formatDateTime(datetime: string): string {
     const dd = String(d.getDate()).padStart(2, '0')
     const mm = String(d.getMonth() + 1).padStart(2, '0')
     const yyyy = d.getFullYear()
-    const hh = String(d.getHours()).padStart(2, '0')
-    const min = String(d.getMinutes()).padStart(2, '0')
-    return `${dd}/${mm}/${yyyy} às ${hh}:${min}`
+    return `${dd}/${mm}/${yyyy}`
   } catch (e) {
     return '-'
   }
