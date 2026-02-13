@@ -49,17 +49,20 @@ class InvoiceObserver
             return;
         }
 
+        // Check if ONLY status was changed - if so, use professional format. If other fields changed, that's "Atualizado"
+        $isOnlyStatusChange = count($changes) === 1 && isset($changes['status']);
+
         DB::insert('INSERT INTO activity_logs (user_id, user_type, user_name, company_id, action, model_type, model_id, category, description, ip_address, user_agent, lead_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 auth()->id(),
                 'user',
                 auth()->user() ? auth()->user()->first_name . ' ' . auth()->user()->last_name : 'Sistema',
                 auth()->user()?->company_id,
-                'updated',
+                $isOnlyStatusChange ? 'status_changed' : 'updated',
                 Invoice::class,
                 $invoice->id,
                 'invoice',
-                $this->formatInvoiceDescription($invoice, 'updated'),
+                $this->formatInvoiceDescription($invoice, $isOnlyStatusChange ? 'status_changed' : 'updated'),
                 request()->ip(),
                 request()->userAgent(),
                 $leadId,

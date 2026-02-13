@@ -132,11 +132,36 @@ function cleanTitle(title: string): string {
 function getTitleAction(title: string, event?: any): string {
   if (!title) return ''
   
-  // For estimates and invoices: check if it's a status update to "accepted"
-  if ((event?.category === 'estimate' || event?.category === 'invoice') && event?.action === 'updated') {
-    // Check if description contains "Status: Aceito"
-    if (event?.description && event.description.includes('Status: Aceito')) {
-      return 'Aceito'
+  // For estimates and invoices: check if it's a status change action
+  if ((event?.category === 'estimate' || event?.category === 'invoice')) {
+    // If action is status_changed, detect the new status from description
+    if (event?.action === 'status_changed') {
+      // Check if description contains "Status: Aceito"
+      if (event?.description && event.description.includes('Status: Aceito')) {
+        return 'Aceito'
+      }
+      // Check if description contains "Status: Rejeitado"
+      if (event?.description && event.description.includes('Status: Rejeitado')) {
+        return 'Rejeitado'
+      }
+    }
+    
+    // Also support old format: check if it's an updated action with status change
+    if (event?.action === 'updated') {
+      // Check if description contains "Status: Aceito"
+      if (event?.description && event.description.includes('Status: Aceito')) {
+        return 'Aceito'
+      }
+      
+      // Check if description contains status change to "accepted" in the field change format
+      if (event?.description && /depois:\s*accepted/i.test(event.description)) {
+        return 'Aceito'
+      }
+      
+      // Check if description contains status change to "rejected"
+      if (event?.description && /depois:\s*rejected/i.test(event.description)) {
+        return 'Rejeitado'
+      }
     }
   }
   
