@@ -7,7 +7,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Event;
 use App\Models\Expense;
+use App\Models\Note;
 use App\Policies\ExpensePolicy;
+use App\Policies\NotePolicy;
 use App\Events\Webhooks\InvoiceCreated;
 use App\Events\Webhooks\InvoiceUpdated;
 use App\Events\Webhooks\InvoiceDeleted;
@@ -78,5 +80,6 @@ class AppServiceProvider extends ServiceProvider
 
         // Policies
         Gate::policy(Expense::class, ExpensePolicy::class);
+        Gate::policy(Note::class, NotePolicy::class);
     }
 }
