@@ -365,6 +365,9 @@ class InvoiceController extends Controller
                 $invoice->total = max(0, round($invoice->subtotal + $invoice->total_tax - ($invoice->coupon_discount ?? 0) - $discountAmount, 2));
                 $invoice->value = $invoice->total;
                 $invoice->save();
+                
+                // Manually log the activity since we used withoutEvents
+                $this->logInvoiceActivity($invoice, 'created');
             }
 
             // Generate recurring invoices if this is Parcelamento with multiple cycles
@@ -1006,6 +1009,37 @@ class InvoiceController extends Controller
                 'success' => false,
                 'error' => 'Erro ao cancelar assinatura: ' . $e->getMessage()
             ], 500);
+        }
+    }
+
+    /**
+     * Log invoice activity manually when using withoutEvents
+     */
+    private function logInvoiceActivity(Invoice $invoice, string $action): void
+    {
+        try {
+            $leadId = $invoice->lead_id ?? null;
+            
+            \Illuminate\Support\Facades\DB::insert(
+                'INSERT INTO activity_logs (user_id, user_type, user_name, company_id, action, model_type, model_id, category, description, ip_address, user_agent, lead_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [
+                    auth()->id(),
+                    'user',
+                    auth()->user() ? auth()->user()->first_name . ' ' . auth()->user()->last_name : 'Sistema',
+                    auth()->user()?->company_id,
+                    $action,
+                    Invoice::class,
+                    $invoice->id,
+                    'invoice',
+                    'Fatura ' . ($action === 'created' ? 'criada' : 'atualizada') . ': #' . $invoice->id . ' - Status: ' . ($invoice->status ?? 'aberta'),
+                    request()->ip(),
+                    request()->userAgent(),
+                    $leadId,
+                    now(),
+                ]
+            );
+        } catch (\Exception $e) {
+            \Log::error('Failed to log invoice activity', ['exception' => $e->getMessage()]);
         }
     }
 }

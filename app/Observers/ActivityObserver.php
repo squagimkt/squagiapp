@@ -26,7 +26,7 @@ class ActivityObserver
         $user = auth()->user();
         $company = $user?->company;
 
-        $log = ActivityLog::create([
+        $logData = [
             'user_id' => $user?->id,
             'user_type' => $user ? 'user' : 'system',
             'company_id' => $company?->id,
@@ -37,7 +37,14 @@ class ActivityObserver
             'description' => $this->getDescription($model, 'created'),
             'ip_address' => request()?->ip(),
             'user_agent' => request()?->userAgent(),
-        ]);
+        ];
+
+        // Add lead_id if the model has it
+        if ($model->lead_id ?? false) {
+            $logData['lead_id'] = $model->lead_id;
+        }
+
+        $log = ActivityLog::create($logData);
 
         // Store contextual metadata
         $this->storeContextualMetadata($log, $model, 'create');
@@ -72,7 +79,7 @@ class ActivityObserver
             return;
         }
 
-        $log = ActivityLog::create([
+        $logData = [
             'user_id' => $user?->id,
             'user_type' => $user ? 'user' : 'system',
             'company_id' => $company?->id,
@@ -83,7 +90,14 @@ class ActivityObserver
             'description' => $this->getDescription($model, 'updated'),
             'ip_address' => request()?->ip(),
             'user_agent' => request()?->userAgent(),
-        ]);
+        ];
+
+        // Add lead_id if the model has it
+        if ($model->lead_id ?? false) {
+            $logData['lead_id'] = $model->lead_id;
+        }
+
+        $log = ActivityLog::create($logData);
 
         // Log individual field changes
         foreach ($changes as $field => $newValue) {
@@ -123,7 +137,7 @@ class ActivityObserver
         $user = auth()->user();
         $company = $user?->company;
 
-        $log = ActivityLog::create([
+        $logData = [
             'user_id' => $user?->id,
             'user_type' => $user ? 'user' : 'system',
             'company_id' => $company?->id,
@@ -134,7 +148,14 @@ class ActivityObserver
             'description' => $this->getDescription($model, 'deleted'),
             'ip_address' => request()?->ip(),
             'user_agent' => request()?->userAgent(),
-        ]);
+        ];
+
+        // Add lead_id if the model has it
+        if ($model->lead_id ?? false) {
+            $logData['lead_id'] = $model->lead_id;
+        }
+
+        $log = ActivityLog::create($logData);
 
         // Store contextual metadata
         $this->storeContextualMetadata($log, $model, 'delete');
@@ -194,9 +215,9 @@ class ActivityObserver
 
         return match($modelName) {
             'User' => 'usuarios',
-            'Invoice' => 'faturas',
+            'Invoice' => 'invoice',
             'Expense' => 'despesas',
-            'Estimate' => 'orcamentos',
+            'Estimate' => 'estimate',
             'Lead' => 'clientes',
             'Item' => 'itens',
             'LeadSource' => 'fontes',

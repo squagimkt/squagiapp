@@ -403,6 +403,9 @@ class EstimateController extends Controller
                 $estimate->total_tax = round($totalTax, 2);
                 $estimate->total = round(max(0, $subtotal + $totalTax - ($data['discount'] ?? 0)), 2);
                 $estimate->save();
+                
+                // Manually log the activity since we used withoutEvents
+                $this->logEstimateActivity($estimate, 'created');
             }
 
             // 🌟 NOVO CÓDIGO AQUI: Confirma a Transação!
@@ -933,6 +936,37 @@ class EstimateController extends Controller
                 'success' => false,
                 'error' => 'Erro ao reenviar webhook: ' . $e->getMessage(),
             ], 500);
+        }
+    }
+
+    /**
+     * Log estimate activity manually when using withoutEvents
+     */
+    private function logEstimateActivity(\App\Models\Estimate $estimate, string $action): void
+    {
+        try {
+            $leadId = $estimate->lead_id ?? null;
+            
+            \Illuminate\Support\Facades\DB::insert(
+                'INSERT INTO activity_logs (user_id, user_type, user_name, company_id, action, model_type, model_id, category, description, ip_address, user_agent, lead_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [
+                    auth()->id(),
+                    'user',
+                    auth()->user() ? auth()->user()->first_name . ' ' . auth()->user()->last_name : 'Sistema',
+                    auth()->user()?->company_id,
+                    $action,
+                    \App\Models\Estimate::class,
+                    $estimate->id,
+                    'estimate',
+                    'Orçamento ' . ($action === 'created' ? 'criado' : 'atualizado') . ': ORC-' . $estimate->id . ' - Status: ' . ($estimate->status ?? 'pendente'),
+                    request()->ip(),
+                    request()->userAgent(),
+                    $leadId,
+                    now(),
+                ]
+            );
+        } catch (\Exception $e) {
+            \Log::error('Failed to log estimate activity', ['exception' => $e->getMessage()]);
         }
     }
 }
