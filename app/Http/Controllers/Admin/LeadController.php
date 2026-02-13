@@ -714,6 +714,24 @@ class LeadController extends Controller
     }
 
     /**
+     * Update a note
+     */
+    public function updateNote(Request $request, Note $note)
+    {
+        $this->authorize('update', $note);
+
+        $validated = $request->validate([
+            'description' => 'required|string|max:5000',
+        ]);
+
+        $note->update([
+            'description' => $validated['description'],
+        ]);
+
+        return back();
+    }
+
+    /**
      * Delete a note
      */
     public function destroyNote(Note $note)
