@@ -313,14 +313,14 @@ function generateUUID(): string {
 }
 
 // Accept optional initial estimate when reused for editing
-const props = defineProps<{ initialEstimate?: any }>()
+const props = defineProps<{ initialEstimate?: any; initialLeadId?: number | null }>()
 const initialEstimate = props.initialEstimate || null
 const isEdit = computed(() => !!initialEstimate)
 
 // Form fields (reuse invoice-style fields for full parity)
 const form = reactive({
   company_id: null as number | null,
-  lead_id: null as number | null,
+  lead_id: props.initialLeadId || null as number | null,
   type: 'Avulso',
   invoice_date: '',
   due_date: '',

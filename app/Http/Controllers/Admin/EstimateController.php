@@ -220,9 +220,13 @@ class EstimateController extends Controller
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return Inertia::render('admin/estimates/Create');
+        $leadId = $request->query('lead_id');
+        
+        return Inertia::render('admin/estimates/Create', [
+            'initialLeadId' => $leadId ? (int)$leadId : null,
+        ]);
     }
 
     public function store(Request $request)
@@ -240,10 +244,10 @@ class EstimateController extends Controller
                 'type' => 'nullable|string',
                 'company_id' => 'nullable|exists:companies,id',
                 'lead_id' => 'nullable|exists:leads,id',
-                'user_company_id' => 'nullable|exists:companies,id',
+                'user_company_id' => 'nullable|integer',
                 'date' => 'nullable|date',
                 'duedate' => 'nullable|date',
-                'status' => 'nullable|string|in:pendente,accepted,rejected,expired',
+                'status' => 'nullable|string|in:pendente,accepted,rejected,expired,pending',
                 'is_recurring' => 'nullable|boolean',
                 'recurrence_period' => 'nullable|string',
                 'infinite_recurrence' => 'nullable|boolean',
@@ -274,10 +278,28 @@ class EstimateController extends Controller
                 return response()->json(['success' => false, 'error' => 'Informe a empresa ou selecione um lead'], 422);
             }
 
-            // 2. Preencher user_company_id automaticamente se faltar
+            // 2. Determinar user_company_id com lógica correta
             if (empty($data['user_company_id'])) {
-                $user = auth()->user();
-                $data['user_company_id'] = $user->company_id ?? $user->user_company_id ?? 1;
+                // Prioridade 1: Se tem company_id, usa ele
+                if (!empty($data['company_id'])) {
+                    $data['user_company_id'] = $data['company_id'];
+                } 
+                // Prioridade 2: Se tem lead_id, busca a company do lead
+                elseif (!empty($data['lead_id'])) {
+                    $lead = Lead::find($data['lead_id']);
+                    if ($lead && $lead->company_id) {
+                        $data['user_company_id'] = $lead->company_id;
+                    } else {
+                        // Prioridade 3: company do usuário logado
+                        $user = auth()->user();
+                        $data['user_company_id'] = $user->company_id ?? $user->user_company_id ?? 1;
+                    }
+                } 
+                // Prioridade 3: company do usuário logado
+                else {
+                    $user = auth()->user();
+                    $data['user_company_id'] = $user->company_id ?? $user->user_company_id ?? 1;
+                }
             }
 
             // 3. CORREÇÃO DO ERRO ATUAL: total_cycles não pode ser null
@@ -298,7 +320,8 @@ class EstimateController extends Controller
             $data['total_tax'] = $data['total_tax'] ?? 0;
             $data['total'] = $data['total'] ?? 0;
 
-            if (!isset($data['status']) || $data['status'] === null) {
+            // Mapear status: 'pending' ou 'pendente' para StatusEnum::ESTIMATE_PENDING
+            if (!isset($data['status']) || $data['status'] === null || $data['status'] === 'pending' || $data['status'] === 'pendente') {
                 $data['status'] = \App\Enums\StatusEnum::ESTIMATE_PENDING;
             }
 

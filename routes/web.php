@@ -282,8 +282,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/leads/{lead}/show', [\App\Http\Controllers\Admin\LeadController::class, 'show'])->name('leads.show');
     Route::get('/leads/{lead}/company', [\App\Http\Controllers\Admin\LeadController::class, 'company'])->name('leads.company');
     Route::get('/leads/{lead}/quotes', [\App\Http\Controllers\Admin\LeadController::class, 'quotes'])->name('leads.quotes');
+    Route::get('/leads/{lead}/estimates', [\App\Http\Controllers\Admin\LeadController::class, 'estimates'])->name('leads.estimates');
     Route::get('/leads/{lead}/reminders', [\App\Http\Controllers\Admin\LeadController::class, 'reminders'])->name('leads.reminders');
     Route::post('/leads/{lead}/reminders', [\App\Http\Controllers\Admin\LeadController::class, 'storeReminder'])->name('leads.reminders.store');
+    Route::get('/leads/{lead}/historical', [\App\Http\Controllers\Admin\LeadController::class, 'historical'])->name('leads.historical');
     Route::post('/leads', [\App\Http\Controllers\Admin\LeadController::class, 'store'])->name('leads.store');
     Route::patch('/leads/{lead}', [\App\Http\Controllers\Admin\LeadController::class, 'update'])->name('leads.update');
     Route::delete('/leads/{lead}', [\App\Http\Controllers\Admin\LeadController::class, 'destroy'])->name('leads.destroy');

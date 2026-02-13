@@ -8,6 +8,7 @@ use Inertia\Inertia;
 use App\Models\Lead;
 use App\Models\LeadStage;
 use App\Models\Note;
+use App\Models\Task;
 use App\Http\Requests\StoreLeadRequest;
 
 class LeadController extends Controller
@@ -601,6 +602,144 @@ class LeadController extends Controller
         ]);
     }
 
+    public function estimates(Request $request, Lead $lead)
+    {
+        $request->validate([
+            'q' => 'nullable|string|max:255',
+            'status' => 'nullable|string',
+            'type' => 'nullable|string',
+            'dateStart' => 'nullable|date',
+            'dateEnd' => 'nullable|date',
+            'perPage' => 'nullable|integer|in:0,10,25,50,100,1000',
+        ]);
+
+        $filters = [
+            'q' => $request->input('q'),
+            'status' => $request->input('status'),
+            'type' => $request->input('type'),
+            'dateStart' => $request->input('dateStart'),
+            'dateEnd' => $request->input('dateEnd'),
+            'perPage' => (int) $request->input('perPage', 25),
+        ];
+
+        $query = $lead->estimates()->with(['estimateItems', 'lead']);
+
+        // Search by id, hash, or note
+        if ($filters['q']) {
+            $q = $filters['q'];
+            $query->where(function ($qb) use ($q) {
+                $qb->where('id', 'like', "%{$q}%")
+                    ->orWhere('hash', 'like', "%{$q}%")
+                    ->orWhere('client_note', 'like', "%{$q}%")
+                    ->orWhere('admin_note', 'like', "%{$q}%");
+            });
+        }
+
+        // Filter by status
+        if ($filters['status']) {
+            $query->where('status', $filters['status']);
+        }
+
+        // Filter by type
+        if ($filters['type']) {
+            $query->where('type', $filters['type']);
+        }
+
+        // Filter by date range
+        if ($filters['dateStart'] && $filters['dateEnd']) {
+            $query->whereBetween('duedate', [$filters['dateStart'], $filters['dateEnd']]);
+        }
+
+        // Clone query AFTER filters for statistics
+        $statsQuery = clone $query;
+
+        $orderedQuery = $query->orderBy('duedate', 'desc');
+
+        // Se perPage é 0 ou negativo, retorna todos os registros sem paginação
+        if ($filters['perPage'] <= 0) {
+            $estimatesCollection = $orderedQuery->get();
+
+            $estimatesData = [
+                'data' => collect($estimatesCollection)->map(function ($estimate) {
+                    return [
+                        'id' => $estimate->id,
+                        'hash' => $estimate->hash,
+                        'type' => $estimate->type,
+                        'status' => $estimate->status,
+                        'status_label' => $estimate->status,
+                        'date' => $estimate->created_at,
+                        'duedate' => $estimate->duedate,
+                        'duedate_formatted' => $estimate->duedate 
+                            ? \Carbon\Carbon::parse($estimate->duedate)->format('d/m/Y') 
+                            : null,
+                        'total' => $estimate->total,
+                        'total_formatted' => 'R$ ' . number_format($estimate->total, 2, ',', '.'),
+                        'client_note' => $estimate->client_note,
+                        'admin_note' => $estimate->admin_note,
+                    ];
+                }),
+                'meta' => [
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => $estimatesCollection->count(),
+                    'total' => $estimatesCollection->count(),
+                    'from' => 1,
+                    'to' => $estimatesCollection->count(),
+                ],
+            ];
+        } else {
+            $paginatedEstimates = $orderedQuery->paginate($filters['perPage'], ['*'], 'page', max(1, (int) $request->input('page', 1)));
+
+            $estimatesData = [
+                'data' => collect($paginatedEstimates->items())->map(function ($estimate) {
+                    return [
+                        'id' => $estimate->id,
+                        'hash' => $estimate->hash,
+                        'type' => $estimate->type,
+                        'status' => $estimate->status,
+                        'status_label' => $estimate->status,
+                        'date' => $estimate->created_at,
+                        'duedate' => $estimate->duedate,
+                        'duedate_formatted' => $estimate->duedate 
+                            ? \Carbon\Carbon::parse($estimate->duedate)->format('d/m/Y') 
+                            : null,
+                        'total' => $estimate->total,
+                        'total_formatted' => 'R$ ' . number_format($estimate->total, 2, ',', '.'),
+                        'client_note' => $estimate->client_note,
+                        'admin_note' => $estimate->admin_note,
+                    ];
+                }),
+                'meta' => [
+                    'current_page' => $paginatedEstimates->currentPage(),
+                    'last_page' => $paginatedEstimates->lastPage(),
+                    'per_page' => $paginatedEstimates->perPage(),
+                    'total' => $paginatedEstimates->total(),
+                    'from' => $paginatedEstimates->firstItem() ?? 0,
+                    'to' => $paginatedEstimates->lastItem() ?? 0,
+                ],
+            ];
+        }
+
+        // Calculate statistics
+        $allEstimates = $statsQuery->get();
+        $statistics = [
+            'total' => $allEstimates->count(),
+            'pending' => $allEstimates->where('status', 'pending')->count(),
+            'approved' => $allEstimates->where('status', 'accepted')->count(),
+            'rejected' => $allEstimates->where('status', 'rejected')->count(),
+            'total_value' => $allEstimates->sum('total'),
+            'pending_value' => $allEstimates->where('status', 'pending')->sum('total'),
+            'approved_value' => $allEstimates->where('status', 'accepted')->sum('total'),
+        ];
+
+        return Inertia::render('admin/leads/Estimates', [
+            'lead' => $lead,
+            'estimates' => $estimatesData,
+            'statistics' => $statistics,
+            'filters' => $filters,
+        ]);
+    }
+
     public function reminders(Lead $lead)
     {
         $reminders = $lead->reminders()->orderBy('reminder_datetime', 'desc')->get();
@@ -608,6 +747,101 @@ class LeadController extends Controller
         return Inertia::render('admin/leads/Reminders', [
             'lead' => $lead,
             'reminders' => $reminders,
+        ]);
+    }
+
+    public function historical(Lead $lead)
+    {
+        $events = [];
+
+        // Collect notes
+        $notes = $lead->notes()
+            ->select('id', 'description', 'created_at', 'updated_at', 'user_id')
+            ->with('user')
+            ->get();
+        
+        foreach ($notes as $note) {
+            $events[] = [
+                'type' => 'note',
+                'id' => $note->id,
+                'title' => 'Nota adicionada',
+                'description' => $note->description,
+                'timestamp' => $note->created_at,
+                'user' => $note->user ? $note->user->first_name . ' ' . $note->user->last_name : 'Desconhecido',
+            ];
+        }
+
+        // Collect reminders
+        $reminders = $lead->reminders()
+            ->select('id', 'description', 'reminder_datetime', 'created_at', 'user_id', 'sent')
+            ->with('user')
+            ->get();
+        
+        foreach ($reminders as $reminder) {
+            $events[] = [
+                'type' => 'reminder',
+                'id' => $reminder->id,
+                'title' => 'Lembrete criado',
+                'description' => $reminder->description,
+                'timestamp' => $reminder->created_at,
+                'reminder_datetime' => $reminder->reminder_datetime,
+                'sent' => $reminder->sent,
+                'user' => $reminder->user ? $reminder->user->first_name . ' ' . $reminder->user->last_name : 'Desconhecido',
+            ];
+        }
+
+        // Collect estimates
+        $estimates = $lead->estimates()
+            ->select('id', 'hash', 'date', 'duedate', 'total', 'status', 'created_at', 'user_id')
+            ->with('user')
+            ->get();
+        
+        foreach ($estimates as $estimate) {
+            $events[] = [
+                'type' => 'estimate',
+                'id' => $estimate->id,
+                'title' => 'Orçamento criado',
+                'description' => 'Orçamento #' . $estimate->hash,
+                'timestamp' => $estimate->created_at,
+                'hash' => $estimate->hash,
+                'duedate' => $estimate->duedate,
+                'total' => $estimate->total,
+                'status' => $estimate->status,
+                'user' => $estimate->user ? $estimate->user->first_name . ' ' . $estimate->user->last_name : 'Desconhecido',
+            ];
+        }
+
+        // Collect lead status changes from activity log if available
+        $activities = \App\Models\ActivityLog::where('model_type', 'App\\Models\\Lead')
+            ->where('model_id', $lead->id)
+            ->select('id', 'action', 'description', 'category', 'created_at', 'user_id')
+            ->with('user')
+            ->get();
+        
+        foreach ($activities as $activity) {
+            // Avoid duplicates - only add significant changes
+            if (in_array($activity->category, ['lead_status', 'lead_update', 'lead_created'])) {
+                $events[] = [
+                    'type' => 'activity',
+                    'id' => $activity->id,
+                    'title' => $activity->description ?? ucfirst(str_replace('_', ' ', $activity->action)),
+                    'description' => $activity->description,
+                    'timestamp' => $activity->created_at,
+                    'category' => $activity->category,
+                    'action' => $activity->action,
+                    'user' => $activity->user ? $activity->user->first_name . ' ' . $activity->user->last_name : 'Sistema',
+                ];
+            }
+        }
+
+        // Sort by timestamp descending (most recent first)
+        usort($events, function ($a, $b) {
+            return $b['timestamp'] <=> $a['timestamp'];
+        });
+
+        return Inertia::render('admin/leads/Historical', [
+            'lead' => $lead,
+            'events' => $events,
         ]);
     }
 

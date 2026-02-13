@@ -9,7 +9,7 @@
             @click="showAddReminder = !showAddReminder"
             class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-white hover:bg-neutral-100 text-black rounded cursor-pointer transition-colors text-xs sm:text-sm font-medium flex-shrink-0"
           >
-            + Novo
+            Novo
           </button>
         </div>
 
