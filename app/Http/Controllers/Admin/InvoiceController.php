@@ -1019,6 +1019,15 @@ class InvoiceController extends Controller
     {
         try {
             $leadId = $invoice->lead_id ?? null;
+            $status = $this->translateStatus($invoice->status ?? 'aberta');
+            $duedate = $invoice->duedate
+                ? \Carbon\Carbon::parse($invoice->duedate)->format('d/m/Y')
+                : '-';
+            $value = $invoice->value
+                ? 'R$ ' . number_format($invoice->value, 2, ',', '.')
+                : '-';
+
+            $description = "#$invoice->id\nStatus: {$status}\nVencimento: {$duedate}\nValor: {$value}";
             
             \Illuminate\Support\Facades\DB::insert(
                 'INSERT INTO activity_logs (user_id, user_type, user_name, company_id, action, model_type, model_id, category, description, ip_address, user_agent, lead_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -1031,7 +1040,7 @@ class InvoiceController extends Controller
                     Invoice::class,
                     $invoice->id,
                     'invoice',
-                    'Fatura ' . ($action === 'created' ? 'criada' : 'atualizada') . ': #' . $invoice->id . ' - Status: ' . ($invoice->status ?? 'aberta'),
+                    $description,
                     request()->ip(),
                     request()->userAgent(),
                     $leadId,
@@ -1041,5 +1050,28 @@ class InvoiceController extends Controller
         } catch (\Exception $e) {
             \Log::error('Failed to log invoice activity', ['exception' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * Translate invoice status to Portuguese
+     */
+    private function translateStatus(?string $status): string
+    {
+        $statuses = [
+            'open' => 'Aberta',
+            'aberta' => 'Aberta',
+            'pending' => 'Pendente',
+            'pendente' => 'Pendente',
+            'paid' => 'Paga',
+            'paga' => 'Paga',
+            'partial' => 'Parcial',
+            'parcial' => 'Parcial',
+            'overdue' => 'Vencida',
+            'vencida' => 'Vencida',
+            'cancelled' => 'Cancelada',
+            'cancelada' => 'Cancelada',
+        ];
+
+        return $statuses[strtolower($status ?? 'aberta')] ?? ucfirst($status ?? 'Aberta');
     }
 }

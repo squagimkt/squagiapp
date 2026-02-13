@@ -946,6 +946,15 @@ class EstimateController extends Controller
     {
         try {
             $leadId = $estimate->lead_id ?? null;
+            $status = $this->translateStatus($estimate->status ?? 'pendente');
+            $duedate = $estimate->duedate
+                ? \Carbon\Carbon::parse($estimate->duedate)->format('d/m/Y')
+                : '-';
+            $value = $estimate->total
+                ? 'R$ ' . number_format($estimate->total, 2, ',', '.')
+                : '-';
+
+            $description = "ORC-{$estimate->id}\nStatus: {$status}\nVencimento: {$duedate}\nValor: {$value}";
             
             \Illuminate\Support\Facades\DB::insert(
                 'INSERT INTO activity_logs (user_id, user_type, user_name, company_id, action, model_type, model_id, category, description, ip_address, user_agent, lead_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -958,7 +967,7 @@ class EstimateController extends Controller
                     \App\Models\Estimate::class,
                     $estimate->id,
                     'estimate',
-                    'Orçamento ' . ($action === 'created' ? 'criado' : 'atualizado') . ': ORC-' . $estimate->id . ' - Status: ' . ($estimate->status ?? 'pendente'),
+                    $description,
                     request()->ip(),
                     request()->userAgent(),
                     $leadId,
@@ -968,5 +977,28 @@ class EstimateController extends Controller
         } catch (\Exception $e) {
             \Log::error('Failed to log estimate activity', ['exception' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * Translate estimate status to Portuguese
+     */
+    private function translateStatus(?string $status): string
+    {
+        $statuses = [
+            'pending' => 'Pendente',
+            'pendente' => 'Pendente',
+            'sent' => 'Enviado',
+            'enviado' => 'Enviado',
+            'accepted' => 'Aceito',
+            'aceito' => 'Aceito',
+            'rejected' => 'Rejeitado',
+            'rejeitado' => 'Rejeitado',
+            'expired' => 'Expirado',
+            'expirado' => 'Expirado',
+            'invoiced' => 'Faturado',
+            'faturado' => 'Faturado',
+        ];
+
+        return $statuses[strtolower($status ?? 'pendente')] ?? ucfirst($status ?? 'Pendente');
     }
 }

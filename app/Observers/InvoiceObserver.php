@@ -22,7 +22,7 @@ class InvoiceObserver
                 Invoice::class,
                 $invoice->id,
                 'invoice',
-                'Fatura criada: #' . $invoice->id . ' - Status: ' . ($invoice->status ?? 'aberta'),
+                $this->formatInvoiceDescription($invoice, 'created'),
                 request()->ip(),
                 request()->userAgent(),
                 $leadId,
@@ -37,11 +37,6 @@ class InvoiceObserver
         $leadId = $invoiceFromDb ? $invoiceFromDb->lead_id : $invoice->lead_id;
         
         $changes = $invoice->getChanges();
-        $description = 'Fatura atualizada: #' . $invoice->id;
-        
-        if (array_key_exists('status', $changes)) {
-            $description .= ' - Status alterado para: ' . $invoice->status;
-        }
 
         DB::insert('INSERT INTO activity_logs (user_id, user_type, user_name, company_id, action, model_type, model_id, category, description, ip_address, user_agent, lead_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
@@ -53,7 +48,7 @@ class InvoiceObserver
                 Invoice::class,
                 $invoice->id,
                 'invoice',
-                $description,
+                $this->formatInvoiceDescription($invoice, 'updated'),
                 request()->ip(),
                 request()->userAgent(),
                 $leadId,
@@ -74,7 +69,7 @@ class InvoiceObserver
                 Invoice::class,
                 $invoice->id,
                 'invoice',
-                'Fatura deletada: #' . $invoice->id,
+                $this->formatInvoiceDescription($invoice, 'deleted'),
                 request()->ip(),
                 request()->userAgent(),
                 $invoice->lead_id,
@@ -82,4 +77,44 @@ class InvoiceObserver
             ]
         );
     }
+
+    /**
+     * Format invoice description for activity log
+     */
+    private function formatInvoiceDescription(Invoice $invoice, string $action): string
+    {
+        $status = $this->translateStatus($invoice->status ?? 'aberta');
+        $duedate = $invoice->duedate
+            ? \Carbon\Carbon::parse($invoice->duedate)->format('d/m/Y')
+            : '-';
+        $value = $invoice->value
+            ? 'R$ ' . number_format($invoice->value, 2, ',', '.')
+            : '-';
+
+        return "#$invoice->id\nStatus: {$status}\nVencimento: {$duedate}\nValor: {$value}";
+    }
+
+    /**
+     * Translate invoice status to Portuguese
+     */
+    private function translateStatus(?string $status): string
+    {
+        $statuses = [
+            'open' => 'Aberta',
+            'aberta' => 'Aberta',
+            'pending' => 'Pendente',
+            'pendente' => 'Pendente',
+            'paid' => 'Paga',
+            'paga' => 'Paga',
+            'partial' => 'Parcial',
+            'parcial' => 'Parcial',
+            'overdue' => 'Vencida',
+            'vencida' => 'Vencida',
+            'cancelled' => 'Cancelada',
+            'cancelada' => 'Cancelada',
+        ];
+
+        return $statuses[strtolower($status ?? 'aberta')] ?? ucfirst($status ?? 'Aberta');
+    }
 }
+

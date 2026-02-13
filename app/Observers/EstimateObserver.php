@@ -22,7 +22,7 @@ class EstimateObserver
                 Estimate::class,
                 $estimate->id,
                 'estimate',
-                'Orçamento criado: ORC-' . $estimate->id . ' - Status: ' . ($estimate->status ?? 'pendente'),
+                $this->formatEstimateDescription($estimate, 'created'),
                 request()->ip(),
                 request()->userAgent(),
                 $leadId,
@@ -37,12 +37,7 @@ class EstimateObserver
         $leadId = $estimateFromDb ? $estimateFromDb->lead_id : $estimate->lead_id;
         
         $changes = $estimate->getChanges();
-        $description = 'Orçamento atualizado: ORC-' . $estimate->id;
         
-        if (array_key_exists('status', $changes)) {
-            $description .= ' - Status alterado para: ' . $estimate->status;
-        }
-
         DB::insert('INSERT INTO activity_logs (user_id, user_type, user_name, company_id, action, model_type, model_id, category, description, ip_address, user_agent, lead_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 auth()->id(),
@@ -53,7 +48,7 @@ class EstimateObserver
                 Estimate::class,
                 $estimate->id,
                 'estimate',
-                $description,
+                $this->formatEstimateDescription($estimate, 'updated'),
                 request()->ip(),
                 request()->userAgent(),
                 $leadId,
@@ -74,7 +69,7 @@ class EstimateObserver
                 Estimate::class,
                 $estimate->id,
                 'estimate',
-                'Orçamento deletado: ORC-' . $estimate->id,
+                $this->formatEstimateDescription($estimate, 'deleted'),
                 request()->ip(),
                 request()->userAgent(),
                 $estimate->lead_id,
@@ -82,4 +77,51 @@ class EstimateObserver
             ]
         );
     }
+
+    /**
+     * Format estimate description for activity log
+     */
+    private function formatEstimateDescription(Estimate $estimate, string $action): string
+    {
+        $status = $this->translateStatus($estimate->status ?? 'pendente');
+        $duedate = $estimate->duedate
+            ? \Carbon\Carbon::parse($estimate->duedate)->format('d/m/Y')
+            : '-';
+        $value = $estimate->total
+            ? 'R$ ' . number_format($estimate->total, 2, ',', '.')
+            : '-';
+
+        $actionText = match($action) {
+            'created' => 'criado',
+            'updated' => 'atualizado',
+            'deleted' => 'deletado',
+            default => 'modificado'
+        };
+
+        return "ORC-{$estimate->id}\nStatus: {$status}\nVencimento: {$duedate}\nValor: {$value}";
+    }
+
+    /**
+     * Translate estimate status to Portuguese
+     */
+    private function translateStatus(?string $status): string
+    {
+        $statuses = [
+            'pending' => 'Pendente',
+            'pendente' => 'Pendente',
+            'sent' => 'Enviado',
+            'enviado' => 'Enviado',
+            'accepted' => 'Aceito',
+            'aceito' => 'Aceito',
+            'rejected' => 'Rejeitado',
+            'rejeitado' => 'Rejeitado',
+            'expired' => 'Expirado',
+            'expirado' => 'Expirado',
+            'invoiced' => 'Faturado',
+            'faturado' => 'Faturado',
+        ];
+
+        return $statuses[strtolower($status ?? 'pendente')] ?? ucfirst($status ?? 'Pendente');
+    }
 }
+
