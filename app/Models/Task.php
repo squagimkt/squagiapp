@@ -45,4 +45,10 @@ class Task extends Model
     {
         return $this->hasMany(ColabPayment::class);
     }
+
+    // Notas vinculadas à tarefa
+    public function notes()
+    {
+        return $this->hasMany(Note::class);
+    }
 }

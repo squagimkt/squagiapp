@@ -675,11 +675,22 @@ class LeadController extends Controller
      */
     public function notes(Lead $lead)
     {
-        $notes = $lead->notes()->orderBy('created_at', 'desc')->get();
+        $notes = $lead->notes()->with('task')->orderBy('created_at', 'desc')->get();
+        
+        // Get available tasks - assume tasks are associated through company
+        $tasks = [];
+        if ($lead->company_id) {
+            $tasks = Task::where('company_id', $lead->company_id)
+                ->select('id', 'title')
+                ->orderBy('created_at', 'desc')
+                ->limit(50)
+                ->get();
+        }
         
         return Inertia::render('admin/leads/Notes', [
             'lead' => $lead,
             'notes' => $notes,
+            'availableTasks' => $tasks,
         ]);
     }
 
@@ -690,10 +701,12 @@ class LeadController extends Controller
     {
         $validated = $request->validate([
             'description' => 'required|string|max:5000',
+            'task_id' => 'nullable|exists:tasks,id',
         ]);
 
         $note = $lead->notes()->create([
             'description' => $validated['description'],
+            'task_id' => $validated['task_id'] ?? null,
             'user_id' => auth()->id(),
         ]);
 

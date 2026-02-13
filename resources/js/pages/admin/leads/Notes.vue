@@ -30,6 +30,21 @@
               </label>
             </div>
 
+            <div class="w-full">
+              <label class="block w-full">
+                <span class="text-xs sm:text-sm text-neutral-400">Tarefa (Opcional)</span>
+                <select 
+                  v-model="newNote.task_id"
+                  class="mt-1 w-full px-2 sm:px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white text-xs sm:text-sm box-border"
+                >
+                  <option value="">Nenhuma tarefa</option>
+                  <option v-for="task in availableTasks" :key="task.id" :value="task.id">
+                    {{ task.title }}
+                  </option>
+                </select>
+              </label>
+            </div>
+
             <div class="flex flex-col sm:flex-row gap-2 pt-2 sm:pt-4 w-full">
               <button type="submit" class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition text-xs sm:text-sm font-medium">
                 Salvar Nota
@@ -47,6 +62,9 @@
             <div class="p-2 sm:p-3 md:p-4 rounded border transition bg-neutral-800 border-neutral-700 hover:border-neutral-600 w-full overflow-x-hidden">
               <div class="flex flex-col gap-2 mb-2 sm:mb-3 w-full">
                 <p class="text-neutral-100 text-xs sm:text-sm md:text-base break-words w-full whitespace-pre-wrap">{{ note.description }}</p>
+                <div v-if="note.task" class="flex items-center gap-2 text-xs">
+                  <span class="px-2 py-1 rounded bg-blue-900/30 text-blue-300">📋 {{ note.task.title }}</span>
+                </div>
               </div>
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 text-xs">
                 <span class="text-neutral-400 break-words flex-1 min-w-0">

@@ -12,6 +12,7 @@ class Note extends Model
         'user_id',
         'lead_id',
         'company_id',
+        'task_id',
     ];
 
     protected $casts = [
@@ -41,5 +42,13 @@ class Note extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * Get the task that owns the note.
+     */
+    public function task(): BelongsTo
+    {
+        return $this->belongsTo(Task::class);
     }
 }
