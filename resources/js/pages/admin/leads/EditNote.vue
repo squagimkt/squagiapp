@@ -3,12 +3,6 @@
     <Head :title="`Editar Nota — ${lead.first_name} ${lead.last_name}`" />
     <LeadLayout :lead="lead" current="notes">
       <section class="px-2 sm:px-3 md:px-4 lg:px-6 pt-0 pb-4 md:pb-6 w-full overflow-x-hidden">
-        <div class="mb-4 sm:mb-6">
-          <Link href="/admin/leads/kanban" class="text-white hover:text-neutral-300 transition mb-4 inline-block">
-            ← Voltar
-          </Link>
-        </div>
-
         <div class="bg-neutral-900 p-4 sm:p-6 rounded border border-neutral-700 w-full overflow-x-hidden">
           <h1 class="text-lg sm:text-xl font-semibold text-white mb-6">Editar Nota</h1>
           
