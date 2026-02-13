@@ -7,7 +7,8 @@
           <h1 class="text-base sm:text-lg font-semibold text-white truncate min-w-0">Notas</h1>
           <button 
             @click="showAddNote = !showAddNote"
-            class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-white hover:bg-neutral-100 text-black rounded cursor-pointer transition-colors text-xs sm:text-sm font-medium flex-shrink-0"
+            :disabled="processing"
+            class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-white hover:bg-neutral-100 disabled:bg-neutral-400 disabled:opacity-60 disabled:cursor-not-allowed text-black rounded cursor-pointer transition-colors text-xs sm:text-sm font-medium flex-shrink-0"
           >
             Nova
           </button>
@@ -31,10 +32,19 @@
             </div>
 
             <div class="flex flex-col sm:flex-row gap-2 pt-2 sm:pt-4 w-full">
-              <button type="submit" class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition text-xs sm:text-sm font-medium">
-                Salvar
+              <button 
+                type="submit" 
+                :disabled="processing"
+                class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-blue-900 disabled:opacity-60 disabled:cursor-not-allowed transition text-xs sm:text-sm font-medium"
+              >
+                {{ processing ? 'Salvando...' : 'Salvar' }}
               </button>
-              <button type="button" @click="showAddNote = false" class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-neutral-700 text-white rounded hover:bg-neutral-600 transition text-xs sm:text-sm font-medium">
+              <button 
+                type="button" 
+                @click="showAddNote = false"
+                :disabled="processing"
+                class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-neutral-700 text-white rounded hover:bg-neutral-600 disabled:opacity-60 disabled:cursor-not-allowed transition text-xs sm:text-sm font-medium"
+              >
                 Cancelar
               </button>
             </div>
@@ -97,18 +107,47 @@ const newNote = ref({
   description: ''
 })
 
+// 🔐 Proteção contra duplicidade
+const processing = ref(false)
+const idempotency_key = ref<string>('')
+
+// 🔐 Helper: Gerar UUID v4 para idempotency_key
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
 onMounted(() => {
   notes.value = props.notes || []
 })
 
 function addNote() {
+  // 🔒 PROTEÇÃO 1: Bloquear múltiplos cliques
+  if (processing.value === true) {
+    console.warn('[Note] Requisição já em andamento - múltiplo clique ignorado')
+    return
+  }
+
   if (!newNote.value.description.trim()) {
     toast.error('Descrição é obrigatória')
     return
   }
 
+  // 🔒 PROTEÇÃO 2: Desabilitar botão IMEDIATAMENTE
+  processing.value = true
+
+  // 🔐 PROTEÇÃO 3: Gerar idempotency_key UMA VEZ se não existir
+  if (!idempotency_key.value) {
+    idempotency_key.value = generateUUID()
+    console.log('[Note Create] Idempotency key gerada:', idempotency_key.value)
+  }
+
   router.post(`/admin/leads/${props.lead.id}/notes`, {
     description: newNote.value.description,
+    idempotency_key: idempotency_key.value,
   }, {
     onSuccess: (page) => {
       toast.success('Nota adicionada com sucesso!')
@@ -121,9 +160,13 @@ function addNote() {
         description: ''
       }
       showAddNote.value = false
+      idempotency_key.value = '' // Reset para próxima ação
     },
     onError: () => {
       toast.error('Erro ao adicionar nota')
+    },
+    onFinish: () => {
+      processing.value = false
     }
   })
 }

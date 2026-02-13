@@ -24,6 +24,7 @@ class ActivityLog extends Model
         'related_type',
         'related_model_type',
         'related_model_id',
+        'lead_id',
     ];
 
     // Disable updated_at since migration only has created_at

@@ -7,7 +7,8 @@
           <h1 class="text-base sm:text-lg font-semibold text-white truncate min-w-0">Lembretes</h1>
           <button 
             @click="showAddReminder = !showAddReminder"
-            class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-white hover:bg-neutral-100 text-black rounded cursor-pointer transition-colors text-xs sm:text-sm font-medium flex-shrink-0"
+            :disabled="processing"
+            class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-white hover:bg-neutral-100 disabled:bg-neutral-400 disabled:opacity-60 disabled:cursor-not-allowed text-black rounded cursor-pointer transition-colors text-xs sm:text-sm font-medium flex-shrink-0"
           >
             Novo
           </button>
@@ -43,10 +44,19 @@
             </div>
 
             <div class="flex flex-col sm:flex-row gap-2 pt-2 sm:pt-4 w-full">
-              <button type="submit" class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition text-xs sm:text-sm font-medium">
-                Salvar Lembrete
+              <button 
+                type="submit" 
+                :disabled="processing"
+                class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-blue-900 disabled:opacity-60 disabled:cursor-not-allowed transition text-xs sm:text-sm font-medium"
+              >
+                {{ processing ? 'Salvando...' : 'Salvar Lembrete' }}
               </button>
-              <button type="button" @click="showAddReminder = false" class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-neutral-700 text-white rounded hover:bg-neutral-600 transition text-xs sm:text-sm font-medium">
+              <button 
+                type="button" 
+                @click="showAddReminder = false"
+                :disabled="processing"
+                class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-neutral-700 text-white rounded hover:bg-neutral-600 disabled:opacity-60 disabled:cursor-not-allowed transition text-xs sm:text-sm font-medium"
+              >
                 Cancelar
               </button>
             </div>
@@ -121,6 +131,20 @@ const props = defineProps<{
 const showAddReminder = ref(false)
 const reminders = ref<any[]>(props.reminders || [])
 
+// 🔐 Proteção contra duplicidade
+const processing = ref(false)
+const idempotency_key = ref<string>('')
+const idempotency_key_delete = ref<string>('')
+
+// 🔐 Helper: Gerar UUID v4 para idempotency_key
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
 // Função para obter data/hora atual no formato ISO string sem segundos
 function getDefaultDateTime(): string {
   const now = new Date()
@@ -143,15 +167,31 @@ onMounted(() => {
 })
 
 function addReminder() {
+  // 🔒 PROTEÇÃO 1: Bloquear múltiplos cliques
+  if (processing.value === true) {
+    console.warn('[Reminder] Requisição já em andamento - múltiplo clique ignorado')
+    return
+  }
+
   if (!newReminder.value.description || !newReminder.value.reminder_datetime) {
     toast.error('Descrição e data/hora são obrigatórias')
     return
   }
 
+  // 🔒 PROTEÇÃO 2: Desabilitar botão IMEDIATAMENTE
+  processing.value = true
+
+  // 🔐 PROTEÇÃO 3: Gerar idempotency_key UMA VEZ se não existir
+  if (!idempotency_key.value) {
+    idempotency_key.value = generateUUID()
+    console.log('[Reminder Create] Idempotency key gerada:', idempotency_key.value)
+  }
+
   router.post(`/admin/leads/${props.lead.id}/reminders`, {
     description: newReminder.value.description,
     reminder_datetime: newReminder.value.reminder_datetime,
-    sent: false
+    sent: false,
+    idempotency_key: idempotency_key.value,
   }, {
     onSuccess: (page) => {
       toast.success('Lembrete adicionado com sucesso!')
@@ -167,22 +207,47 @@ function addReminder() {
         reminder_datetime: getDefaultDateTime()
       }
       showAddReminder.value = false
+      idempotency_key.value = '' // Reset para próxima ação
     },
     onError: () => {
       toast.error('Erro ao adicionar lembrete')
+    },
+    onFinish: () => {
+      processing.value = false
     }
   })
 }
 
 function deleteReminder(id: number) {
+  // 🔒 PROTEÇÃO 1: Bloquear múltiplos cliques
+  if (processing.value === true) {
+    console.warn('[Reminder] Requisição já em andamento - múltiplo clique ignorado')
+    return
+  }
+
   if (confirm('Tem certeza que deseja deletar este lembrete?')) {
+    // 🔒 PROTEÇÃO 2: Desabilitar botão IMEDIATAMENTE
+    processing.value = true
+
+    // 🔐 PROTEÇÃO 3: Gerar idempotency_key UMA VEZ se não existir
+    if (!idempotency_key_delete.value) {
+      idempotency_key_delete.value = generateUUID()
+      console.log('[Reminder Delete] Idempotency key gerada:', idempotency_key_delete.value)
+    }
+
     router.delete(`/admin/reminders/${id}`, {
+      idempotency_key: idempotency_key_delete.value,
+    }, {
       onSuccess: () => {
         toast.success('Lembrete deletado com sucesso!')
         reminders.value = reminders.value.filter(r => r.id !== id)
+        idempotency_key_delete.value = '' // Reset para próxima ação
       },
       onError: () => {
         toast.error('Erro ao deletar lembrete')
+      },
+      onFinish: () => {
+        processing.value = false
       }
     })
   }

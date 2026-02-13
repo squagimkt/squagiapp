@@ -14,6 +14,9 @@
           <div v-if="createDropdownOpen" class="absolute right-0 top-full mt-2 w-56 bg-white rounded shadow z-50 overflow-hidden">
             <ul class="text-sm text-neutral-800">
               <li>
+                <button @click.prevent="viewEstimate()" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Ver orçamento</button>
+              </li>
+              <li>
                 <button @click.prevent="submit(true)" class="w-full text-left px-4 py-2 hover:bg-neutral-100">Atualizar e gera fatura</button>
               </li>
               <li>
@@ -693,6 +696,11 @@ function formatCurrency(v: any) {
   }
 }
 
+function viewEstimate() {
+  window.open(`/estimates/${estimate.hash}`, '_blank')
+  createDropdownOpen.value = false
+}
+
 async function submit(registerPayment: boolean = false) {
   // Validar total_cycles antes de submeter
   if (!form.infinite_recurrence && form.total_cycles != null && form.total_cycles < 2) {
@@ -714,13 +722,24 @@ async function submit(registerPayment: boolean = false) {
 
     // Build payload mapped to EstimateController expected fields
     // Keep dates as-is from input (they are already in YYYY-MM-DD format)
+    
+    // Normalizar status para os valores aceitos pelo backend
+    const statusMap: Record<string, string> = {
+      'pending': 'pendente',
+      'pendente': 'pendente',
+      'accepted': 'accepted',
+      'rejected': 'rejected',
+      'expired': 'expired',
+    }
+    const normalizedStatus = statusMap[String(estimate.status || '').toLowerCase()] || 'pendente'
+    
     const payload: any = {
       company_id: form.company_id,
       lead_id: form.lead_id || null,
       type: form.type,
       date: invoice_date || undefined,
       duedate: due_date || undefined,
-      status: estimate.status || 'pendente',
+      status: normalizedStatus,
       // Recurrence: quando recurrence_period = 'none', is_recurring deve ser false
       // Quando tem período definido, is_recurring deve ser true
       is_recurring: form.recurrence_period !== 'none' ? 1 : 0,

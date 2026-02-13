@@ -464,144 +464,6 @@ class LeadController extends Controller
         return response()->json(['conflicts' => []], 200);
     }
 
-    public function quotes(Request $request, Lead $lead)
-    {
-        $request->validate([
-            'q' => 'nullable|string|max:255',
-            'status' => 'nullable|string',
-            'type' => 'nullable|string',
-            'dateStart' => 'nullable|date',
-            'dateEnd' => 'nullable|date',
-            'perPage' => 'nullable|integer|in:0,10,25,50,100,1000',
-        ]);
-
-        $filters = [
-            'q' => $request->input('q'),
-            'status' => $request->input('status'),
-            'type' => $request->input('type'),
-            'dateStart' => $request->input('dateStart'),
-            'dateEnd' => $request->input('dateEnd'),
-            'perPage' => (int) $request->input('perPage', 25),
-        ];
-
-        $query = $lead->estimates()->with(['estimateItems', 'lead']);
-
-        // Search by id, hash, or note
-        if ($filters['q']) {
-            $q = $filters['q'];
-            $query->where(function ($qb) use ($q) {
-                $qb->where('id', 'like', "%{$q}%")
-                    ->orWhere('hash', 'like', "%{$q}%")
-                    ->orWhere('client_note', 'like', "%{$q}%")
-                    ->orWhere('admin_note', 'like', "%{$q}%");
-            });
-        }
-
-        // Filter by status
-        if ($filters['status']) {
-            $query->where('status', $filters['status']);
-        }
-
-        // Filter by type
-        if ($filters['type']) {
-            $query->where('type', $filters['type']);
-        }
-
-        // Filter by date range
-        if ($filters['dateStart'] && $filters['dateEnd']) {
-            $query->whereBetween('duedate', [$filters['dateStart'], $filters['dateEnd']]);
-        }
-
-        // Clone query AFTER filters for statistics
-        $statsQuery = clone $query;
-
-        $orderedQuery = $query->orderBy('duedate', 'desc');
-
-        // Se perPage é 0 ou negativo, retorna todos os registros sem paginação
-        if ($filters['perPage'] <= 0) {
-            $estimatesCollection = $orderedQuery->get();
-
-            $estimatesData = [
-                'data' => collect($estimatesCollection)->map(function ($estimate) {
-                    return [
-                        'id' => $estimate->id,
-                        'hash' => $estimate->hash,
-                        'type' => $estimate->type,
-                        'status' => $estimate->status,
-                        'status_label' => $estimate->status,
-                        'date' => $estimate->created_at,
-                        'duedate' => $estimate->duedate,
-                        'duedate_formatted' => $estimate->duedate 
-                            ? \Carbon\Carbon::parse($estimate->duedate)->format('d/m/Y') 
-                            : null,
-                        'total' => $estimate->total,
-                        'total_formatted' => 'R$ ' . number_format($estimate->total, 2, ',', '.'),
-                        'client_note' => $estimate->client_note,
-                        'admin_note' => $estimate->admin_note,
-                    ];
-                }),
-                'meta' => [
-                    'current_page' => 1,
-                    'last_page' => 1,
-                    'per_page' => $estimatesCollection->count(),
-                    'total' => $estimatesCollection->count(),
-                    'from' => 1,
-                    'to' => $estimatesCollection->count(),
-                ],
-            ];
-        } else {
-            $paginatedEstimates = $orderedQuery->paginate($filters['perPage'], ['*'], 'page', max(1, (int) $request->input('page', 1)));
-
-            $estimatesData = [
-                'data' => collect($paginatedEstimates->items())->map(function ($estimate) {
-                    return [
-                        'id' => $estimate->id,
-                        'hash' => $estimate->hash,
-                        'type' => $estimate->type,
-                        'status' => $estimate->status,
-                        'status_label' => $estimate->status,
-                        'date' => $estimate->created_at,
-                        'duedate' => $estimate->duedate,
-                        'duedate_formatted' => $estimate->duedate 
-                            ? \Carbon\Carbon::parse($estimate->duedate)->format('d/m/Y') 
-                            : null,
-                        'total' => $estimate->total,
-                        'total_formatted' => 'R$ ' . number_format($estimate->total, 2, ',', '.'),
-                        'client_note' => $estimate->client_note,
-                        'admin_note' => $estimate->admin_note,
-                    ];
-                }),
-                'meta' => [
-                    'current_page' => $paginatedEstimates->currentPage(),
-                    'last_page' => $paginatedEstimates->lastPage(),
-                    'per_page' => $paginatedEstimates->perPage(),
-                    'total' => $paginatedEstimates->total(),
-                    'from' => $paginatedEstimates->firstItem() ?? 0,
-                    'to' => $paginatedEstimates->lastItem() ?? 0,
-                ],
-            ];
-        }
-
-        // Calculate statistics
-        $allEstimates = $statsQuery->get();
-        $statistics = [
-            'total' => $allEstimates->count(),
-            'pending' => $allEstimates->where('status', 'pending')->count(),
-            'approved' => $allEstimates->where('status', 'accepted')->count(),
-            'rejected' => $allEstimates->where('status', 'rejected')->count(),
-            'total_value' => $allEstimates->sum('total'),
-            'pending_value' => $allEstimates->where('status', 'pending')->sum('total'),
-            'approved_value' => $allEstimates->where('status', 'accepted')->sum('total'),
-        ];
-
-        return Inertia::render('admin/leads/Quotes', [
-            'lead' => $lead,
-            'estimates' => $estimatesData,
-            'statistics' => $statistics,
-            'filters' => $filters,
-        ]);
-    }
-
     public function estimates(Request $request, Lead $lead)
     {
         $request->validate([
@@ -740,6 +602,144 @@ class LeadController extends Controller
         ]);
     }
 
+    public function invoices(Request $request, Lead $lead)
+    {
+        $request->validate([
+            'q' => 'nullable|string|max:255',
+            'status' => 'nullable|string',
+            'type' => 'nullable|string',
+            'dateStart' => 'nullable|date',
+            'dateEnd' => 'nullable|date',
+            'perPage' => 'nullable|integer|in:0,10,25,50,100,1000',
+        ]);
+
+        $filters = [
+            'q' => $request->input('q'),
+            'status' => $request->input('status'),
+            'type' => $request->input('type'),
+            'dateStart' => $request->input('dateStart'),
+            'dateEnd' => $request->input('dateEnd'),
+            'perPage' => (int) $request->input('perPage', 25),
+        ];
+
+        $query = $lead->invoices()->with(['items', 'lead']);
+
+        // Search by id, hash, or note
+        if ($filters['q']) {
+            $q = $filters['q'];
+            $query->where(function ($qb) use ($q) {
+                $qb->where('id', 'like', "%{$q}%")
+                    ->orWhere('hash', 'like', "%{$q}%")
+                    ->orWhere('clientnote', 'like', "%{$q}%")
+                    ->orWhere('adminnote', 'like', "%{$q}%");
+            });
+        }
+
+        // Filter by status
+        if ($filters['status']) {
+            $query->where('status', $filters['status']);
+        }
+
+        // Filter by type
+        if ($filters['type']) {
+            $query->where('type', $filters['type']);
+        }
+
+        // Filter by date range
+        if ($filters['dateStart'] && $filters['dateEnd']) {
+            $query->whereBetween('duedate', [$filters['dateStart'], $filters['dateEnd']]);
+        }
+
+        // Clone query AFTER filters for statistics
+        $statsQuery = clone $query;
+
+        $orderedQuery = $query->orderBy('duedate', 'desc');
+
+        // Se perPage é 0 ou negativo, retorna todos os registros sem paginação
+        if ($filters['perPage'] <= 0) {
+            $invoicesCollection = $orderedQuery->get();
+
+            $invoicesData = [
+                'data' => collect($invoicesCollection)->map(function ($invoice) {
+                    return [
+                        'id' => $invoice->id,
+                        'hash' => $invoice->hash,
+                        'type' => $invoice->type,
+                        'status' => $invoice->status,
+                        'status_label' => $invoice->status,
+                        'date' => $invoice->created_at,
+                        'duedate' => $invoice->duedate,
+                        'duedate_formatted' => $invoice->duedate 
+                            ? \Carbon\Carbon::parse($invoice->duedate)->format('d/m/Y') 
+                            : null,
+                        'total' => $invoice->total,
+                        'total_formatted' => 'R$ ' . number_format($invoice->total, 2, ',', '.'),
+                        'clientnote' => $invoice->clientnote,
+                        'adminnote' => $invoice->adminnote,
+                    ];
+                }),
+                'meta' => [
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'per_page' => $invoicesCollection->count(),
+                    'total' => $invoicesCollection->count(),
+                    'from' => 1,
+                    'to' => $invoicesCollection->count(),
+                ],
+            ];
+        } else {
+            $paginatedInvoices = $orderedQuery->paginate($filters['perPage'], ['*'], 'page', max(1, (int) $request->input('page', 1)));
+
+            $invoicesData = [
+                'data' => collect($paginatedInvoices->items())->map(function ($invoice) {
+                    return [
+                        'id' => $invoice->id,
+                        'hash' => $invoice->hash,
+                        'type' => $invoice->type,
+                        'status' => $invoice->status,
+                        'status_label' => $invoice->status,
+                        'date' => $invoice->created_at,
+                        'duedate' => $invoice->duedate,
+                        'duedate_formatted' => $invoice->duedate 
+                            ? \Carbon\Carbon::parse($invoice->duedate)->format('d/m/Y') 
+                            : null,
+                        'total' => $invoice->total,
+                        'total_formatted' => 'R$ ' . number_format($invoice->total, 2, ',', '.'),
+                        'clientnote' => $invoice->clientnote,
+                        'adminnote' => $invoice->adminnote,
+                    ];
+                }),
+                'meta' => [
+                    'current_page' => $paginatedInvoices->currentPage(),
+                    'last_page' => $paginatedInvoices->lastPage(),
+                    'per_page' => $paginatedInvoices->perPage(),
+                    'total' => $paginatedInvoices->total(),
+                    'from' => $paginatedInvoices->firstItem() ?? 0,
+                    'to' => $paginatedInvoices->lastItem() ?? 0,
+                ],
+            ];
+        }
+
+        // Calculate statistics
+        $allInvoices = $statsQuery->get();
+        $statistics = [
+            'total' => $allInvoices->count(),
+            'pending' => $allInvoices->where('status', 'pending')->count(),
+            'approved' => $allInvoices->where('status', 'accepted')->count(),
+            'rejected' => $allInvoices->where('status', 'rejected')->count(),
+            'total_value' => $allInvoices->sum('total'),
+            'pending_value' => $allInvoices->where('status', 'pending')->sum('total'),
+            'approved_value' => $allInvoices->where('status', 'accepted')->sum('total'),
+        ];
+
+        return Inertia::render('admin/leads/Invoices', [
+            'lead' => $lead,
+            'invoices' => $invoicesData,
+            'statistics' => $statistics,
+            'filters' => $filters,
+        ]);
+    }
+
     public function reminders(Lead $lead)
     {
         $reminders = $lead->reminders()->orderBy('reminder_datetime', 'desc')->get();
@@ -754,90 +754,101 @@ class LeadController extends Controller
     {
         $events = [];
 
-        // Collect notes
-        $notes = $lead->notes()
-            ->select('id', 'description', 'created_at', 'updated_at', 'user_id')
-            ->with('user')
+        // Collect ALL activities from the activity log for this lead
+        $activities = \App\Models\ActivityLog::where('lead_id', $lead->id)
+            ->select('id', 'action', 'description', 'category', 'created_at', 'user_id', 'user_name', 'model_type', 'model_id')
+            ->with(['user', 'changes'])
+            ->orderBy('created_at', 'desc')
             ->get();
         
-        foreach ($notes as $note) {
-            $events[] = [
-                'type' => 'note',
-                'id' => $note->id,
-                'title' => 'Nota adicionada',
-                'description' => $note->description,
-                'timestamp' => $note->created_at,
-                'user' => $note->user ? $note->user->first_name . ' ' . $note->user->last_name : 'Desconhecido',
-            ];
-        }
-
-        // Collect reminders
-        $reminders = $lead->reminders()
-            ->select('id', 'description', 'reminder_datetime', 'created_at', 'user_id', 'sent')
-            ->with('user')
-            ->get();
+        // Collect reminder IDs to fetch reminder datetimes in bulk
+        $reminderIds = $activities
+            ->where('category', 'reminder')
+            ->pluck('model_id')
+            ->unique()
+            ->toArray();
         
-        foreach ($reminders as $reminder) {
-            $events[] = [
-                'type' => 'reminder',
-                'id' => $reminder->id,
-                'title' => 'Lembrete criado',
-                'description' => $reminder->description,
-                'timestamp' => $reminder->created_at,
-                'reminder_datetime' => $reminder->reminder_datetime,
-                'sent' => $reminder->sent,
-                'user' => $reminder->user ? $reminder->user->first_name . ' ' . $reminder->user->last_name : 'Desconhecido',
-            ];
+        $reminders = [];
+        if (!empty($reminderIds)) {
+            $reminders = \App\Models\Reminder::whereIn('id', $reminderIds)
+                ->select('id', 'reminder_datetime', 'sent')
+                ->get()
+                ->keyBy('id')
+                ->toArray();
         }
-
-        // Collect estimates
-        $estimates = $lead->estimates()
-            ->select('id', 'hash', 'date', 'duedate', 'total', 'status', 'created_at', 'user_id')
-            ->with('user')
-            ->get();
-        
-        foreach ($estimates as $estimate) {
-            $events[] = [
-                'type' => 'estimate',
-                'id' => $estimate->id,
-                'title' => 'Orçamento criado',
-                'description' => 'Orçamento #' . $estimate->hash,
-                'timestamp' => $estimate->created_at,
-                'hash' => $estimate->hash,
-                'duedate' => $estimate->duedate,
-                'total' => $estimate->total,
-                'status' => $estimate->status,
-                'user' => $estimate->user ? $estimate->user->first_name . ' ' . $estimate->user->last_name : 'Desconhecido',
-            ];
-        }
-
-        // Collect lead status changes from activity log if available
-        $activities = \App\Models\ActivityLog::where('model_type', 'App\\Models\\Lead')
-            ->where('model_id', $lead->id)
-            ->select('id', 'action', 'description', 'category', 'created_at', 'user_id')
-            ->with('user')
-            ->get();
         
         foreach ($activities as $activity) {
-            // Avoid duplicates - only add significant changes
-            if (in_array($activity->category, ['lead_status', 'lead_update', 'lead_created'])) {
-                $events[] = [
-                    'type' => 'activity',
-                    'id' => $activity->id,
-                    'title' => $activity->description ?? ucfirst(str_replace('_', ' ', $activity->action)),
-                    'description' => $activity->description,
-                    'timestamp' => $activity->created_at,
-                    'category' => $activity->category,
-                    'action' => $activity->action,
-                    'user' => $activity->user ? $activity->user->first_name . ' ' . $activity->user->last_name : 'Sistema',
-                ];
-            }
-        }
+            $userName = $activity->user ? $activity->user->first_name . ' ' . $activity->user->last_name : ($activity->user_name ?? 'Sistema');
+            
+            // Map category to type and icon
+            $type = match($activity->category) {
+                'note' => 'note',
+                'reminder' => 'reminder',
+                'estimate' => 'estimate',
+                'invoice' => 'invoice',
+                'lead' => 'activity',
+                'company' => 'activity',
+                default => 'activity'
+            };
 
-        // Sort by timestamp descending (most recent first)
-        usort($events, function ($a, $b) {
-            return $b['timestamp'] <=> $a['timestamp'];
-        });
+            $title = match($activity->action) {
+                'created' => 'Criado',
+                'updated' => 'Atualizado',
+                'deleted' => 'Deletado',
+                default => ucfirst($activity->action)
+            };
+
+            // Format title based on category
+            if ($activity->category) {
+                $categoryLabel = match($activity->category) {
+                    'note' => 'Nota',
+                    'reminder' => 'Lembrete',
+                    'estimate' => 'Orçamento',
+                    'invoice' => 'Fatura',
+                    'lead' => 'Lead',
+                    'company' => 'Empresa',
+                    default => ucfirst($activity->category)
+                };
+                $title = "$categoryLabel - $title";
+            }
+
+            // Format description with changes if this is an update
+            $description = $activity->description;
+            if ($activity->action === 'updated' && $activity->changes && count($activity->changes) > 0) {
+                $changesList = [];
+                foreach ($activity->changes as $change) {
+                    $fieldName = $change->field_name ?? 'Campo';
+                    $oldValue = $change->old_value ?? '';
+                    $newValue = $change->new_value ?? '';
+                    // Format: "Field alterado:\nAntes: oldValue\nDepois: newValue"
+                    $changesList[] = "$fieldName alterado:\nAntes: $oldValue\nDepois: $newValue";
+                }
+                if (!empty($changesList)) {
+                    $description = implode("\n\n", $changesList);
+                }
+            }
+
+            $event = [
+                'type' => $type,
+                'id' => $activity->id,
+                'title' => $title,
+                'description' => $description,
+                'timestamp' => $activity->created_at,
+                'category' => $activity->category,
+                'action' => $activity->action,
+                'user' => $userName,
+                'model_type' => $activity->model_type,
+                'model_id' => $activity->model_id,
+            ];
+            
+            // Add reminder_datetime and sent flag if this is a reminder event
+            if ($activity->category === 'reminder' && isset($reminders[$activity->model_id])) {
+                $event['reminder_datetime'] = $reminders[$activity->model_id]['reminder_datetime'];
+                $event['sent'] = $reminders[$activity->model_id]['sent'];
+            }
+
+            $events[] = $event;
+        }
 
         return Inertia::render('admin/leads/Historical', [
             'lead' => $lead,
@@ -847,6 +858,18 @@ class LeadController extends Controller
 
     public function storeReminder(Request $request, Lead $lead)
     {
+        // 🔐 PROTEÇÃO CONTRA DUPLICIDADE: Validar idempotency_key
+        $idempotency_key = $request->input('idempotency_key');
+        if ($idempotency_key) {
+            $cache_key = "reminder_create_{$lead->id}_{$idempotency_key}";
+            if (\Illuminate\Support\Facades\Cache::has($cache_key)) {
+                // Solicitação duplicada - retorna sucesso para parecer normal
+                return back();
+            }
+            // Marca como processado por 1 hora
+            \Illuminate\Support\Facades\Cache::put($cache_key, true, 3600);
+        }
+
         $validated = $request->validate([
             'description' => 'required|string|max:1000',
             'reminder_datetime' => 'required|date_format:Y-m-d\TH:i',
@@ -867,9 +890,38 @@ class LeadController extends Controller
     {
         $this->authorize('delete', $reminder);
         
+        // 🔐 PROTEÇÃO CONTRA DUPLICIDADE: Validar idempotency_key
+        $request = request();
+        $idempotency_key = $request->input('idempotency_key');
+        if ($idempotency_key) {
+            $cache_key = "reminder_delete_{$reminder->id}_{$idempotency_key}";
+            if (\Illuminate\Support\Facades\Cache::has($cache_key)) {
+                // Solicitação duplicada - retorna a página de reminders como se tivesse sido bem-sucedida
+                $lead = Lead::with(['reminders' => function ($query) {
+                    $query->orderBy('reminder_datetime', 'desc');
+                }])->findOrFail($reminder->lead_id);
+                
+                return Inertia::render('admin/leads/Reminders', [
+                    'lead' => $lead,
+                    'reminders' => $lead->reminders,
+                ])->with('success', 'Lembrete deletado com sucesso!');
+            }
+            // Marca como processado por 1 hora
+            \Illuminate\Support\Facades\Cache::put($cache_key, true, 3600);
+        }
+        
+        $lead_id = $reminder->lead_id;
         $reminder->delete();
 
-        return redirect()->back();
+        // Reload the reminders page with fresh data
+        $lead = Lead::with(['reminders' => function ($query) {
+            $query->orderBy('reminder_datetime', 'desc');
+        }])->findOrFail($lead_id);
+
+        return Inertia::render('admin/leads/Reminders', [
+            'lead' => $lead,
+            'reminders' => $lead->reminders,
+        ])->with('success', 'Lembrete deletado com sucesso!');
     }
 
     public function editReminder(\App\Models\Reminder $reminder)
@@ -886,20 +938,44 @@ class LeadController extends Controller
     {
         $this->authorize('update', $reminder);
 
-        // Não permite edição se já foi notificado
-        if ($reminder->sent) {
-            return back()->withErrors(['sent' => 'Este lembrete já foi notificado e não pode ser editado.']);
-        }
-
         $validated = $request->validate([
             'description' => 'required|string|max:1000',
             'reminder_datetime' => 'required|date_format:Y-m-d\TH:i',
+            'sent' => 'nullable|boolean',
         ]);
 
-        $reminder->update([
+        $isSendingMark = $request->input('sent') === true || $request->input('sent') === 'true';
+
+        // Se está marcando como lembrado, valide a idempotência
+        if ($isSendingMark && !$reminder->sent) {
+            $idempotency_key = $request->input('idempotency_key');
+            if ($idempotency_key) {
+                $cache_key = "reminder_mark_{$reminder->id}_{$idempotency_key}";
+                if (\Illuminate\Support\Facades\Cache::has($cache_key)) {
+                    // Solicitação duplicada - retorna sucesso
+                    return back();
+                }
+                // Marca como processado por 1 hora
+                \Illuminate\Support\Facades\Cache::put($cache_key, true, 3600);
+            }
+        } else {
+            // Não permite edição de conteúdo se já foi notificado
+            if ($reminder->sent) {
+                return back()->withErrors(['sent' => 'Este lembrete já foi notificado e não pode ser editado.']);
+            }
+        }
+
+        $update_data = [
             'description' => $validated['description'],
             'reminder_datetime' => $validated['reminder_datetime'],
-        ]);
+        ];
+
+        // Se está marcando como lembrado, adiciona ao update
+        if ($isSendingMark) {
+            $update_data['sent'] = true;
+        }
+
+        $reminder->update($update_data);
 
         return back();
     }
@@ -933,6 +1009,19 @@ class LeadController extends Controller
      */
     public function storeNote(Request $request, Lead $lead)
     {
+        // 🔐 PROTEÇÃO CONTRA DUPLICIDADE: Validar idempotency_key
+        $idempotency_key = $request->input('idempotency_key');
+        if ($idempotency_key) {
+            $cache_key = "note_create_{$lead->id}_{$idempotency_key}";
+            if (\Illuminate\Support\Facades\Cache::has($cache_key)) {
+                // Solicitação duplicada - retorna sucesso para parecer normal
+                $notes = $lead->notes()->with('task')->orderBy('created_at', 'desc')->get();
+                return back();
+            }
+            // Marca como processado por 1 hora
+            \Illuminate\Support\Facades\Cache::put($cache_key, true, 3600);
+        }
+
         $validated = $request->validate([
             'description' => 'required|string|max:5000',
             'task_id' => 'nullable|exists:tasks,id',
@@ -969,6 +1058,18 @@ class LeadController extends Controller
     {
         $this->authorize('update', $note);
 
+        // 🔐 PROTEÇÃO CONTRA DUPLICIDADE: Validar idempotency_key
+        $idempotency_key = $request->input('idempotency_key');
+        if ($idempotency_key) {
+            $cache_key = "note_update_{$note->id}_{$idempotency_key}";
+            if (\Illuminate\Support\Facades\Cache::has($cache_key)) {
+                // Solicitação duplicada - retorna sucesso para parecer normal
+                return back();
+            }
+            // Marca como processado por 1 hora
+            \Illuminate\Support\Facades\Cache::put($cache_key, true, 3600);
+        }
+
         $validated = $request->validate([
             'description' => 'required|string|max:5000',
         ]);
@@ -986,10 +1087,39 @@ class LeadController extends Controller
     public function destroyNote(Note $note)
     {
         $this->authorize('delete', $note);
+
+        // 🔐 PROTEÇÃO CONTRA DUPLICIDADE: Validar idempotency_key
+        $request = request();
+        $idempotency_key = $request->input('idempotency_key');
+        if ($idempotency_key) {
+            $cache_key = "note_delete_{$note->id}_{$idempotency_key}";
+            if (\Illuminate\Support\Facades\Cache::has($cache_key)) {
+                // Solicitação duplicada - retorna a página de notas como se tivesse sido bem-sucedida
+                $lead = Lead::find($note->lead_id);
+                $notes = $lead->notes()->with('task')->orderBy('created_at', 'desc')->get();
+                
+                return Inertia::render('admin/leads/Notes', [
+                    'lead' => $lead,
+                    'notes' => $notes,
+                    'availableTasks' => [],
+                ])->with('success', 'Nota deletada com sucesso!');
+            }
+            // Marca como processado por 1 hora
+            \Illuminate\Support\Facades\Cache::put($cache_key, true, 3600);
+        }
         
+        $leadId = $note->lead_id;
         $note->delete();
 
-        return redirect()->back();
+        // For Inertia, return the notes page directly instead of redirecting
+        $lead = Lead::find($leadId);
+        $notes = $lead->notes()->with('task')->orderBy('created_at', 'desc')->get();
+        
+        return Inertia::render('admin/leads/Notes', [
+            'lead' => $lead,
+            'notes' => $notes,
+            'availableTasks' => [],
+        ])->with('success', 'Nota deletada com sucesso!');
     }
 }
 

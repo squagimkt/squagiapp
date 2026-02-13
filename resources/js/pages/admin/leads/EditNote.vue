@@ -26,11 +26,20 @@
             </div>
 
             <div class="flex gap-2 pt-4">
-              <button type="submit" class="px-4 sm:px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition text-xs sm:text-sm font-medium">
-                Atualizar
+              <button 
+                type="submit" 
+                :disabled="processing"
+                class="px-4 sm:px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-900 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded transition text-xs sm:text-sm font-medium"
+              >
+                {{ processing ? 'Salvando...' : 'Atualizar' }}
               </button>
-              <button type="button" @click="deleteNote" class="px-4 sm:px-6 py-2 bg-red-600 hover:bg-red-700 text-white rounded transition text-xs sm:text-sm font-medium">
-                Deletar
+              <button 
+                type="button" 
+                @click="deleteNote" 
+                :disabled="processing"
+                class="px-4 sm:px-6 py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-900 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded transition text-xs sm:text-sm font-medium"
+              >
+                {{ processing ? 'Deletando...' : 'Deletar' }}
               </button>
             </div>
           </form>
@@ -60,34 +69,81 @@ const form = ref({
   description: props.note.description
 })
 
+// 🔐 Proteção contra duplicidade
+const processing = ref(false)
+const idempotency_key_update = ref<string>('')
+const idempotency_key_delete = ref<string>('')
+
+// 🔐 Helper: Gerar UUID v4 para idempotency_key
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
 function updateNote() {
+  // 🔒 PROTEÇÃO 1: Bloquear múltiplos cliques
+  if (processing.value === true) {
+    console.warn('[Note] Requisição já em andamento - múltiplo clique ignorado')
+    return
+  }
+
   if (!form.value.description.trim()) {
     toast.error('Descrição é obrigatória')
     return
   }
 
+  // 🔒 PROTEÇÃO 2: Desabilitar botão IMEDIATAMENTE
+  processing.value = true
+
+  // 🔐 PROTEÇÃO 3: Gerar idempotency_key UMA VEZ se não existir
+  if (!idempotency_key_update.value) {
+    idempotency_key_update.value = generateUUID()
+    console.log('[Note Update] Idempotency key gerada:', idempotency_key_update.value)
+  }
+
   router.put(`/admin/notes/${props.note.id}`, {
     description: form.value.description,
+    idempotency_key: idempotency_key_update.value,
   }, {
     onSuccess: () => {
       toast.success('Nota atualizada com sucesso!')
-      router.visit(`/admin/leads/${props.lead.id}/notes`)
+      idempotency_key_update.value = '' // Reset para próxima ação
     },
     onError: () => {
       toast.error('Erro ao atualizar nota')
+    },
+    onFinish: () => {
+      processing.value = false
     }
   })
 }
 
 function deleteNote() {
+  // 🔒 PROTEÇÃO 1: Bloquear múltiplos cliques
+  if (processing.value === true) {
+    console.warn('[Note] Requisição já em andamento - múltiplo clique ignorado')
+    return
+  }
+
   if (confirm('Tem certeza que deseja deletar esta nota?')) {
+    // 🔒 PROTEÇÃO 2: Desabilitar botão IMEDIATAMENTE
+    processing.value = true
+
+    // 🔐 PROTEÇÃO 3: Gerar idempotency_key UMA VEZ se não existir
+    if (!idempotency_key_delete.value) {
+      idempotency_key_delete.value = generateUUID()
+      console.log('[Note Delete] Idempotency key gerada:', idempotency_key_delete.value)
+    }
+
     router.delete(`/admin/notes/${props.note.id}`, {
-      onSuccess: () => {
-        toast.success('Nota deletada com sucesso!')
-        router.visit(`/admin/leads/${props.lead.id}/notes`)
-      },
+      idempotency_key: idempotency_key_delete.value,
+    }, {
       onError: () => {
         toast.error('Erro ao deletar nota')
+        processing.value = false
       }
     })
   }

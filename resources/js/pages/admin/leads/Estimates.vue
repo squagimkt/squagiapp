@@ -6,12 +6,7 @@
         <div class="flex items-center justify-between mb-5">
           <h1 class="text-lg font-semibold text-white truncate mb-1 pt-1">Orçamentos</h1>
           <div class="flex gap-3">
-            <button @click="showHistory = !showHistory" class="px-4 py-2 rounded cursor-pointer flex items-center justify-center transition-colors" :class="showHistory ? 'bg-white hover:bg-neutral-100 text-black' : 'bg-blue-600 hover:bg-blue-700 text-white'" title="Mostrar/Ocultar Histórico">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5-10.5v10.5m0 0V8.25m0 12v-6m0 0H3.75M9 21H7.5a2.25 2.25 0 0 1-2.25-2.25V5.25A2.25 2.25 0 0 1 7.5 3h9a2.25 2.25 0 0 1 2.25 2.25v13.5A2.25 2.25 0 0 1 16.5 21M9 3v12m12 0a2.25 2.25 0 0 1-2.25 2.25M15 21H7.5a2.25 2.25 0 0 1-2.25-2.25" />
-              </svg>
-            </button>
-            <button @click="showStatistics = !showStatistics" v-show="!showHistory" class="px-4 py-2 rounded cursor-pointer flex items-center justify-center transition-colors" :class="showStatistics ? 'bg-white hover:bg-neutral-100 text-black' : 'bg-blue-600 hover:bg-blue-700 text-white'" title="Mostrar/Ocultar Estatísticas">
+            <button @click="showStatistics = !showStatistics" class="px-4 py-2 rounded cursor-pointer flex items-center justify-center transition-colors" :class="showStatistics ? 'bg-white hover:bg-neutral-100 text-black' : 'bg-blue-600 hover:bg-blue-700 text-white'" title="Mostrar/Ocultar Estatísticas">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6a7.5 7.5 0 1 0 7.5 7.5h-7.5V6Z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" />
@@ -27,95 +22,7 @@
           </div>
         </div>
 
-        <!-- HISTÓRICO VIEW -->
-        <div v-if="showHistory">
-          <div v-if="timeline.length > 0" class="relative pl-6 sm:pl-8 w-full">
-            <!-- Linha vertical -->
-            <div class="absolute left-2 sm:left-3 top-0 bottom-0 w-0.5 bg-gradient-to-b from-blue-500 via-blue-400 to-transparent"></div>
-
-            <!-- Eventos -->
-            <div class="space-y-4 sm:space-y-5 md:space-y-6">
-              <template v-for="(event, index) in timeline" :key="event.id">
-                <!-- Ponto da timeline -->
-                <div class="flex gap-3 sm:gap-4">
-                  <!-- Círculo do timeline -->
-                  <div class="flex flex-col items-center">
-                    <div
-                      :class="[
-                        'w-4 h-4 sm:w-5 sm:h-5 rounded-full border-3 flex-shrink-0 -ml-6 sm:-ml-8 mt-1',
-                        getEventColor(event.type)
-                      ]"
-                    ></div>
-                  </div>
-
-                  <!-- Conteúdo do evento -->
-                  <div class="flex-1 min-w-0">
-                    <!-- Data relativa -->
-                    <p class="text-xs sm:text-sm text-neutral-400 mb-1 sm:mb-2">{{ formatRelativeDate(event.date) }}</p>
-
-                    <!-- Card do evento -->
-                    <div class="p-2 sm:p-3 md:p-4 rounded border border-neutral-700 bg-neutral-900/50 hover:bg-neutral-900 transition w-full overflow-x-hidden">
-                      <!-- Cabeçalho do evento -->
-                      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 mb-2 sm:mb-3">
-                        <h3 class="text-sm sm:text-base font-medium text-white break-words flex-1 min-w-0">{{ event.title }}</h3>
-                        <span
-                          v-if="event.type === 'reminder' && event.status"
-                          :class="[
-                            'px-2 sm:px-3 py-0.5 sm:py-1 rounded text-xs font-semibold whitespace-nowrap flex-shrink-0',
-                            event.status === 'sent'
-                              ? 'bg-green-900/30 text-green-300'
-                              : 'bg-yellow-900/30 text-yellow-300'
-                          ]"
-                        >
-                          {{ event.status === 'sent' ? 'Enviado' : 'Pendente' }}
-                        </span>
-                        <span
-                          v-else-if="event.type === 'estimate' && event.status"
-                          :class="[
-                            'px-2 sm:px-3 py-0.5 sm:py-1 rounded text-xs font-semibold whitespace-nowrap flex-shrink-0',
-                            getEstimateStatusColor(event.status)
-                          ]"
-                        >
-                          {{ formatEstimateStatus(event.status) }}
-                        </span>
-                      </div>
-
-                      <!-- Descrição -->
-                      <p v-if="event.description" class="text-xs sm:text-sm text-neutral-300 mb-2 sm:mb-3 break-words">{{ event.description }}</p>
-
-                      <!-- Conteúdo específico por tipo -->
-                      <div v-if="event.type === 'reminder' && event.reminder_date" class="text-xs sm:text-sm text-neutral-400 mb-2 sm:mb-3">
-                        <p class="break-words">📅 Agendado para: {{ formatDateTime(event.reminder_date) }}</p>
-                      </div>
-
-                      <div v-if="event.type === 'estimate'" class="text-xs sm:text-sm text-neutral-400 mb-2 sm:mb-3">
-                        <p class="break-words">💰 Valor: {{ formatCurrency(event.value) }}</p>
-                        <p class="break-words">📝 Orçamento #{{ event.number }}</p>
-                      </div>
-
-                      <!-- Usuário que criou -->
-                      <div v-if="event.user_name" class="text-xs text-neutral-500 break-words">
-                        {{ event.user_name }}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </template>
-            </div>
-          </div>
-
-          <!-- Mensagem vazia do histórico -->
-          <div v-else class="text-center py-6 sm:py-8 md:py-12 px-2 sm:px-4" :style="{ background: '#1a1a1a', border: '1px solid #3a3a3a', borderRadius: '0.5rem' }">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 text-neutral-600 mx-auto mb-2 sm:mb-4">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5-10.5v10.5m0 0V8.25m0 12v-6m0 0H3.75M9 21H7.5a2.25 2.25 0 0 1-2.25-2.25V5.25A2.25 2.25 0 0 1 7.5 3h9a2.25 2.25 0 0 1 2.25 2.25v13.5A2.25 2.25 0 0 1 16.5 21M9 3v12m12 0a2.25 2.25 0 0 1-2.25 2.25M15 21H7.5a2.25 2.25 0 0 1-2.25-2.25" />
-            </svg>
-            <h3 class="text-sm sm:text-base md:text-lg font-medium text-neutral-300 mb-1 sm:mb-2">Sem histórico</h3>
-            <p class="text-xs sm:text-sm text-neutral-500">Nenhuma atividade registrada para este lead</p>
-          </div>
-        </div>
-
         <!-- ORÇAMENTOS VIEW -->
-        <template v-else>
           <div v-show="showStatistics" class="mb-6">
             <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
               <div class="bg-neutral-800 p-4 rounded-lg">
@@ -265,7 +172,6 @@
               <div class="text-xs md:text-sm text-neutral-300 text-center">Mostrando {{ estimates.meta.from }}-{{ estimates.meta.to }} de {{ estimates.meta.total }} registros</div>
             </div>
           </div>
-        </template>
       </section>
     </LeadLayout>
   </AppLayout>
@@ -316,8 +222,6 @@ const filters = ref(getDefaultFilters(initFilters))
 watch(() => (page.props as any).filters, (nf) => { if (nf) filters.value = getDefaultFilters(nf) }, { immediate: true })
 
 const showStatistics = ref(false)
-const showHistory = ref(false)
-const timeline = ref<any[]>([])
 let searchTimeout: any = null
 
 const paginationPages = computed(() => {
@@ -329,102 +233,6 @@ const paginationPages = computed(() => {
   }
   return pages
 })
-
-// Carregar timeline quando o componente montar
-onMounted(() => {
-  loadTimeline()
-})
-
-// Função para carregar timeline
-function loadTimeline() {
-  fetch(`/api/leads/${lead.id}/timeline`)
-    .then(res => res.json())
-    .then(data => {
-      timeline.value = data.timeline || []
-    })
-    .catch(err => {
-      console.error('Erro ao carregar timeline:', err)
-      timeline.value = []
-    })
-}
-
-// Calcular data relativa
-function formatRelativeDate(date: string | Date): string {
-  const now = new Date()
-  const eventDate = new Date(date)
-  const diffInMs = now.getTime() - eventDate.getTime()
-  const diffInSeconds = Math.floor(diffInMs / 1000)
-  const diffInMinutes = Math.floor(diffInSeconds / 60)
-  const diffInHours = Math.floor(diffInMinutes / 60)
-  const diffInDays = Math.floor(diffInHours / 24)
-  const diffInWeeks = Math.floor(diffInDays / 7)
-  const diffInMonths = Math.floor(diffInDays / 30)
-
-  if (diffInSeconds < 60) {
-    return 'Agora'
-  } else if (diffInMinutes < 60) {
-    return diffInMinutes === 1 ? '1 minuto atrás' : `${diffInMinutes} minutos atrás`
-  } else if (diffInHours < 24) {
-    return diffInHours === 1 ? '1 hora atrás' : `${diffInHours} horas atrás`
-  } else if (diffInDays < 7) {
-    return diffInDays === 1 ? '1 dia atrás' : `${diffInDays} dias atrás`
-  } else if (diffInWeeks < 4) {
-    return diffInWeeks === 1 ? '1 semana atrás' : `${diffInWeeks} semanas atrás`
-  } else if (diffInMonths < 12) {
-    return diffInMonths === 1 ? '1 mês atrás' : `${diffInMonths} meses atrás`
-  } else {
-    return '1 ano ou mais atrás'
-  }
-}
-
-// Formatar data/hora completa
-function formatDateTime(date: string | Date): string {
-  const eventDate = new Date(date)
-  return eventDate.toLocaleDateString('pt-BR', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
-// Cor do ponto no timeline conforme tipo
-function getEventColor(type: string): string {
-  const colors = {
-    note: 'border-blue-500 bg-blue-500',
-    reminder: 'border-yellow-500 bg-yellow-500',
-    estimate: 'border-green-500 bg-green-500',
-    activity: 'border-purple-500 bg-purple-500',
-  }
-  return colors[type as keyof typeof colors] || 'border-neutral-500 bg-neutral-500'
-}
-
-// Status do orçamento com cor
-function getEstimateStatusColor(status: string): string {
-  const colors = {
-    draft: 'bg-neutral-900/30 text-neutral-300',
-    sent: 'bg-blue-900/30 text-blue-300',
-    accepted: 'bg-green-900/30 text-green-300',
-    rejected: 'bg-red-900/30 text-red-300',
-    expired: 'bg-orange-900/30 text-orange-300',
-    converted: 'bg-purple-900/30 text-purple-300',
-  }
-  return colors[status as keyof typeof colors] || 'bg-neutral-900/30 text-neutral-300'
-}
-
-// Formatar nome do status
-function formatEstimateStatus(status: string): string {
-  const statusMap = {
-    draft: 'Rascunho',
-    sent: 'Enviado',
-    accepted: 'Aceito',
-    rejected: 'Rejeitado',
-    expired: 'Expirado',
-    converted: 'Convertido',
-  }
-  return statusMap[status as keyof typeof statusMap] || status
-}
 
 function goToCreate() {
   window.location.href = `/admin/estimates/create?lead_id=${lead.id}`

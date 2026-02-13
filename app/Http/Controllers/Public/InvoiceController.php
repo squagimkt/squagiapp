@@ -100,10 +100,14 @@ class InvoiceController extends Controller
                             // ✅ SAVE QR CODE RECORD for webhook tracking
                             $qrCodeId = $data['id'] ?? null;
                             if ($qrCodeId) {
+                                // Usa company_id ou lead_id (fallback quando company_id é nullable para lead-based invoices)
+                                $organizationId = $invoice->company_id ?? $invoice->lead_id;
+                                
                                 Asaas::updateOrCreate(
                                     ['invoice_id' => $invoice->id, 'asaas_qrcode_id' => $qrCodeId],
                                     [
                                         'company_id' => $invoice->company_id,
+                                        'lead_id' => $invoice->lead_id,
                                         'asaas_qrcode_id' => $qrCodeId,
                                         'external_reference' => $invoice->hash,
                                         'qrcode_payload' => $qrCode,
@@ -150,6 +154,7 @@ class InvoiceController extends Controller
                                     ['invoice_id' => $invoice->id],
                                     [
                                         'company_id' => $invoice->company_id,
+                                        'lead_id' => $invoice->lead_id,
                                         'preference_id' => $data['id'] ?? null,
                                         'payment_link' => $paymentLink,
                                         'external_reference' => $invoice->hash,
@@ -226,6 +231,7 @@ class InvoiceController extends Controller
                             ['invoice_id' => $invoice->id],
                             [
                                 'company_id' => $invoice->company_id,
+                                'lead_id' => $invoice->lead_id,
                                 'payment_id' => $data['payment_id'] ?? null,
                                 'order_id' => $data['order_id'] ?? null,
                                 'external_reference' => $invoice->hash,

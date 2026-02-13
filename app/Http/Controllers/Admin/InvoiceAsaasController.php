@@ -72,6 +72,7 @@ class InvoiceAsaasController extends Controller
             ['invoice_id' => $invoice->id],
             [
                 'company_id' => $invoice->company_id,
+                'lead_id' => $invoice->lead_id,
                 'asaas_payment_id' => $paymentId,
                 'asaas_customer_id' => $customerId,
                 'asaas_invoice_url' => $invoiceUrl,

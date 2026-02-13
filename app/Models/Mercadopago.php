@@ -14,6 +14,7 @@ class Mercadopago extends Model
     protected $fillable = [
         'invoice_id',
         'company_id',
+        'lead_id',
         'preference_id',
         'payment_id',
         'payment_link',
@@ -45,6 +46,14 @@ class Mercadopago extends Model
     public function company()
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * Relacionamento com Lead
+     */
+    public function lead()
+    {
+        return $this->belongsTo(Lead::class);
     }
 
     /**

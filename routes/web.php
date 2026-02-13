@@ -241,7 +241,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/estimates', [\App\Http\Controllers\Admin\EstimateController::class, 'index'])->name('estimates.index');
     Route::get('/estimates/create', [\App\Http\Controllers\Admin\EstimateController::class, 'create'])->name('estimates.create');
     Route::post('/estimates', [\App\Http\Controllers\Admin\EstimateController::class, 'store'])->name('estimates.store');
-    Route::get('/estimates/{estimate}/view', [\App\Http\Controllers\Admin\EstimateController::class, 'show'])->name('estimates.show');
     // Edit estimate page (admin)
     Route::get('/estimates/{estimate}/edit', [\App\Http\Controllers\Admin\EstimateController::class, 'edit'])->name('estimates.edit');
     Route::patch('/estimates/{estimate}', [\App\Http\Controllers\Admin\EstimateController::class, 'update'])->name('estimates.update');
@@ -281,8 +280,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/leads/kanban', [\App\Http\Controllers\Admin\LeadController::class, 'kanban'])->name('leads.kanban');
     Route::get('/leads/{lead}/show', [\App\Http\Controllers\Admin\LeadController::class, 'show'])->name('leads.show');
     Route::get('/leads/{lead}/company', [\App\Http\Controllers\Admin\LeadController::class, 'company'])->name('leads.company');
-    Route::get('/leads/{lead}/quotes', [\App\Http\Controllers\Admin\LeadController::class, 'quotes'])->name('leads.quotes');
     Route::get('/leads/{lead}/estimates', [\App\Http\Controllers\Admin\LeadController::class, 'estimates'])->name('leads.estimates');
+    Route::get('/leads/{lead}/invoices', [\App\Http\Controllers\Admin\LeadController::class, 'invoices'])->name('leads.invoices');
     Route::get('/leads/{lead}/reminders', [\App\Http\Controllers\Admin\LeadController::class, 'reminders'])->name('leads.reminders');
     Route::post('/leads/{lead}/reminders', [\App\Http\Controllers\Admin\LeadController::class, 'storeReminder'])->name('leads.reminders.store');
     Route::get('/leads/{lead}/historical', [\App\Http\Controllers\Admin\LeadController::class, 'historical'])->name('leads.historical');

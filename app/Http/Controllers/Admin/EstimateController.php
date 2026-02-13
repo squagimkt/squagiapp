@@ -666,20 +666,6 @@ class EstimateController extends Controller
         return redirect()->route('admin.estimates.index')->with('success', 'Orçamento removido com sucesso.');
     }
 
-    public function show(Estimate $estimate)
-    {
-        // Load items and invoice relation so frontend can use invoice hash directly
-        // Also load company and lead to determine client type
-        $estimate->load(['items', 'invoice', 'company', 'lead']);
-
-        // If invoice relation exists, attach invoice_hash attribute for easier access in Vue
-        if ($estimate->invoice) {
-            $estimate->setAttribute('invoice_hash', $estimate->invoice->hash);
-        }
-
-        return Inertia::render('admin/estimates/Show', ['estimate' => $estimate]);
-    }
-
     public function accept(Request $request, Estimate $estimate)
     {
         $estimate->status = \App\Enums\StatusEnum::ESTIMATE_ACCEPTED;

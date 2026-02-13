@@ -8,8 +8,19 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Event;
 use App\Models\Expense;
 use App\Models\Note;
+use App\Models\Lead;
+use App\Models\Company;
+use App\Models\Reminder;
+use App\Models\Estimate;
+use App\Models\Invoice;
 use App\Policies\ExpensePolicy;
 use App\Policies\NotePolicy;
+use App\Observers\LeadObserver;
+use App\Observers\CompanyObserver;
+use App\Observers\NoteObserver;
+use App\Observers\ReminderObserver;
+use App\Observers\EstimateObserver;
+use App\Observers\InvoiceObserver;
 use App\Events\Webhooks\InvoiceCreated;
 use App\Events\Webhooks\InvoiceUpdated;
 use App\Events\Webhooks\InvoiceDeleted;
@@ -35,6 +46,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Register Model Observers for activity logging
+        Lead::observe(LeadObserver::class);
+        Company::observe(CompanyObserver::class);
+        Note::observe(NoteObserver::class);
+        Reminder::observe(ReminderObserver::class);
+        Estimate::observe(EstimateObserver::class);
+        Invoice::observe(InvoiceObserver::class);
+
         // Register webhook event listeners using closures
         // This ensures proper handler resolution in all contexts
         Event::listen(InvoiceCreated::class, function (InvoiceCreated $event) {

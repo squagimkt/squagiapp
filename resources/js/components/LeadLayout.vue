@@ -68,6 +68,17 @@
               Orçamentos
             </Link>
             <Link
+              :href="`/admin/leads/${lead.id}/invoices`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'invoices'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Faturas
+            </Link>
+            <Link
               :href="`/admin/leads/${lead.id}/historical`"
               :class="[
                 'px-2.5 py-2 rounded text-sm text-left transition-colors',
@@ -151,6 +162,17 @@
               ]"
             >
               Orçamentos
+            </Link>
+            <Link
+              :href="`/admin/leads/${lead.id}/invoices`"
+              :class="[
+                'px-2 sm:px-3 py-1.5 rounded text-xs sm:text-sm transition-colors w-full',
+                current === 'invoices'
+                  ? 'bg-neutral-800 text-white'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800'
+              ]"
+            >
+              Faturas
             </Link>
             <Link
               :href="`/admin/leads/${lead.id}/historical`"

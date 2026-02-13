@@ -56,6 +56,7 @@ class InvoiceMercadopagoController extends Controller
             ['invoice_id' => $invoice->id],
             [
                 'company_id' => $invoice->company_id,
+                'lead_id' => $invoice->lead_id,
                 'preference_id' => $preferenceId,
                 'payment_link' => $paymentLink,
                 'status' => $status,
@@ -129,6 +130,7 @@ class InvoiceMercadopagoController extends Controller
             ['invoice_id' => $invoice->id],
             [
                 'company_id' => $invoice->company_id,
+                'lead_id' => $invoice->lead_id,
                 'payment_id' => $paymentId,
                 'order_id' => $orderId,
                 'external_reference' => $invoice->hash,

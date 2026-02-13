@@ -149,6 +149,7 @@ class ActivityObserver
             'ActivityLog',
             'ActivityLogChange',
             'ActivityLogMeta',
+            'Lead',  // LeadObserver handles Lead logging
         ];
 
         return in_array(class_basename($model), $skipped);

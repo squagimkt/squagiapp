@@ -57,11 +57,21 @@
                 Salvar Alterações
               </button>
               <button 
+                v-if="!reminder.sent"
+                type="button"
+                @click="markAsRemembered"
+                :disabled="processing"
+                class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-green-900 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded transition text-xs sm:text-sm font-medium"
+              >
+                {{ processing ? 'Finalizando...' : '✓ Lembrado' }}
+              </button>
+              <button 
                 type="button"
                 @click="deleteReminder"
-                class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition text-xs sm:text-sm font-medium sm:ml-auto"
+                :disabled="processing"
+                class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-900 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded transition text-xs sm:text-sm font-medium sm:ml-auto"
               >
-                Deletar Lembrete
+                {{ processing ? 'Deletando...' : 'Deletar Lembrete' }}
               </button>
             </div>
           </form>
@@ -84,6 +94,20 @@ const props = defineProps<{
   lead: any
   reminder: any
 }>()
+
+// 🔐 Proteção contra duplicidade
+const processing = ref(false)
+const idempotency_key_delete = ref<string>('')
+const idempotency_key_mark = ref<string>('')
+
+// 🔐 Helper: Gerar UUID v4 para idempotency_key
+function generateUUID(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
 
 const form = ref({
   description: props.reminder.description,
@@ -130,15 +154,70 @@ function updateReminder() {
   })
 }
 
+function markAsRemembered() {
+  // 🔒 PROTEÇÃO 1: Bloquear múltiplos cliques
+  if (processing.value === true) {
+    console.warn('[Reminder] Requisição já em andamento - múltiplo clique ignorado')
+    return
+  }
+
+  const confirmMessage = '⚠️ ATENÇÃO: Ao marcar como "Lembrado", este lembrete não poderá mais ser editado. Esta ação é irreversível!\n\nDeseja continuar?'
+  
+  if (confirm(confirmMessage)) {
+    // 🔒 PROTEÇÃO 2: Desabilitar botão IMEDIATAMENTE
+    processing.value = true
+
+    // 🔐 PROTEÇÃO 3: Gerar idempotency_key UMA VEZ se não existir
+    if (!idempotency_key_mark.value) {
+      idempotency_key_mark.value = generateUUID()
+      console.log('[Reminder Mark] Idempotency key gerada:', idempotency_key_mark.value)
+    }
+
+    router.put(`/admin/reminders/${props.reminder.id}`, {
+      description: form.value.description,
+      reminder_datetime: form.value.reminder_datetime,
+      sent: true,
+      idempotency_key: idempotency_key_mark.value,
+    }, {
+      onSuccess: () => {
+        toast.success('Lembrete marcado como lembrado com sucesso!')
+        router.visit(`/admin/leads/${props.lead.id}/reminders`)
+      },
+      onError: () => {
+        toast.error('Erro ao marcar lembrete como lembrado')
+        processing.value = false
+      }
+    })
+  }
+}
+
 function deleteReminder() {
+  // 🔒 PROTEÇÃO 1: Bloquear múltiplos cliques
+  if (processing.value === true) {
+    console.warn('[Reminder] Requisição já em andamento - múltiplo clique ignorado')
+    return
+  }
+
   if (confirm('Tem certeza que deseja deletar este lembrete?')) {
+    // 🔒 PROTEÇÃO 2: Desabilitar botão IMEDIATAMENTE
+    processing.value = true
+
+    // 🔐 PROTEÇÃO 3: Gerar idempotency_key UMA VEZ se não existir
+    if (!idempotency_key_delete.value) {
+      idempotency_key_delete.value = generateUUID()
+      console.log('[Reminder Delete] Idempotency key gerada:', idempotency_key_delete.value)
+    }
+
     router.delete(`/admin/reminders/${props.reminder.id}`, {
+      idempotency_key: idempotency_key_delete.value,
+    }, {
       onSuccess: () => {
         toast.success('Lembrete deletado com sucesso!')
         router.visit(`/admin/leads/${props.lead.id}/reminders`)
       },
       onError: () => {
         toast.error('Erro ao deletar lembrete')
+        processing.value = false
       }
     })
   }

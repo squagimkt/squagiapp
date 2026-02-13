@@ -12,6 +12,7 @@ class Asaas extends Model
     protected $fillable = [
         'invoice_id',
         'company_id',
+        'lead_id',
         'asaas_payment_id',
         'asaas_qrcode_id',
         'asaas_customer_id',
@@ -43,5 +44,13 @@ class Asaas extends Model
     public function company()
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * Relacionamento com Lead
+     */
+    public function lead()
+    {
+        return $this->belongsTo(Lead::class);
     }
 }
