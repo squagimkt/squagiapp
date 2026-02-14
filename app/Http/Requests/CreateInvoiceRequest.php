@@ -43,7 +43,8 @@ class CreateInvoiceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'company_id' => 'required|exists:companies,id',
+            'company_id' => 'nullable|exists:companies,id',
+            'lead_id' => 'nullable|exists:leads,id',
             'user_company_id' => 'nullable|exists:companies,id',
             'type' => 'required|string|in:Avulso,50/50,Assinatura',
             'invoice_date' => 'nullable|date',
@@ -72,8 +73,8 @@ class CreateInvoiceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'company_id.required' => 'A empresa é obrigatória',
             'company_id.exists' => 'A empresa selecionada não existe',
+            'lead_id.exists' => 'O lead selecionado não existe',
             'due_date.required' => 'A data de vencimento é obrigatória',
             'due_date.date' => 'A data de vencimento deve ser uma data válida',
             'type.required' => 'O tipo de fatura é obrigatório',
@@ -81,6 +82,24 @@ class CreateInvoiceRequest extends FormRequest
             'items.*.value.required_with' => 'O valor do item é obrigatório',
             'items.*.value.regex' => 'O valor do item deve estar em formato numérico (ex: 100 ou 100,50)',
         ];
+    }
+
+    /**
+     * Configure the validator instance with custom validation rules
+     */
+    public function withValidator($validator)
+    {
+        $validator->after(function ($validator) {
+            // Validação: company_id OU lead_id obrigatório (não ambos null)
+            if (empty($this->company_id) && empty($this->lead_id)) {
+                $validator->errors()->add(
+                    'customer',
+                    'Fatura deve estar vinculada a uma empresa ou lead'
+                );
+            }
+        });
+
+        return $validator;
     }
 
     /**

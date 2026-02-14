@@ -188,4 +188,18 @@ class Invoice extends Model
         $status = strtolower($this->status);
         return in_array($status, [StatusEnum::INVOICE_PENDING]) && $this->balance_amount > 0;
     }
+
+    /**
+     * Verify that invoice has at least company_id or lead_id
+     * Throws exception if both are null
+     * 
+     * @throws \Exception
+     */
+    public function validateHasCustomer(): bool
+    {
+        if (!$this->company_id && !$this->lead_id) {
+            throw new \Exception('Fatura deve ter uma empresa ou lead vinculado');
+        }
+        return true;
+    }
 }

@@ -249,7 +249,8 @@ class InvoiceController extends Controller
 
             // Accept same payload as update, including items
             $data = $request->validate([
-                'company_id' => 'required|exists:companies,id',
+                'company_id' => 'nullable|exists:companies,id',
+                'lead_id' => 'nullable|exists:leads,id',
                 'user_company_id' => 'nullable|exists:companies,id',
                 'type' => 'required|string',
                 'invoice_date' => 'nullable|date',
@@ -274,11 +275,20 @@ class InvoiceController extends Controller
                 // 'items.*.taxes.*' => 'exists:taxa,id', // Temporariamente removido para debug
             ]);
 
+            // ✅ VALIDAÇÃO: company_id OU lead_id obrigatório (não ambos null)
+            if (empty($data['company_id']) && empty($data['lead_id'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Fatura deve estar vinculada a uma empresa ou lead'
+                ], 422);
+            }
+
             \Log::info('InvoiceController@store - Validation passed', ['data' => $data]);
 
             // Map frontend names to DB column names
             $createPayload = [
-                'company_id' => $data['company_id'],
+                'company_id' => $data['company_id'] ?? null,
+                'lead_id' => $data['lead_id'] ?? null,
                 'user_company_id' => $data['user_company_id'] ?? null,
                 'type' => $data['type'],
                 'date' => $data['invoice_date'] ?? null,
@@ -491,6 +501,7 @@ class InvoiceController extends Controller
             // Accept invoice fields and items array
             $data = $request->validate([
                 'company_id' => 'nullable|exists:companies,id',
+                'lead_id' => 'nullable|exists:leads,id',
                 'type' => 'nullable|string',
                 'invoice_date' => 'nullable|date',
                 'due_date' => 'nullable|date',
@@ -515,6 +526,20 @@ class InvoiceController extends Controller
                 'items.*.tax2_id' => 'nullable|numeric', // Suporte legacy
             ]);
 
+            // ✅ VALIDAÇÃO: company_id OU lead_id obrigatório (não ambos null)
+            if (empty($data['company_id']) && empty($data['lead_id'])) {
+                $currentCompanyId = $invoice->company_id;
+                $currentLeadId = $invoice->lead_id;
+                
+                // Se ambos estão vazios na request mas a fatura já tem um, mantém o existente
+                if (empty($currentCompanyId) && empty($currentLeadId)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Fatura deve estar vinculada a uma empresa ou lead'
+                    ], 422);
+                }
+            }
+
             // Log dos dados recebidos para debug
             \Log::info('Invoice update data received:', [
                 'invoice_id' => $invoice->id,
@@ -526,6 +551,9 @@ class InvoiceController extends Controller
 
             if (array_key_exists('company_id', $data)) {
                 $updatePayload['company_id'] = $data['company_id'];
+            }
+            if (array_key_exists('lead_id', $data)) {
+                $updatePayload['lead_id'] = $data['lead_id'];
             }
             if (array_key_exists('type', $data)) {
                 $updatePayload['type'] = $data['type'];

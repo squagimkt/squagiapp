@@ -31,6 +31,7 @@ class SafeInvoiceCreationService
         Log::info('SafeInvoiceCreationService - Iniciando criação segura', [
             'idempotency_key' => $idempotencyKey,
             'company_id' => $data['company_id'] ?? null,
+            'lead_id' => $data['lead_id'] ?? null,
         ]);
 
         try {
@@ -135,7 +136,8 @@ class SafeInvoiceCreationService
     private function prepareInvoiceData(array $data, string $idempotencyKey): array
     {
         return [
-            'company_id' => $data['company_id'],
+            'company_id' => $data['company_id'] ?? null,
+            'lead_id' => $data['lead_id'] ?? null,
             'user_company_id' => $data['user_company_id'] ?? null,
             'type' => $data['type'],
             'date' => $data['invoice_date'] ?? null,
