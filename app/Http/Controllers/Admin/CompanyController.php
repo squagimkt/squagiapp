@@ -696,7 +696,31 @@ class CompanyController extends Controller
                     
                     if ($lastChildIsPaid) {
                         // If last child is paid, calculate next duedate based on recurrence period
-                        $nextChildDuedate = $this->calculateNextDuedate($lastChild->duedate, $invoice->recurrence_period);
+                        $date = \Carbon\Carbon::parse($lastChild->duedate);
+                        
+                        switch ($invoice->recurrence_period) {
+                            case 'daily':
+                                $nextChildDuedate = $date->addDay();
+                                break;
+                            case 'weekly':
+                                $nextChildDuedate = $date->addWeek();
+                                break;
+                            case 'monthly':
+                                $nextChildDuedate = $date->addMonth();
+                                break;
+                            case 'quarterly':
+                                $nextChildDuedate = $date->addMonths(3);
+                                break;
+                            case 'semi-annual':
+                                $nextChildDuedate = $date->addMonths(6);
+                                break;
+                            case 'annual':
+                            case 'yearly':
+                                $nextChildDuedate = $date->addYear();
+                                break;
+                            default:
+                                $nextChildDuedate = $date->addMonth();
+                        }
                     } else {
                         // If last child is NOT paid, use its duedate
                         $nextChildDuedate = $lastChild->duedate;
@@ -734,7 +758,7 @@ class CompanyController extends Controller
                 'hash' => $invoice->hash,
                 'type' => $invoice->type,
                 'status' => $effectiveStatus,
-                'date' => $invoice->created_at,
+                'date' => $invoice->created_at ? $invoice->created_at->toDateTimeString() : null,
                 'duedate' => $invoice->duedate,
                 'duedate_formatted' => $invoice->duedate 
                     ? \Carbon\Carbon::parse($invoice->duedate)->format('d/m/Y') 
@@ -746,9 +770,9 @@ class CompanyController extends Controller
                 'balance_formatted' => 'R$ ' . number_format($balance, 2, ',', '.'),
                 'paid_value' => $paidValue,
                 'paid_value_formatted' => 'R$ ' . number_format($paidValue, 2, ',', '.'),
-                'is_overdue' => $effectiveStatus === StatusEnum::INVOICE_PENDING && $invoice->duedate < now(),
-                'asaas_status' => $invoice->asaas?->status ?? null,
-                'asaas_url' => $invoice->asaas?->asaas_invoice_url ?? null,
+                'is_overdue' => $effectiveStatus === StatusEnum::INVOICE_PENDING && ($invoice->duedate ? \Carbon\Carbon::parse($invoice->duedate)->isPast() : false),
+                'asaas_status' => $invoice->asaas?->first()?->status ?? null,
+                'asaas_url' => $invoice->asaas?->first()?->asaas_invoice_url ?? null,
                 'client_note' => $invoice->clientnote,
                 'admin_note' => $invoice->adminnote,
                 'recurrence_period' => $invoice->recurrence_period,
@@ -769,13 +793,19 @@ class CompanyController extends Controller
             'paid' => $subscriptionsData->filter(function ($sub) {
                 return $sub['status'] === StatusEnum::INVOICE_PAID;
             })->count(),
-            'total_value' => $subscriptionsData->sum('total'),
+            'total_value' => $subscriptionsData->sum(function ($sub) {
+                return $sub['total'];
+            }),
             'pending_value' => $subscriptionsData->filter(function ($sub) {
                 return $sub['status'] === StatusEnum::INVOICE_PENDING;
-            })->sum('total'),
+            })->sum(function ($sub) {
+                return $sub['total'];
+            }),
             'paid_value' => $subscriptionsData->filter(function ($sub) {
                 return $sub['status'] === StatusEnum::INVOICE_PAID;
-            })->sum('total'),
+            })->sum(function ($sub) {
+                return $sub['total'];
+            }),
         ];
 
         return Inertia::render('admin/company/subscriptions', [
@@ -846,6 +876,114 @@ class CompanyController extends Controller
         $company->save();
 
         return response()->json(['success' => true, 'status' => $company->status]);
+    }
+
+    /**
+     * View company reminders
+     */
+    public function reminders(Company $company)
+    {
+        $reminders = $company->reminders()->orderBy('reminder_datetime', 'desc')->get();
+        
+        return Inertia::render('admin/company/reminders', [
+            'company' => $company,
+            'reminders' => $reminders,
+        ]);
+    }
+
+    /**
+     * Store a new reminder for the company
+     */
+    public function storeReminder(Request $request, Company $company)
+    {
+        // 🔐 PROTEÇÃO CONTRA DUPLICIDADE: Validar idempotency_key
+        $idempotency_key = $request->input('idempotency_key');
+        if ($idempotency_key) {
+            $cache_key = "company_reminder_create_{$company->id}_{$idempotency_key}";
+            if (\Illuminate\Support\Facades\Cache::has($cache_key)) {
+                // Solicitação duplicada - retorna sucesso para parecer normal
+                $reminders = $company->reminders()->orderBy('reminder_datetime', 'desc')->get();
+                return Inertia::render('admin/company/reminders', [
+                    'company' => $company,
+                    'reminders' => $reminders,
+                ]);
+            }
+            // Marca como processado por 1 hora
+            \Illuminate\Support\Facades\Cache::put($cache_key, true, 3600);
+        }
+
+        $validated = $request->validate([
+            'description' => 'required|string|max:1000',
+            'reminder_datetime' => 'required|date_format:Y-m-d\TH:i',
+            'sent' => 'boolean',
+        ]);
+
+        $company->reminders()->create([
+            'description' => $validated['description'],
+            'reminder_datetime' => $validated['reminder_datetime'],
+            'sent' => $validated['sent'] ?? false,
+            'user_id' => auth()->id(),
+        ]);
+
+        // Retornar com os reminders atualizados
+        $reminders = $company->reminders()->orderBy('reminder_datetime', 'desc')->get();
+        return Inertia::render('admin/company/reminders', [
+            'company' => $company,
+            'reminders' => $reminders,
+        ]);
+    }
+
+    /**
+     * View company notes
+     */
+    public function notes(Company $company)
+    {
+        $notes = $company->notes()->with('task')->orderBy('created_at', 'desc')->get();
+        
+        return Inertia::render('admin/company/notes', [
+            'company' => $company,
+            'notes' => $notes,
+        ]);
+    }
+
+    /**
+     * Store a new note for the company
+     */
+    public function storeNote(Request $request, Company $company)
+    {
+        // 🔐 PROTEÇÃO CONTRA DUPLICIDADE: Validar idempotency_key
+        $idempotency_key = $request->input('idempotency_key');
+        if ($idempotency_key) {
+            $cache_key = "company_note_create_{$company->id}_{$idempotency_key}";
+            if (\Illuminate\Support\Facades\Cache::has($cache_key)) {
+                // Solicitação duplicada - retorna sucesso para parecer normal
+                $notes = $company->notes()->with('task')->orderBy('created_at', 'desc')->get();
+                return Inertia::render('admin/company/notes', [
+                    'company' => $company,
+                    'notes' => $notes,
+                ]);
+            }
+            // Marca como processado por 1 hora
+            \Illuminate\Support\Facades\Cache::put($cache_key, true, 3600);
+        }
+
+        $validated = $request->validate([
+            'description' => 'required|string|max:5000',
+            'task_id' => 'nullable|exists:tasks,id',
+        ]);
+
+        $company->notes()->create([
+            'description' => $validated['description'],
+            'task_id' => $validated['task_id'] ?? null,
+            'user_id' => auth()->id(),
+        ]);
+
+        // Retornar com as notas atualizadas
+        $notes = $company->notes()->with('task')->orderBy('created_at', 'desc')->get();
+        return Inertia::render('admin/company/notes', [
+            'company' => $company,
+            'notes' => $notes,
+        ]);
     }
 }
 

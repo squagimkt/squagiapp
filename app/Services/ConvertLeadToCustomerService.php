@@ -8,6 +8,8 @@ use App\Models\Company;
 use App\Models\CompanyUser;
 use App\Models\Estimate;
 use App\Models\Invoice;
+use App\Models\LeadStage;
+use App\Events\LeadConverted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -29,12 +31,20 @@ class ConvertLeadToCustomerService
                     return false;
                 }
 
+                // Generate unique phone if not provided
+                $phone = $lead->phone;
+                if (!$phone) {
+                    // Generate a unique phone number based on lead ID
+                    $phone = '99999' . str_pad($lead->id, 9, '0', STR_PAD_LEFT);
+                }
+                $phone = substr($phone, 0, 20); // Limitar a 20 caracteres
+
                 // 1️⃣ Criar novo User
                 $user = User::create([
                     'first_name' => substr($lead->first_name, 0, 50), // Limitar a 50 caracteres
                     'last_name' => substr($lead->last_name ?? 'Cliente', 0, 50), // Limitar a 50 caracteres
                     'email' => $lead->email,
-                    'phone' => substr($lead->phone ?? '00000000000', 0, 20), // Limitar e fornecer valor padrão
+                    'phone' => $phone,
                     'role' => 'user', // Usar 'user' em vez de 'owner'
                     'status' => true,
                     'password' => bcrypt(Str::random(16)), // Senha aleatória - usuário precisará resetar
@@ -75,12 +85,19 @@ class ConvertLeadToCustomerService
                     ]);
 
                 // 6️⃣ Atualizar Lead com a referência de Company
+                // Also change stage to "Cliente"
+                $clienteStage = LeadStage::where('name', 'Cliente')->first();
                 $lead->update([
                     'company_id' => $company->id,
-                    'full_data_filled' => true, // Marcar como convertido
+                    'converted' => true, // Marcar como convertido
+                    'stage_id' => $clienteStage?->id, // Alterar para etapa Cliente
                 ]);
 
                 Log::info("Lead {$lead->id} convertido com sucesso em Cliente. User: {$user->id}, Company: {$company->id}, Estimates atualizados: {$estimatesUpdated}, Invoices atualizadas: {$invoicesUpdated}");
+
+                // 7️⃣ Disparar evento LeadConverted para ativar listeners
+                // Este evento ativa o HandleLeadConversion listener que deleta lembretes pendentes
+                LeadConverted::dispatch($lead);
 
                 return true;
             });

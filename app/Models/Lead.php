@@ -26,14 +26,12 @@ class Lead extends Model
         'company_country',
         'company_state',
         'company_city',
-        'full_data_filled',
-        'accepted_at',
+        'converted',
         'lead_cost',
     ];
 
     protected $casts = [
-        'full_data_filled' => 'boolean',
-        'accepted_at' => 'datetime',
+        'converted' => 'boolean',
         'lead_cost' => 'decimal:2',
     ];
 
@@ -75,5 +73,31 @@ class Lead extends Model
     public function getFullNameAttribute(): string
     {
         return trim(($this->first_name ?? '').' '.($this->last_name ?? ''));
+    }
+
+    /**
+     * Check if this lead is converted
+     * A lead is marked as converted when it has company_id and at least one paid invoice
+     */
+    public function isConverted(): bool
+    {
+        return (bool) $this->converted;
+    }
+
+    /**
+     * Check if conversion criteria are met (for potential conversion)
+     * Used by service to validate if lead can be converted
+     */
+    public function meetsConversionCriteria(): bool
+    {
+        if (!$this->company_id) {
+            return false;
+        }
+
+        $paidInvoiceCount = $this->invoices()
+            ->where('status', 'paid')
+            ->count();
+
+        return $paidInvoiceCount > 0;
     }
 }

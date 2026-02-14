@@ -923,17 +923,17 @@ class ReportsController extends Controller
      */
     private function getLeadsMetrics($companyId, $startDate, $endDate)
     {
-        // Total de leads com status diferente de concluído ou perdido
+        // Total de leads criados no período
         $totalLeads = $this->applyCompanyFilter(Lead::query(), $companyId)
             ->whereDate('created_at', '>=', $startDate)
             ->whereDate('created_at', '<=', $endDate)
             ->count();
 
-        // Convertidos no mês (assumindo que "concluído" significa aceito_at preenchido)
+        // Convertidos no período (converted = true)
         $convertidos = $this->applyCompanyFilter(Lead::query(), $companyId)
-            ->whereNotNull('accepted_at')
-            ->whereDate('accepted_at', '>=', $startDate)
-            ->whereDate('accepted_at', '<=', $endDate)
+            ->where('converted', true)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
             ->count();
 
         // Taxa de conversão

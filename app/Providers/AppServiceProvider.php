@@ -15,6 +15,8 @@ use App\Models\Estimate;
 use App\Models\Invoice;
 use App\Policies\ExpensePolicy;
 use App\Policies\NotePolicy;
+use App\Policies\LeadPolicy;
+use App\Policies\CompanyPolicy;
 use App\Observers\LeadObserver;
 use App\Observers\CompanyObserver;
 use App\Observers\NoteObserver;
@@ -30,6 +32,8 @@ use App\Events\Webhooks\EstimateDeleted;
 use App\Events\Webhooks\PaymentReceived;
 use App\Events\Webhooks\PaymentFailed;
 use App\Listeners\Webhooks\DispatchWebhook;
+use App\Events\LeadConverted;
+use App\Listeners\HandleLeadConversion;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -81,6 +85,11 @@ class AppServiceProvider extends ServiceProvider
             app(DispatchWebhook::class)->handle($event);
         });
 
+        // Register LeadConverted event listener
+        Event::listen(LeadConverted::class, function (LeadConverted $event) {
+            app(HandleLeadConversion::class)->handle($event);
+        });
+
         // Ensure PHP default timezone matches app timezone
         // (config('app.timezone') is set to 'America/Sao_Paulo')
         date_default_timezone_set(config('app.timezone'));
@@ -100,5 +109,7 @@ class AppServiceProvider extends ServiceProvider
         // Policies
         Gate::policy(Expense::class, ExpensePolicy::class);
         Gate::policy(Note::class, NotePolicy::class);
+        Gate::policy(Lead::class, LeadPolicy::class);
+        Gate::policy(Company::class, CompanyPolicy::class);
     }
 }

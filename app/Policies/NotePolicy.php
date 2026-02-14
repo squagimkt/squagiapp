@@ -12,7 +12,18 @@ class NotePolicy
      */
     public function view(User $user, Note $note): bool
     {
-        return $user->id === $note->user_id;
+        // Can view notes even for converted leads
+        return true;
+    }
+
+    /**
+     * Determine whether the user can create notes for a lead.
+     * Blocks creation if the lead is converted
+     */
+    public function create(User $user, Note $note = null): bool
+    {
+        // This is checked in LeadPolicy::createNote
+        return true;
     }
 
     /**
@@ -20,6 +31,11 @@ class NotePolicy
      */
     public function update(User $user, Note $note): bool
     {
+        // Check if the associated lead is converted
+        if ($note->lead && $note->lead->isConverted()) {
+            return false;
+        }
+
         return $user->id === $note->user_id;
     }
 
@@ -28,6 +44,11 @@ class NotePolicy
      */
     public function delete(User $user, Note $note): bool
     {
+        // Check if the associated lead is converted
+        if ($note->lead && $note->lead->isConverted()) {
+            return false;
+        }
+
         return $user->id === $note->user_id;
     }
 }

@@ -374,25 +374,9 @@ class InvoiceAsaasController extends Controller
                         'amount' => $amount
                     ]);
 
-                    // Check if this invoice is from a Lead with full data - if so, convert to customer
-                    if ($invoice->lead && $invoice->lead->full_data_filled && !$invoice->lead->company_id) {
-                        $lead = $invoice->lead;
-                        try {
-                            $conversionService = app(\App\Services\ConvertLeadToCustomerService::class);
-                            $conversionService->convert($lead);
+                    // Lead conversion is now handled automatically by InvoiceObserver
+                    // when invoice status is changed to 'paid' and lead has company_id
 
-                            Log::info('✓ Lead converted to customer on first payment', [
-                                'lead_id' => $lead->id,
-                                'company_id' => $lead->company_id,
-                                'invoice_id' => $invoice->id
-                            ]);
-                        } catch (\Exception $e) {
-                            Log::error('Failed to convert lead to customer', [
-                                'lead_id' => $lead->id,
-                                'error' => $e->getMessage()
-                            ]);
-                        }
-                    }
                 } catch (\Exception $e) {
                     Log::error('Failed to record payment', [
                         'invoice_id' => $invoice->id,

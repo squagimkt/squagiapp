@@ -13,17 +13,21 @@ return new class extends Migration
     {
         Schema::table('reminders', function (Blueprint $table) {
             // Add new combined datetime column as nullable first
-            $table->dateTime('reminder_datetime')->nullable()->after('description');
+            if (!Schema::hasColumn('reminders', 'reminder_datetime')) {
+                $table->dateTime('reminder_datetime')->nullable()->after('description');
+            }
         });
 
         // Migrate existing data - combine reminder_date and reminder_time
-        \DB::statement('UPDATE reminders SET reminder_datetime = CONCAT(reminder_date, " ", COALESCE(reminder_time, "00:00:00")) WHERE reminder_datetime IS NULL AND reminder_date IS NOT NULL');
+        if (Schema::hasColumn('reminders', 'reminder_date')) {
+            \DB::statement('UPDATE reminders SET reminder_datetime = CONCAT(reminder_date, " ", COALESCE(reminder_time, "00:00:00")) WHERE reminder_datetime IS NULL AND reminder_date IS NOT NULL');
+        }
 
         Schema::table('reminders', function (Blueprint $table) {
-            // Make reminder_datetime NOT NULL after migration
-            $table->dateTime('reminder_datetime')->nullable(false)->change();
-            // Drop old columns
-            $table->dropColumn(['reminder_date', 'reminder_time']);
+            // Drop old columns if they exist
+            if (Schema::hasColumn('reminders', 'reminder_date')) {
+                $table->dropColumn(['reminder_date', 'reminder_time']);
+            }
         });
     }
 

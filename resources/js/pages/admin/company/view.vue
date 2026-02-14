@@ -91,6 +91,7 @@
               <input
                 :value="documentDisplay"
                 type="text"
+                maxlength="18"
                 class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
                 placeholder="000.000.000-00 ou 00.000.000/0000-00"
                 @input="onDocumentInput"
@@ -285,9 +286,11 @@ async function fetchStates(country: string) {
       headers: { 'Content-Type': 'application/json' }, 
       body: JSON.stringify({ country })
     })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const json = await res.json()
     states.value = json?.data?.states?.map((s:any)=>s.name) || json?.data || json?.states || []
   } catch (e) {
+    console.error('Error fetching states:', e)
     states.value = []
   } finally { 
     loadingStates.value = false 
@@ -304,9 +307,16 @@ async function fetchCities(country: string, state: string) {
       headers: { 'Content-Type': 'application/json' }, 
       body: JSON.stringify({ country, state })
     })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const json = await res.json()
+    if (json?.error) {
+      console.error('API Error:', json.error)
+      cities.value = []
+      return
+    }
     cities.value = json?.data || json?.cities || []
   } catch (e) {
+    console.error('Error fetching cities:', e)
     cities.value = []
   } finally { 
     loadingCities.value = false 

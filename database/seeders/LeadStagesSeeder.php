@@ -14,7 +14,7 @@ class LeadStagesSeeder extends Seeder
             ['name' => 'Demonstração', 'position' => 2],
             ['name' => 'Proposta', 'position' => 3],
             ['name' => 'Negociação', 'position' => 4],
-            ['name' => 'Convertido', 'position' => 5],
+            ['name' => 'Cliente', 'position' => 5],
             ['name' => 'Perdido', 'position' => 6],
         ];
 

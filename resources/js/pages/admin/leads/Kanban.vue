@@ -82,9 +82,8 @@
             <div class="px-3 md:px-4 py-2 md:py-3 border-b border-neutral-700" :style="{ backgroundColor: s.color || '#374151' }">
               <div class="flex items-center justify-between gap-2">
                 <h2 class="text-white font-semibold text-xs md:text-sm truncate">{{ s.name }}</h2>
-                <button @click="removeStage(s)" class="text-white hover:text-red-300 text-lg leading-none flex-shrink-0" title="Remover etapa">×</button>
               </div>
-              <div class="text-white text-xs mt-1">{{ (s.leads || []).length }} leads</div>
+              <div class="text-white text-xs mt-1">{{ s.totalLeads }} leads</div>
             </div>
 
             <!-- Cards Container -->
@@ -92,12 +91,24 @@
               <div 
                 v-for="l in s.leads || []" 
                 :key="l.id" 
-                class="bg-neutral-700 border border-neutral-600 rounded p-2 md:p-3 cursor-move hover:bg-neutral-650 hover:border-neutral-500 transition text-xs md:text-sm" 
-                draggable="true" 
+                :class="[
+                  'bg-neutral-700 border border-neutral-600 rounded p-2 md:p-3 text-xs md:text-sm transition',
+                  l.converted 
+                    ? 'opacity-60 cursor-not-allowed border-green-600 bg-green-900/20' 
+                    : 'cursor-move hover:bg-neutral-650 hover:border-neutral-500'
+                ]"
+                :draggable="!l.converted" 
                 @dragstart="onDrag(l)"
               >
+                <div class="flex items-start justify-between gap-2 mb-1 md:mb-2">
+                  <div class="flex-1">
+                    <div class="text-neutral-100 font-medium text-xs md:text-sm truncate cursor-pointer hover:text-blue-400" @click="editLead(l)">{{ l.first_name }} {{ l.last_name }}</div>
+                  </div>
+                  <div v-if="l.converted" class="flex-shrink-0 px-1.5 py-0.5 rounded bg-green-900/50 text-green-400 text-xs whitespace-nowrap">
+                    ✓ Convertido
+                  </div>
+                </div>
                 <div class="mb-1 md:mb-2">
-                  <div class="text-neutral-100 font-medium text-xs md:text-sm truncate cursor-pointer hover:text-blue-400" @click="editLead(l)">{{ l.first_name }} {{ l.last_name }}</div>
                   <div v-if="l.email" class="text-neutral-400 text-xs truncate cursor-pointer hover:text-neutral-300 transition mt-0.5 md:mt-1" @click="copyToClipboard(l.email)" title="Clique para copiar">{{ l.email }}</div>
                   <div v-if="l.phone" class="text-neutral-400 text-xs truncate cursor-pointer hover:text-neutral-300 transition mt-0.5 md:mt-1" @click="copyToClipboard(l.phone)" title="Clique para copiar">{{ l.phone }}</div>
                   <div v-if="l.source?.name" class="text-neutral-400 text-xs mt-0.5 md:mt-1 truncate">Fonte: {{ l.source.name }}</div>
@@ -111,12 +122,12 @@
             </div>
 
             <!-- Load More Button -->
-            <div v-if="(s.leads || []).length > 25" class="px-2 md:px-3 py-2 md:py-3 border-t border-neutral-700">
+            <div v-if="s.hasMore" class="px-2 md:px-3 py-2 md:py-3 border-t border-neutral-700">
               <button 
                 @click="loadMoreLeads(s)" 
                 class="w-full px-3 py-2 text-xs rounded bg-neutral-700 text-neutral-200 hover:bg-neutral-600 transition"
               >
-                Carregar Mais Leads
+                Carregar mais
               </button>
             </div>
           </div>
@@ -234,10 +245,17 @@ const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 
 const props = defineProps<{ stages: any[], sources?: any[] }>()
 const localStages = ref(props.stages.map(s => ({ ...s })))
+const leadsPerStage = ref<Record<number, number>>({})
 
 // Drag-n-drop
 let dragging: any = null
-function onDrag(lead:any){ dragging = lead }
+function onDrag(lead:any){ 
+  // Prevent dragging converted leads
+  if (lead.converted) {
+    return
+  }
+  dragging = lead 
+}
 
 // tiny helper to read cookie (for CSRF)
 function getCookie(name: string){
@@ -307,9 +325,8 @@ const filteredStages = computed(() => {
   const sourceId = sourceFilter.value
   const stageId = stageFilter.value
   
-  return localStages.value.map((s: any) => ({
-    ...s,
-    leads: (s.leads || []).filter((l: any) => {
+  return localStages.value.map((s: any) => {
+    const filtered = (s.leads || []).filter((l: any) => {
       // Filtro por fonte
       if (sourceId !== null && l.source_id !== sourceId) {
         return false
@@ -330,7 +347,18 @@ const filteredStages = computed(() => {
       
       return true
     })
-  }))
+    
+    // Limitar a exibição aos primeiros N leads
+    const displayLimit = leadsPerStage.value[s.id] || 25
+    const displayedLeads = filtered.slice(0, displayLimit)
+    
+    return {
+      ...s,
+      leads: displayedLeads,
+      totalLeads: filtered.length,
+      hasMore: filtered.length > displayLimit
+    }
+  })
 })
 
 // Get all leads from all stages (for mobile pagination)
@@ -387,7 +415,6 @@ function filterLeads() {
 function openStageModal(){ showStageModal.value = true }
 function addStage(){ if(!newStageName.value.trim()) return; router.post('/admin/leads/stages', { name: newStageName.value.trim() }, { preserveScroll: true, onSuccess: () => { newStageName.value=''; } }) }
 function saveStages(){ const payload = { stages: localStages.value.map((s:any, idx:number)=>({ id: s.id, position: s.position || idx+1 })) }; router.post('/admin/leads/stages/reorder', payload, { preserveScroll: true, onSuccess: () => { showStageModal.value=false } }) }
-function removeStage(s:any){ if(confirm('Remover esta etapa? (certifique-se de mover/remover os leads)')) router.delete(`/admin/leads/stages/${s.id}`) }
 function copyToClipboard(text:string){ if (!text) return; navigator.clipboard.writeText(text).then(() => toast.success('Copiado!')).catch(() => toast.error('Erro ao copiar')) }
 function formatDate(date: string): string {
   const created = new Date(date)
@@ -410,7 +437,11 @@ function formatDateShort(date: string): string {
   const year = d.getFullYear()
   return `${day}/${month}/${year}`
 }
-function loadMoreLeads(stage:any){ toast.info('Carregando mais leads...'); router.reload({ only: ['stages'] }) }
+function loadMoreLeads(stage:any){
+  const currentLimit = leadsPerStage.value[stage.id] || 25
+  leadsPerStage.value[stage.id] = currentLimit + 25
+  toast.success(`Carregando mais ${Math.min(25, stage.totalLeads - currentLimit)} leads...`)
+}
 function editLead(l:any){ router.visit(`/admin/leads/${l.id}/show`) }
 function openCreateModal(){ showCreateModal.value=true; formErrors.value={}; duplicateConflicts.value={}; formCreate.value={ first_name: '', last_name: '', email: '', phone: '', stage_id: (localStages.value?.[0]?.id ?? null), source_id: null, lead_cost: null } }
 
@@ -554,12 +585,12 @@ function formatDecimalToBrazilian(value: any): string {
 
 <style scoped>
 .overflow-x-auto {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(107, 114, 128, 0.5) rgba(31, 41, 55, 1);
+  scrollbar-width: auto;
+  scrollbar-color: rgba(107, 114, 128, 0.8) rgba(31, 41, 55, 1);
 }
 
 .overflow-x-auto::-webkit-scrollbar {
-  height: 8px;
+  height: 24px;
 }
 
 .overflow-x-auto::-webkit-scrollbar-track {
@@ -568,11 +599,11 @@ function formatDecimalToBrazilian(value: any): string {
 }
 
 .overflow-x-auto::-webkit-scrollbar-thumb {
-  background: rgba(107, 114, 128, 0.6);
-  border-radius: 4px;
+  background: rgba(107, 114, 128, 0.8);
+  border-radius: 12px;
 }
 
 .overflow-x-auto::-webkit-scrollbar-thumb:hover {
-  background: rgba(107, 114, 128, 0.8);
+  background: rgba(107, 114, 128, 1);
 }
 </style>

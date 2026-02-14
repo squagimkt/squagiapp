@@ -1,21 +1,25 @@
 <template>
   <AppLayout>
     <Head :title="`Notas — ${lead.first_name} ${lead.last_name}`" />
-    <LeadLayout :lead="lead" current="notes">
+    <LeadLayout :lead="lead" :invoices="invoices" current="notes">
       <section class="px-2 sm:px-3 md:px-4 lg:px-6 pt-0 pb-4 md:pb-6 w-full overflow-x-hidden">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 mb-4 sm:mb-5 w-full">
           <h1 class="text-base sm:text-lg font-semibold text-white truncate min-w-0">Notas</h1>
           <button 
+            v-if="!lead.converted"
             @click="showAddNote = !showAddNote"
             :disabled="processing"
             class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-white hover:bg-neutral-100 disabled:bg-neutral-400 disabled:opacity-60 disabled:cursor-not-allowed text-black rounded cursor-pointer transition-colors text-xs sm:text-sm font-medium flex-shrink-0"
           >
             Nova
           </button>
+          <div v-else class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-green-900/30 border border-green-500 text-green-400 rounded text-xs sm:text-sm font-medium">
+            ✓ Lead convertido
+          </div>
         </div>
 
         <!-- Form para adicionar nova nota -->
-        <div v-if="showAddNote" class="mb-4 sm:mb-6 bg-neutral-900 p-2 sm:p-3 md:p-4 rounded border border-neutral-700 w-full overflow-x-hidden">
+        <div v-if="showAddNote && !lead.converted" class="mb-4 sm:mb-6 bg-neutral-900 p-2 sm:p-3 md:p-4 rounded border border-neutral-700 w-full overflow-x-hidden">
           <h2 class="text-white font-semibold mb-4 text-xs sm:text-sm md:text-base">Nova Nota</h2>
           <form @submit.prevent="addNote" class="space-y-4 w-full">
             <div class="w-full">
@@ -55,6 +59,7 @@
         <div v-if="notes.length > 0" class="space-y-2 sm:space-y-3 md:space-y-4 w-full overflow-x-hidden">
           <template v-for="note in notes" :key="note.id">
             <Link
+              v-if="!lead.converted"
               :href="`/admin/notes/${note.id}/edit`"
               class="block no-underline w-full"
             >
@@ -72,6 +77,20 @@
                 </div>
               </div>
             </Link>
+            <div
+              v-else
+              class="p-2 sm:p-3 md:p-4 rounded border transition cursor-not-allowed opacity-60 bg-neutral-800 border-neutral-700 w-full overflow-x-hidden"
+            >
+              <div class="flex flex-col gap-2 mb-2 sm:mb-3 w-full">
+                <p class="text-neutral-100 text-xs sm:text-sm md:text-base break-words w-full whitespace-pre-wrap">{{ note.description }}</p>
+                <div v-if="note.task" class="flex items-center gap-2 text-xs">
+                  <span class="px-2 py-1 rounded bg-blue-900/30 text-blue-300">📋 {{ note.task.title }}</span>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 text-xs">
+                <span class="text-neutral-400 break-words flex-1 min-w-0">{{ formatDateTime(note.updated_at) }}</span>
+              </div>
+            </div>
           </template>
         </div>
 
@@ -98,6 +117,7 @@ const LeadLayout = defineAsyncComponent(() => import('@/components/LeadLayout.vu
 const props = defineProps<{
   lead: any
   notes?: any[]
+  invoices?: any[]
 }>()
 
 const showAddNote = ref(false)

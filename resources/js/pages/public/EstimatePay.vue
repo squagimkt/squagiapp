@@ -30,10 +30,11 @@
 
               <!-- Last Name -->
               <div>
-                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Sobrenome</label>
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Sobrenome *</label>
                 <input
                   v-model="formData.last_name"
                   type="text"
+                  required
                   class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
                   placeholder="Silva"
                 />
@@ -53,11 +54,12 @@
 
               <!-- Phone -->
               <div>
-                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Telefone</label>
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Telefone *</label>
                 <input
                   :value="formData.phone"
                   @input="(e: any) => formData.phone = e.target.value"
                   type="tel"
+                  required
                   class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
                   placeholder="(11) 99999-9999"
                 />
@@ -85,6 +87,7 @@
                   v-model="formData.company_document"
                   type="text"
                   required
+                  maxlength="18"
                   class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
                   placeholder="00.000.000/0000-00"
                 />
@@ -92,10 +95,11 @@
 
               <!-- Company Email -->
               <div>
-                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Email da Empresa</label>
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Email da Empresa *</label>
                 <input
                   v-model="formData.company_email"
                   type="email"
+                  required
                   class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
                   placeholder="empresa@email.com"
                 />
@@ -103,10 +107,11 @@
 
               <!-- Company Phone -->
               <div>
-                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Telefone da Empresa</label>
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Telefone da Empresa *</label>
                 <input
                   v-model="formData.company_phone"
                   type="tel"
+                  required
                   class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white placeholder-neutral-500 focus:border-blue-500 focus:outline-none"
                   placeholder="(31) 3000-0000"
                 />
@@ -114,9 +119,10 @@
 
               <!-- Company Niche -->
               <div>
-                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Ramo de Atividade</label>
+                <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Ramo de Atividade *</label>
                 <select
                   v-model="formData.company_niche"
+                  required
                   class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white focus:border-blue-500 focus:outline-none"
                 >
                   <option value="">Selecione um ramo</option>
@@ -149,7 +155,8 @@
               <!-- Company State (Dropdown) -->
               <div ref="stateWrapper" class="relative">
                 <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Estado *</label>
-                <div @click.stop="toggleStateDropdown" class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white cursor-pointer flex items-center justify-between">
+                <input type="hidden" :value="formData.company_state" required />
+                <div @click.stop="toggleStateDropdown" class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white cursor-pointer flex items-center justify-between" :class="{ 'border-red-600': !formData.company_state }">
                   <span v-if="formData.company_state">{{ formData.company_state }}</span>
                   <span v-else class="text-neutral-500">Selecione o estado</span>
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
@@ -174,7 +181,8 @@
               <!-- Company City (Dropdown) -->
               <div ref="cityWrapper" class="relative">
                 <label class="block text-xs sm:text-sm font-medium text-neutral-300 mb-1 sm:mb-2">Cidade *</label>
-                <div @click.stop="toggleCityDropdown" class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white cursor-pointer flex items-center justify-between" :class="{ 'opacity-50 cursor-not-allowed': !cities.length }">
+                <input type="hidden" :value="formData.company_city" required />
+                <div @click.stop="toggleCityDropdown" class="w-full px-2 sm:px-3 py-1.5 sm:py-2 bg-neutral-800 border border-neutral-700 rounded text-sm sm:text-base text-white cursor-pointer flex items-center justify-between" :class="{ 'opacity-50 cursor-not-allowed': !cities.length, 'border-red-600': !formData.company_city }">
                   <span v-if="formData.company_city">{{ formData.company_city }}</span>
                   <span v-else class="text-neutral-500">{{ cities.length ? 'Selecione a cidade' : 'Selecione um estado primeiro' }}</span>
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">

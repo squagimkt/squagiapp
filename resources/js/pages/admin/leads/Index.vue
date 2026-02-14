@@ -75,7 +75,7 @@
             <div class="space-y-1 text-xs">
               <p v-if="lead.email" class="text-neutral-300 truncate cursor-pointer hover:text-blue-400" @click.stop="copyToClipboard(lead.email)">{{ lead.email }}</p>
               <p v-if="lead.phone" class="text-neutral-300 truncate cursor-pointer hover:text-blue-400" @click.stop="copyToClipboard(lead.phone)">{{ lead.phone }}</p>
-              <p class="text-neutral-400">Etapa: {{ lead.stage?.name }}</p>
+              <p class="text-neutral-400">Etapa: <span :class="getStageClass(lead.stage?.name)">{{ lead.stage?.name }}</span></p>
               <p v-if="lead.source?.name" class="text-neutral-400">Fonte: {{ lead.source.name }}</p>
               <p class="text-neutral-500">Criado: {{ formatDateShort(lead.created_at) }}</p>
             </div>
@@ -118,7 +118,7 @@
                 <td class="px-4 py-3 text-neutral-100"><a @click="goToShow(l.id)" class="cursor-pointer hover:text-blue-400 transition">{{ l.first_name }} {{ l.last_name }}</a></td>
                 <td class="px-4 py-3 text-neutral-300" @click="copyToClipboard(l.email)" :class="l.email ? 'cursor-pointer hover:text-neutral-200 transition' : ''">{{ l.email || '-' }}</td>
                 <td class="px-4 py-3 text-neutral-300" @click="copyToClipboard(l.phone)" :class="l.phone ? 'cursor-pointer hover:text-neutral-200 transition' : ''">{{ l.phone || '-' }}</td>
-                <td class="px-4 py-3 text-neutral-300">{{ l.stage?.name }}</td>
+                <td class="px-4 py-3"><span :class="getStageClass(l.stage?.name)">{{ l.stage?.name }}</span></td>
                 <td class="px-4 py-3 text-neutral-300">{{ l.source?.name || '-' }}</td>
                 <td class="px-4 py-3 text-neutral-300 text-xs">{{ formatDateShort(l.created_at) }}</td>
               </tr>
@@ -420,5 +420,14 @@ function formatDecimalToBrazilian(value: any): string {
   if (isNaN(num)) return ''
   // Converte de 15.00 para 15,00
   return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+function getStageClass(stageName: string | undefined): string {
+  if (!stageName) return 'text-neutral-300'
+  const name = String(stageName).toLowerCase().trim()
+  if (name === 'cliente') {
+    return 'px-2 py-1 rounded bg-green-900/50 text-green-400'
+  }
+  return 'text-neutral-300'
 }
 </script>

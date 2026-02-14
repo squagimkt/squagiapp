@@ -1,10 +1,13 @@
 <template>
   <AppLayout>
     <Head :title="`Histórico — ${lead.first_name} ${lead.last_name}`" />
-    <LeadLayout :lead="lead" current="historical">
+    <LeadLayout :lead="lead" :invoices="invoices" current="historical">
       <section class="px-2 sm:px-3 md:px-4 lg:px-6 pt-0 pb-4 md:pb-6 w-full overflow-x-hidden">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 mb-4 sm:mb-5 w-full">
           <h1 class="text-base sm:text-lg font-semibold text-white truncate min-w-0">Histórico de Atividades</h1>
+          <div v-if="lead.converted" class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-green-900/30 border border-green-500 text-green-400 rounded text-xs sm:text-sm font-medium">
+            ✓ Lead convertido
+          </div>
         </div>
 
         <!-- Timeline View -->
@@ -82,6 +85,7 @@ const LeadLayout = defineAsyncComponent(() => import('@/components/LeadLayout.vu
 defineProps<{
   lead: any
   events: any[]
+  invoices?: any[]
 }>()
 
 function formatDateTime(datetime: string): string {
@@ -269,6 +273,9 @@ function translateStatusValues(text: string): string {
     'pix': 'PIX',
     'deposito': 'Depósito',
     'transferencia': 'Transferência',
+    'converted': 'Convertido',
+    'true': 'Sim',
+    'false': 'Não',
     'full_data_filled': 'Dados Preenchidos',
     'full data filled': 'Dados Preenchidos',
     'full_data_filled alterado': 'Dados Preenchidos alterado',

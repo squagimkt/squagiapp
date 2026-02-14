@@ -12,9 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('notes', function (Blueprint $table) {
-            $table->unsignedBigInteger('task_id')->nullable()->after('company_id');
-            $table->foreign('task_id')->references('id')->on('tasks')->onDelete('set null');
-            $table->index('task_id');
+            if (!Schema::hasColumn('notes', 'task_id')) {
+                $table->unsignedBigInteger('task_id')->nullable()->after('company_id');
+                $table->foreign('task_id')->references('id')->on('tasks')->onDelete('set null');
+                $table->index('task_id');
+            }
         });
     }
 
@@ -24,9 +26,15 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('notes', function (Blueprint $table) {
-            $table->dropForeign(['task_id']);
-            $table->dropIndex(['task_id']);
-            $table->dropColumn('task_id');
+            if (Schema::hasColumn('notes', 'task_id')) {
+                try {
+                    $table->dropForeign(['task_id']);
+                } catch (\Exception $e) {}
+                try {
+                    $table->dropIndex(['task_id']);
+                } catch (\Exception $e) {}
+                $table->dropColumn('task_id');
+            }
         });
     }
 };

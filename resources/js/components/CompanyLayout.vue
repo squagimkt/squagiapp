@@ -78,6 +78,28 @@
             >
               Despesas
             </Link>
+            <Link
+              :href="`/admin/companies/${company.id}/reminders`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'reminders'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Lembretes
+            </Link>
+            <Link
+              :href="`/admin/companies/${company.id}/notes`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'notes'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Notas
+            </Link>
           </nav>
         </div>
       </aside>
@@ -156,6 +178,28 @@
               ]"
             >
               Despesas
+            </Link>
+            <Link
+              :href="`/admin/companies/${company.id}/reminders`"
+              :class="[
+                'px-3 py-1.5 rounded text-sm transition-colors',
+                current === 'reminders'
+                  ? 'bg-neutral-800 text-white'
+                  : 'text-neutral-400 hover:text-white'
+              ]"
+            >
+              Lembretes
+            </Link>
+            <Link
+              :href="`/admin/companies/${company.id}/notes`"
+              :class="[
+                'px-3 py-1.5 rounded text-sm transition-colors',
+                current === 'notes'
+                  ? 'bg-neutral-800 text-white'
+                  : 'text-neutral-400 hover:text-white'
+              ]"
+            >
+              Notas
             </Link>
           </nav>
         </div>

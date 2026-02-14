@@ -2,10 +2,13 @@
   <AppLayout>
     <Head :title="`Empresa — ${lead.first_name} ${lead.last_name}`" />
 
-    <LeadLayout :lead="lead" current="company" @delete="deleteLead">
+    <LeadLayout :lead="lead" :invoices="invoices" current="company" @delete="deleteLead">
       <section class="px-4 md:px-6 pt-0 pb-4 md:pb-6">
         <div class="flex items-center justify-between mb-5">
           <h1 class="text-lg font-semibold text-white truncate mb-1 pt-1">Dados da Empresa</h1>
+          <div v-if="lead.converted" class="px-4 py-2 bg-green-900/30 border border-green-500 text-green-400 rounded text-xs sm:text-sm font-medium">
+            ✓ Lead convertido
+          </div>
         </div>
 
         <!-- Duplicate Conflicts Alert -->
@@ -48,7 +51,8 @@
               <input 
                 v-model="form.company_name" 
                 type="text" 
-                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
+                :disabled="lead.converted"
+                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
                 required
               />
               <span v-if="errors?.company_name" class="text-red-500 text-xs mt-1">{{ errors.company_name[0] }}</span>
@@ -59,7 +63,7 @@
           <div>
             <label class="block">
               <span class="text-sm text-neutral-400">Nicho</span>
-              <select v-model="form.company_niche" class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white">
+              <select v-model="form.company_niche" :disabled="lead.converted" class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white disabled:opacity-50 disabled:cursor-not-allowed">
                 <option value="">Selecione um nicho</option>
                 <option value="Alimentos">Alimentos</option>
                 <option value="Bebidas">Bebidas</option>
@@ -96,7 +100,8 @@
               <input 
                 v-model="form.company_email" 
                 type="email" 
-                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
+                :disabled="lead.converted"
+                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
               />
               <span v-if="errors?.company_email" class="text-red-500 text-xs mt-1">{{ errors.company_email[0] }}</span>
             </label>
@@ -109,7 +114,8 @@
               <input 
                 v-model="form.company_phone" 
                 type="tel" 
-                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
+                :disabled="lead.converted"
+                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
               />
               <span v-if="errors?.company_phone" class="text-red-500 text-xs mt-1">{{ errors.company_phone[0] }}</span>
             </label>
@@ -122,7 +128,9 @@
               <input 
                 v-model="form.company_document" 
                 type="text" 
-                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
+                :disabled="lead.converted"
+                maxlength="18"
+                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
                 placeholder="000.000.000-00 ou 00.000.000/0000-00"
               />
               <span v-if="errors?.company_document" class="text-red-500 text-xs mt-1">{{ errors.company_document[0] }}</span>
@@ -133,7 +141,7 @@
           <div ref="stateWrapper" class="relative">
             <label class="block">
               <span class="text-sm text-neutral-400">Estado</span>
-              <div @click.stop="toggleStateDropdown" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 cursor-pointer flex items-center justify-between">
+              <div @click.stop="!lead.converted && toggleStateDropdown()" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 cursor-pointer flex items-center justify-between" :class="{'opacity-50 cursor-not-allowed': lead.converted}">
                 <span v-if="form.company_state">{{ form.company_state }}</span>
                 <span v-else class="text-neutral-500">Selecione o estado</span>
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -160,7 +168,7 @@
           <div ref="cityWrapper" class="relative">
             <label class="block">
               <span class="text-sm text-neutral-400">Cidade</span>
-              <div @click.stop="toggleCityDropdown" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 cursor-pointer flex items-center justify-between" :class="{ 'opacity-50 cursor-not-allowed': !cities.length }">
+              <div @click.stop="!lead.converted && toggleCityDropdown()" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100 cursor-pointer flex items-center justify-between" :class="{ 'opacity-50 cursor-not-allowed': !cities.length || lead.converted }">
                 <span v-if="form.company_city">{{ form.company_city }}</span>
                 <span v-else class="text-neutral-500">{{ cities.length ? 'Selecione a cidade' : 'Selecione um estado primeiro' }}</span>
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -183,13 +191,15 @@
             </label>
           </div>
 
-          <!-- Footer com data e botão -->
-          <div class="flex items-center justify-between mt-6">
-            <div class="text-sm text-neutral-400">
-              <span>Criado: </span>
-              <span class="ml-1 text-neutral-300">{{ formatDateShort(lead.created_at) }}</span>
-            </div>
-            <button type="submit" class="px-4 py-2 bg-white text-black rounded border border-neutral-700 hover:bg-neutral-100 hover:cursor-pointer transition-colors duration-200">
+          <!-- Data de criação -->
+          <div v-if="lead.created_at" class="text-sm text-neutral-400">
+            <span>Criado: </span>
+            <span class="text-neutral-300">{{ formatDateShort(lead.created_at) }}</span>
+          </div>
+
+          <!-- Footer com botão (apenas quando não convertido) -->
+          <div v-if="!lead.converted" class="flex gap-2 pt-4">
+            <button type="submit" class="px-4 py-2 bg-white text-black rounded hover:bg-neutral-100 hover:cursor-pointer border border-neutral-700 transition-colors duration-200">
               Salvar
             </button>
           </div>
@@ -227,6 +237,7 @@ const LeadLayout = defineAsyncComponent(() => import('@/components/LeadLayout.vu
 
 const props = defineProps<{
   lead: any
+  invoices?: any[]
 }>()
 
 const form = ref({

@@ -172,6 +172,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/companies/{company}/invoices', [AdminCompanyController::class, 'invoices'])->name('companies.invoices');
     Route::get('/companies/{company}/subscriptions', [AdminCompanyController::class, 'subscriptions'])->name('companies.subscriptions');
     Route::get('/companies/{company}/expenses', [AdminCompanyController::class, 'expenses'])->name('companies.expenses');
+    Route::get('/companies/{company}/reminders', [AdminCompanyController::class, 'reminders'])->name('companies.reminders');
+    Route::post('/companies/{company}/reminders', [AdminCompanyController::class, 'storeReminder'])->name('companies.reminders.store');
+    Route::get('/companies/{company}/notes', [AdminCompanyController::class, 'notes'])->name('companies.notes');
+    Route::post('/companies/{company}/notes', [AdminCompanyController::class, 'storeNote'])->name('companies.notes.store');
     // Toggle company status
     Route::post('/companies/{company}/toggle', [AdminCompanyController::class, 'toggle'])->name('companies.toggle');
 
@@ -289,6 +293,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::patch('/leads/{lead}', [\App\Http\Controllers\Admin\LeadController::class, 'update'])->name('leads.update');
     Route::delete('/leads/{lead}', [\App\Http\Controllers\Admin\LeadController::class, 'destroy'])->name('leads.destroy');
     Route::post('/leads/{lead}/move', [\App\Http\Controllers\Admin\LeadController::class, 'move'])->name('leads.move');
+    Route::post('/leads/{lead}/convert', [\App\Http\Controllers\Admin\LeadController::class, 'convert'])->name('leads.convert');
     Route::post('/leads/check-duplicates', [\App\Http\Controllers\Admin\LeadController::class, 'checkDuplicates'])->name('leads.check-duplicates');
     Route::post('/leads/check-company-duplicates', [\App\Http\Controllers\Admin\LeadController::class, 'checkCompanyDuplicates'])->name('leads.check-company-duplicates');
     

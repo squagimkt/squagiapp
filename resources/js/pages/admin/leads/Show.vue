@@ -2,10 +2,13 @@
   <AppLayout>
     <Head :title="`Lead — ${lead.first_name} ${lead.last_name}`" />
 
-    <LeadLayout :lead="lead" current="show" @delete="deleteLead">
+    <LeadLayout :lead="lead" :invoices="invoices" current="show" @delete="deleteLead">
       <section class="px-4 md:px-6 pt-0 pb-4 md:pb-6">
         <div class="flex items-center justify-between mb-5">
           <h1 class="text-lg font-semibold text-white truncate mb-1 pt-1">Dados do Lead</h1>
+          <div v-if="lead.converted" class="px-4 py-2 bg-green-900/30 border border-green-500 text-green-400 rounded text-xs sm:text-sm font-medium">
+            ✓ Lead convertido
+          </div>
         </div>
 
         <!-- Duplicate Conflicts Alert -->
@@ -53,7 +56,8 @@
                 v-model="form.first_name" 
                 @input="formatName('first_name', $event)"
                 type="text" 
-                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
+                :disabled="lead.converted"
+                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
                 required
               />
               <span v-if="errors?.first_name" class="text-red-500 text-xs mt-1">{{ errors.first_name[0] }}</span>
@@ -67,7 +71,8 @@
                 v-model="form.last_name" 
                 @input="formatName('last_name', $event)"
                 type="text" 
-                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
+                :disabled="lead.converted"
+                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
               />
               <span v-if="errors?.last_name" class="text-red-500 text-xs mt-1">{{ errors.last_name[0] }}</span>
             </label>
@@ -79,7 +84,8 @@
               <input 
                 v-model="form.email" 
                 type="email" 
-                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
+                :disabled="lead.converted"
+                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
               />
               <span v-if="errors?.email" class="text-red-500 text-xs mt-1">{{ errors.email[0] }}</span>
             </label>
@@ -91,7 +97,8 @@
               <input 
                 v-model="form.phone" 
                 type="tel" 
-                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
+                :disabled="lead.converted"
+                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
               />
               <span v-if="errors?.phone" class="text-red-500 text-xs mt-1">{{ errors.phone[0] }}</span>
             </label>
@@ -100,7 +107,7 @@
           <div>
             <label class="block">
               <span class="text-sm text-neutral-400">Etapa</span>
-              <select v-model="form.stage_id" class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white">
+              <select v-model="form.stage_id" :disabled="lead.converted" class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white disabled:opacity-50 disabled:cursor-not-allowed">
                 <option value="">Selecione uma etapa</option>
                 <option v-for="stage in stages" :key="stage.id" :value="stage.id">
                   {{ stage.name }}
@@ -116,7 +123,8 @@
               <select 
                 :value="form.source_id" 
                 @input="form.source_id = $event.target.value ? Number($event.target.value) : null"
-                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
+                :disabled="lead.converted"
+                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <option :value="null">Selecione uma fonte</option>
                 <option v-for="source in (props.sources || [])" :key="source.id" :value="source.id">
@@ -135,7 +143,8 @@
                 type="text" 
                 inputmode="decimal" 
                 placeholder="Custo de aquisição do lead"
-                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white"
+                :disabled="lead.converted"
+                class="mt-1 w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
               />
               <span v-if="errors?.lead_cost" class="text-red-500 text-xs mt-1">{{ errors.lead_cost[0] }}</span>
             </label>
@@ -145,13 +154,13 @@
             Criado: {{ formatDate(lead.created_at) }}
           </div>
 
-          <div class="flex gap-2 pt-4">
-            <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">
+          <div v-if="!lead.converted" class="flex gap-2 pt-4">
+            <button 
+              type="submit"
+              class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
+            >
               Salvar
             </button>
-            <Link href="/admin/leads/kanban" class="px-4 py-2 bg-neutral-700 text-white rounded hover:bg-neutral-600 transition">
-              Voltar
-            </Link>
           </div>
         </form>
 
@@ -159,12 +168,13 @@
         <div v-if="showDeleteConfirm" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div class="bg-neutral-800 border border-neutral-700 rounded p-6 w-full max-w-sm">
             <h3 class="text-lg font-semibold text-white mb-4">Confirmar Exclusão</h3>
-            <p class="text-neutral-300 mb-6">Tem certeza que deseja deletar este lead? Esta ação não pode ser desfeita.</p>
+            <p v-if="!lead.converted" class="text-neutral-300 mb-6">Tem certeza que deseja deletar este lead? Esta ação não pode ser desfeita.</p>
+            <p v-else class="text-neutral-300 mb-6">Este lead foi convertido em cliente e não pode ser deletado.</p>
             <div class="flex gap-2 justify-end">
               <button @click="showDeleteConfirm = false" class="px-4 py-2 bg-neutral-700 text-white rounded hover:bg-neutral-600">
-                Cancelar
+                Fechar
               </button>
-              <button @click="confirmDelete" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
+              <button v-if="!lead.converted" @click="confirmDelete" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
                 Deletar
               </button>
             </div>
@@ -189,6 +199,7 @@ const props = defineProps<{
   lead: any
   stages: any[]
   sources?: any[]
+  invoices?: any[]
 }>()
 
 const form = ref({

@@ -100,12 +100,22 @@ class SendInvoicePaymentWebhook
             // Se a fatura acabou de ser paga, dispara o evento InvoicePaid manualmente UMA ÚNICA VEZ
             if (!$wasPaid && $invoice->status === 'paid') {
                 Log::info("📤 Disparando InvoicePaid manualmente para Invoice #{$invoice->id} (pagamento registrado)");
+                
+                // Ensure lead conversion will happen if applicable
+                if ($invoice->lead_id) {
+                    Log::info("🔄 Lead conversion will be attempted for Lead #{$invoice->lead_id}", [
+                        'invoice_id' => $invoice->id,
+                        'lead_status' => 'pending_conversion'
+                    ]);
+                }
+                
                 InvoicePaid::dispatch($invoice);
             }
         } catch (\Exception $e) {
             Log::warning('Erro ao atualizar status da fatura silenciosamente', [
                 'invoice_id' => $invoice->id,
                 'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
             ]);
         }
     }

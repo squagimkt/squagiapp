@@ -10,6 +10,7 @@ use App\Models\LeadStage;
 use App\Models\Note;
 use App\Models\Task;
 use App\Http\Requests\StoreLeadRequest;
+use App\Services\LeadConversionService;
 
 class LeadController extends Controller
 {
@@ -119,17 +120,21 @@ class LeadController extends Controller
     {
         $stages = LeadStage::orderBy('position')->get();
         $sources = \App\Models\LeadSource::orderBy('position')->get();
+        $invoices = $lead->invoices()->where('status', 'paid')->get(['id', 'total', 'status']);
         return Inertia::render('admin/leads/Show', [
             'lead' => $lead,
             'stages' => $stages,
             'sources' => $sources,
+            'invoices' => $invoices,
         ]);
     }
 
     public function company(Lead $lead)
     {
+        $invoices = $lead->invoices()->where('status', 'paid')->get(['id', 'total', 'status']);
         return Inertia::render('admin/leads/Company', [
             'lead' => $lead,
+            'invoices' => $invoices,
         ]);
     }
 
@@ -144,8 +149,8 @@ class LeadController extends Controller
 
     public function update(Request $request, Lead $lead)
     {
-        // Check if lead is in final stage with full data - protect from editing
-        if ($this->isLeadLocked($lead)) {
+        // Use the policy to check if update is allowed
+        if ($lead->isConverted()) {
             return $request->wantsJson()
                 ? response()->json(['error' => 'Este Lead foi convertido em Cliente e não pode ser editado'], 403)
                 : redirect()->route('admin.leads.index')->with('error', 'Este Lead foi convertido em Cliente e não pode ser editado');
@@ -182,8 +187,8 @@ class LeadController extends Controller
 
     public function destroy(Lead $lead)
     {
-        // Check if lead is in final stage with full data - protect from deletion
-        if ($this->isLeadLocked($lead)) {
+        // Check if lead is converted - protect from deletion
+        if ($lead->isConverted()) {
             return request()->wantsJson()
                 ? response()->json(['error' => 'Este Lead foi convertido em Cliente e não pode ser deletado'], 403)
                 : redirect()->route('admin.leads.index')->with('error', 'Este Lead foi convertido em Cliente e não pode ser deletado');
@@ -195,25 +200,32 @@ class LeadController extends Controller
 
     public function move(Request $request, Lead $lead)
     {
-        // Check if lead is in final stage with full data - protect from moving
-        if ($this->isLeadLocked($lead)) {
+        // Check if lead is converted - protect from moving
+        if ($lead->isConverted()) {
             return response()->json(['error' => 'Este Lead foi convertido em Cliente e não pode ser movido'], 403);
         }
 
         $data = $request->validate([
             'stage_id' => 'required|exists:lead_stages,id'
         ]);
+        
+        // Validate that the new stage is not "Cliente" (only converted leads can be in that stage)
+        $newStage = LeadStage::find($data['stage_id']);
+        if ($newStage && strtolower($newStage->name) === 'cliente') {
+            return response()->json(['error' => 'Apenas leads convertidos podem ser movidos para a etapa "Cliente"'], 403);
+        }
+        
         $lead->update(['stage_id' => $data['stage_id']]);
         return response()->json(['success' => true, 'lead' => $lead->fresh('stage')]);
     }
 
     /**
-     * Check if Lead is locked (full data filled = converted to customer)
-     * Leads that have been converted cannot be edited, deleted, or moved
+     * Check if Lead is locked (converted to customer)
+     * @deprecated Use Lead::isConverted() instead
      */
     private function isLeadLocked(Lead $lead): bool
     {
-        return $lead->full_data_filled && $lead->user_id && $lead->company_id;
+        return $lead->isConverted();
     }
 
     /**
@@ -600,6 +612,7 @@ class LeadController extends Controller
             'estimates' => $estimatesData,
             'statistics' => $statistics,
             'filters' => $filters,
+            'invoices' => $lead->invoices()->where('status', 'paid')->get(['id', 'total', 'status']),
         ]);
     }
 
@@ -744,10 +757,12 @@ class LeadController extends Controller
     public function reminders(Lead $lead)
     {
         $reminders = $lead->reminders()->orderBy('reminder_datetime', 'desc')->get();
+        $invoices = $lead->invoices()->where('status', 'paid')->get(['id', 'total', 'status']);
         
         return Inertia::render('admin/leads/Reminders', [
             'lead' => $lead,
             'reminders' => $reminders,
+            'invoices' => $invoices,
         ]);
     }
 
@@ -885,6 +900,7 @@ class LeadController extends Controller
         return Inertia::render('admin/leads/Historical', [
             'lead' => $lead,
             'events' => $events,
+            'invoices' => $lead->invoices()->where('status', 'paid')->get(['id', 'total', 'status']),
         ]);
     }
 
@@ -938,32 +954,17 @@ class LeadController extends Controller
         if ($idempotency_key) {
             $cache_key = "reminder_delete_{$reminder->id}_{$idempotency_key}";
             if (\Illuminate\Support\Facades\Cache::has($cache_key)) {
-                // Solicitação duplicada - retorna a página de reminders como se tivesse sido bem-sucedida
-                $lead = Lead::with(['reminders' => function ($query) {
-                    $query->orderBy('reminder_datetime', 'desc');
-                }])->findOrFail($reminder->lead_id);
-                
-                return Inertia::render('admin/leads/Reminders', [
-                    'lead' => $lead,
-                    'reminders' => $lead->reminders,
-                ])->with('success', 'Lembrete deletado com sucesso!');
+                // Solicitação duplicada - retorna sucesso
+                return response()->json(['success' => true, 'message' => 'Lembrete deletado com sucesso!']);
             }
             // Marca como processado por 1 hora
             \Illuminate\Support\Facades\Cache::put($cache_key, true, 3600);
         }
         
-        $lead_id = $reminder->lead_id;
         $reminder->delete();
 
-        // Reload the reminders page with fresh data
-        $lead = Lead::with(['reminders' => function ($query) {
-            $query->orderBy('reminder_datetime', 'desc');
-        }])->findOrFail($lead_id);
-
-        return Inertia::render('admin/leads/Reminders', [
-            'lead' => $lead,
-            'reminders' => $lead->reminders,
-        ])->with('success', 'Lembrete deletado com sucesso!');
+        // Retornar resposta simples para o Inertia redirecionar
+        return response()->json(['success' => true, 'message' => 'Lembrete deletado com sucesso!']);
     }
 
     public function editReminder(\App\Models\Reminder $reminder)
@@ -973,6 +974,7 @@ class LeadController extends Controller
         return inertia('admin/reminders/Edit', [
             'reminder' => $reminder,
             'lead' => $reminder->lead,
+            'company' => $reminder->company,
         ]);
     }
 
@@ -1039,10 +1041,13 @@ class LeadController extends Controller
                 ->get();
         }
         
+        $invoices = $lead->invoices()->where('status', 'paid')->get(['id', 'total', 'status']);
+        
         return Inertia::render('admin/leads/Notes', [
             'lead' => $lead,
             'notes' => $notes,
             'availableTasks' => $tasks,
+            'invoices' => $invoices,
         ]);
     }
 
@@ -1095,9 +1100,11 @@ class LeadController extends Controller
         $this->authorize('update', $note);
 
         $lead = $note->lead;
+        $company = $note->company;
 
-        return Inertia::render('admin/leads/EditNote', [
+        return Inertia::render('admin/notes/EditNote', [
             'lead' => $lead,
+            'company' => $company,
             'note' => $note,
         ]);
     }
@@ -1145,32 +1152,61 @@ class LeadController extends Controller
         if ($idempotency_key) {
             $cache_key = "note_delete_{$note->id}_{$idempotency_key}";
             if (\Illuminate\Support\Facades\Cache::has($cache_key)) {
-                // Solicitação duplicada - retorna a página de notas como se tivesse sido bem-sucedida
-                $lead = Lead::find($note->lead_id);
-                $notes = $lead->notes()->with('task')->orderBy('created_at', 'desc')->get();
-                
-                return Inertia::render('admin/leads/Notes', [
-                    'lead' => $lead,
-                    'notes' => $notes,
-                    'availableTasks' => [],
-                ])->with('success', 'Nota deletada com sucesso!');
+                // Solicitação duplicada - retorna sucesso
+                return response()->json(['success' => true, 'message' => 'Nota deletada com sucesso!']);
             }
             // Marca como processado por 1 hora
             \Illuminate\Support\Facades\Cache::put($cache_key, true, 3600);
         }
         
-        $leadId = $note->lead_id;
         $note->delete();
 
-        // For Inertia, return the notes page directly instead of redirecting
-        $lead = Lead::find($leadId);
-        $notes = $lead->notes()->with('task')->orderBy('created_at', 'desc')->get();
-        
-        return Inertia::render('admin/leads/Notes', [
-            'lead' => $lead,
-            'notes' => $notes,
-            'availableTasks' => [],
-        ])->with('success', 'Nota deletada com sucesso!');
+        // Retornar resposta simples para o Inertia redirecionar
+        return response()->json(['success' => true, 'message' => 'Nota deletada com sucesso!']);
+    }
+
+    /**
+     * Convert a lead to customer (manual trigger)
+     * This endpoint allows manual conversion of eligible leads
+     */
+    public function convert(Request $request, Lead $lead, LeadConversionService $conversionService)
+    {
+        // Check if the lead is eligible for conversion
+        if (!$conversionService->isConvertedLead($lead)) {
+            return $request->wantsJson()
+                ? response()->json([
+                    'error' => 'Este lead não atende aos requisitos para conversão. Verifique se possui empresa vinculada e fatura paga.'
+                ], 422)
+                : back()->with('error', 'Este lead não atende aos requisitos para conversão.');
+        }
+
+        try {
+            // Perform the conversion
+            $conversionService->convertLead($lead);
+
+            $message = 'Lead convertido com sucesso em cliente!';
+            
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $message,
+                    'lead' => $lead->fresh(['stage', 'company'])
+                ]);
+            }
+
+            return redirect()->route('admin.leads.show', $lead)->with('success', $message);
+        } catch (\Exception $e) {
+            \Log::error('Error converting lead: ' . $e->getMessage());
+            
+            $errorMessage = 'Erro ao converter o lead. Tente novamente.';
+            
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'error' => $errorMessage
+                ], 500);
+            }
+
+            return back()->with('error', $errorMessage);
+        }
     }
 }
-

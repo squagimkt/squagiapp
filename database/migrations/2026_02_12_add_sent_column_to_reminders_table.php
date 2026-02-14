@@ -25,8 +25,12 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('reminders', function (Blueprint $table) {
-            $table->dropColumn('sent');
-        });
+        if (Schema::hasTable('reminders')) {
+            Schema::table('reminders', function (Blueprint $table) {
+                if (Schema::hasColumn('reminders', 'sent')) {
+                    $table->dropColumn('sent');
+                }
+            });
+        }
     }
 };

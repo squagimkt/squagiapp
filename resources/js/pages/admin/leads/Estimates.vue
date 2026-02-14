@@ -1,7 +1,7 @@
 <template>
   <AppLayout>
     <Head :title="`Orçamentos — ${lead.first_name} ${lead.last_name}`" />
-    <LeadLayout :lead="lead" current="estimates">
+    <LeadLayout :lead="lead" :invoices="invoices" current="estimates">
       <section class="px-4 md:px-6 pt-0 pb-4 md:pb-6">
         <div class="flex items-center justify-between mb-5">
           <h1 class="text-lg font-semibold text-white truncate mb-1 pt-1">Orçamentos</h1>
@@ -13,12 +13,16 @@
               </svg>
             </button>
             <button 
+              v-if="!lead.converted"
               @click="goToCreate"
               v-show="!showHistory"
               class="px-4 py-2 bg-white hover:bg-neutral-100 text-black rounded cursor-pointer transition-colors"
             >
               Novo
             </button>
+            <div v-else class="px-4 py-2 bg-green-900/30 border border-green-500 text-green-400 rounded text-sm">
+              ✓ Lead convertido
+            </div>
           </div>
         </div>
 
@@ -98,6 +102,7 @@
                 <option value="accepted">Aceito</option>
                 <option value="rejected">Recusado</option>
                 <option value="expired">Expirado</option>
+                <option value="canceled">Cancelado</option>
               </select>
 
               <!-- Filtro Tipo -->
@@ -195,6 +200,7 @@ const props = defineProps<{
   estimates: any
   statistics: any
   filters: any
+  invoices?: any[]
 }>()
 
 const lead = props.lead || {}
@@ -327,6 +333,7 @@ function getStatusClass(status: string | null | undefined): string {
     'accepted': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'rejected': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
+    'canceled': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
   }
   return classes[s] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
@@ -343,6 +350,7 @@ function getStatusLabel(status: string | null | undefined): string {
     'draft': 'Rascunho',
     'approved': 'Aprovado',
     'paid': 'Pago',
+    'canceled': 'Cancelado',
   }
   
   return labels[s] || status

@@ -90,12 +90,35 @@
               Histórico
             </Link>
             <button
+              v-if="!lead.converted"
               @click="handleDelete"
               class="px-2.5 py-2 rounded text-sm text-left transition-colors text-red-400 hover:bg-red-900/30 w-full"
             >
               Deletar
             </button>
           </nav>
+        </div>
+
+        <!-- Client Info Card (only for converted leads) -->
+        <div v-if="lead.converted" class="bg-[#121212] border-r border-neutral-800/50 p-3 rounded-sm mt-3">
+          <div class="space-y-2.5">
+            <div class="border-b border-neutral-800/50 pb-2">
+              <p class="text-xs text-neutral-500 uppercase tracking-wide">Custo do lead</p>
+              <p class="text-sm text-white font-medium">{{ formatCurrency(lead.lead_cost) }}</p>
+            </div>
+            <div class="border-b border-neutral-800/50 pb-2">
+              <p class="text-xs text-neutral-500 uppercase tracking-wide">Venda</p>
+              <p class="text-sm text-white font-medium">{{ formatCurrency(totalPaidInvoices) }}</p>
+            </div>
+            <div class="border-b border-neutral-800/50 pb-2">
+              <p class="text-xs text-neutral-500 uppercase tracking-wide">Criado em</p>
+              <p class="text-sm text-white font-medium">{{ formatDate(lead.created_at) }}</p>
+            </div>
+            <div>
+              <p class="text-xs text-neutral-500 uppercase tracking-wide">Cliente desde</p>
+              <p class="text-sm text-white font-medium">{{ formatDate(lead.updated_at) }}</p>
+            </div>
+          </div>
         </div>
       </aside>
 
@@ -186,6 +209,7 @@
               Histórico
             </Link>
             <button
+              v-if="!lead.converted"
               @click="handleDelete"
               class="px-2 sm:px-3 py-1.5 rounded text-xs sm:text-sm transition-colors text-red-400 hover:bg-red-900/30 w-full text-left"
             >
@@ -204,12 +228,13 @@
 </template>
 
 <script setup lang="ts">
-import { defineProps, defineEmits } from 'vue'
+import { defineProps, defineEmits, computed, onMounted, ref } from 'vue'
 import { Link } from '@inertiajs/vue3'
 
 const props = defineProps<{
   lead: any
   current?: string
+  invoices?: any[]
 }>()
 
 const emit = defineEmits<{
@@ -218,9 +243,61 @@ const emit = defineEmits<{
 
 const lead = props.lead || {}
 const current = props.current || 'show'
+const loadedInvoices = ref<any[]>(props.invoices || [])
+
+// Busca invoices do backend se lead foi convertido e não foram passadas
+onMounted(async () => {
+  if (lead.converted && (!props.invoices || props.invoices.length === 0)) {
+    try {
+      const response = await fetch(`/api/leads/${lead.id}/invoices`)
+      if (response.ok) {
+        const data = await response.json()
+        loadedInvoices.value = data.data || data || []
+      }
+    } catch (error) {
+      console.error('Erro ao buscar invoices:', error)
+    }
+  }
+})
+
+// Pega o total da fatura paga (cada lead tem apenas uma fatura com status paid)
+const totalPaidInvoices = computed(() => {
+  const invoicesToCheck = loadedInvoices.value.length > 0 ? loadedInvoices.value : (props.invoices || [])
+  
+  if (!invoicesToCheck || invoicesToCheck.length === 0) return 0
+  
+  // Encontra a primeira fatura com status 'paid'
+  const paidInvoice = invoicesToCheck.find((invoice: any) => invoice.status === 'paid')
+  
+  if (paidInvoice) {
+    return parseFloat(paidInvoice.total) || 0
+  }
+  
+  return 0
+})
 
 function handleDelete() {
   emit('delete')
+}
+
+function formatCurrency(value: any): string {
+  if (!value && value !== 0) return 'R$ 0,00'
+  const num = parseFloat(String(value))
+  if (isNaN(num)) return 'R$ 0,00'
+  return 'R$ ' + num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+function formatDate(date: string): string {
+  if (!date) return '-'
+  try {
+    const d = new Date(date)
+    const dd = String(d.getDate()).padStart(2, '0')
+    const mm = String(d.getMonth() + 1).padStart(2, '0')
+    const yyyy = d.getFullYear()
+    return `${dd}/${mm}/${yyyy}`
+  } catch (e) {
+    return '-'
+  }
 }
 </script>
 

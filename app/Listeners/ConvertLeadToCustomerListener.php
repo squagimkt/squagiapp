@@ -32,21 +32,50 @@ class ConvertLeadToCustomerListener
             return;
         }
 
+        Log::info("🔄 Tentando converter Lead {$lead->id} após pagamento de Invoice {$invoice->id}", [
+            'lead_id' => $lead->id,
+            'invoice_id' => $invoice->id,
+            'lead_company_id' => $lead->company_id,
+            'lead_converted' => $lead->converted,
+            'lead_email' => $lead->email,
+            'lead_name' => $lead->first_name . ' ' . $lead->last_name,
+        ]);
+
         // Verificar se pode converter
         $canConvert = $this->service->canConvert($lead);
 
         if (!$canConvert['can_convert']) {
-            Log::info("Lead {$lead->id} não pode ser convertido: {$canConvert['reason']}");
+            Log::warning("Lead {$lead->id} não pode ser convertido: {$canConvert['reason']}", [
+                'lead_id' => $lead->id,
+                'reason' => $canConvert['reason'],
+                'invoice_id' => $invoice->id,
+            ]);
             return;
         }
 
         // Converter Lead em Cliente
-        $converted = $this->service->convert($lead);
+        try {
+            $converted = $this->service->convert($lead);
 
-        if ($converted) {
-            Log::info("Lead {$lead->id} convertido com sucesso após pagamento da Invoice {$invoice->id}");
-        } else {
-            Log::error("Falha ao converter Lead {$lead->id} após pagamento da Invoice {$invoice->id}");
+            if ($converted) {
+                Log::info("✅ Lead {$lead->id} convertido com sucesso após pagamento da Invoice {$invoice->id}", [
+                    'lead_id' => $lead->id,
+                    'invoice_id' => $invoice->id,
+                    'company_id' => $lead->company_id,
+                ]);
+            } else {
+                Log::error("Falha ao converter Lead {$lead->id} após pagamento da Invoice {$invoice->id}", [
+                    'lead_id' => $lead->id,
+                    'invoice_id' => $invoice->id,
+                ]);
+            }
+        } catch (\Exception $e) {
+            Log::error("Exceção ao converter Lead {$lead->id}: " . $e->getMessage(), [
+                'lead_id' => $lead->id,
+                'invoice_id' => $invoice->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
         }
     }
 }

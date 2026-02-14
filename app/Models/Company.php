@@ -91,4 +91,24 @@ class Company extends Model
     {
         return $this->hasMany(Asaas::class);
     }
+
+    /**
+     * Get all reminders for this company
+     * 
+     * @return HasMany
+     */
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(Reminder::class);
+    }
+
+    /**
+     * Get all notes for this company
+     * 
+     * @return HasMany
+     */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(Note::class);
+    }
 }

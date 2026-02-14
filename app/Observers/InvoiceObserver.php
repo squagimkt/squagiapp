@@ -49,6 +49,12 @@ class InvoiceObserver
             return;
         }
 
+        // ===== AUTOMATIC LEAD CONVERSION TRIGGER =====
+        // Check if status changed to 'paid' - if so, check for lead conversion
+        if (isset($changes['status']) && $invoice->status === 'paid') {
+            $this->checkAndConvertLead($invoice);
+        }
+
         // Check if ONLY status was changed - if so, use professional format. If other fields changed, that's "Atualizado"
         $isOnlyStatusChange = count($changes) === 1 && isset($changes['status']);
 
@@ -129,6 +135,49 @@ class InvoiceObserver
         ];
 
         return $statuses[strtolower($status ?? 'aberta')] ?? ucfirst($status ?? 'Aberta');
+    }
+
+    /**
+     * Check if a lead should be converted when invoice is marked as paid
+     * A lead is converted when it has company_id and at least one paid invoice
+     */
+    private function checkAndConvertLead(Invoice $invoice): void
+    {
+        // Only process if invoice is linked to a lead
+        if (!$invoice->lead_id) {
+            return;
+        }
+
+        try {
+            $lead = \App\Models\Lead::find($invoice->lead_id);
+            
+            if (!$lead) {
+                return;
+            }
+
+            // Check if lead has company_id
+            if (!$lead->company_id) {
+                return;
+            }
+
+            // Check if already converted
+            if ($lead->converted) {
+                return;
+            }
+
+            // Now check if meets conversion criteria
+            $conversionService = app(\App\Services\LeadConversionService::class);
+            
+            if ($conversionService->meetsConversionCriteria($lead)) {
+                $conversionService->convertLead($lead);
+            }
+        } catch (\Exception $e) {
+            \Log::error('Error during automatic lead conversion: ' . $e->getMessage(), [
+                'invoice_id' => $invoice->id,
+                'lead_id' => $invoice->lead_id,
+                'exception' => $e->getTraceAsString(),
+            ]);
+        }
     }
 }
 

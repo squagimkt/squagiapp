@@ -526,10 +526,10 @@ async function loadAllCompanies() {
     console.log('[DEBUG] Companies count:', companiesList.length, 'Leads count:', leadsList.length)
 
     // Merge and label leads so user can distinguish
-    // Filter leads: only show those WITHOUT company_id (not yet converted to customer)
+    // Filter leads: only show those WITHOUT company_id (not yet converted to customer) and NOT converted
     const mappedCompanies = companiesList.map((c: any) => ({ type: 'company', id: c.id, name: c.name }))
     const mappedLeads = leadsList
-      .filter((l: any) => !l.company_id) // Only leads without company_id
+      .filter((l: any) => !l.company_id && !l.converted) // Only leads without company_id and not converted
       .map((l: any) => ({ type: 'lead', id: l.id, name: `${l.first_name || ''} ${l.last_name || ''}`.trim() || (l.email || ('Lead #' + l.id)) }))
     
     console.log('[DEBUG] Mapped Companies:', mappedCompanies.length, 'Mapped Leads:', mappedLeads.length)

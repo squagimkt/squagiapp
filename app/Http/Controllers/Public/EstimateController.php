@@ -236,8 +236,6 @@ class EstimateController extends Controller
                 'company_country' => 'Brazil', // Fixado para Brasil
                 'company_state' => $request->company_state,
                 'company_city' => $request->company_city,
-                'full_data_filled' => true,
-                'accepted_at' => now(),
             ];
 
             $estimate->lead->update($leadData);

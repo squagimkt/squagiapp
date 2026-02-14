@@ -1,7 +1,7 @@
 <template>
   <AppLayout>
     <Head :title="`Faturas — ${lead.first_name} ${lead.last_name}`" />
-    <LeadLayout :lead="lead" current="invoices">
+    <LeadLayout :lead="lead" :invoices="invoices.data || invoices" current="invoices">
       <section class="px-4 md:px-6 pt-0 pb-4 md:pb-6">
         <div class="flex items-center justify-between mb-5">
           <h1 class="text-lg font-semibold text-white truncate mb-1 pt-1">Faturas</h1>
@@ -13,12 +13,16 @@
               </svg>
             </button>
             <button 
+              v-if="!lead.converted"
               @click="goToCreate"
               v-show="!showHistory"
               class="px-4 py-2 bg-white hover:bg-neutral-100 text-black rounded cursor-pointer transition-colors"
             >
               Nova
             </button>
+            <div v-else class="px-4 py-2 bg-green-900/30 border border-green-500 text-green-400 rounded text-sm">
+              ✓ Lead convertido
+            </div>
           </div>
         </div>
 
@@ -101,6 +105,7 @@
                 <option value="draft">Rascunho</option>
                 <option value="unpaid">Não Paga</option>
                 <option value="overdue">Vencida</option>
+                <option value="canceled">Cancelada</option>
               </select>
 
               <!-- Filtro Tipo -->
@@ -334,6 +339,7 @@ function getStatusClass(status: string | null | undefined): string {
     'draft': 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
     'unpaid': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'overdue': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    'canceled': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
   }
   return classes[s] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
@@ -351,6 +357,7 @@ function getStatusLabel(status: string | null | undefined): string {
     'draft': 'Rascunho',
     'unpaid': 'Não Paga',
     'overdue': 'Vencida',
+    'canceled': 'Cancelada',
   }
   
   return labels[s] || status

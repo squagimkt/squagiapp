@@ -77,6 +77,7 @@
           <input
             :value="documentDisplay"
             type="text"
+            maxlength="18"
             class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100"
             placeholder="000.000.000-00 ou 00.000.000/0000-00"
             @input="onDocumentInput"
