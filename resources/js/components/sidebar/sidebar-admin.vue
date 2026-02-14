@@ -412,6 +412,7 @@ const configWebhookOpen = ref(false)
 
 // Rastreia se o usuário fechou manualmente o menu
 let lastFinanceiroRouteState = false
+let financeiroManuallyClosed = false
 
 // Função para alternar menu com comportamento de accordion
 // Se um menu está fechado, abre e fecha os outros
