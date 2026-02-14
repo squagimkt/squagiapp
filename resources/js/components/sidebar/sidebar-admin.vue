@@ -350,6 +350,18 @@
         </Link>
       </li>
 
+      <!-- Integração -->
+      <li>
+        <Link 
+          href="/admin/integration"
+          class="nav-btn"
+          :class="{ 'nav-btn--active': isIntegrationRoute, 'nav-btn--compact': collapsed }"
+          @click="closeConfigMenu"
+        >
+          <span class="nav-text-sm">Integração</span>
+        </Link>
+      </li>
+
       <!-- Segurança -->
       <li>
         <Link 
@@ -554,6 +566,7 @@ const isConfigRoute = computed(() => {
     path.startsWith('/admin/items') ||
     path.startsWith('/admin/logs') ||
     path.startsWith('/admin/webhooks') ||
+    path.startsWith('/admin/integration') ||
     path.startsWith('/admin/settings/payment-methods')
   )
 })
@@ -617,6 +630,12 @@ const isWebhookRoute = computed(() => {
   return path.startsWith('/admin/webhooks')
 })
 
+// Computed para detectar se está em rota de Integração
+const isIntegrationRoute = computed(() => {
+  const path = currentPath.value
+  return path.startsWith('/admin/integration')
+})
+
 // Watch para auto-abrir menu de Webhook quando estiver em rota de webhook
 watch(isWebhookRoute, (newValue) => {
   if (newValue) {
@@ -625,6 +644,13 @@ watch(isWebhookRoute, (newValue) => {
     // Garante que os outros submenus não estejam abertos
     configLeadOpen.value = false
     configFinanceiroOpen.value = false
+  }
+}, { immediate: true })
+
+// Watch para auto-abrir menu de Integração quando estiver em rota de integração
+watch(isIntegrationRoute, (newValue) => {
+  if (newValue) {
+    showConfigMenu.value = true
   }
 }, { immediate: true })
 

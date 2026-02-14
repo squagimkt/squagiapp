@@ -356,6 +356,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('/webhooks', [\App\Http\Controllers\Admin\WebhookController::class, 'store'])->name('admin.webhooks.store');
     Route::get('/webhooks/{webhook}', [\App\Http\Controllers\Admin\WebhookController::class, 'show'])->name('admin.webhooks.show');
     Route::patch('/webhooks/{webhook}', [\App\Http\Controllers\Admin\WebhookController::class, 'update'])->name('admin.webhooks.update');
+
+    // Integration (API Tokens)
+    Route::get('/integration', function () {
+        $sources = \App\Models\LeadSource::select('id', 'name')->orderBy('name')->get();
+        return \Inertia\Inertia::render('admin/webhooks/Integration', [
+            'sources' => $sources
+        ]);
+    })->name('admin.integration.index');
     Route::post('/webhooks/{webhook}/test', [\App\Http\Controllers\Admin\WebhookController::class, 'test'])->name('admin.webhooks.test');
     Route::post('/webhooks/{webhook}/regenerate-secret', [\App\Http\Controllers\Admin\WebhookController::class, 'regenerateSecret'])->name('admin.webhooks.regenerate-secret');
     Route::post('/webhooks/{webhook}/reactivate', [\App\Http\Controllers\Admin\WebhookController::class, 'reactivate'])->name('admin.webhooks.reactivate');

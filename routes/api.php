@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\InvoiceAsaasController;
 use App\Http\Controllers\Admin\SafeInvoiceController;
+use App\Http\Controllers\Api\IntegrationController;
 use App\Http\Controllers\Public\EstimateController;
 use Illuminate\Support\Facades\Route;
 
@@ -97,6 +98,42 @@ Route::middleware('auth:sanctum')->group(function () {
             'timeline' => $timeline,
         ]);
     })->name('api.leads.timeline');
+});
+
+// ========== ROTAS DE INTEGRAÇÃO ==========
+// ========== TEST ENDPOINTS (remove after testing) ==========
+Route::get('/test/health', function () {
+    return response()->json(['status' => 'ok', 'timestamp' => now()]);
+});
+
+Route::get('/test/auth-check', function (\Illuminate\Http\Request $request) {
+    return response()->json([
+        'authenticated' => $request->user() !== null,
+        'user_id' => $request->user()?->id,
+        'user_email' => $request->user()?->email,
+        'guard' => auth()->getDefaultDriver(),
+    ]);
+})->middleware(['web', 'auth']);
+
+// ========== INTEGRATION ROUTES ==========
+Route::prefix('integration')->middleware(['web', 'auth', 'admin'])->group(function () {
+    Route::get('/tokens', [IntegrationController::class, 'getTokens'])
+        ->name('api.integration.tokens.list');
+
+    Route::post('/tokens', [IntegrationController::class, 'createToken'])
+        ->name('api.integration.tokens.create');
+
+    Route::delete('/tokens/{token}', [IntegrationController::class, 'deleteToken'])
+        ->name('api.integration.tokens.delete');
+
+    Route::patch('/tokens/{token}/usage', [IntegrationController::class, 'updateTokenUsage'])
+        ->name('api.integration.tokens.usage');
+});
+
+// ========== INTEGRATION API ROUTES (Token-based authentication) ==========
+Route::prefix('integration')->middleware(['authenticate.api.token'])->group(function () {
+    Route::post('/leads', [IntegrationController::class, 'createLead'])
+        ->name('api.integration.leads.create');
 });
 
 // ========== ROTAS DE CRIAÇÃO SEGURA DE INVOICES ==========

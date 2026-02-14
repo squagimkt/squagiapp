@@ -103,4 +103,9 @@ class User extends Authenticatable
         return $this->belongsToMany(Company::class, 'company_users')
                     ->withPivot('role', 'status');
     }
+
+    public function apiTokens()
+    {
+        return $this->hasMany(ApiToken::class);
+    }
 }

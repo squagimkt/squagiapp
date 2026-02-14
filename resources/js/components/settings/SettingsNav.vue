@@ -26,6 +26,7 @@
       >
         PIX
       </Link>
+
     </div>
 
     <!-- Desktop: vertical nav -->
