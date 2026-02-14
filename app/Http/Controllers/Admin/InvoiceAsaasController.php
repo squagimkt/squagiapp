@@ -158,137 +158,164 @@ class InvoiceAsaasController extends Controller
             $newStatus = strtoupper($payment['status'] ?? '');
             $value = isset($payment['value']) ? (float)$payment['value'] : null;
             $description = $payment['description'] ?? null;
+            $customerId = $payload['payment']['customer'] ?? null;
 
-            // // 5. FIND ASAAS RECORD
-            // $asaasRecord = Asaas::where('asaas_payment_id', $paymentId)->first();
-            // if (!$asaasRecord) {
-            //     Log::warning('Asaas payment not found in database', [
-            //         'payment_id' => $paymentId,
-            //         'status' => $newStatus
-            //     ]);
-            //     return response()->json(['message' => 'Payment record not found'], 404);
-            // }
+            Log::info('Webhook step 4: Extracted payment data', [
+                'payment_id' => $paymentId,
+                'status' => $newStatus,
+                'value' => $value,
+                'customer_id' => $customerId,
+            ]);
+
             // 5. FIND ASAAS RECORD - Multiple strategies
-            $asaasRecord = Asaas::where('asaas_payment_id', $paymentId)->first();
+            $asaasRecord = null;
+            
+            // Strategy 1: Find by payment_id
+            try {
+                $asaasRecord = Asaas::where('asaas_payment_id', $paymentId)->first();
+                if ($asaasRecord) {
+                    Log::info('✓ Strategy 1: Found by payment_id', [
+                        'payment_id' => $paymentId,
+                        'invoice_id' => $asaasRecord->invoice_id,
+                    ]);
+                }
+            } catch (\Exception $e) {
+                Log::error('Strategy 1 failed', ['error' => $e->getMessage()]);
+            }
             
             // Strategy 2: Try to find by external_reference
             if (!$asaasRecord) {
-                $externalRef = $payload['payment']['externalReference'] ?? null;
-                if ($externalRef) {
-                    $asaasRecord = Asaas::where('external_reference', $externalRef)->first();
-                    
-                    if ($asaasRecord) {
-                        Log::info('✓ Found Asaas record by external_reference', [
-                            'payment_id' => $paymentId,
-                            'external_reference' => $externalRef,
-                            'invoice_id' => $asaasRecord->invoice_id,
-                        ]);
+                try {
+                    $externalRef = $payload['payment']['externalReference'] ?? null;
+                    if ($externalRef) {
+                        $asaasRecord = Asaas::where('external_reference', $externalRef)->first();
+                        
+                        if ($asaasRecord) {
+                            Log::info('✓ Strategy 2: Found by external_reference', [
+                                'payment_id' => $paymentId,
+                                'external_reference' => $externalRef,
+                                'invoice_id' => $asaasRecord->invoice_id,
+                            ]);
+                        }
                     }
+                } catch (\Exception $e) {
+                    Log::error('Strategy 2 failed', ['error' => $e->getMessage()]);
                 }
             }
             
             // Strategy 3: Try to find by pixQrCodeId (for static QR codes!)
             if (!$asaasRecord) {
-                $pixQrCodeId = $payload['payment']['pixQrCodeId'] ?? null;
-                if ($pixQrCodeId) {
-                    $asaasRecord = Asaas::where('asaas_qrcode_id', $pixQrCodeId)->first();
-                    
-                    if ($asaasRecord) {
-                        Log::info('✓ Found Asaas record by pixQrCodeId (STATIC QR CODE)', [
-                            'payment_id' => $paymentId,
-                            'pixQrCodeId' => $pixQrCodeId,
-                            'invoice_id' => $asaasRecord->invoice_id,
-                        ]);
+                try {
+                    $pixQrCodeId = $payload['payment']['pixQrCodeId'] ?? null;
+                    if ($pixQrCodeId) {
+                        $asaasRecord = Asaas::where('asaas_qrcode_id', $pixQrCodeId)->first();
+                        
+                        if ($asaasRecord) {
+                            Log::info('✓ Strategy 3: Found by pixQrCodeId', [
+                                'payment_id' => $paymentId,
+                                'pixQrCodeId' => $pixQrCodeId,
+                                'invoice_id' => $asaasRecord->invoice_id,
+                            ]);
+                        }
                     }
+                } catch (\Exception $e) {
+                    Log::error('Strategy 3 failed', ['error' => $e->getMessage()]);
                 }
             }
 
             // Strategy 4: Try to find by customer ID - Look for open invoices linked to LEADS
             if (!$asaasRecord) {
-                $customerId = $payload['payment']['customer'] ?? null;
-                if ($customerId) {
-                    // Find Asaas record with this customer that has a pending/open invoice and is linked to a lead
-                    $asaasRecord = Asaas::where('asaas_customer_id', $customerId)
-                        ->whereNotNull('lead_id')
-                        ->whereHas('invoice', function($q) {
-                            $q->where('status', '!=', 'paid')
-                              ->where('status', '!=', 'cancelled');
-                        })
-                        ->orderBy('created_at', 'desc')
-                        ->first();
-                    
-                    if ($asaasRecord) {
-                        Log::info('✓ Found Asaas record by customer ID (LEAD WITH OPEN INVOICE)', [
-                            'payment_id' => $paymentId,
-                            'customer_id' => $customerId,
-                            'lead_id' => $asaasRecord->lead_id,
-                            'invoice_id' => $asaasRecord->invoice_id,
-                        ]);
+                try {
+                    if ($customerId) {
+                        // Find Asaas record with this customer that has a pending/open invoice and is linked to a lead
+                        $asaasRecord = Asaas::where('asaas_customer_id', $customerId)
+                            ->whereNotNull('lead_id')
+                            ->whereHas('invoice', function($q) {
+                                $q->where('status', '!=', 'paid')
+                                  ->where('status', '!=', 'cancelled');
+                            })
+                            ->orderBy('created_at', 'desc')
+                            ->first();
+                        
+                        if ($asaasRecord) {
+                            Log::info('✓ Strategy 4: Found by customer ID (LEAD)', [
+                                'payment_id' => $paymentId,
+                                'customer_id' => $customerId,
+                                'lead_id' => $asaasRecord->lead_id,
+                                'invoice_id' => $asaasRecord->invoice_id,
+                            ]);
+                        }
                     }
+                } catch (\Exception $e) {
+                    Log::error('Strategy 4 failed', ['error' => $e->getMessage(), 'customer_id' => $customerId]);
                 }
             }
 
             // Strategy 5: Try to find by customer ID + description pattern (auto-generated PIX from Asaas)
             if (!$asaasRecord) {
-                $customerId = $payload['payment']['customer'] ?? null;
-                $description = $payload['payment']['description'] ?? null;
-                
-                // If description contains "recebido" (auto-generated PIX pattern from Asaas)
-                if ($customerId && $description && strpos(strtolower($description), 'recebido') !== false) {
-                    // Find any open Asaas record with this customer linked to a lead
-                    $asaasRecord = Asaas::where('asaas_customer_id', $customerId)
-                        ->whereNotNull('lead_id')
-                        ->where('status', '!=', 'RECEIVED')
-                        ->where('status', '!=', 'CONFIRMED')
-                        ->where('status', '!=', 'CREDITED')
-                        ->orderBy('created_at', 'desc')
-                        ->first();
-                    
-                    if ($asaasRecord) {
-                        Log::info('✓ Found Asaas record by auto-generated PIX pattern (LEAD)', [
-                            'payment_id' => $paymentId,
-                            'customer_id' => $customerId,
-                            'lead_id' => $asaasRecord->lead_id,
-                            'invoice_id' => $asaasRecord->invoice_id,
-                        ]);
+                try {
+                    // If description contains "recebido" (auto-generated PIX pattern from Asaas)
+                    if ($customerId && $description && strpos(strtolower($description), 'recebido') !== false) {
+                        // Find any open Asaas record with this customer linked to a lead
+                        $asaasRecord = Asaas::where('asaas_customer_id', $customerId)
+                            ->whereNotNull('lead_id')
+                            ->where('status', '!=', 'RECEIVED')
+                            ->where('status', '!=', 'CONFIRMED')
+                            ->where('status', '!=', 'CREDITED')
+                            ->orderBy('created_at', 'desc')
+                            ->first();
+                        
+                        if ($asaasRecord) {
+                            Log::info('✓ Strategy 5: Found by auto-generated PIX pattern', [
+                                'payment_id' => $paymentId,
+                                'customer_id' => $customerId,
+                                'description' => $description,
+                                'lead_id' => $asaasRecord->lead_id,
+                                'invoice_id' => $asaasRecord->invoice_id,
+                            ]);
+                        }
                     }
+                } catch (\Exception $e) {
+                    Log::error('Strategy 5 failed', ['error' => $e->getMessage()]);
                 }
             }
 
             // Strategy 6: Fallback - Create new Asaas record for open lead invoice if payment is RECEIVED
             if (!$asaasRecord) {
-                if ($newStatus === 'RECEIVED' || $newStatus === 'RECEIVED_PIX') {
-                    $customerId = $payload['payment']['customer'] ?? null;
-                    
-                    // Try to find ANY open invoice linked to a lead that we can match this payment to
-                    $invoice = Invoice::whereNotNull('lead_id')
-                        ->where('status', '!=', 'paid')
-                        ->where('status', '!=', 'cancelled')
-                        ->orderBy('created_at', 'desc')
-                        ->first();
+                try {
+                    if ($newStatus === 'RECEIVED' || $newStatus === 'RECEIVED_PIX') {
+                        // Try to find ANY open invoice linked to a lead that we can match this payment to
+                        $invoice = Invoice::whereNotNull('lead_id')
+                            ->where('status', '!=', 'paid')
+                            ->where('status', '!=', 'cancelled')
+                            ->orderBy('created_at', 'desc')
+                            ->first();
 
-                    if ($invoice) {
-                        // Create new Asaas record linking this payment to the lead
-                        $asaasRecord = new Asaas([
-                            'invoice_id' => $invoice->id,
-                            'company_id' => $invoice->company_id,
-                            'lead_id' => $invoice->lead_id,
-                            'asaas_payment_id' => $paymentId,
-                            'asaas_customer_id' => $customerId,
-                            'asaas_qrcode_id' => $payload['payment']['pixQrCodeId'] ?? null,
-                            'external_reference' => $payload['payment']['externalReference'] ?? null,
-                            'status' => $newStatus,
-                            'payload' => $payment,
-                        ]);
-                        $asaasRecord->save();
+                        if ($invoice) {
+                            // Create new Asaas record linking this payment to the lead
+                            $asaasRecord = new Asaas([
+                                'invoice_id' => $invoice->id,
+                                'company_id' => $invoice->company_id,
+                                'lead_id' => $invoice->lead_id,
+                                'asaas_payment_id' => $paymentId,
+                                'asaas_customer_id' => $customerId,
+                                'asaas_qrcode_id' => $payload['payment']['pixQrCodeId'] ?? null,
+                                'external_reference' => $payload['payment']['externalReference'] ?? null,
+                                'status' => $newStatus,
+                                'payload' => $payment,
+                            ]);
+                            $asaasRecord->save();
 
-                        Log::info('✓ Created Asaas record from webhook (LEAD FALLBACK)', [
-                            'payment_id' => $paymentId,
-                            'lead_id' => $invoice->lead_id,
-                            'invoice_id' => $invoice->id,
-                            'customer_id' => $customerId,
-                        ]);
+                            Log::info('✓ Strategy 6: Created Asaas record from webhook (LEAD FALLBACK)', [
+                                'payment_id' => $paymentId,
+                                'lead_id' => $invoice->lead_id,
+                                'invoice_id' => $invoice->id,
+                                'customer_id' => $customerId,
+                            ]);
+                        }
                     }
+                } catch (\Exception $e) {
+                    Log::error('Strategy 6 failed', ['error' => $e->getMessage()]);
                 }
             }
 
@@ -297,7 +324,7 @@ class InvoiceAsaasController extends Controller
                     'payment_id' => $paymentId,
                     'status' => $newStatus,
                     'external_reference' => $payload['payment']['externalReference'] ?? null,
-                    'customer_id' => $payload['payment']['customer'] ?? null,
+                    'customer_id' => $customerId,
                 ]);
 
                 // MUDANÇA AQUI: Retorne 200 em vez de 404 para limpar o "lixo" antigo da fila
@@ -344,7 +371,16 @@ class InvoiceAsaasController extends Controller
 
             // 9. HANDLE STATUS CHANGES
             if ($statusChanged) {
-                $this->handleStatusChange($invoice, $asaasRecord, $oldStatus, $newStatus, $value, $paymentId);
+                try {
+                    $this->handleStatusChange($invoice, $asaasRecord, $oldStatus, $newStatus, $value, $paymentId);
+                } catch (\Exception $e) {
+                    Log::error('Error handling status change', [
+                        'invoice_id' => $invoice->id,
+                        'error' => $e->getMessage(),
+                        'trace' => $e->getTraceAsString(),
+                    ]);
+                    throw $e;
+                }
             }
 
             // 10. LOG SUCCESS
@@ -454,49 +490,60 @@ class InvoiceAsaasController extends Controller
 
         // Payment received - record it
         if (in_array($newStatus, $paidStatuses)) {
-            if ($invoice->canReceivePayments()) {
-                $amount = $value ?? $invoice->total;
+            try {
+                if ($invoice->canReceivePayments()) {
+                    $amount = $value ?? $invoice->total;
 
-                Log::info('Recording payment for invoice', [
-                    'invoice_id' => $invoice->id,
-                    'amount' => $amount,
-                    'payment_id' => $paymentId,
-                    'asaas_status' => $newStatus
-                ]);
-
-                try {
-                    // CORREÇÃO: Usar o container do Laravel para resolver o serviço
-                    $service = app(\App\Services\InvoiceService::class);
-
-                    $service->recordPayment($invoice, [
-                        'value' => $amount,
-                        'paymentmethod' => 'asaas_link',
-                        'paymentmode' => 'asaas',
-                        'transactionid' => $paymentId,
-                        'note' => "Pagamento Asaas automático (status: {$newStatus})"
-                    ]);
-
-                    Log::info('✓ Payment recorded successfully', [
+                    Log::info('Recording payment for invoice', [
                         'invoice_id' => $invoice->id,
-                        'amount' => $amount
-                    ]);
-
-                    // Lead conversion is now handled automatically by InvoiceObserver
-                    // when invoice status is changed to 'paid' and lead has company_id
-
-                } catch (\Exception $e) {
-                    Log::error('Failed to record payment', [
-                        'invoice_id' => $invoice->id,
-                        'error' => $e->getMessage(),
+                        'amount' => $amount,
+                        'payment_id' => $paymentId,
                         'asaas_status' => $newStatus
                     ]);
+
+                    try {
+                        // CORREÇÃO: Usar o container do Laravel para resolver o serviço
+                        $service = app(\App\Services\InvoiceService::class);
+
+                        $service->recordPayment($invoice, [
+                            'value' => $amount,
+                            'paymentmethod' => 'asaas_link',
+                            'paymentmode' => 'asaas',
+                            'transactionid' => $paymentId,
+                            'note' => "Pagamento Asaas automático (status: {$newStatus})"
+                        ]);
+
+                        Log::info('✓ Payment recorded successfully', [
+                            'invoice_id' => $invoice->id,
+                            'amount' => $amount
+                        ]);
+
+                        // Lead conversion is now handled automatically by InvoiceObserver
+                        // when invoice status is changed to 'paid' and lead has company_id
+
+                    } catch (\Exception $e) {
+                        Log::error('Failed to record payment in service', [
+                            'invoice_id' => $invoice->id,
+                            'error' => $e->getMessage(),
+                            'asaas_status' => $newStatus,
+                            'trace' => $e->getTraceAsString(),
+                        ]);
+                        throw $e;
+                    }
+                } else {
+                    Log::info('Invoice cannot receive more payments', [
+                        'invoice_id' => $invoice->id,
+                        'balance' => $invoice->balance_amount,
+                        'status' => $invoice->status
+                    ]);
                 }
-            } else {
-                Log::info('Invoice cannot receive more payments', [
+            } catch (\Exception $e) {
+                Log::error('Error in payment recording flow', [
                     'invoice_id' => $invoice->id,
-                    'balance' => $invoice->balance_amount,
-                    'status' => $invoice->status
+                    'error' => $e->getMessage(),
+                    'trace' => $e->getTraceAsString(),
                 ]);
+                throw $e;
             }
         }
 
