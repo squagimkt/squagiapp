@@ -9,27 +9,49 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Add constraint to ensure at least one of company_id or lead_id is not null
+        // Ensure lead_id column exists in invoices table first
+        if (!Schema::hasColumn('invoices', 'lead_id')) {
+            Schema::table('invoices', function (Blueprint $table) {
+                $table->foreignId('lead_id')
+                    ->nullable()
+                    ->constrained('leads')
+                    ->cascadeOnDelete();
+            });
+        }
+
+        // Add validation check constraint to ensure at least one of company_id or lead_id is not null
         // This prevents invoices from being created without a customer (company) or prospect (lead)
-        Schema::table('invoices', function (Blueprint $table) {
-            // MySQL CHECK constraint: at least one must be NOT NULL
-            DB::statement('ALTER TABLE invoices ADD CONSTRAINT invoices_must_have_company_or_lead CHECK (company_id IS NOT NULL OR lead_id IS NOT NULL)');
-        });
+        try {
+            DB::statement('ALTER TABLE invoices ADD CONSTRAINT invoices_must_have_company_or_lead 
+                CHECK (company_id IS NOT NULL OR lead_id IS NOT NULL)');
+        } catch (\Exception $e) {
+            // If CHECK constraint not supported or already exists, log but don't fail
+            \Log::warning('Could not add CHECK constraint: ' . $e->getMessage());
+        }
     }
 
     public function down(): void
     {
-        Schema::table('invoices', function (Blueprint $table) {
-            // Drop the constraint
+        // Drop the CHECK constraint
+        try {
+            DB::statement('ALTER TABLE invoices DROP CONSTRAINT invoices_must_have_company_or_lead');
+        } catch (\Exception $e) {
+            // Constraint may not exist or may have different name depending on MySQL version
             try {
-                DB::statement('ALTER TABLE invoices DROP CONSTRAINT invoices_must_have_company_or_lead');
+                DB::statement('ALTER TABLE invoices DROP CHECK invoices_must_have_company_or_lead');
             } catch (\Exception $e) {
-                // Constraint may not exist or database doesn't support named constraints
-                // Try alternative approach
-                try {
-                    DB::statement('ALTER TABLE invoices DROP CHECK invoices_must_have_company_or_lead');
-                } catch (\Exception $e) {}
+                // Ignore - constraint may not exist
             }
-        });
+        }
+
+        // Drop lead_id column if it was added by this migration
+        // Don't drop it if it was added by a separate migration
+        // This is intentionally commented out to avoid accidental data loss
+        // if (Schema::hasColumn('invoices', 'lead_id')) {
+        //     Schema::table('invoices', function (Blueprint $table) {
+        //         $table->dropForeign(['lead_id']);
+        //         $table->dropColumn('lead_id');
+        //     });
+        // }
     }
 };
