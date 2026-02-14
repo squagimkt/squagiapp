@@ -46,6 +46,9 @@ return [
         // SSL verification: true (default) | false (disable, for local dev) | path to cacert bundle
         // e.g. ASAAS_VERIFY=false  or ASAAS_VERIFY=/path/to/cacert.pem
         'verify' => env('ASAAS_VERIFY', true),
+        // Default customer ID for invoices linked to leads (doesn't have company_id)
+        // Used when creating payment links for lead-based invoices
+        'default_customer_id' => env('ASAAS_DEFAULT_CUSTOMER_ID'),
     ],
 
     // Mercado Pago (Transparent Checkout with PIX)

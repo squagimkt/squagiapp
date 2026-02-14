@@ -27,6 +27,7 @@ class InvoiceAsaasController extends Controller
     /**
      * Create or refresh a hosted Asaas payment link for a pending invoice.
      * Uses a static customer ID or company ID from Asaas.
+     * Also supports invoices linked to leads.
      */
     public function createLink(Invoice $invoice, Request $request)
     {
@@ -34,17 +35,24 @@ class InvoiceAsaasController extends Controller
             return response()->json(['message' => 'Esta fatura não pode receber link de pagamento.'], 422);
         }
 
-        // Get customer ID from request or company
+        // Get customer ID from request or company or from config (for leads)
         $customerId = $request->input('customer_id');
         
+        // Priority 1: From request
         if (!$customerId && $invoice->company) {
+            // Priority 2: From company
             $customerId = $invoice->company->asaas_customer_id;
+        }
+        
+        // Priority 3: From config (default for leads)
+        if (!$customerId) {
+            $customerId = config('services.asaas.default_customer_id');
         }
         
         // If still no customer ID, return error
         if (!$customerId) {
             return response()->json([
-                'message' => 'Cliente Asaas não configurado. Configure asaas_customer_id na empresa.',
+                'message' => 'Cliente Asaas não configurado. Configure asaas_customer_id na empresa ou default_customer_id no .env',
             ], 422);
         }
 
@@ -67,12 +75,12 @@ class InvoiceAsaasController extends Controller
         $invoiceUrl = $paymentData['invoiceUrl'] ?? null;
         $status = $paymentData['status'] ?? null;
 
-        // Persist fields in Asaas table
+        // Persist fields in Asaas table - supports both company and lead invoices
         $asaas = Asaas::updateOrCreate(
             ['invoice_id' => $invoice->id],
             [
                 'company_id' => $invoice->company_id,
-                'lead_id' => $invoice->lead_id,
+                'lead_id' => $invoice->lead_id,  // Support for lead-based invoices
                 'asaas_payment_id' => $paymentId,
                 'asaas_customer_id' => $customerId,
                 'asaas_invoice_url' => $invoiceUrl,
@@ -82,11 +90,20 @@ class InvoiceAsaasController extends Controller
             ]
         );
 
+        Log::info('✓ Asaas payment link created', [
+            'invoice_id' => $invoice->id,
+            'lead_id' => $invoice->lead_id,
+            'company_id' => $invoice->company_id,
+            'payment_id' => $paymentId,
+            'customer_id' => $customerId,
+        ]);
+
         return response()->json([
             'success' => true,
             'link' => $invoiceUrl,
             'payment_id' => $paymentId,
             'status' => $status,
+            'customer_id' => $customerId,
         ]);
     }
 
@@ -186,11 +203,101 @@ class InvoiceAsaasController extends Controller
                 }
             }
 
+            // Strategy 4: Try to find by customer ID - Look for open invoices linked to LEADS
+            if (!$asaasRecord) {
+                $customerId = $payload['payment']['customer'] ?? null;
+                if ($customerId) {
+                    // Find Asaas record with this customer that has a pending/open invoice and is linked to a lead
+                    $asaasRecord = Asaas::where('asaas_customer_id', $customerId)
+                        ->whereNotNull('lead_id')
+                        ->whereHas('invoice', function($q) {
+                            $q->where('status', '!=', 'paid')
+                              ->where('status', '!=', 'cancelled');
+                        })
+                        ->orderBy('created_at', 'desc')
+                        ->first();
+                    
+                    if ($asaasRecord) {
+                        Log::info('✓ Found Asaas record by customer ID (LEAD WITH OPEN INVOICE)', [
+                            'payment_id' => $paymentId,
+                            'customer_id' => $customerId,
+                            'lead_id' => $asaasRecord->lead_id,
+                            'invoice_id' => $asaasRecord->invoice_id,
+                        ]);
+                    }
+                }
+            }
+
+            // Strategy 5: Try to find by customer ID + description pattern (auto-generated PIX from Asaas)
+            if (!$asaasRecord) {
+                $customerId = $payload['payment']['customer'] ?? null;
+                $description = $payload['payment']['description'] ?? null;
+                
+                // If description contains "recebido" (auto-generated PIX pattern from Asaas)
+                if ($customerId && $description && strpos(strtolower($description), 'recebido') !== false) {
+                    // Find any open Asaas record with this customer linked to a lead
+                    $asaasRecord = Asaas::where('asaas_customer_id', $customerId)
+                        ->whereNotNull('lead_id')
+                        ->where('status', '!=', 'RECEIVED')
+                        ->where('status', '!=', 'CONFIRMED')
+                        ->where('status', '!=', 'CREDITED')
+                        ->orderBy('created_at', 'desc')
+                        ->first();
+                    
+                    if ($asaasRecord) {
+                        Log::info('✓ Found Asaas record by auto-generated PIX pattern (LEAD)', [
+                            'payment_id' => $paymentId,
+                            'customer_id' => $customerId,
+                            'lead_id' => $asaasRecord->lead_id,
+                            'invoice_id' => $asaasRecord->invoice_id,
+                        ]);
+                    }
+                }
+            }
+
+            // Strategy 6: Fallback - Create new Asaas record for open lead invoice if payment is RECEIVED
+            if (!$asaasRecord) {
+                if ($newStatus === 'RECEIVED' || $newStatus === 'RECEIVED_PIX') {
+                    $customerId = $payload['payment']['customer'] ?? null;
+                    
+                    // Try to find ANY open invoice linked to a lead that we can match this payment to
+                    $invoice = Invoice::whereNotNull('lead_id')
+                        ->where('status', '!=', 'paid')
+                        ->where('status', '!=', 'cancelled')
+                        ->orderBy('created_at', 'desc')
+                        ->first();
+
+                    if ($invoice) {
+                        // Create new Asaas record linking this payment to the lead
+                        $asaasRecord = new Asaas([
+                            'invoice_id' => $invoice->id,
+                            'company_id' => $invoice->company_id,
+                            'lead_id' => $invoice->lead_id,
+                            'asaas_payment_id' => $paymentId,
+                            'asaas_customer_id' => $customerId,
+                            'asaas_qrcode_id' => $payload['payment']['pixQrCodeId'] ?? null,
+                            'external_reference' => $payload['payment']['externalReference'] ?? null,
+                            'status' => $newStatus,
+                            'payload' => $payment,
+                        ]);
+                        $asaasRecord->save();
+
+                        Log::info('✓ Created Asaas record from webhook (LEAD FALLBACK)', [
+                            'payment_id' => $paymentId,
+                            'lead_id' => $invoice->lead_id,
+                            'invoice_id' => $invoice->id,
+                            'customer_id' => $customerId,
+                        ]);
+                    }
+                }
+            }
+
             if (!$asaasRecord) {
                 Log::warning('Asaas payment not found - Returning 200 to clear queue', [
                     'payment_id' => $paymentId,
                     'status' => $newStatus,
                     'external_reference' => $payload['payment']['externalReference'] ?? null,
+                    'customer_id' => $payload['payment']['customer'] ?? null,
                 ]);
 
                 // MUDANÇA AQUI: Retorne 200 em vez de 404 para limpar o "lixo" antigo da fila
