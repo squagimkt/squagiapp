@@ -514,13 +514,17 @@ class InvoiceAsaasController extends Controller
                     try {
                         // CORREÇÃO: Usar o container do Laravel para resolver o serviço
                         $service = app(\App\Services\InvoiceService::class);
+                        
+                        // Extract payment method from Asaas billing type
+                        $billingType = $payment['billingType'] ?? 'UNKNOWN';
+                        $paymentMethod = strtolower($billingType); // PIX -> pix, CREDIT_CARD -> credit_card, etc
 
                         $service->recordPayment($invoice, [
                             'value' => $amount,
-                            'paymentmethod' => 'asaas_link',
+                            'paymentmethod' => $paymentMethod,
                             'paymentmode' => 'asaas',
                             'transactionid' => $paymentId,
-                            'note' => "Pagamento Asaas automático (status: {$newStatus})"
+                            'note' => "Pagamento Asaas automático via {$billingType} (status: {$newStatus})"
                         ]);
 
                         Log::info('✓ Payment recorded successfully', [
