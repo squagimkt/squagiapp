@@ -116,7 +116,7 @@ Route::get('/test/auth-check', function (\Illuminate\Http\Request $request) {
 })->middleware(['web', 'auth']);
 
 // ========== INTEGRATION ROUTES ==========
-Route::prefix('integration')->middleware(['web', 'auth', 'admin'])->group(function () {
+Route::prefix('integration')->middleware(['web', 'auth', 'admin', 'throttle:60,1'])->group(function () {
     Route::get('/tokens', [IntegrationController::class, 'getTokens'])
         ->name('api.integration.tokens.list');
 
@@ -131,7 +131,7 @@ Route::prefix('integration')->middleware(['web', 'auth', 'admin'])->group(functi
 });
 
 // ========== INTEGRATION API ROUTES (Token-based authentication) ==========
-Route::prefix('integration')->middleware(['authenticate.api.token'])->group(function () {
+Route::prefix('integration')->middleware(['authenticate.api.token', 'throttle:30,1'])->group(function () {
     Route::post('/leads', [IntegrationController::class, 'createLead'])
         ->name('api.integration.leads.create');
 });

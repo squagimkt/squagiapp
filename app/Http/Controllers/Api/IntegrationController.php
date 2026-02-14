@@ -302,9 +302,13 @@ class IntegrationController extends Controller
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString()
             ]);
+            
+            // Don't expose internal error details in production
+            $message = config('app.debug') ? $e->getMessage() : 'An error occurred while processing your request.';
+            
             return response()->json([
                 'error' => 'Failed to create lead',
-                'message' => $e->getMessage()
+                'message' => $message
             ], 500);
         }
     }
