@@ -116,8 +116,26 @@ class LeadController extends Controller
         ]);
     }
 
-    public function show(Lead $lead)
+    public function show(Lead $lead, Request $request)
     {
+        // Return JSON if requested (for API calls)
+        if ($request->expectsJson() || $request->wantsJson() || $request->header('Accept') === 'application/json') {
+            return response()->json([
+                'id' => $lead->id,
+                'first_name' => $lead->first_name,
+                'last_name' => $lead->last_name,
+                'email' => $lead->email,
+                'phone' => $lead->phone,
+                'company_id' => $lead->company_id,
+                'company_name' => $lead->company_name,
+                'company_document' => $lead->company_document,
+                'company_email' => $lead->company_email,
+                'company_phone' => $lead->company_phone,
+                'stage_id' => $lead->stage_id,
+                'source_id' => $lead->source_id,
+            ]);
+        }
+
         $stages = LeadStage::orderBy('position')->get();
         $sources = \App\Models\LeadSource::orderBy('position')->get();
         $invoices = $lead->invoices()->where('status', 'paid')->get(['id', 'total', 'status']);

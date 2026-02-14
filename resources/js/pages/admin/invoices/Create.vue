@@ -562,14 +562,82 @@ async function loadAllCompanies() {
   companyLoading.value = false
 }
 
-onMounted(() => {
-  // always attempt to load full list so user can pick any company
-  loadAllCompanies()
+async function loadLead(leadId: number) {
+  try {
+    console.log(`Carregando lead ID ${leadId}...`)
+    const endpoint = `/admin/leads/${leadId}/show`
+    
+    const res = await fetch(endpoint, { 
+      headers: { Accept: 'application/json' } 
+    })
+    
+    if (!res.ok) {
+      console.error(`Erro ao carregar lead: HTTP ${res.status}`)
+      return null
+    }
+
+    const lead = await res.json()
+    console.log('Lead carregado com sucesso!', lead)
+    
+    // Procura pela empresa associada ao lead
+    const companyId = lead.company_id
+    
+    if (companyId) {
+      console.log(`Lead tem company_id: ${companyId}`)
+      // Aguarda um pouco para garantir que as empresas foram carregadas
+      const company = companySuggestions.value.find((c: any) => c.id === companyId)
+      if (company) {
+        selectCompany(company)
+        console.log(`Empresa pré-selecionada: ${company.name}`)
+      } else {
+        console.warn(`Empresa do lead (ID ${companyId}) não encontrada na lista de empresas disponíveis`)
+      }
+    } else {
+      console.warn('Lead não tem empresa associada')
+    }
+    
+    return lead
+  } catch (e) {
+    console.error('Erro ao carregar lead:', e)
+    return null
+  }
+}
+
+onMounted(async () => {
   // load master items and taxa for the items UI
   loadItemsList()
   loadTaxaList()
   loadCouponsList()
   loadAgentsList()
+  
+  // Pré-selecionar empresa se company_id estiver na URL
+  const params = new URLSearchParams(window.location.search)
+  const companyIdFromUrl = params.get('company_id')
+  const leadIdFromUrl = params.get('lead_id')
+  
+  // Avisar se ambos os parâmetros forem passados (não suportado)
+  if (companyIdFromUrl && leadIdFromUrl) {
+    console.warn('Ambos company_id e lead_id foram passados. Use apenas lead_id, pois ele já contém a empresa associada.')
+  }
+  
+  // always attempt to load full list so user can pick any company
+  await loadAllCompanies()
+  
+  // Se houver lead_id, carrega o lead (e ignora company_id)
+  if (leadIdFromUrl) {
+    const leadId = Number(leadIdFromUrl)
+    await loadLead(leadId)
+  }
+  // Caso contrário, se houver company_id, seleciona a empresa
+  else if (companyIdFromUrl) {
+    const companyId = Number(companyIdFromUrl)
+    const company = companySuggestions.value.find((c: any) => c.id === companyId)
+    if (company) {
+      selectCompany(company)
+    } else {
+      console.warn(`Empresa com ID ${companyId} não encontrada na lista`)
+    }
+  }
   // load helpers and data; temporary debug helpers removed in cleanup
 })
 
