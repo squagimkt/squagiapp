@@ -148,7 +148,7 @@ describe('Pagination Tests - Estimates Page', () => {
    */
   it('should show correct range of page numbers', () => {
     // Na página 1, deve mostrar páginas 1-5 (ou menos se houver menos de 5 páginas)
-    cy.get('.flex.gap-2 > button').each(($btn, index) => {
+    cy.get('.flex.gap-2 > button').each(($btn) => {
       const pageNum = $btn.text().trim()
       expect(parseInt(pageNum)).to.be.greaterThan(0)
     })

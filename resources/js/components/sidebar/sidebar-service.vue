@@ -308,7 +308,7 @@
 import { ref, computed } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
 
-const $page = usePage()
+usePage()
 
 // Props
 defineProps<{

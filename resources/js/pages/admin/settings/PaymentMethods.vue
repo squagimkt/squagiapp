@@ -640,9 +640,9 @@ function copyWebhookUrl() {
 
 function copyMercadopagoWebhookUrl() {
   navigator.clipboard.writeText(mercadopagoWebhookUrl.value)
-  mercadopago.successMessage = '✓ Webhook URL copiada para área de transferência!'
+  mercadopago.value.successMessage = '✓ Webhook URL copiada para área de transferência!'
   setTimeout(() => {
-    mercadopago.successMessage = ''
+    mercadopago.value.successMessage = ''
   }, 3000)
 }
 

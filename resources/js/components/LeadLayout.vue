@@ -295,7 +295,7 @@ function formatDate(date: string): string {
     const mm = String(d.getMonth() + 1).padStart(2, '0')
     const yyyy = d.getFullYear()
     return `${dd}/${mm}/${yyyy}`
-  } catch (e) {
+  } catch {
     return '-'
   }
 }

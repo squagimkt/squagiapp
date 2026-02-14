@@ -193,7 +193,6 @@ function handleSearchBlur() {
 }
 
 function handlePerPageChange() {
-  const perPageNum = filterPerPageValue.value >= 0 ? filterPerPageValue.value : 25
   search(true)
 }
 

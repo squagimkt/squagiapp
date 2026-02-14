@@ -211,7 +211,7 @@ async function copyToClipboard(text: string) {
   try {
     await navigator.clipboard.writeText(text)
     toast.success('Copiado para a área de transferência!')
-  } catch (err) {
+  } catch {
     toast.error('Erro ao copiar')
   }
 }

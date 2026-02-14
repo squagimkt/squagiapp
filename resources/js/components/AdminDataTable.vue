@@ -275,7 +275,7 @@ function fallbackCopy(val: string) {
   ta.style.left = '-9999px'
   document.body.appendChild(ta)
   ta.select()
-  try { document.execCommand('copy') } catch (e) {}
+  try { document.execCommand('copy') } catch { }
   document.body.removeChild(ta)
 }
 
@@ -365,7 +365,7 @@ function onDocumentClick(e: Event) {
       // we don't track per-dropdown roots; close on any outside click
       openCompanyDropdown.value = null
     }
-  } catch (err) {
+    } catch {
     // ignore
   }
 }

@@ -135,7 +135,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, reactive, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
+import { ref, computed, watch, reactive, onMounted, onBeforeUnmount } from 'vue'
 import formatPhone from '@/lib/phone'
 import PaginationControl from '@/components/PaginationControl.vue'
 
@@ -198,7 +198,7 @@ function fallbackCopy(val: string) {
   ta.style.left = '-9999px'
   document.body.appendChild(ta)
   ta.select()
-  try { document.execCommand('copy') } catch (e) {}
+  try { document.execCommand('copy') } catch { }
   document.body.removeChild(ta)
 }
 
@@ -246,7 +246,7 @@ function onDocumentClick(e: Event) {
     const rootEl = mobileMenuRoot.value
     const clickedInside = rootEl && (path ? path.indexOf(rootEl) !== -1 : rootEl.contains(target))
     if (!clickedInside) showMobileMenu.value = false
-  } catch (err) {}
+  } catch { }
 }
 
 onMounted(() => document.addEventListener('click', onDocumentClick, true))

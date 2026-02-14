@@ -1,4 +1,4 @@
-import { useForm as useInertiaForm, type InertiaForm } from '@inertiajs/vue3';
+import { useForm as useInertiaForm } from '@inertiajs/vue3';
 import { useToast } from './useToast';
 import type { ValidationErrors } from '@/types';
 

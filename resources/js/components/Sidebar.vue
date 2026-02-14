@@ -68,10 +68,6 @@
 import { ref, onMounted, computed } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
 
-const props = defineProps<{
-  isOpen: boolean
-}>()
-
 interface MenuItem {
   label: string
   href: string

@@ -2,7 +2,7 @@
   <div ref="chartElement" class="w-full h-full"></div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import * as echarts from 'echarts';
 

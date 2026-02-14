@@ -53,7 +53,7 @@ class DatabaseSeeder extends Seeder
                 'website' => 'https://squagi.com.br',
                 'niche' => 'Tecnologia',
                 'country' => 'BR',
-                'state' => 'MG',
+                'state' => 'Minas Gerais',
                 'city' => 'Belo Horizonte',
                 'status' => 1,
             ]

@@ -70,8 +70,6 @@ const props = defineProps<{
   }
 }>()
 
-const emit = defineEmits(['pagechange'])
-
 const isMobile = ref(false)
 
 onMounted(() => {

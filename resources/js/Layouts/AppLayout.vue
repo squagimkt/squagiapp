@@ -162,7 +162,6 @@ const SidebarColab = defineAsyncComponent(() => import('../components/sidebar/si
 // Refs
 const isOpen = ref(window?.innerWidth >= 768) // Start open only on desktop
 const isFullscreen = ref(false)
-const openMobile = ref(false)
 const isUserMenuOpen = ref(false)
 const sidebarRef = ref<HTMLElement | null>(null)
 
@@ -214,21 +213,6 @@ if (typeof window !== 'undefined') {
 }
 
 // Menu items have been moved to role-specific sidebar components
-
-// Computed
-const pageTitle = computed(() => {
-  const page = usePage()
-  const title = (page.props as any).head?.title
-  return typeof title === 'string' ? title.split(/\s*[-|]\s*SQUAGI/)[0].trim() : 'Dashboard'
-})
-
-const firstName = computed(() => {
-  const page = usePage()
-  const firstName = (page.props as any).auth?.user?.first_name
-  return typeof firstName === 'string' ? firstName : ''
-})
-
-const currentPath = computed(() => window.location.pathname)
 
 // Get user role from auth props
 const userRole = computed(() => {

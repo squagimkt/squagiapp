@@ -107,23 +107,6 @@ const emit = defineEmits<{
 const showCalendar = ref(false)
 const pickerRef = ref<HTMLElement | null>(null)
 const currentDate = ref(new Date())
-const activePreset = ref<string | null>(null)
-
-// Função para calcular as datas padrão (1 mês atrás até 1 mês à frente)
-function getDefaultDates(): { start: string; end: string } {
-  const today = new Date()
-
-  // Data inicial: primeiro dia do mês anterior
-  const startDate = new Date(today.getFullYear(), today.getMonth() - 1, 1)
-
-  // Data final: último dia do próximo mês
-  const endDate = new Date(today.getFullYear(), today.getMonth() + 2, 0) // dia 0 = último dia do mês anterior
-
-  return {
-    start: formatDate(startDate),
-    end: formatDate(endDate)
-  }
-}
 
 // Inicializa com as datas padrão se não foram fornecidas
 // const defaultDates = getDefaultDates()
@@ -341,59 +324,6 @@ function applyFilter() {
   emit('update:modelDateEnd', localDateEnd.value)
   emit('apply')
   showCalendar.value = false
-}
-
-function setPreset(preset: string) {
-  const now = new Date()
-  let start: Date
-  let end: Date = new Date(now)
-  end.setHours(23, 59, 59, 999)
-
-  switch(preset) {
-    case 'today':
-      start = new Date(now)
-      start.setHours(0, 0, 0, 0)
-      break
-    case 'week':
-      start = new Date(now)
-      start.setDate(now.getDate() - now.getDay())
-      start.setHours(0, 0, 0, 0)
-      break
-    case 'month':
-      start = new Date(now.getFullYear(), now.getMonth(), 1)
-      start.setHours(0, 0, 0, 0)
-      break
-    case 'year':
-      start = new Date(now.getFullYear(), 0, 1)
-      start.setHours(0, 0, 0, 0)
-      break
-    case 'last30days':
-      start = new Date(now)
-      start.setDate(now.getDate() - 30)
-      start.setHours(0, 0, 0, 0)
-      break
-    case 'custom':
-      activePreset.value = 'custom'
-      showCalendar.value = true
-      return
-    default:
-      return
-  }
-
-  localDateStart.value = formatDate(start)
-  localDateEnd.value = formatDate(end)
-  activePreset.value = preset
-  
-  // Aplicar filtro automaticamente
-  nextTick(() => {
-    emit('update:modelDateStart', localDateStart.value)
-    emit('update:modelDateEnd', localDateEnd.value)
-    emit('apply')
-  })
-}
-
-function isPresetActive(preset: string): boolean {
-  return activePreset.value === preset
 }
 </script>
 

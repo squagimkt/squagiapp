@@ -7,8 +7,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-const props = defineProps({ subtotal: { type: Number, default: 0 }, totalTax: { type: Number, default: 0 }, total: { type: Number, default: 0 } })
+defineProps({ subtotal: { type: Number, default: 0 }, totalTax: { type: Number, default: 0 }, total: { type: Number, default: 0 } })
 
 function format(v: number) {
   return v === null || v === undefined ? '0,00' : v.toFixed(2).replace('.', ',')

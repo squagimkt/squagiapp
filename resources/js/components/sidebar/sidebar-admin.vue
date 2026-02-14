@@ -393,7 +393,7 @@
 import { ref, computed, watch } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
 
-const $page = usePage()
+usePage()
 
 // Props
 defineProps<{
@@ -411,7 +411,6 @@ const configFinanceiroOpen = ref(false)
 const configWebhookOpen = ref(false)
 
 // Rastreia se o usuário fechou manualmente o menu
-let financeiroManuallyClosed = false
 let lastFinanceiroRouteState = false
 
 // Função para alternar menu com comportamento de accordion

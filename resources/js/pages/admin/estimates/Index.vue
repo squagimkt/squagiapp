@@ -378,7 +378,7 @@ function goToInvoice(invoiceId: number) { router.visit(`/admin/invoices/${invoic
 
 async function generateInvoice(estimateId: number) {
   // Se for um lead, abre a página pública (Ver) igual ao botão Ver
-  const estimate = estimates.data?.find((e: any) => e.id === estimateId)
+  const estimate = estimates.value.data?.find((e: any) => e.id === estimateId)
   if (estimate && estimate.lead_id && !estimate.company_id) {
     // É um lead - abrir página pública em nova aba (mesma função do Ver)
     goToView(estimate.hash)
@@ -400,7 +400,7 @@ async function generateInvoice(estimateId: number) {
         toast.success('Fatura gerada com sucesso!')
         // Recarregar a página para atualizar a lista com o novo status (Aceito) e invoice_id
         setTimeout(() => {
-          changePage(metaSafe.current_page || 1)
+          changePage(metaSafe.value.current_page || 1)
         }, 500)
       } else {
         toast.error(data.error || 'Erro ao gerar fatura')
@@ -467,7 +467,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => { document.removeEventListener('keydown', onKeyDown); window.removeEventListener('scroll', onWindowChange, true); window.removeEventListener('resize', onWindowChange) })
 
-function confirmDelete(id: number) { if (confirm('Tem certeza que deseja excluir este orçamento?')) { router.delete(`/admin/estimates/${id}`, { preserveScroll: true, onSuccess: () => { changePage(metaSafe.current_page || 1) } }) } }
+function confirmDelete(id: number) { if (confirm('Tem certeza que deseja excluir este orçamento?')) { router.delete(`/admin/estimates/${id}`, { preserveScroll: true, onSuccess: () => { changePage(metaSafe.value.current_page || 1) } }) } }
 
 function getStatusClass(status: string): string {
   const classes: Record<string, string> = {

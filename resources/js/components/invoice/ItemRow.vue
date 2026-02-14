@@ -29,7 +29,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, watch, computed } from 'vue'
+import { reactive, watch } from 'vue'
 import MultiTaxSelect from '@/components/ui/MultiTaxSelect.vue'
 
 const props = defineProps({
@@ -79,30 +79,6 @@ if (!Array.isArray(local.tax_id)) {
 
 // Expose taxaList as a local ref for template
 const taxaListProp = props.taxaList as Array<any>
-
-// Calcula o total do item incluindo impostos
-const itemTotal = computed(() => {
-  const unit = Number(local.unit) || 0
-  const unitValue = Number(String(local.value).replace(',', '.')) || 0
-  const subtotal = unit * unitValue
-  
-  // Calcula impostos
-  let taxAmount = 0
-  if (Array.isArray(local.tax_id)) {
-    local.tax_id.forEach((taxId: any) => {
-      const tax = taxaListProp.find(t => String(t.id) === String(taxId))
-      if (tax) {
-        if (tax.type === 'percent') {
-          taxAmount += subtotal * (Number(tax.value) / 100)
-        } else if (tax.type === 'fixed') {
-          taxAmount += Number(tax.value)
-        }
-      }
-    })
-  }
-  
-  return subtotal + taxAmount
-})
 
 watch(() => props.item, (v) => {
   // When parent updates item, sync local
@@ -155,13 +131,6 @@ function emitUpdate() {
 
 function remove() {
   emits('remove')
-}
-
-function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL'
-  }).format(value || 0)
 }
 
 // Função para formatar o input do valor mantendo o formato brasileiro
