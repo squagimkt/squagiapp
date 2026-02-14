@@ -227,6 +227,10 @@ class InvoiceAsaasController extends Controller
             if (!$asaasRecord) {
                 try {
                     if ($customerId) {
+                        Log::debug('Strategy 4: Searching for Asaas by customer_id + lead', [
+                            'customer_id' => $customerId,
+                        ]);
+                        
                         // Find Asaas record with this customer that has a pending/open invoice and is linked to a lead
                         $asaasRecord = Asaas::where('asaas_customer_id', $customerId)
                             ->whereNotNull('lead_id')
@@ -244,10 +248,16 @@ class InvoiceAsaasController extends Controller
                                 'lead_id' => $asaasRecord->lead_id,
                                 'invoice_id' => $asaasRecord->invoice_id,
                             ]);
+                        } else {
+                            Log::debug('Strategy 4: No Asaas record found by customer ID + lead');
                         }
                     }
                 } catch (\Exception $e) {
-                    Log::error('Strategy 4 failed', ['error' => $e->getMessage(), 'customer_id' => $customerId]);
+                    Log::error('Strategy 4 failed', [
+                        'error' => $e->getMessage(),
+                        'customer_id' => $customerId,
+                        'trace' => $e->getTraceAsString(),
+                    ]);
                 }
             }
 
