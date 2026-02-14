@@ -12,15 +12,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0 0 13.5 3v7.5Z" />
               </svg>
             </button>
-            <button 
-              v-if="!lead.converted"
-              @click="goToCreate"
-              v-show="!showHistory"
-              class="px-4 py-2 bg-white hover:bg-neutral-100 text-black rounded cursor-pointer transition-colors"
-            >
-              Nova
-            </button>
-            <div v-else class="px-4 py-2 bg-green-900/30 border border-green-500 text-green-400 rounded text-sm">
+            <div v-if="lead.converted" class="px-4 py-2 bg-green-900/30 border border-green-500 text-green-400 rounded text-sm">
               ✓ Lead convertido
             </div>
           </div>
@@ -242,16 +234,12 @@ const paginationPages = computed(() => {
   return pages
 })
 
-function goToCreate() {
-  window.location.href = `/admin/invoices/create?lead_id=${lead.id}`
+function handleSearchEnter() {
+  search()
 }
 
 function goToEdit(id: number) {
   window.location.href = `/admin/invoices/${id}/edit`
-}
-
-function handleSearchEnter() {
-  search()
 }
 
 function handleSearchBlur() {

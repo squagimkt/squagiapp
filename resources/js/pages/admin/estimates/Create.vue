@@ -543,12 +543,44 @@ async function loadAllCompanies() {
   companyLoading.value = false
 }
 
-onMounted(() => {
-  loadAllCompanies()
+onMounted(async () => {
+  await loadAllCompanies()
   loadItemsList()
   loadTaxaList()
   loadCouponsList()
   loadAgentsList()
+
+  // Handle URL parameters for pre-selecting company or lead
+  const params = new URLSearchParams(window.location.search)
+  const companyIdFromUrl = params.get('company_id')
+  const leadIdFromUrl = params.get('lead_id')
+
+  // Se ambos estiverem presentes, ignora os dois
+  if (companyIdFromUrl && leadIdFromUrl) {
+    console.warn('Ambos company_id e lead_id presentes na URL - ignorando para evitar conflito')
+    return
+  }
+
+  // Se houver company_id, seleciona a empresa
+  if (companyIdFromUrl) {
+    const companyId = Number(companyIdFromUrl)
+    const company = companySuggestions.value.find((c: any) => c.type === 'company' && c.id === companyId)
+    if (company) {
+      selectCompany(company)
+    } else {
+      console.warn(`Empresa com ID ${companyId} não encontrada na lista`)
+    }
+  }
+  // Se houver lead_id, seleciona o lead
+  else if (leadIdFromUrl) {
+    const leadId = Number(leadIdFromUrl)
+    const lead = companySuggestions.value.find((c: any) => c.type === 'lead' && c.id === leadId)
+    if (lead) {
+      selectCompany(lead)
+    } else {
+      console.warn(`Lead com ID ${leadId} não encontrado na lista`)
+    }
+  }
 })
 
 watch(() => form.company_id, (val) => { setTimeout(() => loadAgentsList(), 50) })

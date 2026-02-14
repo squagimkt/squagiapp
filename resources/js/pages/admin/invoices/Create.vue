@@ -264,7 +264,6 @@ function generateUUID(): string {
 // Form fields
 const form = reactive({
   company_id: null as number | null,
-  lead_id: null as number | null,
   type: 'Avulso',
   invoice_date: '',
   due_date: '',
@@ -563,34 +562,6 @@ async function loadAllCompanies() {
   companyLoading.value = false
 }
 
-async function loadLead(leadId: number) {
-  try {
-    console.log(`Carregando lead ID ${leadId}...`)
-    const endpoint = `/admin/leads/${leadId}/show`
-    
-    const res = await fetch(endpoint, { 
-      headers: { Accept: 'application/json' } 
-    })
-    
-    if (!res.ok) {
-      console.error(`Erro ao carregar lead: HTTP ${res.status}`)
-      return null
-    }
-
-    const lead = await res.json()
-    console.log('Lead carregado com sucesso!', lead)
-    
-    // Apenas marca o lead como selecionado
-    form.lead_id = leadId
-    console.log(`Lead ID ${leadId} selecionado no formulário`)
-    
-    return lead
-  } catch (e) {
-    console.error('Erro ao carregar lead:', e)
-    return null
-  }
-}
-
 onMounted(async () => {
   // load master items and taxa for the items UI
   loadItemsList()
@@ -600,16 +571,9 @@ onMounted(async () => {
   
   const params = new URLSearchParams(window.location.search)
   const companyIdFromUrl = params.get('company_id')
-  const leadIdFromUrl = params.get('lead_id')
   
   // always attempt to load full list so user can pick any company
   await loadAllCompanies()
-  
-  // Se houver lead_id, carrega o lead (apenas seleciona o lead, sem empresa)
-  if (leadIdFromUrl) {
-    const leadId = Number(leadIdFromUrl)
-    await loadLead(leadId)
-  }
   
   // Se houver company_id, seleciona a empresa
   if (companyIdFromUrl) {
@@ -1214,7 +1178,6 @@ async function submit(registerPayment: boolean = false) {
     }
       const payload = {
         company_id: form.company_id,
-        lead_id: form.lead_id || null,
         type: form.type,
         invoice_date: form.invoice_date || undefined,
         due_date: form.due_date || undefined,
