@@ -264,6 +264,7 @@ function generateUUID(): string {
 // Form fields
 const form = reactive({
   company_id: null as number | null,
+  lead_id: null as number | null,
   type: 'Avulso',
   invoice_date: '',
   due_date: '',
@@ -579,22 +580,9 @@ async function loadLead(leadId: number) {
     const lead = await res.json()
     console.log('Lead carregado com sucesso!', lead)
     
-    // Procura pela empresa associada ao lead
-    const companyId = lead.company_id
-    
-    if (companyId) {
-      console.log(`Lead tem company_id: ${companyId}`)
-      // Aguarda um pouco para garantir que as empresas foram carregadas
-      const company = companySuggestions.value.find((c: any) => c.id === companyId)
-      if (company) {
-        selectCompany(company)
-        console.log(`Empresa pré-selecionada: ${company.name}`)
-      } else {
-        console.warn(`Empresa do lead (ID ${companyId}) não encontrada na lista de empresas disponíveis`)
-      }
-    } else {
-      console.warn('Lead não tem empresa associada')
-    }
+    // Apenas marca o lead como selecionado
+    form.lead_id = leadId
+    console.log(`Lead ID ${leadId} selecionado no formulário`)
     
     return lead
   } catch (e) {
@@ -610,26 +598,21 @@ onMounted(async () => {
   loadCouponsList()
   loadAgentsList()
   
-  // Pré-selecionar empresa se company_id estiver na URL
   const params = new URLSearchParams(window.location.search)
   const companyIdFromUrl = params.get('company_id')
   const leadIdFromUrl = params.get('lead_id')
   
-  // Avisar se ambos os parâmetros forem passados (não suportado)
-  if (companyIdFromUrl && leadIdFromUrl) {
-    console.warn('Ambos company_id e lead_id foram passados. Use apenas lead_id, pois ele já contém a empresa associada.')
-  }
-  
   // always attempt to load full list so user can pick any company
   await loadAllCompanies()
   
-  // Se houver lead_id, carrega o lead (e ignora company_id)
+  // Se houver lead_id, carrega o lead (apenas seleciona o lead, sem empresa)
   if (leadIdFromUrl) {
     const leadId = Number(leadIdFromUrl)
     await loadLead(leadId)
   }
-  // Caso contrário, se houver company_id, seleciona a empresa
-  else if (companyIdFromUrl) {
+  
+  // Se houver company_id, seleciona a empresa
+  if (companyIdFromUrl) {
     const companyId = Number(companyIdFromUrl)
     const company = companySuggestions.value.find((c: any) => c.id === companyId)
     if (company) {
@@ -638,7 +621,6 @@ onMounted(async () => {
       console.warn(`Empresa com ID ${companyId} não encontrada na lista`)
     }
   }
-  // load helpers and data; temporary debug helpers removed in cleanup
 })
 
 // reload agents when company changes so company-scoped users populate
@@ -1232,6 +1214,7 @@ async function submit(registerPayment: boolean = false) {
     }
       const payload = {
         company_id: form.company_id,
+        lead_id: form.lead_id || null,
         type: form.type,
         invoice_date: form.invoice_date || undefined,
         due_date: form.due_date || undefined,
