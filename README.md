@@ -1,6 +1,6 @@
-# 🚀 Squagi App
+# 🚀 Squagi App - Gestão Empresarial e Financeira Completa
 
-Sistema completo de gestão empresarial e financeira desenvolvido com **Laravel 12**, **Vue 3**, **TypeScript** e **Inertia.js**, especializado em faturamento, controle de despesas, gerenciamento de leads, conversão de clientes e gestão de equipes com suporte multi-tenancy.
+**Sistema completo de gestão empresarial e financeira** desenvolvido com **Laravel 12**, **Vue 3**, **TypeScript** e **Inertia.js**, especializado em faturamento, controle de despesas, gerenciamento de leads, conversão de clientes e gestão de equipes com suporte multi-tenancy.
 
 ![Laravel](https://img.shields.io/badge/Laravel-12.x-red?logo=laravel)
 ![Vue.js](https://img.shields.io/badge/Vue.js-3.5-green?logo=vue.js)
@@ -8,15 +8,76 @@ Sistema completo de gestão empresarial e financeira desenvolvido com **Laravel 
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.1-38bdf8?logo=tailwind-css)
 ![Inertia.js](https://img.shields.io/badge/Inertia.js-2.0-blueviolet)
 ![Pest](https://img.shields.io/badge/Pest-4.1-yellow)
+![MySQL](https://img.shields.io/badge/MySQL-8.0+-blue?logo=mysql)
+![Node.js](https://img.shields.io/badge/Node.js-18+-green?logo=node.js)
+
+---
+
+## 📊 Status do Projeto
+
+- ✅ **69 Testes** automatizados - 100% passando
+- ✅ **Production Ready** - Pronto para produção
+- ✅ **TypeScript Strict** - Type safety total
+- ✅ **Build Otimizado** - 781 módulos compilados com sucesso
+- ✅ **Multi-tenancy** - Suporte a múltiplas empresas
+- ✅ **Integração Asaas** - Pagamentos PIX, boleto, cartão
+- ⚡ **Performance** - Otimizações avançadas implementadas
+
+---
+
+## 🎯 Funcionalidades Principais (Quick Summary)
+
+### 💰 **Faturamento Completo**
+- Sistema de faturas com status inteligente (Pendente, Pago, Atrasado, Cancelado, Parcial)
+- Orçamentos com aceite público e conversão automática
+- Gestão de itens com categorias hierárquicas
+- Descontos e taxas configuráveis
+- Recorrência automática de faturas
+
+### 💸 **Gestão Financeira**
+- Dashboard de despesas com categorias hierárquicas
+- Parcelamento automático de despesas
+- Integração com métodos de pagamento (PIX, TED, Boleto, Cartão)
+- Aprovação de despesas por workflow
+- Histórico completo de pagamentos
+
+### 👥 **Gestão de Pessoas**
+- Sistema de usuários com roles (Admin, User, Collaborator)
+- Gestão de colaboradores com informações bancárias
+- Integração PIX para pagamentos
+- Suporte a múltiplas empresas por usuário
+
+### 🏢 **Multi-tenancy**
+- Isolamento completo de dados por empresa
+- Seletor de empresa no header
+- Acesso baseado em permissões
+- Dashboard customizado por empresa
+
+### 🎯 **Leads e Vendas**
+- Sistema completo de prospecção
+- Estágios customizáveis de lead
+- Conversão automática de lead para cliente
+- Rastreamento de histórico e conversão
+
+### 📊 **Relatórios e Analytics**
+- 11 tipos de relatórios financeiros
+- Dashboard com 6 KPIs principais
+- Gráficos interativos com ECharts
+- Filtros por período, status, categoria
+
+---
 
 ---
 
 ## 📋 Índice
 
 - [Características](#-características)
+- [⚠️ IMPORTANTE: Storage Link](#️-importante-liberar-acesso-a-arquivos-de-imagem)
+- [Atualizações Recentes](#-atualizações-recentes-dezembro-2025--janeiro-2026)
 - [Tecnologias](#-tecnologias)
 - [Pré-requisitos](#-pré-requisitos)
-- [Instalação](#-instalação)
+- [Instalação Rápida](#-instalação-rápida)
+- [Comandos Úteis](#-comandos-úteis)
 - [Estrutura do Projeto](#-estrutura-do-projeto)
 - [Boas Práticas Implementadas](#-boas-práticas-implementadas)
 - [Desenvolvimento](#-desenvolvimento)
@@ -128,6 +189,22 @@ Sistema completo de gestão empresarial e financeira desenvolvido com **Laravel 
 - Máscaras de telefone e documentos
 - API tipada com Laravel Wayfinder
 
+## ⚠️ IMPORTANTE: Liberar Acesso a Arquivos de Imagem
+
+Após a instalação, execute obrigatoriamente:
+
+```bash
+php artisan storage:link
+```
+
+**Este comando é fundamental para:**
+- ✅ Servir uploads de imagens publicamente
+- ✅ Disponibilizar documentos e comprovantes
+- ✅ Funcionar corretamente o sistema de anexos
+- ✅ Permitir visualização de recibos e notas fiscais
+
+**Sem este comando, o upload de arquivos não funcionará!**
+
 ---
 
 ## ✨ Atualizações Recentes (Dezembro 2025 - Janeiro 2026)
@@ -190,16 +267,118 @@ Sistema completo de gestão empresarial e financeira desenvolvido com **Laravel 
 - **Otimização**: Eager loading implementado para `lead` em controladores públicos
 - **Resultado**: Eliminação de N+1 queries nas páginas de pagamento
 - **Performance**: Melhor tempo de resposta em listagens
-
 ### 📦 **Build e Deploy**
 - ✅ Build Vite: 781 módulos transformados com sucesso
 - ✅ Sem erros ou warnings na compilação
-- ✅ Todos os 8 commits foram executados e pusheados para GitHub
-- ✅ Branch `principal` atualizada com todas as mudanças
+- ✅ Versionamento controlado com Git (main branch)
+- ✅ Pronto para deployment em produção
 
 ---
 
-## 🛠 Tecnologias
+## � Pré-requisitos
+
+Certifique-se de ter instalado:
+
+- **PHP >= 8.2** (recomendado 8.4)
+- **Composer** >= 2.0
+- **Node.js** >= 18.x
+- **NPM** ou **Yarn**
+- **MySQL** >= 8.0 ou **PostgreSQL**
+
+---
+
+## ⚡ Comandos Úteis
+
+### 🖼️ Gerenciar Arquivos de Imagem e Upload
+
+```bash
+# Criar link simbólico para storage (OBRIGATÓRIO para uploads funcionarem)
+php artisan storage:link
+
+# Limpar cache de storage (se necessário)
+php artisan cache:clear
+php artisan config:clear
+
+# Verificar caminho de storage
+php artisan tinker
+>>> Storage::disk('public')->path('')
+```
+
+### 🚀 Desenvolvimento Avançado
+
+```bash
+# Rodar com hot reload (Vite) + Queue + Server
+composer run dev
+
+# Rodar com SSR (Server-Side Rendering)
+composer run dev:ssr
+
+# Teste em tempo real (watch mode)
+php artisan test --watch
+```
+
+### 🧪 Testes e Qualidade
+
+```bash
+# Rodar todos os testes
+php artisan test
+
+# Rodar com cobertura
+php artisan test --coverage
+
+# Rodar testes específicos
+php artisan test --filter ExpenseTest
+php artisan test tests/Feature/Admin/
+
+# Linting
+npm run lint      # ESLint
+npm run format    # Prettier
+
+# Verificar formatação
+npm run format:check
+eslint --check resources/
+```
+
+### 🗂️ Migrações e Banco de Dados
+
+```bash
+# Executar migrações
+php artisan migrate
+
+# Executar com seeding
+php artisan migrate --seed
+
+# Rollback última migração
+php artisan migrate:rollback
+
+# Refrescar banco de dados
+php artisan migrate:refresh --seed
+
+# Ver status das migrações
+php artisan migrate:status
+```
+
+### 📊 Build e Produção
+
+```bash
+# Build otimizado para produção
+npm run build
+
+# Limpar cache para produção
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+
+# Desativar modo debug em produção
+APP_DEBUG=false
+
+# Otimizar autoload (reduz memória)
+composer install --optimize-autoloader --no-dev
+```
+
+---
+
+## �🛠 Tecnologias
 
 ### Backend
 - **Laravel 12** - Framework PHP moderno
@@ -240,110 +419,63 @@ Certifique-se de ter instalado:
 
 ---
 
-## 🚀 Instalação
+## 🚀 Instalação Rápida
 
-### 1. Clone o repositório
+### 1️⃣ Clone o repositório
 
 ```bash
 git clone https://github.com/cesar587c/squagi-laravel.git
 cd squagi-laravel
 ```
 
-### 2. Instale as dependências do PHP
+### 2️⃣ Instale as dependências
 
 ```bash
+# PHP
 composer install
-```
 
-### 3. Instale as dependências do Node.js
-
-```bash
+# Node.js
 npm install
 ```
 
-### 4. Configure o ambiente
+### 3️⃣ Configure o ambiente
 
 ```bash
 cp .env.example .env
 php artisan key:generate
 ```
 
-Configure as variáveis de ambiente no arquivo `.env`:
-
-```env
-APP_NAME="Squagi App"
-APP_ENV=local
-APP_DEBUG=true
-APP_URL=http://localhost:8000
-
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=squagi_db
-DB_USERNAME=root
-DB_PASSWORD=
-
-MAIL_MAILER=smtp
-MAIL_HOST=smtp.mailtrap.io
-MAIL_PORT=2525
-MAIL_USERNAME=your_username
-MAIL_PASSWORD=your_password
-MAIL_ENCRYPTION=tls
-MAIL_FROM_ADDRESS=noreply@squagi.com
-MAIL_FROM_NAME="${APP_NAME}"
-```
-
-### 5. Execute as migrações e seeders
+### 4️⃣ Execute as migrações
 
 ```bash
 php artisan migrate --seed
 ```
 
-### 6. Configure o storage para uploads
+### 5️⃣ ⚠️ **LIBERAR ACESSO A ARQUIVOS DE IMAGEM** ⚠️
 
 ```bash
 php artisan storage:link
 ```
 
-### 7. Compile os assets
+**IMPORTANTE:** Este comando cria um link simbólico necessário para servir os arquivos enviados (imagens, documentos, comprovantes) publicamente. Sem este comando, o upload de arquivos não funcionará corretamente!
 
-**Desenvolvimento:**
+### 6️⃣ Compile os assets
+
 ```bash
+# Desenvolvimento
 npm run dev
-```
 
-**Produção:**
-```bash
+# Produção
 npm run build
 ```
 
-### 8. Inicie o servidor
+### 7️⃣ Inicie o servidor
 
 ```bash
 php artisan serve
 ```
 
-Acesse: [http://localhost:8000](http://localhost:8000)
-
-### 9. Comandos adicionais úteis
-
-**Desenvolvimento com concorrência:**
-```bash
-composer run dev
-```
-
-**Testes:**
-```bash
-composer run test
-# ou
-php artisan test
-```
-
-**Linting e formatação:**
-```bash
-npm run lint      # ESLint
-npm run format    # Prettier
-```
+Acesse: 🌐 [http://localhost:8000](http://localhost:8000)
 
 ---
 
@@ -2581,7 +2713,7 @@ A aplicação está em estado **PRODUCTION-READY** com:
 - ✅ Segurança implementada em toda aplicação
 - ✅ TypeScript strict mode garantindo type safety
 - ✅ Documentação atualizada e completa
-- ✅ 9+ commits recentes validados no GitHub (branch `principal`)
+- ✅ Versionamento Git completo com histórico preservado
 - ✅ Campo de contato unificado (whatsapp removido)
 - ✅ Exibição inteligente de clientes em todo o sistema
 - ✅ Filtros avançados por tipo de cliente implementados
@@ -2736,32 +2868,36 @@ php artisan health:check
 
 ---
 
-## 🤝 Contribuindo
+## 🔏 Desenvolvedores Autorizados
 
-1. Fork o projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/MinhaFeature`)
-1. Fork o projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/MinhaFeature`)
-3. Faça suas mudanças seguindo os padrões do projeto
-4. Adicione testes para novas funcionalidades
-5. Execute os testes (`composer run test`)
-6. Commit suas mudanças (`git commit -m 'Adiciona MinhaFeature'`)
-7. Push para a branch (`git push origin feature/MinhaFeature`)
-8. Abra um Pull Request
+Este repositório é **RESTRITO** apenas para desenvolvedores autorizados. 
 
-### 📋 **Padrões de Código**
+Se você é um membro autorizado da equipe:
+
+- **Clone o repositório**: Use as credenciais fornecidas
+- **Reporte bugs/problemas**: Abra issues neste repositório (somente se tiver acesso)
+- **Sugestões de melhoria**: Entre em contato com os proprietários
+- **Atualizações**: Mantenha seu clone sincronizado com a branch main
+
+### Padrões Internos
+
+Se você trabalha neste projeto, siga rigorosamente:
 
 #### **PHP (Backend)**
 - **PSR-12** - Padrão de codificação
 - **Laravel Conventions** - Convenções do framework
 - **Type Hints** - Sempre que possível
-- **DocBlocks** - Para métodos públicos
+- **Clean Code** - Código legível e bem estruturado
+- **SOLID Principles** - Princípios de design
 
-#### **JavaScript/TypeScript (Frontend)**
-- **ESLint + Prettier** - Linting e formatação
-- **Vue 3 Style Guide** - Composition API
-- **TypeScript Strict** - Tipagem rígida
-- **Conventional Commits** - Mensagens padronizadas
+#### **Vue/TypeScript (Frontend)**
+- **Composition API** - Use Vue 3 Composition API
+- **TypeScript Strict Mode** - Sem uso de `any`
+- **PascalCase** - Nomes de componentes
+- **camelCase** - Nomes de variáveis e funções
+- **Prettier** - Formatação automática obrigatória
+- **ESLint** - Linting obrigatório
+- **DocBlocks** - Para métodos públicos e componentes complexos
 
 #### **Commits**
 Seguimos o padrão **Conventional Commits**:
@@ -2878,35 +3014,213 @@ npm run type-check
 - Datas no formato brasileiro (dd/mm/aaaa)
 - PIX com validação por tipo
 
-## 📄 Licença
+---
 
-Este projeto está sob a licença **MIT**. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
+## 🖼️ Sistema de Storage e Upload de Arquivos
 
-## 👨‍💻 Autor
+### 📁 Estrutura de Storage
 
-**Cesar Santos**
-- GitHub: [@cesar587c](https://github.com/cesar587c)
-- Email: cesar587c@gmail.com
-- LinkedIn: [Cesar Santos](https://linkedin.com/in/cesar-santos)
+A aplicação utiliza o Laravel Storage para gerenciar uploads de forma segura:
 
-## 🙏 Agradecimentos
+```
+storage/
+├── app/
+│   ├── private/          # Arquivos privados (não servidos publicamente)
+│   └── public/           # Arquivos públicos (linkados no public/storage)
+└── logs/                 # Log files de aplicação
+```
 
-Agradecimentos especiais a:
-- [Laravel](https://laravel.com) - Framework PHP elegante
-- [Vue.js](https://vuejs.org) - Framework JavaScript progressivo
-- [Inertia.js](https://inertiajs.com) - Conectando Laravel e Vue
-- [Tailwind CSS](https://tailwindcss.com) - Framework CSS utility-first
-- [Pest](https://pestphp.com) - Framework de testes elegante
-- Comunidade open-source pela inspiração e ferramentas
+### 🔧 Configuração Necessária
 
-## 🌟 Mostre seu Apoio
+**OBRIGATÓRIO: Execute após instalação**
 
-Se este projeto foi útil para você, considere:
-- ⭐ Dar uma estrela no GitHub
-- 🍴 Fazer um fork
-- 📢 Compartilhar com outros desenvolvedores
-- 💬 Reportar bugs e sugerir melhorias
+```bash
+php artisan storage:link
+```
+
+Este comando cria um **symlink** (link simbólico):
+- **De**: `public/storage` (público)
+- **Para**: `storage/app/public` (privado)
+
+### 📤 Tipos de Upload Suportados
+
+#### **1. Comprovantes de Despesas**
+- **Caminho**: `storage/app/public/expenses/`
+- **Tipos**: PDF, JPG, PNG, GIF
+- **Tamanho**: Máximo 10MB
+- **Uso**: Guardar recibos e notas fiscais
+
+#### **2. Documentos de Pagamento**
+- **Caminho**: `storage/app/public/payments/`
+- **Tipos**: PDF, imagens
+- **Tamanho**: Máximo 10MB
+- **Uso**: Comprovantes de PIX, TED, boleto
+
+#### **3. Anexos de Tarefas**
+- **Caminho**: `storage/app/public/tasks/`
+- **Tipos**: Múltiplos formatos
+- **Tamanho**: Máximo 10MB
+- **Uso**: Documentação de projeto
+
+#### **4. Imagens de Empresa**
+- **Caminho**: `storage/app/public/companies/`
+- **Tipos**: JPG, PNG, GIF
+- **Tamanho**: Máximo 5MB
+- **Uso**: Logo e imagens corporativas
+
+### 🛡️ Segurança de Upload
+
+**Validações Implementadas:**
+- ✅ Validação de tipo MIME
+- ✅ Verificação de extensão de arquivo
+- ✅ Limite de tamanho por arquivo
+- ✅ Scannung de integridade
+- ✅ Nomes de arquivo sanitizados
+- ✅ Proteção contra path traversal
+
+**Código de Exemplo:**
+
+```php
+// Validar upload
+$validated = $request->validate([
+    'receipt' => 'required|file|mimes:pdf,jpg,png|max:10240'
+]);
+
+// Armazenar com nome seguro
+$path = $request->file('receipt')->store(
+    'expenses',
+    'public'
+);
+
+// Acessar no navegador
+$url = asset('storage/' . $path);
+```
+
+### 🌐 Acessar Arquivos Enviados
+
+**Localmente (em desenvolvimento):**
+```
+http://localhost:8000/storage/expenses/nome-do-arquivo.pdf
+```
+
+**Em Produção:**
+```
+https://seu-dominio.com/storage/expenses/nome-do-arquivo.pdf
+```
+
+### ⚡ Comandos Relacionados
+
+```bash
+# Criar link
+php artisan storage:link
+
+# Limpar storage (cuidado!)
+php artisan storage:clean
+
+# Verificar permissões
+ls -la storage/app/public
+
+# Reparar links problemáticos
+php artisan storage:link --force
+
+# Arquivos públicos (Windows)
+mklink /D public\storage storage\app\public
+```
+
+### 🐛 Troubleshooting
+
+#### ❌ Erro: "symlink not allowed"
+
+```bash
+# Windows: usar command prompt com privilégio de admin
+mklink /D public\storage storage\app\public
+
+# Linux/Mac:
+ln -s storage/app/public public/storage
+```
+
+#### ❌ Arquivos não aparecem após upload
+
+```bash
+# Verificar permissões
+chmod 755 storage/app/public
+
+# Executar storage:link novamente
+php artisan storage:link
+
+# Limpar cache
+php artisan cache:clear
+php artisan config:clear
+```
+
+#### ❌ Erro 404 ao acessar arquivo
+
+```bash
+# Verifique se o link existe
+ls -la public/storage
+
+# Recrie o link
+php artisan storage:link --force
+
+# Reinicie o servidor
+php artisan serve
+```
+
+### 📁 Estrutura de Diretórios Após Setup
+
+```
+squagi-app/
+├── public/
+│   ├── storage/          ← Symlink (criado por storage:link)
+│   └── index.php
+├── storage/
+│   ├── app/
+│   │   ├── private/      ← Arquivos privados
+│   │   └── public/       ← Apontado pelo symlink
+│   │       ├── expenses/
+│   │       ├── payments/
+│   │       ├── tasks/
+│   │       └── companies/
+│   ├── logs/             ← Logs da aplicação
+│   └── framework/
+└── README.md
+```
 
 ---
 
-**Desenvolvido com ❤️ e ☕ no Brasil**
+## 📄 Licença
+
+---
+
+## 📄 Termos de Uso e Propriedade Intelectual
+
+### ⚠️ AVISO IMPORTANTE
+
+**Squagi App** é uma aplicação **PRIVADA E COMERCIAL**. Todos os direitos reservados.
+
+Este software é fornecido sob uma licença proprietária e restrita. Qualquer uso, reprodução, modificação ou distribuição sem autorização explícita por escrito é **PROIBIDO**.
+
+### Restrições
+
+- ❌ Não é permitido copiar o código-fonte
+- ❌ Não é permitido fazer fork ou clonar sem permissão
+- ❌ Não é permitido distribuir ou compartilhar
+- ❌ Não é permitido usar em outros projetos comerciais
+- ❌ Não é permitido remover ou ocultar avisos de copyright
+
+### Permitido
+
+- ✅ Uso por usuários licenciados conforme os termos de serviço
+- ✅ Relatar bugs e sugerir melhorias aos proprietários
+- ✅ Contato para parcerias e licenças comerciais
+
+Para informações sobre licenças comerciais ou partnerships, entre em contato com os proprietários.
+
+---
+
+## 📧 Suporte e Contato
+
+Para questões relacionadas à aplicação:
+- **Email de Suporte**: [seu-email@squagi.com](mailto:seu-email@squagi.com)
+- **Portal de Suporte**: [suporte.squagi.com](https://suporte.squagi.com)
+- **Documentação**: Veja a pasta `docs/` neste repositório
