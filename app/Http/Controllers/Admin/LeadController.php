@@ -213,6 +213,12 @@ class LeadController extends Controller
         }
 
         $lead->delete();
+        
+        // Return JSON response for Inertia requests
+        if (request()->wantsJson()) {
+            return response()->json(['message' => 'Lead deletado com sucesso!'], 200);
+        }
+        
         return redirect()->route('admin.leads.index');
     }
 

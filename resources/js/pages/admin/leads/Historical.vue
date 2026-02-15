@@ -1,7 +1,7 @@
 <template>
   <AppLayout>
     <Head :title="`Histórico — ${lead.first_name} ${lead.last_name}`" />
-    <LeadLayout :lead="lead" :invoices="invoices" current="historical">
+    <LeadLayout :lead="lead" :invoices="invoices" current="historical" @delete="deleteLead">
       <section class="px-2 sm:px-3 md:px-4 lg:px-6 pt-0 pb-4 md:pb-6 w-full overflow-x-hidden">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 mb-4 sm:mb-5 w-full">
           <h1 class="text-base sm:text-lg font-semibold text-white truncate min-w-0">Histórico de Atividades</h1>
@@ -70,23 +70,44 @@
           <h3 class="text-sm sm:text-base md:text-lg font-medium text-neutral-300 mb-1 sm:mb-2">Sem histórico</h3>
           <p class="text-xs sm:text-sm text-neutral-500">Nenhuma atividade registrada ainda</p>
         </div>
+
+        <!-- Delete Confirmation Dialog -->
+        <div v-if="showDeleteConfirm" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div class="bg-neutral-800 border border-neutral-700 rounded p-6 w-full max-w-sm">
+            <h3 class="text-lg font-semibold text-white mb-4">Confirmar Exclusão</h3>
+            <p v-if="!lead.converted" class="text-neutral-300 mb-6">Tem certeza que deseja deletar este lead? Todas as estimativas, faturas, lembretes e notas serão deletadas. Esta ação não pode ser desfeita.</p>
+            <p v-else class="text-neutral-300 mb-6">Este lead foi convertido em cliente e não pode ser deletado.</p>
+            <div class="flex gap-2 justify-end">
+              <button @click="showDeleteConfirm = false" class="px-4 py-2 bg-neutral-700 text-white rounded hover:bg-neutral-600">
+                Fechar
+              </button>
+              <button v-if="!lead.converted" @click="confirmDelete" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
+                Deletar
+              </button>
+            </div>
+          </div>
+        </div>
       </section>
     </LeadLayout>
   </AppLayout>
 </template>
 
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3'
-import { defineAsyncComponent } from 'vue'
+import { Head, router } from '@inertiajs/vue3'
+import { defineAsyncComponent, ref } from 'vue'
+import { useToast } from 'vue-toastification'
 
+const toast = useToast()
 const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
 const LeadLayout = defineAsyncComponent(() => import('@/components/LeadLayout.vue'))
 
-defineProps<{
+const props = defineProps<{
   lead: any
   events: any[]
   invoices?: any[]
 }>()
+
+const showDeleteConfirm = ref(false)
 
 function formatDateTime(datetime: string): string {
   if (!datetime) return '-'
@@ -302,5 +323,22 @@ function translateCategory(category: string): string {
     'company': '🏢 Empresa',
   }
   return categoryMap[category] || category
+}
+
+function deleteLead() {
+  showDeleteConfirm.value = true
+}
+
+function confirmDelete() {
+  router.delete(`/admin/leads/${props.lead.id}`, {
+    onSuccess: () => {
+      toast.success('Lead deletado com sucesso!')
+      router.visit('/admin/leads')
+    },
+    onError: () => {
+      toast.error('Erro ao deletar lead')
+      showDeleteConfirm.value = false
+    }
+  })
 }
 </script>

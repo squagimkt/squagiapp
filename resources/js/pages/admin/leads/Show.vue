@@ -374,7 +374,7 @@ function confirmDelete() {
   router.delete(`/admin/leads/${props.lead.id}`, {
     onSuccess: () => {
       toast.success('Lead deletado com sucesso!')
-      router.visit('/admin/leads/kanban')
+      router.visit('/admin/leads')
     },
     onError: () => {
       toast.error('Erro ao deletar lead')

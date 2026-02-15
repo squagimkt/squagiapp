@@ -84,6 +84,9 @@ class ConvertLeadToCustomerService
                         'company_id' => $company->id,
                     ]);
 
+                // 5.5️⃣ Cancelar orçamentos e faturas conforme as regras de conversão
+                $this->cancelEstimatesAndInvoices($company->id);
+
                 // 6️⃣ Atualizar Lead com a referência de Company
                 // Also change stage to "Cliente"
                 $clienteStage = LeadStage::where('name', 'Cliente')->first();
@@ -106,6 +109,59 @@ class ConvertLeadToCustomerService
                 'exception' => $e
             ]);
             return false;
+        }
+    }
+
+    /**
+     * Cancela orçamentos e faturas quando um lead é convertido para cliente
+     * 
+     * Regras:
+     * 1. Se houver uma fatura PAGA, manter apenas o orçamento que gerou essa fatura
+     * 2. Cancelar ALL orçamentos com status 'pending' ou 'accepted' EXCETO o da fatura paga
+     * 3. Cancelar todas as outras faturas com status diferente de 'paid'
+     * 
+     * @param int $companyId
+     * @return void
+     */
+    private function cancelEstimatesAndInvoices(int $companyId): void
+    {
+        try {
+            // 1️⃣ Procurar fatura paga
+            $paidInvoice = Invoice::where('company_id', $companyId)
+                ->where('status', 'paid')
+                ->first();
+
+            if ($paidInvoice) {
+                // Se houver fatura paga, obter seu estimate relacionado
+                $paidEstimate = Estimate::where('invoice_id', $paidInvoice->id)->first();
+
+                // Cancelar TODOS os orçamentos com status 'pending' ou 'accepted' EXCETO o da fatura paga
+                $cancelledEstimates = Estimate::where('company_id', $companyId)
+                    ->whereIn('status', ['pending', 'accepted'])
+                    ->when($paidEstimate, function ($query) use ($paidEstimate) {
+                        $query->where('id', '!=', $paidEstimate->id);
+                    })
+                    ->update(['status' => 'canceled']);
+
+                Log::info("Lead convertido: {$cancelledEstimates} orçamentos (pendentes/aceitos) foram cancelados. Apenas o orçamento vinculado à fatura paga foi mantido: {$paidInvoice->id}");
+            } else {
+                // Se NÃO houver fatura paga, cancelar TODOS os orçamentos com status 'pending' ou 'accepted'
+                $cancelledEstimates = Estimate::where('company_id', $companyId)
+                    ->whereIn('status', ['pending', 'accepted'])
+                    ->update(['status' => 'canceled']);
+
+                Log::info("Lead convertido: {$cancelledEstimates} orçamentos (pendentes/aceitos) foram cancelados (sem fatura paga)");
+            }
+
+            // 2️⃣ Cancelar todas as faturas com status diferente de 'paid'
+            $cancelledInvoices = Invoice::where('company_id', $companyId)
+                ->where('status', '!=', 'paid')
+                ->where('status', '!=', 'canceled') // Não cancelar 2 vezes
+                ->update(['status' => 'canceled']);
+
+            Log::info("Lead convertido: {$cancelledInvoices} faturas não pagas foram canceladas");
+        } catch (\Exception $e) {
+            Log::error("Erro ao cancelar orçamentos e faturas na conversão: " . $e->getMessage());
         }
     }
 

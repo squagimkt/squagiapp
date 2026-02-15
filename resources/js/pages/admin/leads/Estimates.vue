@@ -1,7 +1,7 @@
 <template>
   <AppLayout>
     <Head :title="`Orçamentos — ${lead.first_name} ${lead.last_name}`" />
-    <LeadLayout :lead="lead" :invoices="invoices" current="estimates">
+    <LeadLayout :lead="lead" :invoices="invoices" current="estimates" @delete="deleteLead">
       <section class="px-4 md:px-6 pt-0 pb-4 md:pb-6">
         <div class="flex items-center justify-between mb-5">
           <h1 class="text-lg font-semibold text-white truncate mb-1 pt-1">Orçamentos</h1>
@@ -177,6 +177,23 @@
               <div class="text-xs md:text-sm text-neutral-300 text-center">Mostrando {{ estimates.meta.from }}-{{ estimates.meta.to }} de {{ estimates.meta.total }} registros</div>
             </div>
           </div>
+
+        <!-- Delete Confirmation Dialog -->
+        <div v-if="showDeleteConfirm" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div class="bg-neutral-800 border border-neutral-700 rounded p-6 w-full max-w-sm">
+            <h3 class="text-lg font-semibold text-white mb-4">Confirmar Exclusão</h3>
+            <p v-if="!lead.converted" class="text-neutral-300 mb-6">Tem certeza que deseja deletar este lead? Todas as estimativas, faturas, lembretes e notas será deletadas. Esta ação não pode ser desfeita.</p>
+            <p v-else class="text-neutral-300 mb-6">Este lead foi convertido em cliente e não pode ser deletado.</p>
+            <div class="flex gap-2 justify-end">
+              <button @click="showDeleteConfirm = false" class="px-4 py-2 bg-neutral-700 text-white rounded hover:bg-neutral-600">
+                Fechar
+              </button>
+              <button v-if="!lead.converted" @click="confirmDelete" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
+                Deletar
+              </button>
+            </div>
+          </div>
+        </div>
       </section>
     </LeadLayout>
   </AppLayout>
@@ -202,6 +219,8 @@ const props = defineProps<{
   filters: any
   invoices?: any[]
 }>()
+
+const showDeleteConfirm = ref(false)
 
 const lead = props.lead || {}
 const estimates = ref(props.estimates || { data: [], meta: {} })
@@ -354,6 +373,23 @@ function getStatusLabel(status: string | null | undefined): string {
   }
   
   return labels[s] || status
+}
+
+function deleteLead() {
+  showDeleteConfirm.value = true
+}
+
+function confirmDelete() {
+  router.delete(`/admin/leads/${props.lead.id}`, {
+    onSuccess: () => {
+      toast.success('Lead deletado com sucesso!')
+      router.visit('/admin/leads')
+    },
+    onError: () => {
+      toast.error('Erro ao deletar lead')
+      showDeleteConfirm.value = false
+    }
+  })
 }
 </script>
 

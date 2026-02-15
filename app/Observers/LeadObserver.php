@@ -30,6 +30,44 @@ class LeadObserver
         );
     }
 
+    /**
+     * Called BEFORE the lead is deleted
+     * Cascade delete all related records
+     */
+    public function deleting(Lead $lead)
+    {
+        // Log deletion BEFORE actually deleting the lead
+        DB::insert('INSERT INTO activity_logs (user_id, user_type, user_name, company_id, action, model_type, model_id, category, description, ip_address, user_agent, lead_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+                auth()->id(),
+                'user',
+                auth()->user() ? auth()->user()->first_name . ' ' . auth()->user()->last_name : 'Sistema',
+                auth()->user()?->company_id,
+                'deleted',
+                Lead::class,
+                $lead->id,
+                'lead',
+                'Lead deletado: ' . $lead->first_name . ' ' . $lead->last_name,
+                request()->ip(),
+                request()->userAgent(),
+                $lead->id,
+                now(),
+            ]
+        );
+
+        // Delete all estimates
+        $lead->estimates()->delete();
+
+        // Delete all invoices
+        $lead->invoices()->delete();
+
+        // Delete all reminders
+        $lead->reminders()->delete();
+
+        // Delete all notes
+        $lead->notes()->delete();
+    }
+
     public function updated(Lead $lead)
     {
         // Get the actual changes using getDirty() and original values
@@ -104,25 +142,5 @@ class LeadObserver
             ]);
         }
     }
-
-    public function deleted(Lead $lead)
-    {
-        DB::insert('INSERT INTO activity_logs (user_id, user_type, user_name, company_id, action, model_type, model_id, category, description, ip_address, user_agent, lead_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [
-                auth()->id(),
-                'user',
-                auth()->user() ? auth()->user()->first_name . ' ' . auth()->user()->last_name : 'Sistema',
-                auth()->user()?->company_id,
-                'deleted',
-                Lead::class,
-                $lead->id,
-                'lead',
-                'Lead deletado: ' . $lead->first_name . ' ' . $lead->last_name,
-                request()->ip(),
-                request()->userAgent(),
-                $lead->id,
-                now(),
-            ]
-        );
-    }
 }
+
