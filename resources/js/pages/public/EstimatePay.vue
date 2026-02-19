@@ -250,12 +250,18 @@
 
           <!-- Button behavior:
                - Show 'Fatura' if invoice exists or is paid
+               - Show 'Cancelado' if estimate is canceled
                - Otherwise show 'Aceitar' so client can accept (server will create invoice)
           -->
           <template v-if="estimate.invoice_id || isInvoicePaid()">
             <button @click.prevent="goToInvoice" class="px-4 py-2 text-white rounded transition-colors bg-green-600 hover:bg-green-700">
               Fatura
             </button>
+          </template>
+          <template v-else-if="isCanceled()">
+            <span class="px-4 py-2 text-gray-400 bg-gray-700 rounded cursor-not-allowed">
+              Cancelado
+            </span>
           </template>
           <template v-else>
             <button @click.prevent="accept" :disabled="processing" class="px-4 py-2 text-white rounded transition-colors bg-green-600 hover:bg-green-700">
@@ -367,7 +373,7 @@
       <!-- Comprador removido conforme solicitado -->
 
       <!-- Accept Section -->
-      <div v-if="!estimate.invoice_id && !isInvoicePaid()" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+      <div v-if="!estimate.invoice_id && !isInvoicePaid() && !isCanceled()" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
         <div class="flex justify-between items-center">
           <div class="text-2xl font-bold text-white">
             Total: {{ formatCurrency(estimate.total) }}
@@ -380,6 +386,14 @@
           >
             {{ processing ? 'Processando...' : 'Aceitar' }}
           </button>
+        </div>
+      </div>
+
+      <!-- Canceled Section -->
+      <div v-else-if="isCanceled()" class="bg-neutral-900 border border-red-800/30 rounded-lg p-6">
+        <div class="text-center">
+          <p class="text-lg font-semibold text-red-400">Este orçamento foi cancelado</p>
+          <p class="text-neutral-400 text-sm mt-2">Não é possível aceitar um orçamento cancelado.</p>
         </div>
       </div>
 
@@ -495,6 +509,11 @@ function isInvoicePaid(): boolean {
   if (!estimate.invoice) return false
   const status = String(estimate.invoice.status || '').trim().toLowerCase()
   return status === 'paid' || status === 'pago'
+}
+
+function isCanceled(): boolean {
+  const status = String(estimate.status || '').trim().toLowerCase()
+  return status === 'canceled' || status === 'cancelado'
 }
 
 function getStatusClass(status: string): string {
