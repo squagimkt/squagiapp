@@ -71,18 +71,42 @@ class CronController extends Controller
     public function runManually(Request $request)
     {
         try {
-            // Executar o schedule manualmente
-            Artisan::call('schedule:run');
+            Log::info('⏱️ Iniciando execução manual do Cron...');
             
-            Log::info('✅ Cron executado manualmente pelo admin');
+            $output = [];
+            
+            // Executar cada comando do schedule manualmente
+            $commands = [
+                'expenses:generate-recurring' => 'Gerando despesas recorrentes',
+                'invoices:generate-recurring' => 'Gerando faturas recorrentes',
+                'asaas:cancel-expired-links' => 'Cancelando links expirados Asaas',
+                'update-expired-estimates' => 'Atualizando orçamentos vencidos',
+                'webhook:send-expiring-invoices' => 'Enviando webhook faturas vencendo',
+                'webhook:send-expiring-estimates' => 'Enviando webhook orçamentos vencendo',
+            ];
+            
+            foreach ($commands as $command => $description) {
+                try {
+                    Log::info("▶️ Executando: {$command}");
+                    Artisan::call($command);
+                    $output[$command] = 'Sucesso ✅';
+                    Log::info("✅ {$description} - OK");
+                } catch (\Exception $e) {
+                    $output[$command] = 'Erro: ' . $e->getMessage();
+                    Log::error("❌ Erro em {$command}: " . $e->getMessage());
+                }
+            }
+            
+            Log::info('✅ Cron executado manualmente pelo admin com sucesso');
             
             return response()->json([
                 'success' => true,
                 'message' => 'Cron executado com sucesso!',
                 'timestamp' => now()->format('Y-m-d H:i:s'),
+                'commands' => $output,
             ]);
         } catch (\Exception $e) {
-            Log::error('Erro ao executar cron manualmente: ' . $e->getMessage());
+            Log::error('❌ Erro ao executar cron manualmente: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
                 'message' => 'Erro ao executar Cron: ' . $e->getMessage(),
