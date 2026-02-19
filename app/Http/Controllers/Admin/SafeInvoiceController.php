@@ -74,39 +74,61 @@ class SafeInvoiceController extends Controller
     }
 
     /**
-     * Cria uma invoice de forma assíncrona via fila
+     * Cria uma invoice de forma síncrona e segura via job
      * 
-     * Ideal para:
-     * - Operações que podem ser processadas em background
-     * - Escalabilidade em alta concorrência
-     * - Melhor experiência UX (resposta imediata)
+     * Executa de forma síncrona (sem fila):
+     * - Idempotência via chave
+     * - Retry logic interno
+     * - Logging completo
      * 
      * Retorna:
-     * - idempotency_key para cliente rastrear status
-     * - link para polling do status
+     * - id da fatura criada
+     * - is_duplicate se foi duplicada
      */
     public function storeAsync(CreateInvoiceRequest $request)
     {
-        Log::info('SafeInvoiceController@storeAsync - Enfileirando', [
+        Log::info('SafeInvoiceController@storeAsync - Criando fatura de forma síncrona', [
             'idempotency_key' => $request->getIdempotencyKey(),
             'user_id' => auth()->id(),
         ]);
 
-        // Dispara o job para fila
-        CreateInvoiceJobSafe::dispatch(
-            $request->validated(),
-            $request->getIdempotencyKey()
-        )->onQueue('default');
+        try {
+            // Executa o job de forma síncrona
+            $job = new CreateInvoiceJobSafe(
+                $request->validated(),
+                $request->getIdempotencyKey()
+            );
+            $job->handle();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Fatura será criada em breve',
-            'idempotency_key' => $request->getIdempotencyKey(),
-            'status_url' => route('api.invoice.status', [
-                'idempotency_key' => $request->getIdempotencyKey()
-            ]),
-            'polling_interval' => 2000, // milliseconds
-        ], 202); // 202 Accepted
+            // Se chegou aqui, sucesso - busca a fatura criada
+            $invoice = Invoice::where('idempotency_key', $request->getIdempotencyKey())->first();
+
+            if (!$invoice) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Fatura não encontrada após criação',
+                ], 500);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Fatura criada com sucesso',
+                'id' => $invoice->id,
+                'idempotency_key' => $request->getIdempotencyKey(),
+                'redirect' => route('admin.invoices.index'),
+            ], 201);
+        } catch (\Throwable $exception) {
+            Log::error('SafeInvoiceController@storeAsync - Erro ao criar fatura', [
+                'idempotency_key' => $request->getIdempotencyKey(),
+                'error' => $exception->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'error' => $exception->getMessage(),
+                'message' => 'Erro ao criar fatura',
+            ], 500);
+        }
     }
 
     /**
@@ -151,7 +173,7 @@ class SafeInvoiceController extends Controller
      * 
      * Útil quando:
      * - Usuário deseja retentar após erro
-     * - Job falhou permanentemente
+     * - Primeira tentativa falhou
      */
     public function retryCreate(CreateInvoiceRequest $request)
     {
@@ -163,19 +185,42 @@ class SafeInvoiceController extends Controller
             'new_key' => $newKey,
         ]);
 
-        // Despacha como job para fila
-        CreateInvoiceJobSafe::dispatch(
-            $request->validated(),
-            $newKey
-        )->onQueue('default');
+        try {
+            // Executa o job de forma síncrona
+            $job = new CreateInvoiceJobSafe(
+                $request->validated(),
+                $newKey
+            );
+            $job->handle();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Tentativa de criação iniciada',
-            'idempotency_key' => $newKey,
-            'status_url' => route('api.invoice.status', [
-                'idempotency_key' => $newKey
-            ]),
-        ], 202);
+            // Se chegou aqui, sucesso - busca a fatura criada
+            $invoice = Invoice::where('idempotency_key', $newKey)->first();
+
+            if (!$invoice) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Fatura não encontrada após criação',
+                ], 500);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Fatura criada com sucesso',
+                'id' => $invoice->id,
+                'idempotency_key' => $newKey,
+                'redirect' => route('admin.invoices.index'),
+            ], 201);
+        } catch (\Throwable $exception) {
+            Log::error('SafeInvoiceController@retryCreate - Erro ao criar fatura', [
+                'idempotency_key' => $newKey,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'error' => $exception->getMessage(),
+                'message' => 'Erro ao criar fatura',
+            ], 500);
+        }
     }
 }
