@@ -121,6 +121,7 @@
                 <li>Salve (CTRL+X, depois Y, depois ENTER no nano)</li>
                 <li>Confirme com <code class="bg-neutral-800 px-2 py-1 rounded">crontab -l</code></li>
               </ol>
+              <p class="text-neutral-400 mt-3">💡 <strong>Nota:</strong> Os logs das execuções serão mantidos no arquivo <code class="bg-neutral-800 px-2 py-1 rounded">laravel.log</code> para auditoria e histórico.</p>
             </div>
           </div>
 

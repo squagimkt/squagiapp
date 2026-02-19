@@ -20,11 +20,14 @@ class CronController extends Controller
             $logFile = storage_path('logs/laravel.log');
             $logs = [];
             
+            // Pegar domínio dinamicamente do config (APP_URL do .env)
+            $appUrl = rtrim(config('app.url'), '/');
+            
             // Opção 1: Via HTTP (mais segura)
-            $cronCommandUrl = '* * * * * wget -q -O- https://squagi.app.br/cron/index > /dev/null 2>&1';
+            $cronCommandUrl = '* * * * * wget -q -O- ' . $appUrl . '/cron/index';
             
             // Opção 2: Via shell direto (se tiver acesso local)
-            $cronCommandLocal = '* * * * * cd ' . base_path() . ' && php artisan schedule:run >> /dev/null 2>&1';
+            $cronCommandLocal = '* * * * * cd ' . base_path() . ' && php artisan schedule:run';
 
             if (file_exists($logFile)) {
                 $allLogs = file($logFile, FILE_IGNORE_NEW_LINES);
@@ -49,9 +52,12 @@ class CronController extends Controller
             ]);
         } catch (\Exception $e) {
             Log::error('Cron page error: ' . $e->getMessage());
+            
+            $appUrl = rtrim(config('app.url'), '/');
+            
             return Inertia::render('admin/cron/Index', [
-                'cronCommandUrl' => '* * * * * wget -q -O- https://squagi.app.br/cron/index > /dev/null 2>&1',
-                'cronCommandLocal' => '* * * * * cd ' . base_path() . ' && php artisan schedule:run >> /dev/null 2>&1',
+                'cronCommandUrl' => '* * * * * wget -q -O- ' . $appUrl . '/cron/index',
+                'cronCommandLocal' => '* * * * * cd ' . base_path() . ' && php artisan schedule:run',
                 'cronLogs' => [],
                 'logsPath' => '',
                 'error' => 'Erro ao carregar logs do Cron',
