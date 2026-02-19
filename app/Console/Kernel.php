@@ -12,16 +12,16 @@ class Kernel extends ConsoleKernel
         // Run recurrence generator once per day at 02:00 (São Paulo time handled by app timezone)
         $schedule->command('expenses:generate-recurring')->dailyAt('02:00');
         
-        // Generate recurring invoices every 15 minutes for faster creation (with lock to prevent duplicates)
+        // Generate recurring invoices every 5 minutes for faster creation (with lock to prevent duplicates)
         $schedule->command('invoices:generate-recurring')
-            ->everyFifteenMinutes()
+            ->everyFiveMinutes()
             ->withoutOverlapping();
         
-        // Cancel expired Asaas links every 15 minutes
-        $schedule->command('asaas:cancel-expired-links')->everyFifteenMinutes();
+        // Cancel expired Asaas links every 5 minutes
+        $schedule->command('asaas:cancel-expired-links')->everyFiveMinutes();
         
-        // Update expired estimates status every 15 minutes
-        $schedule->command('update-expired-estimates')->everyFifteenMinutes();
+        // Update expired estimates status every 5 minutes
+        $schedule->command('update-expired-estimates')->everyFiveMinutes();
         
         // Send expiring invoices webhook daily at 10 AM São Paulo time
         $schedule->command('webhook:send-expiring-invoices')

@@ -8,38 +8,29 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SecurityDashboardController;
 use App\Http\Controllers\CronController;
 
-// Public cron execution endpoint
+// Public cron execution endpoint - respects scheduler rules
 Route::get('/cron/index', function () {
     try {
-        \Illuminate\Support\Facades\Log::info('⏱️ Cron executado via GET /cron/index');
+        \Illuminate\Support\Facades\Log::info('⏱️ Cron schedule:run executado');
         
-        $output = [];
-        $commands = [
-            'expenses:generate-recurring',
-            'invoices:generate-recurring',
-            'asaas:cancel-expired-links',
-            'update-expired-estimates',
-            'webhook:send-expiring-invoices',
-            'webhook:send-expiring-estimates',
-        ];
-        
-        foreach ($commands as $command) {
-            try {
-                \Illuminate\Support\Facades\Artisan::call($command);
-                $output[$command] = 'OK';
-            } catch (\Exception $e) {
-                $output[$command] = 'ERROR: ' . $e->getMessage();
-            }
-        }
+        // Call Laravel's schedule:run which respects all timing rules
+        \Illuminate\Support\Facades\Artisan::call('schedule:run');
         
         return response()->json([
             'success' => true,
-            'message' => 'Cron executado com sucesso',
+            'message' => 'Scheduler executado - tarefas serão executadas conforme agendado',
             'timestamp' => now()->format('Y-m-d H:i:s'),
-            'commands' => $output,
+            'rules' => [
+                'Gerar Despesas Recorrentes' => 'Diariamente às 02:00',
+                'Gerar Faturas Recorrentes' => 'A cada 15 minutos',
+                'Cancelar Links Expirados' => 'A cada 15 minutos',
+                'Atualizar Orçamentos Vencidos' => 'A cada 15 minutos',
+                'Webhook Faturas' => 'Diariamente às 10:00 (SP)',
+                'Webhook Orçamentos' => 'Diariamente às 10:00 (SP)',
+            ],
         ]);
     } catch (\Exception $e) {
-        \Illuminate\Support\Facades\Log::error('❌ Erro ao executar cron: ' . $e->getMessage());
+        \Illuminate\Support\Facades\Log::error('❌ Erro ao executar schedule: ' . $e->getMessage());
         return response()->json([
             'success' => false,
             'message' => 'Erro: ' . $e->getMessage(),
