@@ -87,10 +87,10 @@ class InvoiceRecurrenceService
 
                 // Create next occurrence as child invoice
                 $childData = [
-                    'type' => $parent->type,
+                    'type' => $parent->type ?? 'invoice', // Garantir que type não seja nulo
                     'company_id' => $parent->company_id,
                     'user_company_id' => $parent->user_company_id,
-                    'hash' => null, // Will be generated automatically
+                    // Remover hash - será gerado automaticamente pelo modelo
                     'date' => $nextDate->toDateString(),
                     'duedate' => $nextDate->toDateString(),
                     'coupon_id' => $parent->coupon_id,
@@ -117,20 +117,26 @@ class InvoiceRecurrenceService
                 ];
 
                 DB::transaction(function () use ($childData, $parent, &$created) {
-                    $childInvoice = Invoice::create($childData);
-                    
-                    // Copy items from parent invoice
-                    foreach ($parent->items as $item) {
-                        $childInvoice->items()->create([
-                            'name' => $item->name,
-                            'description' => $item->description,
-                            'unit' => $item->unit,
-                            'value' => $item->value,
-                            'tax_id' => $item->tax_id,
-                        ]);
+                    try {
+                        $childInvoice = Invoice::create($childData);
+                        
+                        // Copy items from parent invoice
+                        foreach ($parent->items as $item) {
+                            $childInvoice->items()->create([
+                                'name' => $item->name,
+                                'description' => $item->description,
+                                'unit' => $item->unit,
+                                'value' => $item->value,
+                                'tax_id' => $item->tax_id,
+                            ]);
+                        }
+                        
+                        $created++;
+                        Log::info("Invoice recurrence created: parent_id={$parent->id}, cycle={$childData['cycle_number']}, hash={$childInvoice->hash}");
+                    } catch (\Exception $e) {
+                        Log::error("Error creating invoice recurrence for parent {$parent->id}: " . $e->getMessage());
+                        throw $e;
                     }
-                    
-                    $created++;
                 });
 
                 $childrenCount++;

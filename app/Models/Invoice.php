@@ -9,6 +9,7 @@ use App\Models\Lead;
 use App\Enums\StatusEnum;
 use App\Traits\HasActivityLogging;
 use App\Traits\DispatchesWebhookEvents;
+use Illuminate\Support\Str;
 
 class Invoice extends Model
 {
@@ -58,6 +59,18 @@ class Invoice extends Model
         'total_cycles' => 'integer',
         'cycle_number' => 'integer',
     ];
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        // Gerar hash automaticamente se não estiver preenchido
+        static::creating(function ($model) {
+            if (empty($model->hash)) {
+                $model->hash = Str::random(40);
+            }
+        });
+    }
 
     /**
      * Get the route key for the model.
