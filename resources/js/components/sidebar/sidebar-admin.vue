@@ -350,6 +350,18 @@
         </Link>
       </li>
 
+      <!-- Cron / Schedule -->
+      <li>
+        <Link 
+          href="/admin/cron"
+          class="nav-btn"
+          :class="{ 'nav-btn--active': isCronRoute, 'nav-btn--compact': collapsed }"
+          @click="closeConfigMenu"
+        >
+          <span class="nav-text-sm">Cron</span>
+        </Link>
+      </li>
+
       <!-- Integração -->
       <li>
         <Link 
@@ -566,6 +578,7 @@ const isConfigRoute = computed(() => {
     path.startsWith('/admin/items') ||
     path.startsWith('/admin/logs') ||
     path.startsWith('/admin/webhooks') ||
+    path.startsWith('/admin/cron') ||
     path.startsWith('/admin/integration') ||
     path.startsWith('/admin/settings/payment-methods')
   )
@@ -630,6 +643,12 @@ const isWebhookRoute = computed(() => {
   return path.startsWith('/admin/webhooks')
 })
 
+// Computed para detectar se está em rota de Cron
+const isCronRoute = computed(() => {
+  const path = currentPath.value
+  return path.startsWith('/admin/cron')
+})
+
 // Computed para detectar se está em rota de Integração
 const isIntegrationRoute = computed(() => {
   const path = currentPath.value
@@ -644,6 +663,17 @@ watch(isWebhookRoute, (newValue) => {
     // Garante que os outros submenus não estejam abertos
     configLeadOpen.value = false
     configFinanceiroOpen.value = false
+  }
+}, { immediate: true })
+
+// Watch para auto-abrir menu de Cron quando estiver em rota de cron
+watch(isCronRoute, (newValue) => {
+  if (newValue) {
+    showConfigMenu.value = true
+    // Garante que os outros submenus não estejam abertos
+    configLeadOpen.value = false
+    configFinanceiroOpen.value = false
+    configWebhookOpen.value = false
   }
 }, { immediate: true })
 

@@ -357,6 +357,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/webhooks/{webhook}', [\App\Http\Controllers\Admin\WebhookController::class, 'show'])->name('admin.webhooks.show');
     Route::patch('/webhooks/{webhook}', [\App\Http\Controllers\Admin\WebhookController::class, 'update'])->name('admin.webhooks.update');
 
+    // Cron / Schedule
+    Route::get('/cron', [\App\Http\Controllers\Admin\CronController::class, 'index'])->name('admin.cron.index');
+    Route::post('/cron/run', [\App\Http\Controllers\Admin\CronController::class, 'runManually'])->name('admin.cron.run');
+    Route::post('/cron/clear-logs', [\App\Http\Controllers\Admin\CronController::class, 'clearLogs'])->name('admin.cron.clear-logs');
+
     // Integration (API Tokens)
     Route::get('/integration', function () {
         $sources = \App\Models\LeadSource::select('id', 'name')->orderBy('name')->get();
