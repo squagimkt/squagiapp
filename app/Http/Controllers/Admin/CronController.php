@@ -76,33 +76,4 @@ class CronController extends Controller
             ], 500);
         }
     }
-
-    /**
-     * Limpar logs antigos
-     */
-    public function clearLogs(Request $request)
-    {
-        try {
-            $logFile = storage_path('logs/laravel.log');
-            if (file_exists($logFile)) {
-                unlink($logFile);
-                Log::info('✅ Logs do Cron foram limpos');
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Logs limpos com sucesso!',
-                ]);
-            }
-            
-            return response()->json([
-                'success' => false,
-                'message' => 'Arquivo de logs não encontrado',
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Erro ao limpar logs: ' . $e->getMessage());
-            return response()->json([
-                'success' => false,
-                'message' => 'Erro ao limpar logs: ' . $e->getMessage(),
-            ], 500);
-        }
-    }
 }
