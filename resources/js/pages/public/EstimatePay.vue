@@ -250,20 +250,14 @@
 
           <!-- Button behavior:
                - Show 'Fatura' if invoice exists or is paid
-               - Show 'Cancelado' if estimate is canceled
-               - Otherwise show 'Aceitar' so client can accept (server will create invoice)
+               - Show 'Aceitar' only if status is pending
           -->
           <template v-if="estimate.invoice_id || isInvoicePaid()">
             <button @click.prevent="goToInvoice" class="px-4 py-2 text-white rounded transition-colors bg-green-600 hover:bg-green-700">
               Fatura
             </button>
           </template>
-          <template v-else-if="isCanceled()">
-            <span class="px-4 py-2 text-gray-400 bg-gray-700 rounded cursor-not-allowed">
-              Cancelado
-            </span>
-          </template>
-          <template v-else>
+          <template v-else-if="isPending()">
             <button @click.prevent="accept" :disabled="processing" class="px-4 py-2 text-white rounded transition-colors bg-green-600 hover:bg-green-700">
               {{ processing ? 'Processando...' : 'Aceitar' }}
             </button>
@@ -372,8 +366,8 @@
 
       <!-- Comprador removido conforme solicitado -->
 
-      <!-- Accept Section -->
-      <div v-if="!estimate.invoice_id && !isInvoicePaid() && !isCanceled()" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
+      <!-- Accept Section - Only show if status is pending -->
+      <div v-if="isPending()" class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
         <div class="flex justify-between items-center">
           <div class="text-2xl font-bold text-white">
             Total: {{ formatCurrency(estimate.total) }}
@@ -516,6 +510,11 @@ function isCanceled(): boolean {
   return status === 'canceled' || status === 'cancelado'
 }
 
+function isPending(): boolean {
+  const status = String(estimate.status || '').trim().toLowerCase()
+  return status === 'pending' || status === 'pendente'
+}
+
 function getStatusClass(status: string): string {
   const statusLower = String(status || '').trim().toLowerCase() || 'pending'
   const statusMap: Record<string, string> = {
@@ -524,11 +523,13 @@ function getStatusClass(status: string): string {
     'accepted': 'bg-green-600/20 text-green-400 border border-green-600/30',
     'rejected': 'bg-red-600/20 text-red-400 border border-red-600/30',
     'expired': 'bg-gray-600/20 text-gray-300 border border-gray-600/30',
+    'canceled': 'bg-red-600/20 text-red-400 border border-red-600/30',
     // Portuguese variants
     'pendente': 'bg-yellow-600/20 text-yellow-400 border border-yellow-600/30',
     'aceito': 'bg-green-600/20 text-green-400 border border-green-600/30',
     'recusado': 'bg-red-600/20 text-red-400 border border-red-600/30',
-    'expirado': 'bg-gray-600/20 text-gray-300 border border-gray-600/30'
+    'expirado': 'bg-gray-600/20 text-gray-300 border border-gray-600/30',
+    'cancelado': 'bg-red-600/20 text-red-400 border border-red-600/30'
   }
   return statusMap[statusLower] || statusMap['pending']
 }
@@ -540,10 +541,12 @@ function getStatusLabel(status: string): string {
     'accepted': 'Aceito',
     'rejected': 'Recusado',
     'expired': 'Expirado',
+    'canceled': 'Cancelado',
     'pendente': 'Pendente',
     'aceito': 'Aceito',
     'recusado': 'Recusado',
-    'expirado': 'Expirado'
+    'expirado': 'Expirado',
+    'cancelado': 'Cancelado'
   }
   return statusMap[statusLower] || 'Pendente'
 }
