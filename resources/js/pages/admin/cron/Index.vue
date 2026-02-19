@@ -63,33 +63,62 @@
 
           <!-- Aba: Configuração -->
           <div v-show="activeTab === 'configuracao'" class="w-full bg-neutral-800 rounded-lg p-6 border border-neutral-700 mb-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Configuração do Servidor</h3>
-            <p class="text-sm text-neutral-400 mb-4">Adicione esta linha ao crontab do seu servidor:</p>
+            <h3 class="font-semibold text-neutral-100 mb-4">🖥️ Configuração do Servidor</h3>
             
-            <div class="relative">
-              <div class="bg-neutral-900 border border-neutral-700 rounded-lg p-4 font-mono text-xs text-neutral-300 overflow-x-auto">
-                {{ cronCommand }}
+            <!-- Opção 1: Via HTTP (Recomendado) -->
+            <div class="mb-6">
+              <h4 class="font-semibold text-neutral-100 mb-2 text-sm">✅ Opção 1: Via HTTP (Recomendado)</h4>
+              <p class="text-sm text-neutral-400 mb-3">Use este comando se você não tem acesso SSH direto ao servidor:</p>
+              
+              <div class="relative">
+                <div class="bg-neutral-900 border border-neutral-700 rounded-lg p-4 font-mono text-xs text-neutral-300 overflow-x-auto">
+                  {{ cronCommandUrl }}
+                </div>
+                <button
+                  @click="copyCronCommand(cronCommandUrl)"
+                  class="absolute top-2 right-2 p-2 text-neutral-400 hover:text-white transition-colors duration-300"
+                  title="Copiar para clipboard"
+                >
+                  <svg v-if="!copiedUrl" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"></path>
+                  </svg>
+                  <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-green-400">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                </button>
               </div>
-              <button
-                @click="copyCronCommand"
-                class="absolute top-2 right-2 p-2 text-neutral-400 hover:text-white transition-colors duration-300"
-                title="Copiar para clipboard"
-              >
-                <svg v-if="!copySuccess" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"></path>
-                </svg>
-                <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-green-400">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-                </svg>
-              </button>
+            </div>
+
+            <!-- Opção 2: Via Shell Direto -->
+            <div class="mb-6">
+              <h4 class="font-semibold text-neutral-100 mb-2 text-sm">🔧 Opção 2: Via Shell (Se tem acesso SSH)</h4>
+              <p class="text-sm text-neutral-400 mb-3">Use este comando se você tem acesso direto via SSH ao servidor:</p>
+              
+              <div class="relative">
+                <div class="bg-neutral-900 border border-neutral-700 rounded-lg p-4 font-mono text-xs text-neutral-300 overflow-x-auto break-words whitespace-normal">
+                  {{ cronCommandLocal }}
+                </div>
+                <button
+                  @click="copyCronCommand(cronCommandLocal)"
+                  class="absolute top-2 right-2 p-2 text-neutral-400 hover:text-white transition-colors duration-300"
+                  title="Copiar para clipboard"
+                >
+                  <svg v-if="!copiedLocal" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"></path>
+                  </svg>
+                  <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-green-400">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                </button>
+              </div>
             </div>
             
             <div class="mt-4 p-3 rounded-lg bg-neutral-900 text-xs text-neutral-300">
-              <p class="font-semibold text-neutral-100 mb-2">Instruções:</p>
+              <p class="font-semibold text-neutral-100 mb-2">📝 Como configurar:</p>
               <ol class="space-y-1 list-decimal list-inside">
-                <li>Execute <code class="bg-neutral-800 px-2 py-1 rounded">crontab -e</code> no terminal</li>
-                <li>Cole a linha acima</li>
-                <li>Salve e feche o editor</li>
+                <li>Execute <code class="bg-neutral-800 px-2 py-1 rounded">crontab -e</code> no terminal do seu servidor</li>
+                <li>Cole uma das linhas acima</li>
+                <li>Salve (CTRL+X, depois Y, depois ENTER no nano)</li>
                 <li>Confirme com <code class="bg-neutral-800 px-2 py-1 rounded">crontab -l</code></li>
               </ol>
             </div>
@@ -194,12 +223,15 @@ const toast = useToast()
 
 const isRunning = ref(false)
 const copySuccess = ref(false)
+const copiedUrl = ref(false)
+const copiedLocal = ref(false)
 const runSuccess = ref('')
 const runError = ref('')
 const currentTime = ref('')
 const activeTab = ref<'configuracao' | 'tarefas' | 'logs'>('configuracao')
 
-const cronCommand = computed(() => (page.props as any).cronCommand || '')
+const cronCommandUrl = computed(() => (page.props as any).cronCommandUrl || '')
+const cronCommandLocal = computed(() => (page.props as any).cronCommandLocal || '')
 const cronLogs = computed(() => (page.props as any).cronLogs || [])
 const logsPath = computed(() => (page.props as any).logsPath || '')
 
@@ -222,13 +254,20 @@ function updateTime() {
   })
 }
 
-function copyCronCommand() {
-  navigator.clipboard.writeText(cronCommand.value).then(() => {
-    copySuccess.value = true
+function copyCronCommand(command: string) {
+  navigator.clipboard.writeText(command).then(() => {
+    if (command.includes('wget')) {
+      copiedUrl.value = true
+      setTimeout(() => {
+        copiedUrl.value = false
+      }, 2000)
+    } else {
+      copiedLocal.value = true
+      setTimeout(() => {
+        copiedLocal.value = false
+      }, 2000)
+    }
     toast.success('Comando copiado!')
-    setTimeout(() => {
-      copySuccess.value = false
-    }, 2000)
   }).catch(() => {
     toast.error('Erro ao copiar comando')
   })

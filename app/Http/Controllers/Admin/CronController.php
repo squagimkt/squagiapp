@@ -19,7 +19,12 @@ class CronController extends Controller
             // Buscar logs do cron (últimos 100)
             $logFile = storage_path('logs/laravel.log');
             $logs = [];
-            $cronCommand = '* * * * * cd ' . base_path() . ' && php artisan schedule:run >> /dev/null 2>&1';
+            
+            // Opção 1: Via HTTP (mais segura)
+            $cronCommandUrl = '* * * * * wget -q -O- https://squagi.app.br/cron/index > /dev/null 2>&1';
+            
+            // Opção 2: Via shell direto (se tiver acesso local)
+            $cronCommandLocal = '* * * * * cd ' . base_path() . ' && php artisan schedule:run >> /dev/null 2>&1';
 
             if (file_exists($logFile)) {
                 $allLogs = file($logFile, FILE_IGNORE_NEW_LINES);
@@ -37,14 +42,16 @@ class CronController extends Controller
             }
 
             return Inertia::render('admin/cron/Index', [
-                'cronCommand' => $cronCommand,
+                'cronCommandUrl' => $cronCommandUrl,
+                'cronCommandLocal' => $cronCommandLocal,
                 'cronLogs' => $logs,
                 'logsPath' => $logFile,
             ]);
         } catch (\Exception $e) {
             Log::error('Cron page error: ' . $e->getMessage());
             return Inertia::render('admin/cron/Index', [
-                'cronCommand' => '* * * * * cd ' . base_path() . ' && php artisan schedule:run >> /dev/null 2>&1',
+                'cronCommandUrl' => '* * * * * wget -q -O- https://squagi.app.br/cron/index > /dev/null 2>&1',
+                'cronCommandLocal' => '* * * * * cd ' . base_path() . ' && php artisan schedule:run >> /dev/null 2>&1',
                 'cronLogs' => [],
                 'logsPath' => '',
                 'error' => 'Erro ao carregar logs do Cron',
