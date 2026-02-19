@@ -14,7 +14,6 @@
           <!-- Seletor de Período -->
           <div class="flex flex-col sm:flex-row gap-3">
             <div>
-              <label class="block text-xs font-medium text-neutral-400 mb-1">Data Inicial</label>
               <input 
                 v-model="startDate"
                 type="date"
@@ -22,7 +21,6 @@
               />
             </div>
             <div>
-              <label class="block text-xs font-medium text-neutral-400 mb-1">Data Final</label>
               <input 
                 v-model="endDate"
                 type="date"
@@ -45,33 +43,33 @@
       <!-- === BASE === -->
       <div class="mb-8">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <!-- Receita Total -->
+          <!-- Receita do Período -->
           <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
-            <p class="text-neutral-400 text-sm font-medium">Receita Total</p>
+            <p class="text-neutral-400 text-sm font-medium">Receita do Período</p>
             <p class="text-3xl font-bold text-green-500 mt-2">
               {{ formatCurrency(base.receita_total) }}
             </p>
           </div>
 
-          <!-- Despesa Total -->
+          <!-- Despesa do Período -->
           <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
-            <p class="text-neutral-400 text-sm font-medium">Despesa Total</p>
+            <p class="text-neutral-400 text-sm font-medium">Despesa do Período</p>
             <p class="text-3xl font-bold text-red-500 mt-2">
               {{ formatCurrency(base.despesa_total) }}
             </p>
           </div>
 
-          <!-- Lucro Líquido -->
+          <!-- Lucro Líquido do Período -->
           <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
-            <p class="text-neutral-400 text-sm font-medium">Lucro Líquido</p>
+            <p class="text-neutral-400 text-sm font-medium">Lucro Líquido do Período</p>
             <p :class="base.lucro_liquido >= 0 ? 'text-green-500' : 'text-red-500'" class="text-3xl font-bold mt-2">
               {{ formatCurrency(base.lucro_liquido) }}
             </p>
           </div>
 
-          <!-- Ticket Médio -->
+          <!-- Ticket Médio do Período -->
           <div class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
-            <p class="text-neutral-400 text-sm font-medium">Ticket Médio</p>
+            <p class="text-neutral-400 text-sm font-medium">Ticket Médio do Período</p>
             <p class="text-3xl font-bold text-blue-500 mt-2">
               {{ formatCurrency(base.ticket_medio) }}
             </p>
@@ -323,6 +321,10 @@ const formatCurrency = (value) => {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value || 0)
+}
+
+const formatDate = (date) => {
+  return new Date(date).toLocaleDateString('pt-BR')
 }
 
 const getStatusClass = (status) => {

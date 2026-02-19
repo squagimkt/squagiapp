@@ -33,10 +33,10 @@ class ReportsController extends Controller
         // Se tiver company_id, gera relatório específico da empresa
         // Se for user/colab sem company_id, retorna erro
         
-        // Período padrão: últimos 12 meses
+        // Período padrão: mês atual
         $startDate = $request->get('start_date') 
             ? Carbon::parse($request->get('start_date'))->startOfDay()
-            : now()->subMonths(12)->startOfMonth();
+            : now()->startOfMonth();
         $endDate = $request->get('end_date') 
             ? Carbon::parse($request->get('end_date'))->endOfDay()
             : now()->endOfMonth();
@@ -1040,32 +1040,55 @@ class ReportsController extends Controller
      */
     private function getGraficoMensalAtual($companyId, $startDate, $endDate)
     {
-        // Se o período inclui o mês atual, usa mês atual, senão usa o primeiro mês do período
-        $mesGrafico = $endDate->copy();
+        // Determinar granularidade baseado no período
+        $periodDays = $startDate->diffInDays($endDate);
         
-        // Se a data final for anterior ao fim do mês atual, usa apenas o mês da data final
-        $primeiroDialMes = $mesGrafico->copy()->startOfMonth();
-        $ultimoDiaMes = $mesGrafico->copy()->endOfMonth();
+        // Se período > 90 dias, mostrar por MÊS. Senão, por DIA
+        if ($periodDays > 90) {
+            return $this->getGraficoMensal($companyId, $startDate, $endDate);
+        } else {
+            return $this->getGraficoDiario($companyId, $startDate, $endDate);
+        }
+    }
 
+    /**
+     * Gráfico diário: para períodos curtos (< 90 dias)
+     */
+    private function getGraficoDiario($companyId, $startDate, $endDate)
+    {
+        // Determinar intervalo: primeiro dia do mês inicial até último dia do mês final
+        $primeiroDialMes = $startDate->copy()->startOfMonth();
+        $ultimoDiaMes = $endDate->copy()->endOfMonth();
+        
         $dias = [];
         $current = $primeiroDialMes->copy();
 
         while ($current <= $ultimoDiaMes) {
             $dayKey = $current->format('Y-m-d');
 
-            // Receita do dia (faturas pagas)
-            $receita = $this->applyCompanyFilter(Invoice::query(), $companyId)
-                ->where('status', 'paid')
-                ->whereDate('date', $dayKey)
-                ->sum('total');
+            // Verificar se está dentro do período selecionado
+            $dentroDoPeríodo = $current >= $startDate && $current <= $endDate;
 
-            // Despesa do dia (despesas pagas)
-            $despesa = $this->applyCompanyFilter(Expense::query(), $companyId)
-                ->where('status', 'paid')
-                ->whereDate('created_at', $dayKey)
-                ->sum('value');
+            if ($dentroDoPeríodo) {
+                // Receita do dia (faturas pagas)
+                $receita = $this->applyCompanyFilter(Invoice::query(), $companyId)
+                    ->where('status', 'paid')
+                    ->whereDate('date', $dayKey)
+                    ->sum('total');
 
-            $lucro = $receita - $despesa;
+                // Despesa do dia (despesas pagas)
+                $despesa = $this->applyCompanyFilter(Expense::query(), $companyId)
+                    ->where('status', 'paid')
+                    ->whereDate('created_at', $dayKey)
+                    ->sum('value');
+
+                $lucro = $receita - $despesa;
+            } else {
+                // Fora do período, valores zerados (não mostra no gráfico)
+                $receita = 0;
+                $despesa = 0;
+                $lucro = 0;
+            }
 
             $dias[] = [
                 'dia' => (int)$current->format('d'),
@@ -1079,6 +1102,54 @@ class ReportsController extends Controller
         }
 
         return $dias;
+    }
+
+    /**
+     * Gráfico mensal: para períodos longos (> 90 dias)
+     */
+    private function getGraficoMensal($companyId, $startDate, $endDate)
+    {
+        $meses = [];
+        $current = $startDate->copy()->startOfMonth();
+        
+        // Meses em português
+        $monthNames = [
+            1 => 'Jan', 2 => 'Fev', 3 => 'Mar', 4 => 'Abr',
+            5 => 'Mai', 6 => 'Jun', 7 => 'Jul', 8 => 'Ago',
+            9 => 'Set', 10 => 'Out', 11 => 'Nov', 12 => 'Dez'
+        ];
+
+        while ($current <= $endDate) {
+            $mes = $current->format('Y-m');
+            $primeiroDialMes = $current->copy()->startOfMonth();
+            $ultimoDiaMes = $current->copy()->endOfMonth();
+
+            // Receita do mês (dentro do período selecionado)
+            $receita = $this->applyCompanyFilter(Invoice::query(), $companyId)
+                ->where('status', 'paid')
+                ->whereBetween(DB::raw('DATE(date)'), [$primeiroDialMes->format('Y-m-d'), $ultimoDiaMes->format('Y-m-d')])
+                ->sum('total');
+
+            // Despesa do mês (dentro do período selecionado)
+            $despesa = $this->applyCompanyFilter(Expense::query(), $companyId)
+                ->where('status', 'paid')
+                ->whereBetween(DB::raw('DATE(created_at)'), [$primeiroDialMes->format('Y-m-d'), $ultimoDiaMes->format('Y-m-d')])
+                ->sum('value');
+
+            $lucro = $receita - $despesa;
+
+            $meses[] = [
+                'dia' => $monthNames[$current->month],
+                'data' => $mes,
+                'receita' => (float)$receita,
+                'despesa' => (float)$despesa,
+                'lucro' => (float)$lucro,
+            ];
+
+            $current->addMonth();
+        }
+
+        return $meses;
     }
 }
 
