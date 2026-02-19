@@ -8,8 +8,44 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SecurityDashboardController;
 use App\Http\Controllers\CronController;
 
-// Cron endpoint
-Route::get('/cron/index', [CronController::class, 'index']);
+// Public cron execution endpoint
+Route::get('/cron/index', function () {
+    try {
+        \Illuminate\Support\Facades\Log::info('⏱️ Cron executado via GET /cron/index');
+        
+        $output = [];
+        $commands = [
+            'expenses:generate-recurring',
+            'invoices:generate-recurring',
+            'asaas:cancel-expired-links',
+            'update-expired-estimates',
+            'webhook:send-expiring-invoices',
+            'webhook:send-expiring-estimates',
+        ];
+        
+        foreach ($commands as $command) {
+            try {
+                \Illuminate\Support\Facades\Artisan::call($command);
+                $output[$command] = 'OK';
+            } catch (\Exception $e) {
+                $output[$command] = 'ERROR: ' . $e->getMessage();
+            }
+        }
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Cron executado com sucesso',
+            'timestamp' => now()->format('Y-m-d H:i:s'),
+            'commands' => $output,
+        ]);
+    } catch (\Exception $e) {
+        \Illuminate\Support\Facades\Log::error('❌ Erro ao executar cron: ' . $e->getMessage());
+        return response()->json([
+            'success' => false,
+            'message' => 'Erro: ' . $e->getMessage(),
+        ], 500);
+    }
+});
 
 // Auth routes
 Route::middleware('guest')->group(function () {
