@@ -18,9 +18,10 @@ class InvoiceRecurrenceService
         $created = 0;
         $today = Carbon::now('America/Sao_Paulo')->startOfDay();
 
-        // Base: only parent invoices with recurrence configured
+        // Base: only parent invoices with recurrence configured AND type = 'subscription'
         $parents = Invoice::query()
             ->whereNull('parent_invoice_id')
+            ->where('type', 'subscription') // APENAS faturas do tipo assinatura
             ->where(function ($q) {
                 $q->where('infinite_recurrence', true)
                   ->orWhereNotNull('total_cycles');
@@ -87,7 +88,7 @@ class InvoiceRecurrenceService
 
                 // Create next occurrence as child invoice
                 $childData = [
-                    'type' => $parent->type ?? 'invoice', // Garantir que type não seja nulo
+                    'type' => $parent->type ?? 'subscription', // Garantir que type seja 'subscription'
                     'company_id' => $parent->company_id,
                     'user_company_id' => $parent->user_company_id,
                     // Remover hash - será gerado automaticamente pelo modelo
@@ -100,7 +101,7 @@ class InvoiceRecurrenceService
                     'coupon_discount' => $parent->coupon_discount,
                     'total' => $parent->total,
                     'value' => $parent->value,
-                    'status' => 'unpaid',
+                    'status' => 'pending', // StatusEnum::INVOICE_PENDING - Correto!
                     'addedfrom' => $parent->addedfrom,
                     'allowed_payment_modes' => $parent->allowed_payment_modes,
                     'clientnote' => $parent->clientnote,
