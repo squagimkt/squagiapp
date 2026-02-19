@@ -53,6 +53,7 @@ class StatusEnum
     const ESTIMATE_ACCEPTED = 'accepted';
     const ESTIMATE_REJECTED = 'rejected';
     const ESTIMATE_EXPIRED = 'expired';
+    const ESTIMATE_CANCELED = 'canceled';
 
     public static function getEstimateStatuses(): array
     {
@@ -61,6 +62,7 @@ class StatusEnum
             self::ESTIMATE_ACCEPTED,
             self::ESTIMATE_REJECTED,
             self::ESTIMATE_EXPIRED,
+            self::ESTIMATE_CANCELED,
         ];
     }
 
@@ -94,6 +96,7 @@ class StatusEnum
                 self::ESTIMATE_ACCEPTED => 'Aceito',
                 self::ESTIMATE_REJECTED => 'Recusado',
                 self::ESTIMATE_EXPIRED => 'Expirado',
+                self::ESTIMATE_CANCELED => 'Cancelado',
             ],
         ];
 
@@ -146,12 +149,14 @@ class StatusEnum
                 'Aceito' => self::ESTIMATE_ACCEPTED,
                 'Recusado' => self::ESTIMATE_REJECTED,
                 'Expirado' => self::ESTIMATE_EXPIRED,
+                'Cancelado' => self::ESTIMATE_CANCELED,
                 
                 // (minúsculas para normalização)
                 'pendente' => self::ESTIMATE_PENDING,
                 'aceito' => self::ESTIMATE_ACCEPTED,
                 'recusado' => self::ESTIMATE_REJECTED,
                 'expirado' => self::ESTIMATE_EXPIRED,
+                'cancelado' => self::ESTIMATE_CANCELED,
             ],
         ];
 

@@ -83,6 +83,7 @@
             <option value="accepted">Aceito</option>
             <option value="rejected">Recusado</option>
             <option value="expired">Expirado</option>
+            <option value="canceled">Cancelado</option>
           </select>
 
           <select v-model="filters.type"
@@ -152,7 +153,7 @@
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-right font-semibold text-neutral-100">{{
                     formatCurrency(est.total) }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-center">
-                    <div v-if="est.status !== 'rejected'" class="relative inline-block text-left">
+                    <div v-if="est.status !== 'rejected' && est.status !== 'canceled'" class="relative inline-block text-left">
                       <button @click.stop="toggleMenu(est, $event)"
                         class="px-2 py-1 rounded hover:bg-neutral-600 focus:outline-none" title="Ações">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
@@ -476,16 +477,19 @@ function getStatusClass(status: string): string {
     'accepted': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'rejected': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
+    'canceled': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
     // Portuguese variants (for backward compatibility)
     'pendente': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'aceito': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'recusado': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'expirado': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
+    'cancelado': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
     // Capitalized variants
     'Pending': 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
     'Accepted': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'Rejected': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
-    'Expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400'
+    'Expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
+    'Canceled': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400'
   }
 
   // Normalize undefined/null
@@ -501,20 +505,24 @@ function getStatusLabel(status: string): string {
     'accepted': 'Aceito',
     'rejected': 'Recusado',
     'expired': 'Expirado',
+    'canceled': 'Cancelado',
     // Portuguese variants (backward compatibility)
     'pendente': 'Pendente',
     'aceito': 'Aceito',
     'recusado': 'Recusado',
     'expirado': 'Expirado',
+    'cancelado': 'Cancelado',
     // Capitalized variants
     'Pending': 'Pendente',
     'Accepted': 'Aceito',
     'Rejected': 'Recusado',
     'Expired': 'Expirado',
+    'Canceled': 'Cancelado',
     'Pendente': 'Pendente',
     'Aceito': 'Aceito',
     'Recusado': 'Recusado',
-    'Expirado': 'Expirado'
+    'Expirado': 'Expirado',
+    'Cancelado': 'Cancelado'
   }
 
   if (!status) return '-'
@@ -523,7 +531,7 @@ function getStatusLabel(status: string): string {
 }
 
 function getComputedStatus(est: any): string {
-  // Status no BD agora é em inglês: 'pending', 'accepted', 'rejected', 'expired'
+  // Status no BD agora é em inglês: 'pending', 'accepted', 'rejected', 'expired', 'canceled'
   // Normaliza para sempre retornar em inglês minúsculo
   const s = est?.status
   if (!s) return 'pending'
@@ -536,11 +544,13 @@ function getComputedStatus(est: any): string {
     'accepted': 'accepted',
     'rejected': 'rejected',
     'expired': 'expired',
+    'canceled': 'canceled',
     // Compatibilidade com valores antigos em português
     'pendente': 'pending',
     'aceito': 'accepted',
     'recusado': 'rejected',
-    'expirado': 'expired'
+    'expirado': 'expired',
+    'cancelado': 'canceled'
   }
 
   return map[lower] || 'pending'
