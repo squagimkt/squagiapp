@@ -11,26 +11,86 @@ use App\Http\Controllers\CronController;
 // Public cron execution endpoint - respects scheduler rules
 Route::get('/cron/index', function () {
     try {
-        \Illuminate\Support\Facades\Log::info('⏱️ Cron schedule:run executado');
+        \Illuminate\Support\Facades\Log::info('⏱️ Iniciando execução do cron em ' . now()->format('Y-m-d H:i:s'));
         
-        // Call Laravel's schedule:run which respects all timing rules
-        \Illuminate\Support\Facades\Artisan::call('schedule:run');
+        $output = [];
+        
+        // 1. Gerar Despesas - Executar apenas às 02:00
+        if (now()->format('H:i') === '02:00') {
+            try {
+                \Illuminate\Support\Facades\Artisan::call('expenses:generate-recurring');
+                $output['expenses:generate-recurring'] = 'OK (executado às 02:00)';
+                \Illuminate\Support\Facades\Log::info('✅ Despesas recorrentes geradas');
+            } catch (\Exception $e) {
+                $output['expenses:generate-recurring'] = 'ERROR: ' . $e->getMessage();
+                \Illuminate\Support\Facades\Log::error('❌ Erro ao gerar despesas: ' . $e->getMessage());
+            }
+        } else {
+            $output['expenses:generate-recurring'] = 'PULADO (próxima execução às 02:00)';
+        }
+        
+        // 2. Gerar Faturas - A cada 5 minutos
+        try {
+            \Illuminate\Support\Facades\Artisan::call('invoices:generate-recurring');
+            $output['invoices:generate-recurring'] = 'OK';
+            \Illuminate\Support\Facades\Log::info('✅ Faturas recorrentes geradas');
+        } catch (\Exception $e) {
+            $output['invoices:generate-recurring'] = 'ERROR: ' . $e->getMessage();
+            \Illuminate\Support\Facades\Log::error('❌ Erro ao gerar faturas: ' . $e->getMessage());
+        }
+        
+        // 3. Cancelar Links - A cada 5 minutos
+        try {
+            \Illuminate\Support\Facades\Artisan::call('asaas:cancel-expired-links');
+            $output['asaas:cancel-expired-links'] = 'OK';
+            \Illuminate\Support\Facades\Log::info('✅ Links Asaas expirados cancelados');
+        } catch (\Exception $e) {
+            $output['asaas:cancel-expired-links'] = 'ERROR: ' . $e->getMessage();
+            \Illuminate\Support\Facades\Log::error('❌ Erro ao cancelar links: ' . $e->getMessage());
+        }
+        
+        // 4. Atualizar Orçamentos - A cada 5 minutos
+        try {
+            \Illuminate\Support\Facades\Artisan::call('update-expired-estimates');
+            $output['update-expired-estimates'] = 'OK';
+            \Illuminate\Support\Facades\Log::info('✅ Orçamentos vencidos atualizados');
+        } catch (\Exception $e) {
+            $output['update-expired-estimates'] = 'ERROR: ' . $e->getMessage();
+            \Illuminate\Support\Facades\Log::error('❌ Erro ao atualizar orçamentos: ' . $e->getMessage());
+        }
+        
+        // 5. Webhooks - Executar apenas às 10:00
+        if (now()->format('H:i') === '10:00') {
+            try {
+                \Illuminate\Support\Facades\Artisan::call('webhook:send-expiring-invoices');
+                $output['webhook:send-expiring-invoices'] = 'OK (executado às 10:00)';
+                \Illuminate\Support\Facades\Log::info('✅ Webhook de faturas enviado');
+            } catch (\Exception $e) {
+                $output['webhook:send-expiring-invoices'] = 'ERROR: ' . $e->getMessage();
+                \Illuminate\Support\Facades\Log::error('❌ Erro ao enviar webhook faturas: ' . $e->getMessage());
+            }
+            
+            try {
+                \Illuminate\Support\Facades\Artisan::call('webhook:send-expiring-estimates');
+                $output['webhook:send-expiring-estimates'] = 'OK (executado às 10:00)';
+                \Illuminate\Support\Facades\Log::info('✅ Webhook de orçamentos enviado');
+            } catch (\Exception $e) {
+                $output['webhook:send-expiring-estimates'] = 'ERROR: ' . $e->getMessage();
+                \Illuminate\Support\Facades\Log::error('❌ Erro ao enviar webhook orçamentos: ' . $e->getMessage());
+            }
+        } else {
+            $output['webhook:send-expiring-invoices'] = 'PULADO (próxima execução às 10:00)';
+            $output['webhook:send-expiring-estimates'] = 'PULADO (próxima execução às 10:00)';
+        }
         
         return response()->json([
             'success' => true,
-            'message' => 'Scheduler executado - tarefas serão executadas conforme agendado',
+            'message' => 'Cron executado com sucesso',
             'timestamp' => now()->format('Y-m-d H:i:s'),
-            'rules' => [
-                'Gerar Despesas Recorrentes' => 'Diariamente às 02:00',
-                'Gerar Faturas Recorrentes' => 'A cada 15 minutos',
-                'Cancelar Links Expirados' => 'A cada 15 minutos',
-                'Atualizar Orçamentos Vencidos' => 'A cada 15 minutos',
-                'Webhook Faturas' => 'Diariamente às 10:00 (SP)',
-                'Webhook Orçamentos' => 'Diariamente às 10:00 (SP)',
-            ],
+            'commands' => $output,
         ]);
     } catch (\Exception $e) {
-        \Illuminate\Support\Facades\Log::error('❌ Erro ao executar schedule: ' . $e->getMessage());
+        \Illuminate\Support\Facades\Log::error('❌ Erro geral ao executar cron: ' . $e->getMessage());
         return response()->json([
             'success' => false,
             'message' => 'Erro: ' . $e->getMessage(),
