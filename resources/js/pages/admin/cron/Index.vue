@@ -59,11 +59,11 @@
         </aside>
 
         <!-- Main Content -->
-        <div class="flex-1">
+        <div class="flex-1 max-w-full overflow-hidden">
 
           <!-- Aba: Configuração -->
-          <div v-show="activeTab === 'configuracao'" class="bg-neutral-800 rounded-lg p-6 border border-neutral-700 mb-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">🖥️ Configuração do Servidor</h3>
+          <div v-show="activeTab === 'configuracao'" class="w-full bg-neutral-800 rounded-lg p-6 border border-neutral-700 mb-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Configuração do Servidor</h3>
             <p class="text-sm text-neutral-400 mb-4">Adicione esta linha ao crontab do seu servidor:</p>
             
             <div class="relative">
@@ -72,15 +72,20 @@
               </div>
               <button
                 @click="copyCronCommand"
-                class="absolute top-2 right-2 px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold transition"
+                class="absolute top-2 right-2 p-2 text-neutral-400 hover:text-white transition-colors duration-300"
                 title="Copiar para clipboard"
               >
-                {{ copySuccess ? '✅ Copiado!' : '📋 Copiar' }}
+                <svg v-if="!copySuccess" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"></path>
+                </svg>
+                <svg v-else xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-green-400">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                </svg>
               </button>
             </div>
             
             <div class="mt-4 p-3 rounded-lg bg-neutral-900 text-xs text-neutral-300">
-              <p class="font-semibold text-neutral-100 mb-2">📝 Instruções:</p>
+              <p class="font-semibold text-neutral-100 mb-2">Instruções:</p>
               <ol class="space-y-1 list-decimal list-inside">
                 <li>Execute <code class="bg-neutral-800 px-2 py-1 rounded">crontab -e</code> no terminal</li>
                 <li>Cole a linha acima</li>
@@ -91,15 +96,15 @@
           </div>
 
           <!-- Aba: Tarefas -->
-          <div v-show="activeTab === 'tarefas'" class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
-            <h3 class="font-semibold text-neutral-100 mb-4">📋 Tarefas Configuradas</h3>
+          <div v-show="activeTab === 'tarefas'" class="w-full bg-neutral-800 rounded-lg p-6 border border-neutral-700">
+            <h3 class="font-semibold text-neutral-100 mb-4">Tarefas Configuradas</h3>
             
             <div class="space-y-3">
               <!-- Despesas Recorrentes -->
               <div class="p-3 rounded-lg bg-neutral-900 border border-neutral-700">
                 <div class="flex items-start justify-between">
                   <div>
-                    <p class="font-semibold text-neutral-100">💰 Gerar Despesas Recorrentes</p>
+                    <p class="font-semibold text-neutral-100">Gerar Despesas Recorrentes</p>
                     <p class="text-xs text-neutral-400 mt-1">Executa diariamente às 02:00</p>
                     <p class="text-xs text-neutral-500 mt-1 font-mono">Command: expenses:generate-recurring</p>
                   </div>
@@ -111,7 +116,7 @@
               <div class="p-3 rounded-lg bg-neutral-900 border border-neutral-700">
                 <div class="flex items-start justify-between">
                   <div>
-                    <p class="font-semibold text-neutral-100">📄 Gerar Faturas Recorrentes</p>
+                    <p class="font-semibold text-neutral-100">Gerar Faturas Recorrentes</p>
                     <p class="text-xs text-neutral-400 mt-1">Executa a cada 15 minutos</p>
                     <p class="text-xs text-neutral-500 mt-1 font-mono">Command: invoices:generate-recurring</p>
                   </div>
@@ -123,7 +128,7 @@
               <div class="p-3 rounded-lg bg-neutral-900 border border-neutral-700">
                 <div class="flex items-start justify-between">
                   <div>
-                    <p class="font-semibold text-neutral-100">🔗 Cancelar Links Expirados (Asaas)</p>
+                    <p class="font-semibold text-neutral-100">Cancelar Links Expirados (Asaas)</p>
                     <p class="text-xs text-neutral-400 mt-1">Executa a cada 15 minutos</p>
                     <p class="text-xs text-neutral-500 mt-1 font-mono">Command: asaas:cancel-expired-links</p>
                   </div>
@@ -135,7 +140,7 @@
               <div class="p-3 rounded-lg bg-neutral-900 border border-neutral-700">
                 <div class="flex items-start justify-between">
                   <div>
-                    <p class="font-semibold text-neutral-100">📊 Atualizar Orçamentos Vencidos</p>
+                    <p class="font-semibold text-neutral-100">Atualizar Orçamentos Vencidos</p>
                     <p class="text-xs text-neutral-400 mt-1">Executa a cada 15 minutos</p>
                     <p class="text-xs text-neutral-500 mt-1 font-mono">Job: UpdateExpiredEstimates</p>
                   </div>
@@ -147,7 +152,7 @@
               <div class="p-3 rounded-lg bg-neutral-900 border border-neutral-700">
                 <div class="flex items-start justify-between">
                   <div>
-                    <p class="font-semibold text-neutral-100">⚡ Enviar Webhooks</p>
+                    <p class="font-semibold text-neutral-100">Enviar Webhooks</p>
                     <p class="text-xs text-neutral-400 mt-1">Executa diariamente às 10:00 (SP)</p>
                     <p class="text-xs text-neutral-500 mt-1 font-mono">Commands: webhook:send-expiring-*</p>
                   </div>
@@ -158,20 +163,13 @@
           </div>
 
           <!-- Aba: Logs -->
-          <div v-show="activeTab === 'logs'" class="bg-neutral-800 rounded-lg p-6 border border-neutral-700">
+          <div v-show="activeTab === 'logs'" class="w-full bg-neutral-800 rounded-lg p-6 border border-neutral-700">
             <div class="flex items-center justify-between mb-4">
-              <h3 class="font-semibold text-neutral-100">📜 Últimos Logs do Cron</h3>
-              <button
-                @click="clearLogs"
-                :disabled="isClearing"
-                class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded text-xs font-semibold transition disabled:opacity-50"
-              >
-                {{ isClearing ? '⏳ Limpando...' : '🗑️ Limpar Logs' }}
-              </button>
+              <h3 class="font-semibold text-neutral-100">Últimos Logs do Cron</h3>
             </div>
             
-            <div v-if="cronLogs.length > 0" class="space-y-2 max-h-96 overflow-y-auto">
-              <div v-for="(log, idx) in cronLogs" :key="idx" class="text-xs bg-neutral-900 p-2 rounded border border-neutral-700 font-mono text-neutral-300 hover:bg-neutral-850 transition">
+            <div v-if="cronLogs.length > 0" class="space-y-2 max-h-96 overflow-y-auto overflow-x-hidden">
+              <div v-for="(log, idx) in cronLogs" :key="idx" class="text-xs bg-neutral-900 p-2 rounded border border-neutral-700 font-mono text-neutral-300 hover:bg-neutral-850 transition break-words whitespace-normal">
                 <span class="text-neutral-500">{{ log }}</span>
               </div>
             </div>
@@ -195,7 +193,6 @@ const page = usePage()
 const toast = useToast()
 
 const isRunning = ref(false)
-const isClearing = ref(false)
 const copySuccess = ref(false)
 const runSuccess = ref('')
 const runError = ref('')
@@ -269,40 +266,6 @@ async function runCronManually() {
     toast.error(runError.value)
   } finally {
     isRunning.value = false
-  }
-}
-
-async function clearLogs() {
-  if (!confirm('Tem certeza que deseja limpar todos os logs do cron?')) {
-    return
-  }
-
-  isClearing.value = true
-
-  try {
-    const response = await fetch('/admin/cron/clear-logs', {
-      method: 'POST',
-      headers: {
-        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-        'Content-Type': 'application/json'
-      }
-    })
-
-    const data = await response.json()
-
-    if (data.success) {
-      toast.success('Logs limpos com sucesso!')
-      // Recarregar a página
-      setTimeout(() => {
-        window.location.reload()
-      }, 1000)
-    } else {
-      toast.error(data.message || 'Erro ao limpar logs')
-    }
-  } catch (error: any) {
-    toast.error('Erro ao limpar logs: ' + error.message)
-  } finally {
-    isClearing.value = false
   }
 }
 </script>
