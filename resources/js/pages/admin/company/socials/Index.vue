@@ -142,12 +142,6 @@
             >
               {{ loading ? 'Salvando...' : 'Salvar' }}
             </button>
-            <Link
-              :href="`/admin/companies/${company.id}`"
-              class="px-6 py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded cursor-pointer transition-colors text-sm font-medium"
-            >
-              Cancelar
-            </Link>
           </div>
         </form>
       </section>
@@ -157,7 +151,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { Head, Link, router } from '@inertiajs/vue3'
+import { Head, router } from '@inertiajs/vue3'
 import { useToast } from 'vue-toastification'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import CompanyLayout from '@/Components/CompanyLayout.vue'
