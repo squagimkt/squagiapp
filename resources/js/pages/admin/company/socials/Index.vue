@@ -186,22 +186,16 @@ const handleSubmit = async (e) => {
   loading.value = true
   errors.value = {}
 
-  try {
-    router.post(`/admin/companies/${props.company.id}/socials`, form.value, {
-      onSuccess: () => {
-        toast.success('Redes sociais atualizadas com sucesso!')
-        loading.value = false
-      },
-      onError: (error) => {
-        errors.value = error
-        toast.error('Erro ao salvar as redes sociais')
-        loading.value = false
-      },
-    })
-  } catch (error) {
-    console.error(error)
-    toast.error('Erro inesperado')
-    loading.value = false
-  }
+  router.post(`/admin/companies/${props.company.id}/socials`, form.value, {
+    onSuccess: () => {
+      toast.success('Redes sociais atualizadas com sucesso!')
+      loading.value = false
+    },
+    onError: (error) => {
+      errors.value = error
+      toast.error('Erro ao salvar as redes sociais')
+      loading.value = false
+    },
+  })
 }
 </script>
