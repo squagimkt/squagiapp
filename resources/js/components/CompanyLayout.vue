@@ -101,6 +101,17 @@
               Credenciais
             </Link>
             <Link
+              :href="`/admin/companies/${company.id}/logos`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'logos'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Logotipo
+            </Link>
+            <Link
               :href="`/admin/companies/${company.id}/notes`"
               :class="[
                 'px-2.5 py-2 rounded text-sm text-left transition-colors',
@@ -211,6 +222,17 @@
               ]"
             >
               Credenciais
+            </Link>
+            <Link
+              :href="`/admin/companies/${company.id}/logos`"
+              :class="[
+                'px-3 py-1.5 rounded text-sm transition-colors',
+                current === 'logos'
+                  ? 'bg-neutral-800 text-white'
+                  : 'text-neutral-400 hover:text-white'
+              ]"
+            >
+              Logotipo
             </Link>
             <Link
               :href="`/admin/companies/${company.id}/notes`"

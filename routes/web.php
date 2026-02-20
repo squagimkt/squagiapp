@@ -190,6 +190,7 @@ use App\Http\Controllers\Admin\CompanyUserController as AdminCompanyUserControll
 use App\Http\Controllers\Admin\ExpenseCategoryController;
 use App\Http\Controllers\Admin\InvoiceAsaasController;
 use App\Http\Controllers\Admin\InvoiceMercadopagoController;
+use App\Http\Controllers\Admin\CompanyLogoController;
 use App\Http\Controllers\CompanyKeyController;
 
 
@@ -287,6 +288,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::delete('/companies/{company}/keys/{key}', [CompanyKeyController::class, 'destroy'])->name('companies.keys.destroy');
     Route::post('/companies/{company}/keys/{key}/verify', [CompanyKeyController::class, 'verifyAndReveal'])->name('companies.keys.verify');
     Route::post('/companies/{company}/keys/{key}/toggle', [CompanyKeyController::class, 'toggle'])->name('companies.keys.toggle');
+
+    // Company Logos Management
+    Route::get('/companies/{company}/logos', [CompanyLogoController::class, 'index'])->name('companies.logos.index');
+    Route::post('/companies/{company}/logos', [CompanyLogoController::class, 'store'])->name('companies.logos.store');
+    Route::post('/companies/{company}/logos/delete', [CompanyLogoController::class, 'deleteFile'])->name('companies.logos.delete');
+    Route::get('/companies/{company}/logos/debug', function ($company) {
+        return Inertia::render('admin/company/logos/debug', [
+            'company' => \App\Models\Company::findOrFail($company),
+        ]);
+    })->name('companies.logos.debug');
 
     // Quick Link Routes
     Route::get('/company-users/search-users', [AdminCompanyUserController::class, 'search'])->name('company-users.search');

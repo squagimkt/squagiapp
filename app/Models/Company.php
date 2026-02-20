@@ -121,4 +121,14 @@ class Company extends Model
     {
         return $this->hasMany(CompanyKey::class);
     }
+
+    /**
+     * Get the logo for this company
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne
+     */
+    public function logo(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(CompanyLogo::class);
+    }
 }
