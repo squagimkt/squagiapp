@@ -151,4 +151,14 @@ class Company extends Model
     {
         return $this->hasMany(CompanyColor::class);
     }
+
+    /**
+     * Get all fonts for this company
+     * 
+     * @return HasMany
+     */
+    public function fonts(): HasMany
+    {
+        return $this->hasMany(CompanyFont::class);
+    }
 }

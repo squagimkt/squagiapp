@@ -193,6 +193,7 @@ use App\Http\Controllers\Admin\InvoiceMercadopagoController;
 use App\Http\Controllers\Admin\CompanyLogoController;
 use App\Http\Controllers\Admin\Company\SocialController;
 use App\Http\Controllers\Admin\Company\ColorController;
+use App\Http\Controllers\Admin\Company\FontController;
 use App\Http\Controllers\CompanyKeyController;
 
 
@@ -310,6 +311,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('/companies/{company}/colors', [ColorController::class, 'store'])->name('companies.colors.store');
     Route::patch('/companies/{company}/colors/{color}', [ColorController::class, 'update'])->name('companies.colors.update');
     Route::delete('/companies/{company}/colors/{color}', [ColorController::class, 'destroy'])->name('companies.colors.destroy');
+
+    // Company Fonts Management
+    Route::get('/companies/{company}/fonts', [FontController::class, 'show'])->name('companies.fonts.show');
+    Route::post('/companies/{company}/fonts', [FontController::class, 'store'])->name('companies.fonts.store');
+    Route::patch('/companies/{company}/fonts/{font}', [FontController::class, 'update'])->name('companies.fonts.update');
+    Route::delete('/companies/{company}/fonts/{font}', [FontController::class, 'destroy'])->name('companies.fonts.destroy');
 
     // Quick Link Routes
     Route::get('/company-users/search-users', [AdminCompanyUserController::class, 'search'])->name('company-users.search');

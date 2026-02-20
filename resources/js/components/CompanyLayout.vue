@@ -134,6 +134,17 @@
               Cores
             </Link>
             <Link
+              :href="`/admin/companies/${company.id}/fonts`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'fonts'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Fontes
+            </Link>
+            <Link
               :href="`/admin/companies/${company.id}/notes`"
               :class="[
                 'px-2.5 py-2 rounded text-sm text-left transition-colors',
