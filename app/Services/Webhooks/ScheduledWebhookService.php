@@ -48,7 +48,7 @@ class ScheduledWebhookService
             $sevenDaysLater = Carbon::now()->addDays(7)->endOfDay();
 
             $invoices = Invoice::where('duedate', '<=', $sevenDaysLater)
-                ->where('status', '!=', 'paid')
+                ->where('status', '=', 'pending')
                 ->get();
 
             if ($invoices->isEmpty()) {
