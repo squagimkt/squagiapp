@@ -190,6 +190,7 @@ use App\Http\Controllers\Admin\CompanyUserController as AdminCompanyUserControll
 use App\Http\Controllers\Admin\ExpenseCategoryController;
 use App\Http\Controllers\Admin\InvoiceAsaasController;
 use App\Http\Controllers\Admin\InvoiceMercadopagoController;
+use App\Http\Controllers\CompanyKeyController;
 
 
 // Route::get('/health-check', function () {
@@ -275,6 +276,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/companies/{company}/users/{user}/edit', [AdminCompanyUserController::class, 'edit'])->name('companies.users.edit');
     Route::patch('/companies/{company}/users/{user}', [AdminCompanyUserController::class, 'update'])->name('companies.users.update');
     Route::delete('/companies/{company}/users/{user}', [AdminCompanyUserController::class, 'destroy'])->name('companies.users.destroy');
+
+    // Company Keys (Credentials) Management
+    Route::get('/companies/{company}/keys', [CompanyKeyController::class, 'index'])->name('companies.keys.index');
+    Route::get('/companies/{company}/keys/create', [CompanyKeyController::class, 'create'])->name('companies.keys.create');
+    Route::post('/companies/{company}/keys', [CompanyKeyController::class, 'store'])->name('companies.keys.store');
+    Route::get('/companies/{company}/keys/{key}', [CompanyKeyController::class, 'show'])->name('companies.keys.show');
+    Route::get('/companies/{company}/keys/{key}/edit', [CompanyKeyController::class, 'edit'])->name('companies.keys.edit');
+    Route::patch('/companies/{company}/keys/{key}', [CompanyKeyController::class, 'update'])->name('companies.keys.update');
+    Route::delete('/companies/{company}/keys/{key}', [CompanyKeyController::class, 'destroy'])->name('companies.keys.destroy');
+    Route::post('/companies/{company}/keys/{key}/verify', [CompanyKeyController::class, 'verifyAndReveal'])->name('companies.keys.verify');
+    Route::post('/companies/{company}/keys/{key}/toggle', [CompanyKeyController::class, 'toggle'])->name('companies.keys.toggle');
 
     // Quick Link Routes
     Route::get('/company-users/search-users', [AdminCompanyUserController::class, 'search'])->name('company-users.search');

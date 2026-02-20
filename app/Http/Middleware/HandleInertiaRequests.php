@@ -38,7 +38,7 @@ class HandleInertiaRequests extends Middleware
     {
         [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
 
-        return [
+        $shared = [
             ...parent::share($request),
             'name' => config('app.name'),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
@@ -51,5 +51,15 @@ class HandleInertiaRequests extends Middleware
             ],
             'csrf_token' => csrf_token(),
         ];
+
+        // DEBUG: Log se a rota é de keys edit
+        if ($request->route() && strpos($request->route()->getName(), 'keys.edit') !== false) {
+            \Log::info('HandleInertiaRequests.share() - keys.edit route detected', [
+                'route_name' => $request->route()->getName(),
+                'shared_keys' => array_keys($shared),
+            ]);
+        }
+
+        return $shared;
     }
 }

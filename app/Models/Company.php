@@ -111,4 +111,14 @@ class Company extends Model
     {
         return $this->hasMany(Note::class);
     }
+
+    /**
+     * Get all keys (credentials) for this company
+     * 
+     * @return HasMany
+     */
+    public function keys(): HasMany
+    {
+        return $this->hasMany(CompanyKey::class);
+    }
 }

@@ -106,6 +106,14 @@ class ActivityObserver
             }
 
             $oldValue = $model->getOriginal($field);
+            
+            // Converter arrays/objects para JSON string para log
+            if (is_array($oldValue) || is_object($oldValue)) {
+                $oldValue = json_encode($oldValue, JSON_UNESCAPED_UNICODE);
+            }
+            if (is_array($newValue) || is_object($newValue)) {
+                $newValue = json_encode($newValue, JSON_UNESCAPED_UNICODE);
+            }
 
             ActivityLogChange::create([
                 'activity_log_id' => $log->id,

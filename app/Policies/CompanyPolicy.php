@@ -8,6 +8,29 @@ use App\Models\Company;
 class CompanyPolicy
 {
     /**
+     * Determine whether the user can view any company keys.
+     */
+    public function viewAny(User $user, Company $company): bool
+    {
+        return $user->companies()
+            ->where('company_id', $company->id)
+            ->wherePivot('status', true)
+            ->exists();
+    }
+
+    /**
+     * Determine whether the user can create models (keys).
+     */
+    public function create(User $user, Company $company): bool
+    {
+        return $user->companies()
+            ->where('company_id', $company->id)
+            ->whereIn('role', ['owner', 'member'])
+            ->wherePivot('status', true)
+            ->exists();
+    }
+
+    /**
      * Determine whether the user can view the model.
      */
     public function view(User $user, Company $company): bool

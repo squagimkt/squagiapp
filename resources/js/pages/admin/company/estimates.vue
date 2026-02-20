@@ -96,6 +96,7 @@
               <option value="accepted">Aceito</option>
               <option value="rejected">Recusado</option>
               <option value="expired">Expirado</option>
+              <option value="canceled">Cancelado</option>
             </select>
 
             <!-- Filtro Tipo -->
@@ -325,6 +326,7 @@ function getStatusClass(status: string | null | undefined): string {
     'accepted': 'px-2 py-1 rounded bg-green-900/50 text-green-400',
     'rejected': 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     'expired': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
+    'canceled': 'px-2 py-1 rounded bg-gray-900/50 text-gray-400',
   }
   return classes[s] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
@@ -338,6 +340,7 @@ function getStatusLabel(status: string | null | undefined): string {
     'accepted': 'Aceito',
     'rejected': 'Recusado',
     'expired': 'Expirado',
+    'canceled': 'Cancelado',
   }
   
   return labels[s] || status
