@@ -3,14 +3,11 @@
     <Head :title="`Site — ${company.name || '—'}`" />
 
     <CompanyLayout :company="company" current="site">
-      <section class="px-2 sm:px-3 md:px-4 lg:px-6 pt-0 pb-4 md:pb-6 w-full overflow-x-hidden">
-        <!-- Header with Title -->
-        <div class="mb-4 sm:mb-5 w-full">
-          <h1 class="text-base sm:text-lg font-semibold text-white">Gerenciar Site</h1>
-        </div>
+      <section class="px-3 sm:px-4 md:px-6 pt-0 pb-4 md:pb-6">
+        <h1 class="text-xl font-semibold text-white mb-6">Site</h1>
 
         <!-- Form Container -->
-        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 sm:p-6 w-full">
+        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-6">
           <div class="space-y-4">
             <!-- Hospedagem Status -->
             <div>
