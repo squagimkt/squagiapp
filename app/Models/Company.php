@@ -161,4 +161,14 @@ class Company extends Model
     {
         return $this->hasMany(CompanyFont::class);
     }
+
+    /**
+     * Get all competitors for this company
+     * 
+     * @return HasMany
+     */
+    public function competitors(): HasMany
+    {
+        return $this->hasMany(CompanyCompetitor::class);
+    }
 }

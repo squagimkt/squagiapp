@@ -6,7 +6,7 @@
       <section class="px-2 sm:px-3 md:px-4 lg:px-6 pt-0 pb-4 md:pb-6 w-full overflow-x-hidden">
         <!-- Header with Title and New Button -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 mb-4 sm:mb-5 w-full">
-          <h1 class="text-base sm:text-lg font-semibold text-white truncate min-w-0">Gerenciar Cores</h1>
+          <h1 class="text-base sm:text-lg font-semibold text-white truncate min-w-0">Cores</h1>
           <button
             @click="showModal = true"
             class="w-full sm:w-auto px-3 sm:px-4 py-2 bg-white hover:bg-neutral-100 text-black rounded cursor-pointer transition-colors text-xs sm:text-sm font-medium flex-shrink-0"

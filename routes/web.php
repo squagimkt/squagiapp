@@ -194,6 +194,7 @@ use App\Http\Controllers\Admin\CompanyLogoController;
 use App\Http\Controllers\Admin\Company\SocialController;
 use App\Http\Controllers\Admin\Company\ColorController;
 use App\Http\Controllers\Admin\Company\FontController;
+use App\Http\Controllers\Admin\Company\CompetitorController;
 use App\Http\Controllers\CompanyKeyController;
 
 
@@ -317,6 +318,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('/companies/{company}/fonts', [FontController::class, 'store'])->name('companies.fonts.store');
     Route::patch('/companies/{company}/fonts/{font}', [FontController::class, 'update'])->name('companies.fonts.update');
     Route::delete('/companies/{company}/fonts/{font}', [FontController::class, 'destroy'])->name('companies.fonts.destroy');
+
+    // Company Competitors Management
+    Route::get('/companies/{company}/competitors', [CompetitorController::class, 'show'])->name('companies.competitors.show');
+    Route::post('/companies/{company}/competitors', [CompetitorController::class, 'store'])->name('companies.competitors.store');
+    Route::patch('/companies/{company}/competitors/{competitor}', [CompetitorController::class, 'update'])->name('companies.competitors.update');
+    Route::delete('/companies/{company}/competitors/{competitor}', [CompetitorController::class, 'destroy'])->name('companies.competitors.destroy');
 
     // Quick Link Routes
     Route::get('/company-users/search-users', [AdminCompanyUserController::class, 'search'])->name('company-users.search');
