@@ -17,7 +17,7 @@ class SocialController extends Controller
     {
         $social = $company->socials()->firstOrCreate(['company_id' => $company->id]);
 
-        return Inertia::render('Admin/Company/Socials/Index', [
+        return Inertia::render('admin/company/socials/Index', [
             'company' => $company,
             'social' => $social,
         ]);
