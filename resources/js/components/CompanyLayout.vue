@@ -123,6 +123,17 @@
               Redes Sociais
             </Link>
             <Link
+              :href="`/admin/companies/${company.id}/colors`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'colors'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Cores
+            </Link>
+            <Link
               :href="`/admin/companies/${company.id}/notes`"
               :class="[
                 'px-2.5 py-2 rounded text-sm text-left transition-colors',
@@ -255,6 +266,17 @@
               ]"
             >
               Redes Sociais
+            </Link>
+            <Link
+              :href="`/admin/companies/${company.id}/colors`"
+              :class="[
+                'px-3 py-1.5 rounded text-sm transition-colors',
+                current === 'colors'
+                  ? 'bg-neutral-800 text-white'
+                  : 'text-neutral-400 hover:text-white'
+              ]"
+            >
+              Cores
             </Link>
             <Link
               :href="`/admin/companies/${company.id}/notes`"

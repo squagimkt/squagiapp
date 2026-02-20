@@ -141,4 +141,14 @@ class Company extends Model
     {
         return $this->hasMany(CompanySocial::class);
     }
+
+    /**
+     * Get all colors for this company
+     * 
+     * @return HasMany
+     */
+    public function colors(): HasMany
+    {
+        return $this->hasMany(CompanyColor::class);
+    }
 }

@@ -192,6 +192,7 @@ use App\Http\Controllers\Admin\InvoiceAsaasController;
 use App\Http\Controllers\Admin\InvoiceMercadopagoController;
 use App\Http\Controllers\Admin\CompanyLogoController;
 use App\Http\Controllers\Admin\Company\SocialController;
+use App\Http\Controllers\Admin\Company\ColorController;
 use App\Http\Controllers\CompanyKeyController;
 
 
@@ -303,6 +304,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Company Social Media Management
     Route::get('/companies/{company}/socials', [SocialController::class, 'show'])->name('companies.socials.show');
     Route::post('/companies/{company}/socials', [SocialController::class, 'update'])->name('companies.socials.update');
+
+    // Company Colors Management
+    Route::get('/companies/{company}/colors', [ColorController::class, 'show'])->name('companies.colors.show');
+    Route::post('/companies/{company}/colors', [ColorController::class, 'store'])->name('companies.colors.store');
+    Route::patch('/companies/{company}/colors/{color}', [ColorController::class, 'update'])->name('companies.colors.update');
+    Route::delete('/companies/{company}/colors/{color}', [ColorController::class, 'destroy'])->name('companies.colors.destroy');
 
     // Quick Link Routes
     Route::get('/company-users/search-users', [AdminCompanyUserController::class, 'search'])->name('company-users.search');
