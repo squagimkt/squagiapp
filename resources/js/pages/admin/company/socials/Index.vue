@@ -157,7 +157,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { Head, Link, useForm } from '@inertiajs/vue3'
+import { Head, Link, router } from '@inertiajs/vue3'
 import { useToast } from 'vue-toastification'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import CompanyLayout from '@/Components/CompanyLayout.vue'
@@ -177,7 +177,7 @@ const props = defineProps({
 
 const loading = ref(false)
 
-const form = useForm({
+const form = ref({
   facebook: props.social?.facebook || '',
   instagram: props.social?.instagram || '',
   youtube: props.social?.youtube || '',
@@ -194,7 +194,7 @@ const handleSubmit = async (e) => {
   errors.value = {}
 
   try {
-    await form.post(`/admin/companies/${props.company.id}/socials`, {
+    router.post(`/admin/companies/${props.company.id}/socials`, form.value, {
       onSuccess: () => {
         toast.success('Redes sociais atualizadas com sucesso!')
         loading.value = false
