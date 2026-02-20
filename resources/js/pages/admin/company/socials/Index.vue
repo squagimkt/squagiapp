@@ -181,8 +181,12 @@ const form = ref({
 
 const errors = ref({})
 
-const handleSubmit = async (e) => {
+const handleSubmit = (e) => {
   e.preventDefault()
+  e.stopPropagation()
+  
+  if (loading.value) return
+
   loading.value = true
   errors.value = {}
 
