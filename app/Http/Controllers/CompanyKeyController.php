@@ -25,7 +25,7 @@ class CompanyKeyController extends Controller
             ->where('is_active', true)
             ->with(['creator', 'updater'])
             ->latest()
-            ->paginate(10);
+            ->get();
 
         return Inertia::render('admin/company/keys/index', [
             'company' => $company,

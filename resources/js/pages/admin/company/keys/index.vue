@@ -17,7 +17,7 @@
         </div>
 
         <!-- Empty state -->
-        <div v-if="keys.data.length === 0" class="bg-neutral-900 border border-neutral-800 rounded p-8 text-center">
+        <div v-if="keys.length === 0" class="bg-neutral-900 border border-neutral-800 rounded p-8 text-center">
           <p class="text-neutral-400 mb-4">Nenhuma credencial cadastrada</p>
           <Link
             as="button"
@@ -30,7 +30,7 @@
 
         <!-- Keys Cards -->
         <div v-else class="space-y-4">
-          <div v-for="key in keys.data" :key="key.id" class="bg-neutral-900 border border-neutral-800 rounded-lg p-3 sm:p-4 hover:border-neutral-700 transition-colors">
+          <div v-for="key in keys" :key="key.id" class="bg-neutral-900 border border-neutral-800 rounded-lg p-3 sm:p-4 hover:border-neutral-700 transition-colors">
             <!-- Card Header -->
             <div class="flex flex-col sm:flex-row items-start justify-between mb-4 gap-2 sm:gap-3">
               <div class="flex-1 min-w-0">
@@ -179,24 +179,6 @@
 
 
           </div>
-        </div>
-
-        <!-- Pagination -->
-        <div v-if="keys.links && keys.links.length > 3" class="mt-6 flex justify-center gap-2">
-          <Link
-            v-for="link in keys.links"
-            :key="link.label"
-            :href="link.url || '#'"
-            :class="[
-              'px-3 py-1.5 text-sm rounded transition-colors',
-              link.active
-                ? 'bg-blue-600 text-white'
-                : link.url
-                  ? 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
-                  : 'bg-neutral-800 text-neutral-500 cursor-not-allowed'
-            ]"
-            v-html="link.label"
-          />
         </div>
       </section>
 
