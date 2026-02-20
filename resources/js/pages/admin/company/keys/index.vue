@@ -501,7 +501,8 @@ const toggleStatus = (key) => {
 }
 
 const deleteKey = (key) => {
-  if (confirm(`Tem certeza que deseja deletar "${key.name}"? Esta ação não pode ser desfeita.`)) {
+  const label = `${getTypeLabel(key.type)} #${key.id}`
+  if (confirm(`Tem certeza que deseja deletar "${label}"? Esta ação não pode ser desfeita.`)) {
     router.delete(`/admin/companies/${props.company.id}/keys/${key.id}`)
   }
 }

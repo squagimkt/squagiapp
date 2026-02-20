@@ -1,6 +1,6 @@
 <template>
   <AppLayout>
-    <Head :title="`${key.name} — ${company.name || '—'}`" />
+    <Head :title="`${getCredentialLabel(key)} — ${company.name || '—'}`" />
 
     <CompanyLayout :company="company" current="keys">
       <section class="px-4 md:px-6 pt-0 pb-4 md:pb-6">
@@ -8,7 +8,7 @@
           <Link :href="`/admin/companies/${company.id}/keys`" class="text-neutral-400 hover:text-white transition-colors">
             ← Voltar
           </Link>
-          <h1 class="text-lg font-semibold text-white">{{ key.name }}</h1>
+          <h1 class="text-lg font-semibold text-white">{{ getCredentialLabel(key) }}</h1>
         </div>
 
         <!-- Info Card -->
@@ -216,8 +216,10 @@ const verifyPassword = async () => {
   }
 }
 
+const getCredentialLabel = (key) => `${typeLabels[key?.type] || key?.type} #${key?.id}`
+
 const deleteKey = () => {
-  if (confirm(`Tem certeza que deseja deletar "${props.key.name}"? Esta ação não pode ser desfeita.`)) {
+  if (confirm(`Tem certeza que deseja deletar "${getCredentialLabel(props.key)}"? Esta ação não pode ser desfeita.`)) {
     router.delete(`/admin/companies/${props.company.id}/keys/${props.key.id}`)
   }
 }
