@@ -171,4 +171,14 @@ class Company extends Model
     {
         return $this->hasMany(CompanyCompetitor::class);
     }
+
+    /**
+     * Get the site information for this company
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne
+     */
+    public function site(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(CompanySite::class);
+    }
 }

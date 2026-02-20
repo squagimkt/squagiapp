@@ -156,6 +156,17 @@
               Concorrentes
             </Link>
             <Link
+              :href="`/admin/companies/${company.id}/site`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'site'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Site
+            </Link>
+            <Link
               :href="`/admin/companies/${company.id}/notes`"
               :class="[
                 'px-2.5 py-2 rounded text-sm text-left transition-colors',
@@ -299,6 +310,17 @@
               ]"
             >
               Cores
+            </Link>
+            <Link
+              :href="`/admin/companies/${company.id}/site`"
+              :class="[
+                'px-3 py-1.5 rounded text-sm transition-colors',
+                current === 'site'
+                  ? 'bg-neutral-800 text-white'
+                  : 'text-neutral-400 hover:text-white'
+              ]"
+            >
+              Site
             </Link>
             <Link
               :href="`/admin/companies/${company.id}/notes`"

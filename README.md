@@ -182,9 +182,96 @@ storage/app/public/
 └── companies/         # Logos corporativas
 ```
 
+### ⚙️ Configuração PHP para Upload Grande (1GB)
+
+Para aceitar upload de arquivos até **1GB**, configure o PHP:
+
+#### 🔧 Arquivo `php.ini`
+
+```ini
+; Tamanho máximo de upload
+upload_max_filesize = 1024M
+
+; Tamanho máximo de POST (deve ser >= upload_max_filesize)
+post_max_size = 1050M
+
+; Tempo máximo de execução (em segundos, para uploads grandes)
+max_execution_time = 3600
+
+; Tempo máximo para processar input
+max_input_time = 3600
+
+; Memória do script
+memory_limit = 2048M
+```
+
+#### 📍 Localizar `php.ini`
+
+**Linux/Mac:**
+```bash
+php -r "phpinfo();" | grep "php.ini"
+# Ou
+php --ini
+```
+
+**Windows:**
+```powershell
+php -r "phpinfo();" | findstr "php.ini"
+# Ou
+php --ini
+```
+
+#### ✅ Verificar Configuração
+
+```bash
+php -r "echo 'upload_max_filesize: ' . ini_get('upload_max_filesize') . PHP_EOL;"
+php -r "echo 'post_max_size: ' . ini_get('post_max_size') . PHP_EOL;"
+php -r "echo 'max_execution_time: ' . ini_get('max_execution_time') . PHP_EOL;"
+```
+
+#### 🌐 Para Nginx
+
+Se usar Nginx, configure também:
+
+```nginx
+client_max_body_size 1024M;
+```
+
+No arquivo de configuração do Nginx (geralmente em `/etc/nginx/nginx.conf` ou `/etc/nginx/sites-available/default`).
+
+#### 🌐 Para Apache
+
+Apache lê do `php.ini`, mas se usar `.htaccess`, adicione:
+
+```apache
+php_value upload_max_filesize 1024M
+php_value post_max_size 1050M
+php_value max_execution_time 3600
+php_value max_input_time 3600
+php_value memory_limit 2048M
+```
+
+#### 🔄 Reiniciar Servidor
+
+**Linux (PHP-FPM):**
+```bash
+sudo systemctl restart php-fpm
+# Ou
+sudo service php8.2-fpm restart
+```
+
+**Windows (Apache):**
+```powershell
+net stop Apache2.4
+net start Apache2.4
+```
+
+**Local (php artisan serve):**
+Reinicie o servidor manualmente.
+
 ### ✅ Segurança Implementada
 - ✅ Validação de tipo MIME
-- ✅ Limite de 10MB por arquivo
+- ✅ Limite de 1GB por arquivo
 - ✅ Nomes sanitizados
 - ✅ Proteção contra path traversal
 - ✅ Verificação de integridade

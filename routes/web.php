@@ -195,6 +195,7 @@ use App\Http\Controllers\Admin\Company\SocialController;
 use App\Http\Controllers\Admin\Company\ColorController;
 use App\Http\Controllers\Admin\Company\FontController;
 use App\Http\Controllers\Admin\Company\CompetitorController;
+use App\Http\Controllers\Admin\Company\CompanySiteController;
 use App\Http\Controllers\CompanyKeyController;
 
 
@@ -324,6 +325,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('/companies/{company}/competitors', [CompetitorController::class, 'store'])->name('companies.competitors.store');
     Route::patch('/companies/{company}/competitors/{competitor}', [CompetitorController::class, 'update'])->name('companies.competitors.update');
     Route::delete('/companies/{company}/competitors/{competitor}', [CompetitorController::class, 'destroy'])->name('companies.competitors.destroy');
+
+    // Company Site Management
+    Route::get('/companies/{company}/site', [CompanySiteController::class, 'index'])->name('companies.site.index');
+    Route::post('/companies/{company}/site', [CompanySiteController::class, 'store'])->name('companies.site.store');
+    Route::patch('/companies/{company}/site/{site}', [CompanySiteController::class, 'update'])->name('companies.site.update');
 
     // Quick Link Routes
     Route::get('/company-users/search-users', [AdminCompanyUserController::class, 'search'])->name('company-users.search');
