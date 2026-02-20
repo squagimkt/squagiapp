@@ -71,17 +71,6 @@ class CompanyKeyController extends Controller
         // Set lock timestamp
         $validated['idempotency_lock_at'] = now();
 
-        // Generate automatic name based on type
-        $typeLabel = [
-            'simple' => 'Simples',
-            'ftps' => 'FTPS',
-            'ssh' => 'SSH',
-            'smtp' => 'SMTP',
-            'api' => 'API',
-            'database' => 'Banco de Dados',
-        ][$validated['type']] ?? $validated['type'];
-        $validated['name'] = $typeLabel . ' - ' . now()->format('d/m/Y H:i');
-
         $key = CompanyKey::create($validated);
 
         return redirect()

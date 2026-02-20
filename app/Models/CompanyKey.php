@@ -15,7 +15,6 @@ class CompanyKey extends Model
 
     protected $fillable = [
         'company_id',
-        'name',
         'type',
         'description',
         'host',

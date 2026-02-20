@@ -564,7 +564,14 @@ const submit = () => {
   // Include idempotency_key in form data
   form.idempotency_key = idempotency_key.value
   
-  form.post(`/admin/companies/${props.company.id}/keys`)
+  form.post(`/admin/companies/${props.company.id}/keys`, {
+    onSuccess: () => {
+      toast.success('Credencial criada com sucesso!')
+    },
+    onError: () => {
+      toast.error('Erro ao criar a credencial')
+    },
+  })
 }
 </script>
 
