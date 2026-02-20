@@ -191,6 +191,7 @@ use App\Http\Controllers\Admin\ExpenseCategoryController;
 use App\Http\Controllers\Admin\InvoiceAsaasController;
 use App\Http\Controllers\Admin\InvoiceMercadopagoController;
 use App\Http\Controllers\Admin\CompanyLogoController;
+use App\Http\Controllers\Admin\Company\SocialController;
 use App\Http\Controllers\CompanyKeyController;
 
 
@@ -298,6 +299,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
             'company' => \App\Models\Company::findOrFail($company),
         ]);
     })->name('companies.logos.debug');
+
+    // Company Social Media Management
+    Route::get('/companies/{company}/socials', [SocialController::class, 'show'])->name('companies.socials.show');
+    Route::post('/companies/{company}/socials', [SocialController::class, 'update'])->name('companies.socials.update');
 
     // Quick Link Routes
     Route::get('/company-users/search-users', [AdminCompanyUserController::class, 'search'])->name('company-users.search');

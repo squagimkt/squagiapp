@@ -131,4 +131,14 @@ class Company extends Model
     {
         return $this->hasOne(CompanyLogo::class);
     }
+
+    /**
+     * Get all social media links for this company
+     * 
+     * @return HasMany
+     */
+    public function socials(): HasMany
+    {
+        return $this->hasMany(CompanySocial::class);
+    }
 }

@@ -112,6 +112,17 @@
               Logotipo
             </Link>
             <Link
+              :href="`/admin/companies/${company.id}/socials`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'socials'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Redes Sociais
+            </Link>
+            <Link
               :href="`/admin/companies/${company.id}/notes`"
               :class="[
                 'px-2.5 py-2 rounded text-sm text-left transition-colors',
@@ -233,6 +244,17 @@
               ]"
             >
               Logotipo
+            </Link>
+            <Link
+              :href="`/admin/companies/${company.id}/socials`"
+              :class="[
+                'px-3 py-1.5 rounded text-sm transition-colors',
+                current === 'socials'
+                  ? 'bg-neutral-800 text-white'
+                  : 'text-neutral-400 hover:text-white'
+              ]"
+            >
+              Redes Sociais
             </Link>
             <Link
               :href="`/admin/companies/${company.id}/notes`"
