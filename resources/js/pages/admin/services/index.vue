@@ -28,7 +28,7 @@
 
       <!-- Estatísticas -->
       <div v-show="showStatistics" class="mb-6">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
           <div class="bg-neutral-800 p-4 rounded-lg">
             <h3 class="text-sm text-neutral-400 mb-1">Total</h3>
             <p class="text-2xl font-bold text-neutral-100">{{ statistics.total }}</p>
@@ -40,6 +40,14 @@
           <div class="bg-neutral-800 p-4 rounded-lg">
             <h3 class="text-sm text-neutral-400 mb-1">Em Andamento</h3>
             <p class="text-2xl font-bold text-blue-500">{{ statistics.in_progress }}</p>
+          </div>
+          <div class="bg-neutral-800 p-4 rounded-lg">
+            <h3 class="text-sm text-neutral-400 mb-1">Aguardando Revisão</h3>
+            <p class="text-2xl font-bold text-purple-500">{{ statistics.awaiting_review }}</p>
+          </div>
+          <div class="bg-neutral-800 p-4 rounded-lg">
+            <h3 class="text-sm text-neutral-400 mb-1">Rejeitado</h3>
+            <p class="text-2xl font-bold text-red-500">{{ statistics.rejected }}</p>
           </div>
           <div class="bg-neutral-800 p-4 rounded-lg">
             <h3 class="text-sm text-neutral-400 mb-1">Concluídas</h3>
@@ -273,6 +281,8 @@ const statistics = computed(() => {
       total: props.statistics.total || 0,
       pending: props.statistics.pending || 0,
       in_progress: props.statistics.in_progress || 0,
+      awaiting_review: props.statistics.awaiting_review || 0,
+      rejected: props.statistics.rejected || 0,
       completed: props.statistics.completed || 0,
     }
   }
@@ -284,6 +294,8 @@ const statistics = computed(() => {
     total: servicesData.value.meta.total || 0,
     pending: data.filter((s: any) => s.status === 'pending').length,
     in_progress: data.filter((s: any) => s.status === 'in_progress').length,
+    awaiting_review: data.filter((s: any) => s.status === 'awaiting_review').length,
+    rejected: data.filter((s: any) => s.status === 'rejected').length,
     completed: data.filter((s: any) => s.status === 'completed').length,
   }
 })
