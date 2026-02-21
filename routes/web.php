@@ -605,14 +605,12 @@ Route::middleware(['auth'])->get('/debug/company-keys/{company}', function (Comp
     try {
         $user = auth()->user();
         
-        // Check authorization
-        $can_view = false;
-        try {
-            auth()->user()->can('viewAny', $company);
-            $can_view = auth()->user()->can('viewAny', $company);
-        } catch (\Exception $e) {
-            $can_view = 'error: ' . $e->getMessage();
-        }
+        // Direct policy call
+        $policy = new \App\Policies\CompanyKeyPolicy();
+        $policy_result = $policy->viewAny($user, $company);
+        
+        // Via can() method
+        $can_result = $user->can('viewAny', $company);
         
         return response()->json([
             'user' => [
@@ -620,26 +618,27 @@ Route::middleware(['auth'])->get('/debug/company-keys/{company}', function (Comp
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $user->role,
+                'role_check' => $user->role === 'admin',
             ],
             'company' => [
                 'id' => $company->id,
                 'name' => $company->name,
             ],
             'authorization' => [
-                'can_view_any' => $can_view,
+                'direct_policy_call' => $policy_result,
+                'can_view_any' => $can_result,
                 'is_admin' => $user->role === 'admin',
                 'role_value' => $user->role,
             ],
-            'debug_info' => [
-                'timestamp' => now(),
-                'request_url' => request()->url(),
-            ]
+            'policy_file' => realpath(app_path('Policies/CompanyKeyPolicy.php')),
+            'policy_timestamp' => filemtime(app_path('Policies/CompanyKeyPolicy.php')),
         ]);
     } catch (\Exception $e) {
         return response()->json([
             'error' => $e->getMessage(),
             'file' => $e->getFile(),
             'line' => $e->getLine(),
+            'trace' => $e->getTraceAsString(),
         ], 500);
     }
 })->name('debug.company-keys');
