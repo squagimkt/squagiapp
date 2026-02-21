@@ -532,8 +532,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 });
 
 // Company Keys (Credentials) Management
-// These routes are outside the 'admin' middleware group so any authenticated company member can access them
-Route::middleware(['auth'])->prefix('admin')->group(function () {
+// These routes are ONLY for global admins
+Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/companies/{company}/keys', [CompanyKeyController::class, 'index'])->name('admin.companies.keys.index');
     Route::get('/companies/{company}/keys/create', [CompanyKeyController::class, 'create'])->name('admin.companies.keys.create');
     Route::post('/companies/{company}/keys', [CompanyKeyController::class, 'store'])->name('admin.companies.keys.store');
@@ -599,49 +599,6 @@ Route::get('/api/invoices/{invoiceId}/hash', [PublicEstimateController::class, '
 
 // API endpoint: get invoice status for polling (public, lightning-fast)
 Route::get('/api/invoices/{invoice:hash}/status', [PublicInvoiceController::class, 'getStatus'])->name('api.invoices.status');
-
-// DEBUG ROUTE FOR COMPANY KEYS AUTHORIZATION
-Route::middleware(['auth'])->get('/debug/company-keys/{company}', function (Company $company) {
-    try {
-        $user = auth()->user();
-        
-        // Direct policy call
-        $policy = new \App\Policies\CompanyKeyPolicy();
-        $policy_result = $policy->viewAny($user, $company);
-        
-        // Via can() method
-        $can_result = $user->can('viewAny', $company);
-        
-        return response()->json([
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role,
-                'role_check' => $user->role === 'admin',
-            ],
-            'company' => [
-                'id' => $company->id,
-                'name' => $company->name,
-            ],
-            'authorization' => [
-                'direct_policy_call' => $policy_result,
-                'can_view_any' => $can_result,
-                'is_admin' => $user->role === 'admin',
-                'role_value' => $user->role,
-            ],
-            'policy_file' => realpath(app_path('Policies/CompanyKeyPolicy.php')),
-            'policy_timestamp' => filemtime(app_path('Policies/CompanyKeyPolicy.php')),
-        ]);
-    } catch (\Exception $e) {
-        return response()->json([
-            'error' => $e->getMessage(),
-            'file' => $e->getFile(),
-            'line' => $e->getLine(),
-            'trace' => $e->getTraceAsString(),
-        ], 500);
-    }
-})->name('debug.company-keys');
 
 // Backwards-compatibility: legacy frontend path for financeiro/orcamentos -> admin estimates
 Route::middleware(['auth', 'admin'])->get('/financeiro/orcamentos', function () {

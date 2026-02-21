@@ -15,30 +15,10 @@ use Inertia\Inertia;
 class CompanyKeyController extends Controller
 {
     /**
-     * Custom authorization for admins - skips policy for global admins
-     */
-    private function authorizeAdmin($ability, $arguments = null)
-    {
-        // Allow global admins to bypass policy check
-        if (auth()->user()->role === 'admin') {
-            return;
-        }
-        
-        // For non-admins, use normal authorization
-        if ($arguments === null) {
-            $this->authorize($ability);
-        } else {
-            $this->authorize($ability, $arguments);
-        }
-    }
-
-    /**
      * Display a listing of company keys
      */
     public function index(Company $company)
     {
-        $this->authorizeAdmin('viewAny', $company);
-
         $keys = $company->keys()
             ->where('is_active', true)
             ->with(['creator', 'updater'])
@@ -56,8 +36,6 @@ class CompanyKeyController extends Controller
      */
     public function create(Company $company)
     {
-        $this->authorizeAdmin('create', $company);
-
         return Inertia::render('admin/company/keys/create', [
             'company' => $company,
         ]);
@@ -68,8 +46,6 @@ class CompanyKeyController extends Controller
      */
     public function store(StoreCompanyKeyRequest $request, Company $company)
     {
-        $this->authorizeAdmin('create', $company);
-
         $validated = $request->validated();
         $validated['company_id'] = $company->id;
         $validated['created_by'] = auth()->id();
@@ -101,8 +77,6 @@ class CompanyKeyController extends Controller
      */
     public function edit(Company $company, CompanyKey $key)
     {
-        $this->authorizeAdmin('update', $key);
-
         $types = [
             'simple' => 'Simples (URL + Login + Senha)',
             'ftps' => 'FTPS',
@@ -150,8 +124,6 @@ class CompanyKeyController extends Controller
      */
     public function update(UpdateCompanyKeyRequest $request, Company $company, CompanyKey $key)
     {
-        $this->authorizeAdmin('update', $key);
-
         $validated = $request->validated();
         $validated['updated_by'] = auth()->id();
 
@@ -185,8 +157,6 @@ class CompanyKeyController extends Controller
      */
     public function destroy(Company $company, CompanyKey $key)
     {
-        $this->authorizeAdmin('delete', $key);
-
         $key->delete();
 
         return redirect()
@@ -199,8 +169,6 @@ class CompanyKeyController extends Controller
      */
     public function show(Company $company, CompanyKey $key)
     {
-        $this->authorizeAdmin('view', $key);
-
         return Inertia::render('admin/company/keys/show', [
             'company' => $company,
             'key' => $key,
@@ -212,8 +180,6 @@ class CompanyKeyController extends Controller
      */
     public function verifyAndReveal(VerifyPasswordForKeyRequest $request, Company $company, CompanyKey $key)
     {
-        $this->authorizeAdmin('view', $key);
-
         $validated = $request->validated();
 
         // Verify password
@@ -241,8 +207,6 @@ class CompanyKeyController extends Controller
      */
     public function toggle(Company $company, CompanyKey $key)
     {
-        $this->authorizeAdmin('update', $key);
-
         $key->update([
             'is_active' => !$key->is_active,
             'updated_by' => auth()->id(),
