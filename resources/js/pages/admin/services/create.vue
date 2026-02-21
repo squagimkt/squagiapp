@@ -58,6 +58,22 @@
               </select>
               <p v-if="errors.priority" class="text-red-400 text-sm mt-1">{{ errors.priority }}</p>
             </div>
+
+            <!-- Tipo de Serviço -->
+            <div>
+              <label class="block text-sm font-medium text-neutral-300 mb-2">
+                Tipo de Serviço <span class="text-red-500">*</span>
+              </label>
+              <select v-model="form.type"
+                class="w-full px-3 py-2 rounded bg-neutral-700 border border-neutral-600 text-neutral-100 focus:border-blue-500"
+                :class="{ 'border-red-500': errors.type }"
+              >
+                <option value="">Selecione o tipo</option>
+                <option value="development">Desenvolver</option>
+                <option value="vectorization">Vetorizar</option>
+              </select>
+              <p v-if="errors.type" class="text-red-400 text-sm mt-1">{{ errors.type }}</p>
+            </div>
           </div>
         </div>
 
@@ -276,6 +292,7 @@ import AppLayout from '@/Layouts/AppLayout.vue'
 const props = defineProps<{
   companies: any[]
   priorities: Record<string, string>
+  types: Record<string, string>
 }>()
 
 const submitting = ref(false)
@@ -283,6 +300,7 @@ const submitting = ref(false)
 const form = useForm({
   company_id: '',
   priority: 'low',
+  type: 'development',
   logo_elements: '',
   products_description: '',
   long_term_goals: '',

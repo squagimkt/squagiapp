@@ -22,6 +22,7 @@ class StoreServiceLogoRequest extends FormRequest
         return [
             'company_id' => 'required|exists:companies,id',
             'priority' => 'required|in:low,medium,high,urgent',
+            'type' => 'required|in:development,vectorization',
             'logo_elements' => 'nullable|string|max:1000',
             'products_description' => 'nullable|string|max:1000',
             'long_term_goals' => 'nullable|string|max:1000',

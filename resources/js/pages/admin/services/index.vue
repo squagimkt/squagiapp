@@ -121,7 +121,7 @@
             <tbody class="divide-y divide-neutral-700">
               <tr v-for="serviceLogo in servicesData.data" :key="serviceLogo.id" class="hover:bg-neutral-700 cursor-pointer" @click="goToEdit(serviceLogo.service_id)">
                 <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">#{{ serviceLogo.service_id }}</td>
-                <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ getServiceType() }}</td>
+                <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ getServiceType(serviceLogo.type || 'development') }}</td>
                 <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ serviceLogo.service?.company?.name || '-' }}</td>
                 <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ serviceLogo.service?.collaborator?.name || 'Não atribuído' }}</td>
                 <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm">
@@ -297,10 +297,12 @@ const goToEdit = (serviceId: number) => {
   router.visit(`/admin/services/${serviceId}/edit`)
 }
 
-const getServiceType = () => {
-  // Por enquanto, retorna apenas "Desenvolver logo"
-  // Você pode customizar isso depois adicionando um campo service_logos.logo_type
-  return 'Desenvolver logo'
+const getServiceType = (type: string) => {
+  const types: Record<string, string> = {
+    development: 'Desenvolver',
+    vectorization: 'Vetorizar',
+  }
+  return types[type] || type
 }
 
 const getStatusLabel = (status: string) => {

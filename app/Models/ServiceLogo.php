@@ -13,6 +13,7 @@ class ServiceLogo extends Model
 
     protected $fillable = [
         'service_id',
+        'type',
         'status',
         'priority',
         'logo_elements',

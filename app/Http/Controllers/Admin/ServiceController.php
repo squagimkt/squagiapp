@@ -139,6 +139,10 @@ class ServiceController extends Controller
                 'high' => 'Alta',
                 'urgent' => 'Urgente',
             ],
+            'types' => [
+                'development' => 'Desenvolver',
+                'vectorization' => 'Vetorizar',
+            ],
         ]);
     }
 
@@ -160,6 +164,7 @@ class ServiceController extends Controller
         // Create logo details
         ServiceLogo::create([
             'service_id' => $service->id,
+            'type' => $request->type ?? 'development',
             'status' => 'pending',
             'priority' => $request->priority ?? 'low',
             'logo_elements' => $request->logo_elements,
