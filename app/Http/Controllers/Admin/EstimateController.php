@@ -26,13 +26,35 @@ class EstimateController extends Controller
             'perPage' => 'nullable|integer'
         ]);
 
+        // Define data padrão baseada em São Paulo (3 meses: anterior, atual e próximo)
+        $today = now('America/Sao_Paulo');
+        $defaultStart = $today->copy()->subMonth()->startOfMonth()->format('Y-m-d'); // Primeiro dia do mês anterior
+        $defaultEnd = $today->copy()->addMonth()->endOfMonth()->format('Y-m-d');     // Último dia do próximo mês
+
+        $dateStart = $request->input('dateStart', $defaultStart);
+        $dateEnd = $request->input('dateEnd', $defaultEnd);
+
+        // Normaliza datas caso venham em formato brasileiro (dd/mm/YYYY)
+        if ($dateStart && str_contains($dateStart, '/')) {
+            try {
+                $dateStart = \Carbon\Carbon::createFromFormat('d/m/Y', $dateStart)->format('Y-m-d');
+            } catch (\Throwable $e) {
+            }
+        }
+        if ($dateEnd && str_contains($dateEnd, '/')) {
+            try {
+                $dateEnd = \Carbon\Carbon::createFromFormat('d/m/Y', $dateEnd)->format('Y-m-d');
+            } catch (\Throwable $e) {
+            }
+        }
+
         $filters = [
             'q' => $request->input('q'),
             'status' => $request->input('status'),
             'type' => $request->input('type'),
             'client_type' => $request->input('client_type'),
-            'dateStart' => $request->input('dateStart'),
-            'dateEnd' => $request->input('dateEnd'),
+            'dateStart' => $dateStart,
+            'dateEnd' => $dateEnd,
             'perPage' => (int) $request->input('perPage', 25),
         ];
 
