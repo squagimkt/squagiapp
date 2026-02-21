@@ -599,6 +599,36 @@ Route::get('/api/invoices/{invoiceId}/hash', [PublicEstimateController::class, '
 // API endpoint: get invoice status for polling (public, lightning-fast)
 Route::get('/api/invoices/{invoice:hash}/status', [PublicInvoiceController::class, 'getStatus'])->name('api.invoices.status');
 
+// DEBUG ROUTE FOR COMPANY KEYS AUTHORIZATION
+Route::middleware(['auth'])->get('/debug/company-keys/{company}', function (Company $company) {
+    $user = auth()->user();
+    return response()->json([
+        'user' => [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role,
+        ],
+        'company' => [
+            'id' => $company->id,
+            'name' => $company->name,
+        ],
+        'can_view_any' => auth()->user()->can('viewAny', $company),
+        'user_relationships' => [
+            'is_admin' => $user->role === 'admin',
+            'company_membership' => $user->companies()
+                ->where('company_id', $company->id)
+                ->with('pivot')
+                ->get()
+                ->map(fn($c) => [
+                    'pivot_role' => $c->pivot->role ?? 'N/A',
+                    'pivot_status' => $c->pivot->status ?? 'N/A',
+                ])
+                ->toArray(),
+        ]
+    ]);
+})->name('debug.company-keys');
+
 // Backwards-compatibility: legacy frontend path for financeiro/orcamentos -> admin estimates
 Route::middleware(['auth', 'admin'])->get('/financeiro/orcamentos', function () {
     return redirect('/admin/estimates');
