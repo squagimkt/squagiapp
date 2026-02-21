@@ -72,7 +72,7 @@
         <button 
           type="button" 
           class="nav-btn nav-submenu-toggle"
-          :class="{ 'open': logotipoOpen, 'nav-btn--active': logotipoOpen || currentPath.startsWith('/logotipo'), 'nav-btn--compact': collapsed }"
+          :class="{ 'open': logotipoOpen, 'nav-btn--active': logotipoOpen || currentPath.startsWith('/admin/services'), 'nav-btn--compact': collapsed }"
           @click="toggleMenu('logotipo')"
         >
           <span class="flex-1 text-sm truncate">Logotipo</span>
@@ -80,9 +80,9 @@
         <ul v-show="logotipoOpen" class="mt-1 ml-4 space-y-2">
           <li>
             <Link 
-              href="/logotipo/solicitacoes"
+              href="/admin/services"
               class="nav-btn"
-              :class="{ 'nav-btn--active': currentPath === '/logotipo/solicitacoes', 'nav-btn--compact': collapsed }"
+              :class="{ 'nav-btn--active': currentPath === '/admin/services', 'nav-btn--compact': collapsed }"
             >
               <span class="nav-text-sm">Solicitações</span>
             </Link>

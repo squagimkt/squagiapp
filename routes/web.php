@@ -198,6 +198,7 @@ use App\Http\Controllers\Admin\Company\FontController;
 use App\Http\Controllers\Admin\Company\CompetitorController;
 use App\Http\Controllers\Admin\Company\CompanySiteController;
 use App\Http\Controllers\CompanyKeyController;
+use App\Http\Controllers\Admin\ServiceController;
 
 
 // Route::get('/health-check', function () {
@@ -529,6 +530,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
             'env' => config('app.env'),
         ]);
     })->name('admin.settings.payment-methods');
+
+    // Services (Logos / Arts) Management
+    Route::get('/services', [\App\Http\Controllers\Admin\ServiceController::class, 'index'])->name('services.index');
+    Route::get('/services/create', [\App\Http\Controllers\Admin\ServiceController::class, 'create'])->name('services.create');
+    Route::post('/services', [\App\Http\Controllers\Admin\ServiceController::class, 'store'])->name('services.store');
+    Route::get('/services/{service}/edit', [\App\Http\Controllers\Admin\ServiceController::class, 'edit'])->name('services.edit');
+    Route::patch('/services/{service}', [\App\Http\Controllers\Admin\ServiceController::class, 'update'])->name('services.update');
+    Route::post('/services/{service}/assign-collaborator', [\App\Http\Controllers\Admin\ServiceController::class, 'assignCollaborator'])->name('services.assign-collaborator');
 });
 
 // Company Keys (Credentials) Management

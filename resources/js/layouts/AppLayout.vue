@@ -298,6 +298,12 @@ const toggleFullscreen = async () => {
 
 // Watch fullscreen and route changes
 onMounted(() => {
+  console.log('AppLayout mounted', {
+    userRole: userRole.value,
+    currentSidebar: currentSidebar.value,
+    props: usePage().props,
+  })
+  
   document.addEventListener('fullscreenchange', onFullscreenChange)
 
   // Watch for route changes to close mobile menu
