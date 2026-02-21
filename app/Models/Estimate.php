@@ -24,6 +24,33 @@ class Estimate extends Model
     ];
 
     /**
+     * Boot method to normalize status to English before saving
+     * Previne que valores em português sejam salvos no banco
+     */
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::saving(function ($model) {
+            // Mapeamento de português para English
+            $statusMap = [
+                'pendente' => 'pending',
+                'aceito' => 'accepted',
+                'recusado' => 'rejected',
+                'expirado' => 'expired',
+                'cancelado' => 'canceled',
+                'enviado' => 'sent',
+                'faturado' => 'invoiced',
+            ];
+
+            // Se o status está em português, converter para inglês
+            if (isset($model->status) && array_key_exists(strtolower($model->status), $statusMap)) {
+                $model->status = $statusMap[strtolower($model->status)];
+            }
+        });
+    }
+
+    /**
      * Items associated with this estimate (re-using InvoiceItem via proposal_id)
      */
     public function items()

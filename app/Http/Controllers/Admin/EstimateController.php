@@ -469,7 +469,7 @@ class EstimateController extends Controller
                 'user_company_id' => 'nullable|exists:companies,id',
                 'date' => 'nullable|date',
                 'duedate' => 'nullable|date',
-                'status' => 'nullable|string|in:pendente,accepted,rejected,expired',
+                'status' => 'nullable|string|in:pendente,accepted,rejected,expired,pending,aceito,recusado,expirado,cancelado',
                 'is_recurring' => 'nullable|boolean',
                 'recurrence_period' => 'nullable|string',
                 'infinite_recurrence' => 'nullable|boolean',
@@ -556,6 +556,21 @@ class EstimateController extends Controller
             $itemsData = $data['items'] ?? [];
             unset($data['items']);
             unset($data['register_payment']);
+
+            // ✅ CORREÇÃO: Normalizar status para inglês (mesmo que em store())
+            if (isset($data['status'])) {
+                if ($data['status'] === 'pendente') {
+                    $data['status'] = StatusEnum::ESTIMATE_PENDING;
+                } elseif ($data['status'] === 'aceito') {
+                    $data['status'] = StatusEnum::ESTIMATE_ACCEPTED;
+                } elseif ($data['status'] === 'recusado') {
+                    $data['status'] = StatusEnum::ESTIMATE_REJECTED;
+                } elseif ($data['status'] === 'expirado') {
+                    $data['status'] = StatusEnum::ESTIMATE_EXPIRED;
+                } elseif ($data['status'] === 'cancelado') {
+                    $data['status'] = StatusEnum::ESTIMATE_CANCELED;
+                }
+            }
 
             // Update estimate
             $estimate->update($data);
