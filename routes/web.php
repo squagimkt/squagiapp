@@ -7,6 +7,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SecurityDashboardController;
 use App\Http\Controllers\CronController;
+use App\Models\Company;
 
 // Public cron execution endpoint - respects scheduler rules
 Route::get('/cron/index', function () {
@@ -601,32 +602,46 @@ Route::get('/api/invoices/{invoice:hash}/status', [PublicInvoiceController::clas
 
 // DEBUG ROUTE FOR COMPANY KEYS AUTHORIZATION
 Route::middleware(['auth'])->get('/debug/company-keys/{company}', function (Company $company) {
-    $user = auth()->user();
-    return response()->json([
-        'user' => [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'role' => $user->role,
-        ],
-        'company' => [
-            'id' => $company->id,
-            'name' => $company->name,
-        ],
-        'can_view_any' => auth()->user()->can('viewAny', $company),
-        'user_relationships' => [
-            'is_admin' => $user->role === 'admin',
-            'company_membership' => $user->companies()
-                ->where('company_id', $company->id)
-                ->with('pivot')
-                ->get()
-                ->map(fn($c) => [
-                    'pivot_role' => $c->pivot->role ?? 'N/A',
-                    'pivot_status' => $c->pivot->status ?? 'N/A',
-                ])
-                ->toArray(),
-        ]
-    ]);
+    try {
+        $user = auth()->user();
+        
+        // Check authorization
+        $can_view = false;
+        try {
+            auth()->user()->can('viewAny', $company);
+            $can_view = auth()->user()->can('viewAny', $company);
+        } catch (\Exception $e) {
+            $can_view = 'error: ' . $e->getMessage();
+        }
+        
+        return response()->json([
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+            ],
+            'company' => [
+                'id' => $company->id,
+                'name' => $company->name,
+            ],
+            'authorization' => [
+                'can_view_any' => $can_view,
+                'is_admin' => $user->role === 'admin',
+                'role_value' => $user->role,
+            ],
+            'debug_info' => [
+                'timestamp' => now(),
+                'request_url' => request()->url(),
+            ]
+        ]);
+    } catch (\Exception $e) {
+        return response()->json([
+            'error' => $e->getMessage(),
+            'file' => $e->getFile(),
+            'line' => $e->getLine(),
+        ], 500);
+    }
 })->name('debug.company-keys');
 
 // Backwards-compatibility: legacy frontend path for financeiro/orcamentos -> admin estimates
