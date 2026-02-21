@@ -186,6 +186,7 @@ const props = defineProps<{
   services: any
   filters: any
   companies: any[]
+  statistics: any
 }>()
 
 console.log('Services index component - props received:', {
@@ -266,8 +267,19 @@ watch(() => props.services, (newVal) => {
 }, { deep: true })
 
 const statistics = computed(() => {
+  // Use statistics from props if available, otherwise calculate from current page data
+  if (props.statistics) {
+    return {
+      total: props.statistics.total || 0,
+      pending: props.statistics.pending || 0,
+      in_progress: props.statistics.in_progress || 0,
+      completed: props.statistics.completed || 0,
+    }
+  }
+
+  // Fallback to calculating from current page (should not happen with new backend)
   const data = servicesData.value.data || []
-  console.log('Computing statistics from:', data)
+  console.log('Computing statistics from page data:', data)
   return {
     total: servicesData.value.meta.total || 0,
     pending: data.filter((s: any) => s.status === 'pending').length,

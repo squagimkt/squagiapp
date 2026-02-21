@@ -108,6 +108,17 @@ class ServiceController extends Controller
         // Date range filter on service_logos created_at
         $query->whereBetween('service_logos.created_at', [$dateStart . ' 00:00:00', $dateEnd . ' 23:59:59']);
 
+        // Clone query before pagination to get complete statistics
+        $statsQuery = clone $query;
+        $statistics = [
+            'total' => $statsQuery->count(),
+            'pending' => (clone $statsQuery)->where('status', 'pending')->count(),
+            'in_progress' => (clone $statsQuery)->where('status', 'in_progress')->count(),
+            'awaiting_review' => (clone $statsQuery)->where('status', 'awaiting_review')->count(),
+            'rejected' => (clone $statsQuery)->where('status', 'rejected')->count(),
+            'completed' => (clone $statsQuery)->where('status', 'completed')->count(),
+        ];
+
         $serviceLogos = $query->orderByDesc('service_logos.created_at')->paginate($filters['perPage']);
 
         $companies = Company::select('id', 'name')->orderBy('name')->get();
@@ -121,6 +132,7 @@ class ServiceController extends Controller
             'services' => $serviceLogos,
             'filters' => $filters,
             'companies' => $companies,
+            'statistics' => $statistics,
         ]);
     }
 
