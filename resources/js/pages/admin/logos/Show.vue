@@ -229,91 +229,47 @@
             </div>
           </div>
 
-          <!-- Card: Designer Responsável -->
+          <!-- Card: Solicitante e Empresa -->
           <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Designer Responsável</h3>
+            <h3 class="font-semibold text-neutral-100 mb-4">Solicitante & Empresa</h3>
 
-            <div v-if="service?.collaborator" class="space-y-3">
+            <div class="space-y-4">
+              <!-- Seção Solicitante -->
               <div>
-                <p class="text-neutral-400 text-sm">Nome</p>
-                <p class="text-neutral-100 font-medium">{{ service.collaborator.name }}</p>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Solicitante</p>
+                <div v-if="service?.creator" class="mt-2 space-y-2">
+                  <div>
+                    <p class="text-neutral-400 text-xs uppercase">Usuário</p>
+                    <p class="text-neutral-100">{{ service.creator.name }} <span class="text-neutral-500">({{ getUserRole(service.creator.role) }})</span></p>
+                  </div>
+                  <div>
+                    <p class="text-neutral-400 text-xs uppercase">Telefone</p>
+                    <p class="text-neutral-100">{{ service.creator.phone || '-' }}</p>
+                  </div>
+                </div>
+                <div v-else class="text-neutral-400 italic text-sm">
+                  Informação não disponível
+                </div>
               </div>
+
+              <!-- Separador -->
+              <div class="border-t border-neutral-700"></div>
+
+              <!-- Seção Empresa -->
               <div>
-                <p class="text-neutral-400 text-sm">Email</p>
-                <p class="text-neutral-100 font-medium text-sm">{{ service.collaborator.email }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-sm">Função</p>
-                <p class="text-neutral-100 font-medium capitalize">{{ service.collaborator.role }}</p>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Empresa</p>
+                <div v-if="service?.company" class="mt-2 space-y-2">
+                  <div>
+                    <p class="text-neutral-400 text-xs uppercase">Nome</p>
+                    <p class="text-neutral-100">{{ service.company.name }}</p>
+                  </div>
+                  <div>
+                    <p class="text-neutral-400 text-xs uppercase">Telefone</p>
+                    <p class="text-neutral-100">{{ service.company.phone || '-' }}</p>
+                  </div>
+                </div>
               </div>
             </div>
-
-            <div v-else class="text-neutral-400 italic">
-              Nenhum designer atribuído
-            </div>
-          </div>
-
-          <!-- Card: Criador da Solicitação -->
-          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Solicitante</h3>
-
-            <div v-if="service?.creator" class="space-y-3">
-              <div>
-                <p class="text-neutral-400 text-sm">Nome</p>
-                <p class="text-neutral-100 font-medium">{{ service.creator.name }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-sm">Email</p>
-                <p class="text-neutral-100 font-medium text-sm">{{ service.creator.email }}</p>
-              </div>
-            </div>
-
-            <div v-else class="text-neutral-400 italic">
-              Informação não disponível
-            </div>
-          </div>
-
-          <!-- Card: Ações -->
-          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Ações</h3>
-
-            <Link 
-              :href="`/admin/logos/${service?.id}/edit`"
-              class="block w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium text-sm text-center mb-3"
-            >
-              ✎ Editar Solicitação
-            </Link>
-
-            <a 
-              href="/admin/logos"
-              class="block w-full px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-100 rounded font-medium text-sm text-center"
-            >
-              ← Voltar para Lista
-            </a>
-          </div>
-
-          <!-- Card: Resumo -->
-          <div class="bg-neutral-700 border border-neutral-600 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Resumo</h3>
-
-            <dl class="space-y-2 text-sm">
-              <div class="flex justify-between">
-                <dt class="text-neutral-400">Tipo:</dt>
-                <dd class="text-neutral-100 font-medium">{{ typeLabels[service?.logo_type] || service?.logo_type }}</dd>
-              </div>
-              <div class="flex justify-between">
-                <dt class="text-neutral-400">Status:</dt>
-                <dd class="text-neutral-100 font-medium">{{ statusLabels[service?.logo_status] || service?.logo_status }}</dd>
-              </div>
-              <div class="flex justify-between">
-                <dt class="text-neutral-400">Prioridade:</dt>
-                <dd class="text-neutral-100 font-medium">{{ priorityLabels[service?.priority] || service?.priority }}</dd>
-              </div>
-              <div v-if="referenceFiles.length > 0" class="flex justify-between">
-                <dt class="text-neutral-400">Arquivos:</dt>
-                <dd class="text-neutral-100 font-medium">{{ referenceFiles.length }}</dd>
-              </div>
-            </dl>
           </div>
         </div>
       </div>
@@ -393,6 +349,15 @@ const getFileName = (path: string) => {
   return path.split('/').pop() || 'arquivo'
 }
 
+const getUserRole = (role: string) => {
+  const roleMap: Record<string, string> = {
+    admin: 'Admin',
+    owner: 'Proprietário',
+    collaborator: 'Colaborador',
+  }
+  return roleMap[role] || role
+}
+
 const getStatusClass = (status: string) => {
   const classes: Record<string, string> = {
     pending: 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
@@ -412,27 +377,6 @@ const getPriorityClass = (priority: string) => {
     urgent: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
   }
   return classes[priority] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
-}
-
-const statusBadgeClass = (status: string) => {
-  const classes: Record<string, string> = {
-    pending: 'bg-yellow-900 text-yellow-200 border border-yellow-700',
-    in_progress: 'bg-blue-900 text-blue-200 border border-blue-700',
-    awaiting_review: 'bg-orange-900 text-orange-200 border border-orange-700',
-    rejected: 'bg-red-900 text-red-200 border border-red-700',
-    completed: 'bg-green-900 text-green-200 border border-green-700',
-  }
-  return classes[status] || 'bg-neutral-700 text-neutral-200'
-}
-
-const priorityBadgeClass = (priority: string) => {
-  const classes: Record<string, string> = {
-    low: 'bg-blue-900 text-blue-200 border border-blue-700',
-    medium: 'bg-yellow-900 text-yellow-200 border border-yellow-700',
-    high: 'bg-orange-900 text-orange-200 border border-orange-700',
-    urgent: 'bg-red-900 text-red-200 border border-red-700',
-  }
-  return classes[priority] || 'bg-neutral-700 text-neutral-200'
 }
 
 // Funções do carrossel
