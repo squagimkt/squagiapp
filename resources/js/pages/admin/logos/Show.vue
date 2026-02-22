@@ -77,30 +77,6 @@
             </div>
           </div>
 
-          <!-- Card: Informações da Empresa -->
-          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Empresa</h2>
-
-            <div class="space-y-3">
-              <div>
-                <p class="text-neutral-400 text-sm">Nome</p>
-                <p class="text-neutral-100 font-medium">{{ service?.company?.name }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-sm">Documento</p>
-                <p class="text-neutral-100 font-medium font-mono">{{ service?.company?.document }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-sm">Email</p>
-                <p class="text-neutral-100 font-medium">{{ service?.company?.email }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-sm">Telefone</p>
-                <p class="text-neutral-100 font-medium">{{ service?.company?.phone || '-' }}</p>
-              </div>
-            </div>
-          </div>
-
           <!-- Card: Briefing do Logo -->
           <div v-if="hasBriefingData" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h2 class="text-lg font-semibold text-neutral-100 mb-4">Briefing do Logo</h2>
@@ -229,32 +205,11 @@
             </div>
           </div>
 
-          <!-- Card: Solicitante e Empresa -->
+          <!-- Card: Solicitante -->
           <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Solicitante & Empresa</h3>
+            <h3 class="font-semibold text-neutral-100 mb-4">Solicitante</h3>
 
             <div class="space-y-4">
-              <!-- Seção Solicitante -->
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Solicitante</p>
-                <div v-if="service?.creator" class="mt-2 space-y-2">
-                  <div>
-                    <p class="text-neutral-400 text-xs uppercase">Usuário</p>
-                    <p class="text-neutral-100">{{ service.creator.name }} <span class="text-neutral-500">({{ getUserRole(service.creator.role) }})</span></p>
-                  </div>
-                  <div>
-                    <p class="text-neutral-400 text-xs uppercase">Telefone</p>
-                    <p class="text-neutral-100">{{ service.creator.phone || '-' }}</p>
-                  </div>
-                </div>
-                <div v-else class="text-neutral-400 italic text-sm">
-                  Informação não disponível
-                </div>
-              </div>
-
-              <!-- Separador -->
-              <div class="border-t border-neutral-700"></div>
-
               <!-- Seção Empresa -->
               <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">Empresa</p>
@@ -267,6 +222,27 @@
                     <p class="text-neutral-400 text-xs uppercase">Telefone</p>
                     <p class="text-neutral-100">{{ service.company.phone || '-' }}</p>
                   </div>
+                </div>
+              </div>
+
+              <!-- Separador -->
+              <div class="border-t border-neutral-700"></div>
+
+              <!-- Seção Solicitante -->
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Usuário</p>
+                <div v-if="service?.creator" class="mt-2 space-y-2">
+                  <div>
+                    <p class="text-neutral-400 text-xs uppercase">Nome</p>
+                    <p class="text-neutral-100">{{ service.creator.name }} <span class="text-neutral-500">({{ getUserRole(service.creator.role) }})</span></p>
+                  </div>
+                  <div>
+                    <p class="text-neutral-400 text-xs uppercase">Telefone</p>
+                    <p class="text-neutral-100">{{ service.creator.phone || '-' }}</p>
+                  </div>
+                </div>
+                <div v-else class="text-neutral-400 italic text-sm">
+                  Informação não disponível
                 </div>
               </div>
             </div>
