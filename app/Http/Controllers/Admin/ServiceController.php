@@ -51,18 +51,16 @@ class ServiceController extends Controller
 
             // Apply search filter
             if (!empty($q)) {
-                $query->where(function ($where) use ($q) {
-                    $where->where('service_logos.id', 'like', "%{$q}%")
-                        ->orWhereHas('service', function ($sub) use ($q) {
-                            $sub->where('id', 'like', "%{$q}%");
-                        })
-                        ->orWhereHas('service.company', function ($sub) use ($q) {
-                            $sub->where('name', 'like', "%{$q}%");
-                        })
-                        ->orWhereHas('service.collaborator', function ($sub) use ($q) {
-                            $sub->where('name', 'like', "%{$q}%");
-                        });
-                });
+                $query->where('service_logos.id', 'like', "%{$q}%")
+                    ->orWhereHas('service', function ($subQuery) use ($q) {
+                        $subQuery->where('id', 'like', "%{$q}%");
+                    })
+                    ->orWhereHas('service.company', function ($subQuery) use ($q) {
+                        $subQuery->where('name', 'like', "%{$q}%");
+                    })
+                    ->orWhereHas('service.collaborator', function ($subQuery) use ($q) {
+                        $subQuery->where('name', 'like', "%{$q}%");
+                    });
             }
 
             // Apply status filter
