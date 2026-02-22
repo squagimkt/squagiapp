@@ -174,12 +174,12 @@
 
             <div class="space-y-3">
               <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Serviço</p>
-                <p class="text-neutral-100 font-medium">Logotipo</p>
-              </div>
-              <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
                 <p class="text-neutral-100 font-medium">{{ service?.id }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Serviço</p>
+                <p class="text-neutral-100 font-medium">Logotipo</p>
               </div>
               <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">Tipo</p>

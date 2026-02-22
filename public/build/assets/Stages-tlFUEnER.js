@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/Index-B0tpNKbW.js","assets/app-CUbMFj53.js","assets/vendor-BLFcsmuz.js","assets/app-4mhy7kgv.css"])))=>i.map(i=>d[i]);
+import{_ as s}from"./app-CUbMFj53.js";import{d as a,o as t,b as e,u as o,I as r,K as p,J as _}from"./vendor-BLFcsmuz.js";const n=a({__name:"Stages",setup(a){const n=r(()=>s(()=>import("./Index-B0tpNKbW.js"),__vite__mapDeps([0,1,2,3]))),m=_(),u=p(()=>m.props.stages||[]);return(s,a)=>(t(),e(o(n),{stages:u.value},null,8,["stages"]))}});export{n as default};
