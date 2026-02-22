@@ -301,57 +301,73 @@ const statistics = computed(() => {
 })
 
 const search = () => {
-  const query: Record<string, any> = {}
-  const f = filters.value as Record<string, any>
+  try {
+    const query: Record<string, any> = {}
+    const f = filters.value as Record<string, any>
 
-  // Sempre enviar perPage como número
-  query.perPage = parseInt(f.perPage) || 25
-  
-  // Trimmer e validar q se existir
-  if (f.q && String(f.q).trim() !== '') {
-    query.q = String(f.q).trim()
-  }
-  
-  if (f.status && String(f.status).trim() !== '') {
-    query.status = String(f.status).trim()
-  }
-  
-  if (f.priority && String(f.priority).trim() !== '') {
-    query.priority = String(f.priority).trim()
-  }
+    console.log('Search called with filters:', f)
 
-  router.get(`/admin/services`, { ...query, page: 1 }, {
-    preserveState: false,
-    preserveScroll: true,
-    replace: true
-  })
+    // Sempre enviar perPage como número
+    query.perPage = parseInt(f.perPage) || 25
+    
+    // Trimmer e validar q se existir
+    if (f.q && String(f.q).trim() !== '') {
+      query.q = String(f.q).trim()
+    }
+    
+    if (f.status && String(f.status).trim() !== '') {
+      query.status = String(f.status).trim()
+    }
+    
+    if (f.priority && String(f.priority).trim() !== '') {
+      query.priority = String(f.priority).trim()
+    }
+
+    console.log('Final query object:', query)
+
+    router.get(`/admin/services`, { ...query, page: 1 }, {
+      preserveState: false,
+      preserveScroll: true,
+      replace: true
+    })
+  } catch (error) {
+    console.error('Error in search function:', error)
+  }
 }
 
 const changePage = (pageNum: number) => {
-  const query: Record<string, any> = {}
-  const f = filters.value as Record<string, any>
+  try {
+    const query: Record<string, any> = {}
+    const f = filters.value as Record<string, any>
 
-  // Sempre enviar perPage como número
-  query.perPage = parseInt(f.perPage) || 25
-  
-  // Trimmer e validar q se existir
-  if (f.q && String(f.q).trim() !== '') {
-    query.q = String(f.q).trim()
-  }
-  
-  if (f.status && String(f.status).trim() !== '') {
-    query.status = String(f.status).trim()
-  }
-  
-  if (f.priority && String(f.priority).trim() !== '') {
-    query.priority = String(f.priority).trim()
-  }
+    console.log('ChangePage called for page:', pageNum, 'with filters:', f)
 
-  router.get(`/admin/services`, { ...query, page: pageNum }, {
-    preserveState: false,
-    preserveScroll: true,
-    replace: true
-  })
+    // Sempre enviar perPage como número
+    query.perPage = parseInt(f.perPage) || 25
+    
+    // Trimmer e validar q se existir
+    if (f.q && String(f.q).trim() !== '') {
+      query.q = String(f.q).trim()
+    }
+    
+    if (f.status && String(f.status).trim() !== '') {
+      query.status = String(f.status).trim()
+    }
+    
+    if (f.priority && String(f.priority).trim() !== '') {
+      query.priority = String(f.priority).trim()
+    }
+
+    console.log('Final query for changePage:', query)
+
+    router.get(`/admin/services`, { ...query, page: pageNum }, {
+      preserveState: false,
+      preserveScroll: true,
+      replace: true
+    })
+  } catch (error) {
+    console.error('Error in changePage function:', error)
+  }
 }
 
 const goToEdit = (serviceId: number) => {

@@ -13,73 +13,43 @@ use Inertia\Inertia;
 
 class ServiceController extends Controller
 {
-    /**
-     * Display a listing of services (logos)
-     */
     public function index(Request $request)
     {
-        \Log::info('ServiceController@index - Starting', [
-            'url' => $request->url(),
-            'method' => $request->method(),
-        ]);
+        try {
+            // Get params
+            $q = trim($request->input('q', ''));
+            $status = $request->input('status', '');
+            $priority = $request->input('priority', '');
+            $perPage = (int) ($request->input('perPage') ?? $request->input('per_page') ?? 25);
 
-        $request->validate([
-            'q' => 'nullable|string|max:255',
-            'status' => 'nullable|string|max:255',
-            'priority' => 'nullable|string|in:low,medium,high,urgent',
-            'type' => 'nullable|string|in:logo,art',
-            'company_id' => 'nullable|exists:companies,id',
-            'dateStart' => 'nullable|date',
-            'dateEnd' => 'nullable|date',
-            'perPage' => 'nullable|integer|in:0,10,25,50,100,1000'
-        ]);
-
-        // Define data padrão baseada em São Paulo (3 meses)
-        $today = now('America/Sao_Paulo');
-        $defaultStart = $today->copy()->subMonth()->startOfMonth()->format('Y-m-d');
-        $defaultEnd = $today->copy()->addMonth()->endOfMonth()->format('Y-m-d');
-
-        $dateStart = $request->input('dateStart', $defaultStart);
-        $dateEnd = $request->input('dateEnd', $defaultEnd);
-
-        // Normaliza datas caso venham em formato brasileiro (dd/mm/YYYY)
-        if ($dateStart && str_contains($dateStart, '/')) {
-            try {
-                $dateStart = \Carbon\Carbon::createFromFormat('d/m/Y', $dateStart)->format('Y-m-d');
-            } catch (\Throwable $e) {
+            // Ensure perPage is valid
+            if (!in_array($perPage, [10, 25, 50, 100])) {
+                $perPage = 25;
             }
-        }
-        if ($dateEnd && str_contains($dateEnd, '/')) {
-            try {
-                $dateEnd = \Carbon\Carbon::createFromFormat('d/m/Y', $dateEnd)->format('Y-m-d');
-            } catch (\Throwable $e) {
-            }
-        }
 
-        $filters = [
-            'q' => $request->input('q'),
-            'status' => $request->input('status'),
-            'priority' => $request->input('priority'),
-            'type' => $request->input('type', 'logo'),
-            'company_id' => $request->input('company_id'),
-            'dateStart' => $dateStart,
-            'dateEnd' => $dateEnd,
-            'perPage' => (int) $request->input('perPage', 25)
-        ];
+            \Log::info('ServiceController@index', [
+                'q' => $q,
+                'status' => $status,
+                'priority' => $priority,
+                'perPage' => $perPage,
+            ]);
 
-        // Query service_logos (não services)
-        $query = \App\Models\ServiceLogo::with([
-            'service.company',
-            'service.collaborator',
-            'service.creator'
-        ])
-        ->whereHas('service', function ($subQuery) {
-            $subQuery->where('type', 'logo');
-        });
+            // Define data padrão baseada em São Paulo (3 meses)
+            $today = now('America/Sao_Paulo');
+            $dateStart = $today->copy()->subMonth()->startOfMonth()->format('Y-m-d');
+            $dateEnd = $today->copy()->addMonth()->endOfMonth()->format('Y-m-d');
 
-        // Apply filters
-        if ($filters['q']) {
-            $q = trim($filters['q']);
+            // Query service_logos
+            $query = ServiceLogo::with([
+                'service.company',
+                'service.collaborator',
+                'service.creator'
+            ])
+            ->whereHas('service', function ($subQuery) {
+                $subQuery->where('type', 'logo');
+            });
+
+            // Apply search filter
             if (!empty($q)) {
                 $query->where(function ($where) use ($q) {
                     $where->where('service_logos.id', 'like', "%{$q}%")
@@ -94,51 +64,55 @@ class ServiceController extends Controller
                         });
                 });
             }
+
+            // Apply status filter
+            if (!empty($status)) {
+                $query->where('status', $status);
+            }
+
+            // Apply priority filter
+            if (!empty($priority)) {
+                $query->where('priority', $priority);
+            }
+
+            // Date range filter
+            $query->whereBetween('service_logos.created_at', [$dateStart . ' 00:00:00', $dateEnd . ' 23:59:59']);
+
+            // Calculate statistics from complete query
+            $statsQuery = clone $query;
+            $statistics = [
+                'total' => $statsQuery->count(),
+                'pending' => (clone $statsQuery)->where('status', 'pending')->count(),
+                'in_progress' => (clone $statsQuery)->where('status', 'in_progress')->count(),
+                'awaiting_review' => (clone $statsQuery)->where('status', 'awaiting_review')->count(),
+                'rejected' => (clone $statsQuery)->where('status', 'rejected')->count(),
+                'completed' => (clone $statsQuery)->where('status', 'completed')->count(),
+            ];
+
+            // Paginate results
+            $serviceLogos = $query->orderByDesc('service_logos.created_at')->paginate($perPage);
+
+            $companies = Company::select('id', 'name')->orderBy('name')->get();
+
+            return Inertia::render('admin/services/index', [
+                'services' => $serviceLogos,
+                'filters' => [
+                    'q' => $q,
+                    'status' => $status,
+                    'priority' => $priority,
+                    'perPage' => $perPage,
+                ],
+                'companies' => $companies,
+                'statistics' => $statistics,
+            ]);
+        } catch (\Throwable $exception) {
+            \Log::error('ServiceController@index - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ]);
+            throw $exception;
         }
-
-        if ($filters['status']) {
-            $query->where('status', $filters['status']);
-        }
-
-        if ($filters['priority']) {
-            $query->where('priority', $filters['priority']);
-        }
-
-        if ($filters['company_id']) {
-            $query->whereHas('service', function ($sub) use ($filters) {
-                $sub->where('company_id', $filters['company_id']);
-            });
-        }
-
-        // Date range filter on service_logos created_at
-        $query->whereBetween('service_logos.created_at', [$dateStart . ' 00:00:00', $dateEnd . ' 23:59:59']);
-
-        // Clone query before pagination to get complete statistics
-        $statsQuery = clone $query;
-        $statistics = [
-            'total' => $statsQuery->count(),
-            'pending' => (clone $statsQuery)->where('status', 'pending')->count(),
-            'in_progress' => (clone $statsQuery)->where('status', 'in_progress')->count(),
-            'awaiting_review' => (clone $statsQuery)->where('status', 'awaiting_review')->count(),
-            'rejected' => (clone $statsQuery)->where('status', 'rejected')->count(),
-            'completed' => (clone $statsQuery)->where('status', 'completed')->count(),
-        ];
-
-        $serviceLogos = $query->orderByDesc('service_logos.created_at')->paginate($filters['perPage']);
-
-        $companies = Company::select('id', 'name')->orderBy('name')->get();
-
-        \Log::info('ServiceController@index - About to render', [
-            'service_logos_count' => $serviceLogos->count(),
-            'companies_count' => $companies->count(),
-        ]);
-
-        return Inertia::render('admin/services/index', [
-            'services' => $serviceLogos,
-            'filters' => $filters,
-            'companies' => $companies,
-            'statistics' => $statistics,
-        ]);
     }
 
     /**
