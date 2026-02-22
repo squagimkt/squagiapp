@@ -28,20 +28,20 @@ class StoreServiceLogoRequest extends FormRequest
         ];
 
         $briefingRules = [
-            'logo_elements' => 'nullable|string|max:1000',
-            'products_description' => 'nullable|string|max:1000',
-            'long_term_goals' => 'nullable|string|max:1000',
-            'logo_reason' => 'nullable|string|max:1000',
-            'desired_feelings' => 'nullable|string|max:1000',
-            'main_competitors' => 'nullable|string|max:1000',
-            'competitors_differentials' => 'nullable|string|max:1000',
-            'target_audience' => 'nullable|string|max:1000',
-            'preferred_style' => 'nullable|string|max:1000',
-            'preferred_colors' => 'nullable|string|max:500',
-            'colors_to_avoid' => 'nullable|string|max:500',
-            'inspiring_logos' => 'nullable|string|max:1000',
-            'inspiring_logos_observations' => 'nullable|string|max:1000',
-            'typography_style' => 'nullable|string|max:1000',
+            'logo_elements' => 'nullable|string|max:5000',
+            'products_description' => 'nullable|string|max:5000',
+            'long_term_goals' => 'nullable|string|max:5000',
+            'logo_reason' => 'nullable|string|max:5000',
+            'desired_feelings' => 'nullable|string|max:5000',
+            'main_competitors' => 'nullable|string|max:5000',
+            'competitors_differentials' => 'nullable|string|max:5000',
+            'target_audience' => 'nullable|string|max:5000',
+            'preferred_style' => 'nullable|string|max:5000',
+            'preferred_colors' => 'nullable|string|max:2000',
+            'colors_to_avoid' => 'nullable|string|max:2000',
+            'inspiring_logos' => 'nullable|string|max:5000',
+            'inspiring_logos_observations' => 'nullable|string|max:5000',
+            'typography_style' => 'nullable|string|max:5000',
         ];
 
         if ($type === 'development') {
