@@ -208,13 +208,13 @@
               </div>
               <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">Status</p>
-                <span :class="getStatusClass(service?.logo_status)">
+                <span :class="['mt-1 inline-block', getStatusClass(service?.logo_status)]">
                   {{ statusLabels[service?.logo_status] || service?.logo_status }}
                 </span>
               </div>
               <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">Prioridade</p>
-                <span :class="getPriorityClass(service?.priority)">
+                <span :class="['mt-1 inline-block', getPriorityClass(service?.priority)]">
                   {{ priorityLabels[service?.priority] || service?.priority }}
                 </span>
               </div>
