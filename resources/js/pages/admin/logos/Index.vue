@@ -124,10 +124,11 @@
                 <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Status</th>
                 <th class="px-2 py-2 md:px-4 md:py-3 text-left text-xs md:text-sm font-semibold text-neutral-300">Data</th>
                 <th class="px-2 py-2 md:px-4 md:py-3 text-center text-xs md:text-sm font-semibold text-neutral-300">Concluído</th>
+                <th class="px-2 py-2 md:px-4 md:py-3 text-center text-xs md:text-sm font-semibold text-neutral-300">Ações</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-neutral-700">
-              <tr v-for="logo in logosData.data" :key="logo.id" class="hover:bg-neutral-700 cursor-pointer" @click="goToEdit(logo.service_id)">
+              <tr v-for="logo in logosData.data" :key="logo.id" class="hover:bg-neutral-700">
                 <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">#{{ logo.service_id }}</td>
                 <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ getServiceType(logo.type || 'development') }}</td>
                 <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ logo.service?.company?.name || '-' }}</td>
@@ -145,6 +146,24 @@
                 <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDate(logo.created_at) }}</td>
                 <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-center">
                   {{ logo.service?.completed_at ? formatDate(logo.service.completed_at) : '-' }}
+                </td>
+                <td class="px-2 py-2 md:px-4 md:py-3 text-center">
+                  <div class="flex gap-2 justify-center">
+                    <button 
+                      @click.stop="goToView(logo.service_id)"
+                      class="px-2 py-1 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded"
+                      title="Visualizar"
+                    >
+                      👁
+                    </button>
+                    <button 
+                      @click.stop="goToEdit(logo.service_id)"
+                      class="px-2 py-1 text-xs bg-amber-600 hover:bg-amber-700 text-white rounded"
+                      title="Editar"
+                    >
+                      ✎
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -373,6 +392,11 @@ const changePage = (pageNum: number) => {
 const goToEdit = (serviceId: number) => {
   console.log('Going to edit logo:', serviceId)
   router.visit(`/admin/logos/${serviceId}/edit`)
+}
+
+const goToView = (serviceId: number) => {
+  console.log('Going to view logo:', serviceId)
+  router.visit(`/admin/logos/${serviceId}`)
 }
 
 const getServiceType = (type: string) => {

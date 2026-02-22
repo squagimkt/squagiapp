@@ -535,6 +535,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/logos', [\App\Http\Controllers\Admin\LogoController::class, 'index'])->name('admin.logos.index');
     Route::get('/logos/create', [\App\Http\Controllers\Admin\LogoController::class, 'create'])->name('admin.logos.create');
     Route::post('/logos', [\App\Http\Controllers\Admin\LogoController::class, 'store'])->name('admin.logos.store');
+    Route::get('/logos/{service}', [\App\Http\Controllers\Admin\LogoController::class, 'show'])->name('admin.logos.show');
     Route::get('/logos/{service}/edit', [\App\Http\Controllers\Admin\LogoController::class, 'edit'])->name('admin.logos.edit');
     Route::patch('/logos/{service}', [\App\Http\Controllers\Admin\LogoController::class, 'update'])->name('admin.logos.update');
     Route::post('/logos/{service}/assign-collaborator', [\App\Http\Controllers\Admin\LogoController::class, 'assignCollaborator'])->name('admin.logos.assign-collaborator');

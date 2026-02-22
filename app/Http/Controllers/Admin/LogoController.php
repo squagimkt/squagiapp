@@ -219,6 +219,78 @@ class LogoController extends Controller
     }
 
     /**
+     * Display the specified logo request
+     */
+    public function show(Service $service)
+    {
+        try {
+            // Load relationships
+            $service->load([
+                'company',
+                'collaborator',
+                'creator',
+                'logoDetails'
+            ]);
+
+            // Get logo details from service_logos table
+            $logoDetails = $service->logoDetails;
+
+            // Merge logo details into service
+            if ($logoDetails) {
+                $service->logo_elements = $logoDetails->logo_elements;
+                $service->products_description = $logoDetails->products_description;
+                $service->long_term_goals = $logoDetails->long_term_goals;
+                $service->logo_reason = $logoDetails->logo_reason;
+                $service->desired_feelings = $logoDetails->desired_feelings;
+                $service->main_competitors = $logoDetails->main_competitors;
+                $service->competitors_differentials = $logoDetails->competitors_differentials;
+                $service->target_audience = $logoDetails->target_audience;
+                $service->preferred_style = $logoDetails->preferred_style;
+                $service->preferred_colors = $logoDetails->preferred_colors;
+                $service->colors_to_avoid = $logoDetails->colors_to_avoid;
+                $service->inspiring_logos = $logoDetails->inspiring_logos;
+                $service->inspiring_logos_observations = $logoDetails->inspiring_logos_observations;
+                $service->typography_style = $logoDetails->typography_style;
+                $service->reference_file_path = $logoDetails->reference_file_path;
+                $service->logo_type = $logoDetails->type;
+                $service->logo_status = $logoDetails->status;
+                $service->priority = $logoDetails->priority;
+            }
+
+            return Inertia::render('admin/logos/Show', [
+                'service' => $service,
+                'statusLabels' => [
+                    'pending' => 'Pendente',
+                    'in_progress' => 'Em Andamento',
+                    'awaiting_review' => 'Aguardando Avaliação',
+                    'rejected' => 'Reprovado',
+                    'completed' => 'Concluído',
+                ],
+                'priorityLabels' => [
+                    'low' => 'Baixa',
+                    'medium' => 'Média',
+                    'high' => 'Alta',
+                    'urgent' => 'Urgente',
+                ],
+                'logoStatuses' => [
+                    'pending' => 'Pendente',
+                    'in_progress' => 'Em Andamento',
+                    'awaiting_review' => 'Aguardando Avaliação',
+                    'rejected' => 'Reprovado',
+                    'completed' => 'Concluído',
+                ],
+            ]);
+        } catch (\Throwable $exception) {
+            \Log::error('LogoController@show - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ]);
+            throw $exception;
+        }
+    }
+
+    /**
      * Show the form for editing the specified logo request
      */
     public function edit(Service $service)
