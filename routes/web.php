@@ -531,13 +531,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         ]);
     })->name('admin.settings.payment-methods');
 
-    // Services (Logos / Arts) Management
-    Route::get('/services', [\App\Http\Controllers\Admin\ServiceController::class, 'index'])->name('services.index');
-    Route::get('/services/create', [\App\Http\Controllers\Admin\ServiceController::class, 'create'])->name('services.create');
-    Route::post('/services', [\App\Http\Controllers\Admin\ServiceController::class, 'store'])->name('services.store');
-    Route::get('/services/{service}/edit', [\App\Http\Controllers\Admin\ServiceController::class, 'edit'])->name('services.edit');
-    Route::patch('/services/{service}', [\App\Http\Controllers\Admin\ServiceController::class, 'update'])->name('services.update');
-    Route::post('/services/{service}/assign-collaborator', [\App\Http\Controllers\Admin\ServiceController::class, 'assignCollaborator'])->name('services.assign-collaborator');
+    // Logos Management
+    Route::get('/logos', [\App\Http\Controllers\Admin\LogoController::class, 'index'])->name('admin.logos.index');
+    Route::get('/logos/create', [\App\Http\Controllers\Admin\LogoController::class, 'create'])->name('admin.logos.create');
+    Route::post('/logos', [\App\Http\Controllers\Admin\LogoController::class, 'store'])->name('admin.logos.store');
+    Route::get('/logos/{service}/edit', [\App\Http\Controllers\Admin\LogoController::class, 'edit'])->name('admin.logos.edit');
+    Route::patch('/logos/{service}', [\App\Http\Controllers\Admin\LogoController::class, 'update'])->name('admin.logos.update');
+    Route::post('/logos/{service}/assign-collaborator', [\App\Http\Controllers\Admin\LogoController::class, 'assignCollaborator'])->name('admin.logos.assign-collaborator');
 });
 
 // Company Keys (Credentials) Management

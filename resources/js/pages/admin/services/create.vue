@@ -273,7 +273,7 @@
           >
             {{ submitting ? 'Criando...' : 'Criar Solicitação' }}
           </button>
-          <Link href="/admin/services"
+          <Link href="/admin/logos"
             class="px-6 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-100 rounded font-medium inline-block"
           >
             Cancelar
@@ -320,7 +320,7 @@ const form = useForm({
 
 const submit = () => {
   submitting.value = true
-  form.post(route('admin.services.store'), {
+  form.post(route('admin.logos.store'), {
     onFinish: () => {
       submitting.value = false
     }

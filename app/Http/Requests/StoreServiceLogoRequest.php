@@ -19,10 +19,15 @@ class StoreServiceLogoRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $type = $this->input('type');
+        
+        $baseRules = [
             'company_id' => 'required|exists:companies,id',
             'priority' => 'required|in:low,medium,high,urgent',
             'type' => 'required|in:development,vectorization',
+        ];
+
+        $briefingRules = [
             'logo_elements' => 'nullable|string|max:1000',
             'products_description' => 'nullable|string|max:1000',
             'long_term_goals' => 'nullable|string|max:1000',
@@ -37,8 +42,24 @@ class StoreServiceLogoRequest extends FormRequest
             'inspiring_logos' => 'nullable|string|max:1000',
             'inspiring_logos_observations' => 'nullable|string|max:1000',
             'typography_style' => 'nullable|string|max:1000',
-            'reference_file_path' => 'nullable|string|max:255',
         ];
+
+        if ($type === 'development') {
+            // Para development: campos de briefing são opcionais, arquivos também
+            return array_merge($baseRules, $briefingRules, [
+                'reference_files' => 'nullable|array|max:10',
+                'reference_files.*' => 'file|mimes:jpeg,jpg,png,webp,pdf|max:524288000',
+            ]);
+        } else if ($type === 'vectorization') {
+            // Para vectorization: arquivo é obrigatório, briefing é ignorado
+            return array_merge($baseRules, [
+                'reference_files' => 'required|array|min:1|max:1',
+                'reference_files.*' => 'file|mimes:jpeg,jpg,png,webp,pdf|max:524288000',
+            ]);
+        }
+
+        // Fallback: return base rules
+        return $baseRules;
     }
 
     /**
@@ -51,19 +72,27 @@ class StoreServiceLogoRequest extends FormRequest
             'company_id.exists' => 'O estabelecimento selecionado é inválido.',
             'priority.required' => 'A prioridade é obrigatória.',
             'priority.in' => 'A prioridade selecionada é inválida.',
+            'reference_files.required' => 'Por favor, selecione uma imagem para vetorizar.',
+            'reference_files.min' => 'Por favor, selecione uma imagem para vetorizar.',
+            'reference_files.max' => 'Máximo de 1 arquivo permitido.',
+            'reference_files.*.mimes' => 'O arquivo deve ser uma imagem ou PDF (jpeg, jpg, png, webp, pdf).',
+            'reference_files.*.max' => 'O arquivo não pode exceder 500MB.',
         ];
     }
 
     /**
-     * Validates that at least 2 fields are filled in the briefing form
+     * Validates that at least 2 fields are filled in the briefing form (only for development type)
      */
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
-            $filledFields = $this->countFilledFields();
+            // Apenas valida briefing se for do tipo development
+            if ($this->input('type') === 'development') {
+                $filledFields = $this->countFilledFields();
 
-            if ($filledFields < 2) {
-                $validator->errors()->add('briefing', 'Você deve preencher pelo menos 2 campos do formulário de briefing.');
+                if ($filledFields < 2) {
+                    $validator->errors()->add('briefing', 'Você deve preencher pelo menos 2 campos do formulário de briefing.');
+                }
             }
         });
     }
@@ -88,12 +117,12 @@ class StoreServiceLogoRequest extends FormRequest
             'inspiring_logos',
             'inspiring_logos_observations',
             'typography_style',
-            'reference_file_path',
         ];
 
         $count = 0;
         foreach ($fields as $field) {
-            if (!empty($this->input($field))) {
+            $value = $this->input($field);
+            if (!empty($value) && is_string($value) && trim($value) !== '') {
                 $count++;
             }
         }

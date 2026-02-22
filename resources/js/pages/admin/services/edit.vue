@@ -184,7 +184,7 @@
 
       <!-- Voltar -->
       <div class="mt-6">
-        <Link href="/admin/services"
+        <Link href="/admin/logos"
           class="text-blue-400 hover:text-blue-300 underline"
         >
           ← Voltar para Solicitações
@@ -224,7 +224,7 @@ const statusForm = useForm({
 
 const assignCollaborator = () => {
   assigningDesigner.value = true
-  assignForm.post(route('admin.services.assign-collaborator', props.service.id), {
+  assignForm.post(route('admin.logos.assign-collaborator', props.service.id), {
     onFinish: () => {
       assigningDesigner.value = false
     }
@@ -233,7 +233,7 @@ const assignCollaborator = () => {
 
 const updateService = () => {
   updatingStatus.value = true
-  statusForm.patch(route('admin.services.update', props.service.id), {
+  statusForm.patch(route('admin.logos.update', props.service.id), {
     onFinish: () => {
       updatingStatus.value = false
     }
