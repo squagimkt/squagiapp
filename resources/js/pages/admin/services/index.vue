@@ -28,7 +28,7 @@
 
       <!-- Estatísticas -->
       <div v-show="showStatistics" class="mb-6">
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           <div class="bg-neutral-800 p-4 rounded-lg">
             <h3 class="text-sm text-neutral-400 mb-1">Total</h3>
             <p class="text-2xl font-bold text-neutral-100">{{ statistics.total }}</p>
@@ -301,7 +301,26 @@ const statistics = computed(() => {
 })
 
 const search = () => {
-  router.get(`/admin/services`, { ...filters.value, page: 1 }, {
+  const query: Record<string, any> = {}
+  const f = filters.value as Record<string, any>
+
+  // Sempre enviar perPage como número
+  query.perPage = parseInt(f.perPage) || 25
+  
+  // Trimmer e validar q se existir
+  if (f.q && String(f.q).trim() !== '') {
+    query.q = String(f.q).trim()
+  }
+  
+  if (f.status && String(f.status).trim() !== '') {
+    query.status = String(f.status).trim()
+  }
+  
+  if (f.priority && String(f.priority).trim() !== '') {
+    query.priority = String(f.priority).trim()
+  }
+
+  router.get(`/admin/services`, { ...query, page: 1 }, {
     preserveState: false,
     preserveScroll: true,
     replace: true
@@ -309,7 +328,26 @@ const search = () => {
 }
 
 const changePage = (pageNum: number) => {
-  router.get(`/admin/services`, { ...filters.value, page: pageNum }, {
+  const query: Record<string, any> = {}
+  const f = filters.value as Record<string, any>
+
+  // Sempre enviar perPage como número
+  query.perPage = parseInt(f.perPage) || 25
+  
+  // Trimmer e validar q se existir
+  if (f.q && String(f.q).trim() !== '') {
+    query.q = String(f.q).trim()
+  }
+  
+  if (f.status && String(f.status).trim() !== '') {
+    query.status = String(f.status).trim()
+  }
+  
+  if (f.priority && String(f.priority).trim() !== '') {
+    query.priority = String(f.priority).trim()
+  }
+
+  router.get(`/admin/services`, { ...query, page: pageNum }, {
     preserveState: false,
     preserveScroll: true,
     replace: true
