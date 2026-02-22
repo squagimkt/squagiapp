@@ -18,10 +18,12 @@ class Service extends Model
         'status',
         'credits_spent',
         'completed_at',
+        'term',
     ];
 
     protected $casts = [
         'completed_at' => 'datetime',
+        'term' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
@@ -80,5 +82,36 @@ class Service extends Model
     public function scopeByCompany($query, $companyId)
     {
         return $query->where('company_id', $companyId);
+    }
+
+    /**
+     * Calculate the deadline term based on logo service type
+     * development = D+7 days
+     * vectorization = D+2 days
+     */
+    public function calculateTerm()
+    {
+        $logoType = strtolower($this->logoDetails?->type);
+        
+        $days = match($logoType) {
+            'development' => 7,      // D+7 para Desenvolvimento de logo
+            'vectorization' => 2,    // D+2 para Vetorização
+            default => 0,
+        };
+
+        return now()->addDays($days);
+    }
+
+    /**
+     * Get the term formatted as "D+X" pattern
+     */
+    public function getTermDaysAttribute()
+    {
+        if (!$this->term) {
+            return null;
+        }
+
+        $days = now()->diffInDays($this->term, absolute: true);
+        return 'D+' . $days;
     }
 }

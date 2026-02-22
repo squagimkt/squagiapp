@@ -193,6 +193,12 @@
                 <p class="text-neutral-400 text-xs font-medium uppercase">Atualizado em</p>
                 <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.updated_at) }}</p>
               </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Prazo</p>
+                <p :class="['font-medium text-sm mt-1', getTermClass(service?.term)]">
+                  {{ formatTerm(service?.term) }}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -298,13 +304,46 @@ const priorityLabels = computed(() => props.priorityLabels || {})
 
 const formatDate = (date: string | null) => {
   if (!date) return '-'
-  return new Date(date).toLocaleDateString('pt-BR', {
+  const dateObj = new Date(date)
+  const datePart = dateObj.toLocaleDateString('pt-BR', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
+  })
+  const timePart = dateObj.toLocaleTimeString('pt-BR', {
     hour: '2-digit',
     minute: '2-digit',
   })
+  return `${datePart} - ${timePart}`
+}
+
+const formatTerm = (term: string | null) => {
+  if (!term) return '-'
+  const termDate = new Date(term)
+  return termDate.toLocaleDateString('pt-BR', {
+    year: '2-digit',
+    month: '2-digit',
+    day: '2-digit',
+  })
+}
+
+const getTermClass = (term: string | null) => {
+  if (!term) return 'text-neutral-400'
+  const termDate = new Date(term)
+  const today = new Date()
+  const diffTime = termDate.getTime() - today.getTime()
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+  
+  if (diffDays < 0) {
+    return 'text-red-400'
+  }
+  if (diffDays <= 2) {
+    return 'text-orange-400'
+  }
+  if (diffDays <= 5) {
+    return 'text-yellow-400'
+  }
+  return 'text-green-400'
 }
 
 const isImageFile = (path: string) => {

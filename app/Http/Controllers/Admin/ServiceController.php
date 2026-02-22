@@ -143,41 +143,62 @@ class ServiceController extends Controller
      */
     public function store(StoreServiceLogoRequest $request)
     {
-        // Create service
-        $service = Service::create([
-            'company_id' => $request->company_id,
-            'user_id' => auth()->id(),
-            'collaborator_id' => null,
-            'type' => 'logo',
-            'status' => 'pending',
-            'credits_spent' => 0,
-        ]);
+        try {
+            // Create service
+            $service = Service::create([
+                'company_id' => $request->company_id,
+                'user_id' => auth()->id(),
+                'collaborator_id' => null,
+                'type' => 'logo',
+                'status' => 'pending',
+                'credits_spent' => 0,
+            ]);
 
-        // Create logo details
-        ServiceLogo::create([
-            'service_id' => $service->id,
-            'type' => $request->type ?? 'development',
-            'status' => 'pending',
-            'priority' => $request->priority ?? 'low',
-            'logo_elements' => $request->logo_elements,
-            'products_description' => $request->products_description,
-            'long_term_goals' => $request->long_term_goals,
-            'logo_reason' => $request->logo_reason,
-            'desired_feelings' => $request->desired_feelings,
-            'main_competitors' => $request->main_competitors,
-            'competitors_differentials' => $request->competitors_differentials,
-            'target_audience' => $request->target_audience,
-            'preferred_style' => $request->preferred_style,
-            'preferred_colors' => $request->preferred_colors,
-            'colors_to_avoid' => $request->colors_to_avoid,
-            'inspiring_logos' => $request->inspiring_logos,
-            'inspiring_logos_observations' => $request->inspiring_logos_observations,
-            'typography_style' => $request->typography_style,
-            'reference_file_path' => $request->reference_file_path,
-        ]);
+            // Create logo details
+            ServiceLogo::create([
+                'service_id' => $service->id,
+                'type' => $request->type ?? 'development',
+                'status' => 'pending',
+                'priority' => $request->priority ?? 'low',
+                'logo_elements' => $request->logo_elements,
+                'products_description' => $request->products_description,
+                'long_term_goals' => $request->long_term_goals,
+                'logo_reason' => $request->logo_reason,
+                'desired_feelings' => $request->desired_feelings,
+                'main_competitors' => $request->main_competitors,
+                'competitors_differentials' => $request->competitors_differentials,
+                'target_audience' => $request->target_audience,
+                'preferred_style' => $request->preferred_style,
+                'preferred_colors' => $request->preferred_colors,
+                'colors_to_avoid' => $request->colors_to_avoid,
+                'inspiring_logos' => $request->inspiring_logos,
+                'inspiring_logos_observations' => $request->inspiring_logos_observations,
+                'typography_style' => $request->typography_style,
+                'reference_file_path' => $request->reference_file_path,
+            ]);
 
-        return redirect()->route('admin.services.index')
-            ->with('success', 'Solicitação de logo criada com sucesso!');
+            // Load the logoDetails relation explicitly
+            $service->load('logoDetails');
+
+            // Calculate and update term after both service and logo details are created
+            $term = $service->calculateTerm();
+            
+            $service->update([
+                'term' => $term,
+            ]);
+
+            return redirect()->route('admin.services.index')
+                ->with('success', 'Solicitação de logo criada com sucesso!');
+        } catch (\Exception $e) {
+            \Log::error('Erro ao criar serviço: ' . $e->getMessage(), [
+                'exception' => $e,
+                'request_data' => $request->validated(),
+            ]);
+
+            return redirect()->back()
+                ->with('error', 'Erro ao criar solicitação: ' . $e->getMessage())
+                ->withInput();
+        }
     }
 
     /**

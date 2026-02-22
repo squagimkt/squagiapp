@@ -187,6 +187,11 @@ class LogoController extends Controller
                 'reference_file_path' => !empty($filePaths) ? json_encode($filePaths) : null,
             ]);
 
+            // Calcular e atualizar termo (prazo)
+            $service->update([
+                'term' => $service->calculateTerm(),
+            ]);
+
             // Always return JSON for AJAX/axios requests
             if ($request->expectsJson() || $request->isXmlHttpRequest()) {
                 return response()->json([
