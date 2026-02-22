@@ -5,8 +5,7 @@
     <section class="p-4 md:p-6">
       <div class="mb-6 flex items-center justify-between">
         <div>
-          <h1 class="text-2xl font-bold text-neutral-100">Solicitação de Logotipo</h1>
-          <p class="text-neutral-400 text-sm mt-1">ID: {{ service?.id }}</p>
+          <h1 class="text-2xl font-bold text-neutral-100">Solicitação</h1>
         </div>
         <Link href="/admin/logos"
           class="px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-100 rounded font-medium text-sm"
@@ -174,6 +173,10 @@
             <h3 class="font-semibold text-neutral-100 mb-4">Informações Técnicas</h3>
 
             <div class="space-y-3">
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Serviço</p>
+                <p class="text-neutral-100 font-medium">Logotipo</p>
+              </div>
               <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
                 <p class="text-neutral-100 font-medium">{{ service?.id }}</p>
