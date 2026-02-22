@@ -5,7 +5,7 @@
     <section class="p-4 md:p-6">
       <div class="mb-6 flex items-center justify-between">
         <div>
-          <h1 class="text-2xl font-bold text-neutral-100">Solicitação de Logo</h1>
+          <h1 class="text-2xl font-bold text-neutral-100">Solicitação de Logotipo</h1>
           <p class="text-neutral-400 text-sm mt-1">ID: {{ service?.id }}</p>
         </div>
         <Link href="/admin/logos"
@@ -19,64 +19,60 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Coluna Esquerda: Preview e Informações Técnicas -->
         <div class="lg:col-span-2 space-y-6">
-          <!-- Card: Referências de Arquivo -->
+          <!-- Card: Referências de Arquivo - Carrosel -->
           <div v-if="referenceFiles.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h2 class="text-lg font-semibold text-neutral-100 mb-4">
               {{ service?.type === 'vectorization' ? 'Imagem para Vetorizar' : 'Arquivos de Referência' }}
             </h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div v-for="(file, idx) in referenceFiles" :key="idx" class="bg-neutral-700 rounded-lg overflow-hidden">
-                <a :href="`/storage/${file}`" target="_blank" rel="noopener noreferrer" class="block">
-                  <div class="aspect-square bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition">
-                    <div v-if="isImageFile(file)" class="w-full h-full">
-                      <img :src="`/storage/${file}`" :alt="`Referência ${idx + 1}`" class="w-full h-full object-cover" />
+            
+            <!-- Carrosel Container -->
+            <div class="relative group">
+              <!-- Imagem/Arquivo Atual -->
+              <div class="bg-neutral-700 rounded-lg overflow-hidden">
+                <div class="block">
+                  <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
+                    <div v-if="isImageFile(referenceFiles[carouselIndex])" class="flex items-center justify-center w-full h-full select-none">
+                      <img 
+                        :src="`/storage/${referenceFiles[carouselIndex]}`" 
+                        :alt="`Referência ${carouselIndex + 1}`" 
+                        class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
+                        @contextmenu.prevent
+                        @dragstart.prevent
+                      />
                     </div>
-                    <div v-else class="text-center">
-                      <p class="text-neutral-400 text-sm">📄 {{ getFileName(file) }}</p>
-                      <p class="text-neutral-500 text-xs mt-1">Clique para baixar</p>
+                    <div v-else class="text-center py-16">
+                      <p class="text-neutral-400 text-sm">📄 {{ getFileName(referenceFiles[carouselIndex]) }}</p>
+                      <p class="text-neutral-500 text-xs mt-1">Arquivo</p>
+                    </div>
+                    
+                    <!-- Indicador de slide -->
+                    <div class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
+                      {{ carouselIndex + 1 }} / {{ referenceFiles.length }}
                     </div>
                   </div>
-                </a>
-              </div>
-            </div>
-          </div>
+                </div>
 
-          <!-- Card: Informações Técnicas -->
-          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Informações Técnicas</h2>
+                <!-- Seta Anterior (Esquerda) -->
+                <button
+                  v-if="referenceFiles.length > 1 && carouselIndex > 0"
+                  @click="previousSlide"
+                  class="absolute left-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                  </svg>
+                </button>
 
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
-                <p class="text-neutral-100 font-semibold mt-1">{{ service?.id }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Tipo</p>
-                <p class="text-neutral-100 font-semibold mt-1">{{ typeLabels[service?.logo_type] || service?.logo_type }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Status</p>
-                <span class="inline-block mt-1 px-3 py-1 rounded-full text-xs font-medium"
-                  :class="statusBadgeClass(service?.logo_status)"
+                <!-- Seta Próxima (Direita) -->
+                <button
+                  v-if="referenceFiles.length > 1 && carouselIndex < referenceFiles.length - 1"
+                  @click="nextSlide"
+                  class="absolute right-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
                 >
-                  {{ statusLabels[service?.logo_status] || service?.logo_status }}
-                </span>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Prioridade</p>
-                <span class="inline-block mt-1 px-3 py-1 rounded-full text-xs font-medium"
-                  :class="priorityBadgeClass(service?.priority)"
-                >
-                  {{ priorityLabels[service?.priority] || service?.priority }}
-                </span>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Solicitado em</p>
-                <p class="text-neutral-100 font-medium text-sm mt-1">{{ formatDate(service?.created_at) }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Atualizado em</p>
-                <p class="text-neutral-100 font-medium text-sm mt-1">{{ formatDate(service?.updated_at) }}</p>
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5L15.75 12l-7.5 7.5" />
+                  </svg>
+                </button>
               </div>
             </div>
           </div>
@@ -197,6 +193,42 @@
 
         <!-- Coluna Direita: Informações do Designer -->
         <div class="space-y-6">
+          <!-- Card: Informações Técnicas -->
+          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Informações Técnicas</h3>
+
+            <div class="space-y-3">
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
+                <p class="text-neutral-100 font-medium">{{ service?.id }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Tipo</p>
+                <p class="text-neutral-100 font-medium">{{ typeLabels[service?.logo_type] || service?.logo_type }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Status</p>
+                <span :class="getStatusClass(service?.logo_status)">
+                  {{ statusLabels[service?.logo_status] || service?.logo_status }}
+                </span>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Prioridade</p>
+                <span :class="getPriorityClass(service?.priority)">
+                  {{ priorityLabels[service?.priority] || service?.priority }}
+                </span>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Solicitado em</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.created_at) }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Atualizado em</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.updated_at) }}</p>
+              </div>
+            </div>
+          </div>
+
           <!-- Card: Designer Responsável -->
           <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h3 class="font-semibold text-neutral-100 mb-4">Designer Responsável</h3>
@@ -290,7 +322,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 
@@ -300,6 +332,8 @@ const props = defineProps<{
   priorityLabels: Record<string, string>
   logoStatuses: Record<string, string>
 }>()
+
+const carouselIndex = ref(0)
 
 const typeLabels = {
   development: 'Desenvolver',
@@ -359,6 +393,27 @@ const getFileName = (path: string) => {
   return path.split('/').pop() || 'arquivo'
 }
 
+const getStatusClass = (status: string) => {
+  const classes: Record<string, string> = {
+    pending: 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    in_progress: 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    awaiting_review: 'px-2 py-1 rounded bg-purple-900/50 text-purple-400',
+    rejected: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    completed: 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+  }
+  return classes[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+}
+
+const getPriorityClass = (priority: string) => {
+  const classes: Record<string, string> = {
+    low: 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    medium: 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    high: 'px-2 py-1 rounded bg-orange-900/50 text-orange-400',
+    urgent: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+  }
+  return classes[priority] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+}
+
 const statusBadgeClass = (status: string) => {
   const classes: Record<string, string> = {
     pending: 'bg-yellow-900 text-yellow-200 border border-yellow-700',
@@ -378,5 +433,18 @@ const priorityBadgeClass = (priority: string) => {
     urgent: 'bg-red-900 text-red-200 border border-red-700',
   }
   return classes[priority] || 'bg-neutral-700 text-neutral-200'
+}
+
+// Funções do carrossel
+const nextSlide = () => {
+  if (carouselIndex.value < referenceFiles.value.length - 1) {
+    carouselIndex.value++
+  }
+}
+
+const previousSlide = () => {
+  if (carouselIndex.value > 0) {
+    carouselIndex.value--
+  }
 }
 </script>
