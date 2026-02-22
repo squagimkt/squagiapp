@@ -80,66 +80,57 @@
           <div v-if="hasBriefingData" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h2 class="text-lg font-semibold text-neutral-100 mb-4">Briefing do Logo</h2>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <!-- Coluna 1 -->
-              <div class="space-y-4">
-                <div v-if="service?.logo_elements">
-                  <p class="text-neutral-400 text-sm font-medium">Elementos do Logo</p>
-                  <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.logo_elements }}</p>
-                </div>
-
-                <div v-if="service?.products_description">
-                  <p class="text-neutral-400 text-sm font-medium">Produtos e Serviços</p>
-                  <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.products_description }}</p>
-                </div>
-
-                <div v-if="service?.long_term_goals">
-                  <p class="text-neutral-400 text-sm font-medium">Metas a Longo Prazo</p>
-                  <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.long_term_goals }}</p>
-                </div>
-
-                <div v-if="service?.logo_reason">
-                  <p class="text-neutral-400 text-sm font-medium">Motivo do Logo</p>
-                  <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.logo_reason }}</p>
-                </div>
-
-                <div v-if="service?.desired_feelings">
-                  <p class="text-neutral-400 text-sm font-medium">Sensações e Mensagens</p>
-                  <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.desired_feelings }}</p>
-                </div>
+            <div class="space-y-4">
+              <div v-if="service?.logo_elements">
+                <p class="text-neutral-400 text-sm font-medium">Elementos do Logo</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.logo_elements }}</p>
               </div>
 
-              <!-- Coluna 2 -->
-              <div class="space-y-4">
-                <div v-if="service?.main_competitors">
-                  <p class="text-neutral-400 text-sm font-medium">Principais Concorrentes</p>
-                  <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.main_competitors }}</p>
-                </div>
-
-                <div v-if="service?.competitors_differentials">
-                  <p class="text-neutral-400 text-sm font-medium">Diferenciais dos Concorrentes</p>
-                  <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.competitors_differentials }}</p>
-                </div>
-
-                <div v-if="service?.target_audience">
-                  <p class="text-neutral-400 text-sm font-medium">Perfil do Público-Alvo</p>
-                  <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.target_audience }}</p>
-                </div>
-
-                <div v-if="service?.preferred_style">
-                  <p class="text-neutral-400 text-sm font-medium">Estilo Preferido</p>
-                  <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.preferred_style }}</p>
-                </div>
-
-                <div v-if="service?.preferred_colors">
-                  <p class="text-neutral-400 text-sm font-medium">Preferência de Cores</p>
-                  <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.preferred_colors }}</p>
-                </div>
+              <div v-if="service?.products_description">
+                <p class="text-neutral-400 text-sm font-medium">Produtos e Serviços</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.products_description }}</p>
               </div>
-            </div>
 
-            <!-- Cores a evitar e Inspiração -->
-            <div class="mt-6 pt-6 border-t border-neutral-700 grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div v-if="service?.long_term_goals">
+                <p class="text-neutral-400 text-sm font-medium">Metas a Longo Prazo</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.long_term_goals }}</p>
+              </div>
+
+              <div v-if="service?.logo_reason">
+                <p class="text-neutral-400 text-sm font-medium">Motivo do Logo</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.logo_reason }}</p>
+              </div>
+
+              <div v-if="service?.desired_feelings">
+                <p class="text-neutral-400 text-sm font-medium">Sensações e Mensagens</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.desired_feelings }}</p>
+              </div>
+
+              <div v-if="service?.main_competitors">
+                <p class="text-neutral-400 text-sm font-medium">Principais Concorrentes</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.main_competitors }}</p>
+              </div>
+
+              <div v-if="service?.competitors_differentials">
+                <p class="text-neutral-400 text-sm font-medium">Diferenciais dos Concorrentes</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.competitors_differentials }}</p>
+              </div>
+
+              <div v-if="service?.target_audience">
+                <p class="text-neutral-400 text-sm font-medium">Perfil do Público-Alvo</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.target_audience }}</p>
+              </div>
+
+              <div v-if="service?.preferred_style">
+                <p class="text-neutral-400 text-sm font-medium">Estilo Preferido</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.preferred_style }}</p>
+              </div>
+
+              <div v-if="service?.preferred_colors">
+                <p class="text-neutral-400 text-sm font-medium">Preferência de Cores</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.preferred_colors }}</p>
+              </div>
+
               <div v-if="service?.colors_to_avoid">
                 <p class="text-neutral-400 text-sm font-medium">Cores a Evitar</p>
                 <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.colors_to_avoid }}</p>
@@ -149,10 +140,7 @@
                 <p class="text-neutral-400 text-sm font-medium">Logos Inspiradores</p>
                 <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.inspiring_logos }}</p>
               </div>
-            </div>
 
-            <!-- Observações e Tipografia -->
-            <div v-if="service?.inspiring_logos_observations || service?.typography_style" class="mt-6 pt-6 border-t border-neutral-700 grid grid-cols-1 md:grid-cols-2 gap-6">
               <div v-if="service?.inspiring_logos_observations">
                 <p class="text-neutral-400 text-sm font-medium">O que Chamou Atenção</p>
                 <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.inspiring_logos_observations }}</p>
