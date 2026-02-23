@@ -12,7 +12,7 @@ class ExpensePolicy
      */
     public function viewAny(User $user): bool
     {
-        return in_array($user->role, ['admin', 'colab']);
+        return in_array($user->role, ['admin', ...User::COLLABORATOR_ROLES]);
     }
 
     /**
@@ -20,7 +20,7 @@ class ExpensePolicy
      */
     public function view(User $user, Expense $expense): bool
     {
-        return in_array($user->role, ['admin', 'colab']);
+        return in_array($user->role, ['admin', ...User::COLLABORATOR_ROLES]);
     }
 
     /**
@@ -28,7 +28,7 @@ class ExpensePolicy
      */
     public function create(User $user): bool
     {
-        return in_array($user->role, ['admin', 'colab']);
+        return in_array($user->role, ['admin', ...User::COLLABORATOR_ROLES]);
     }
 
     /**
@@ -36,7 +36,7 @@ class ExpensePolicy
      */
     public function update(User $user, Expense $expense): bool
     {
-        return in_array($user->role, ['admin', 'colab']);
+        return in_array($user->role, ['admin', ...User::COLLABORATOR_ROLES]);
     }
 
     /**
@@ -44,8 +44,8 @@ class ExpensePolicy
      */
     public function delete(User $user, Expense $expense): bool
     {
-        // Regra de autorização: apenas papel (admin ou colab)
+        // Regra de autorização: apenas papel (admin ou colaborador)
         // Regras de negócio (pago/parcelas) são tratadas no controller para mensagens amigáveis
-        return in_array($user->role, ['admin', 'colab']);
+        return in_array($user->role, ['admin', ...User::COLLABORATOR_ROLES]);
     }
 }

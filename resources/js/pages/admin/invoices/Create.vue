@@ -769,7 +769,8 @@ async function loadAgentsList() {
     const filtered = normalized.filter((u: any) => {
       try {
         const r = (u.role || '').toString().toLowerCase()
-        if (r.indexOf('colab') !== -1 || r.indexOf('admin') !== -1) return true
+        const collaboratorRoles = ['designer', 'traffic_manager', 'developer', 'developer_wp', 'manager', 'financial', 'accounting', 'lawyer', 'seller', 'admin']
+        if (collaboratorRoles.some(role => r.indexOf(role) !== -1)) return true
         // numeric role mapping (rare): treat 1/2 as allowed
         if (!isNaN(Number(u.role))) {
           const n = Number(u.role)
@@ -786,7 +787,7 @@ async function loadAgentsList() {
 
     if (!agentsList.value.length) {
       agentsFetchStatus.value = 'not-found'
-      agentsFetchInfo.value = `Nenhum usuário com role 'colab' ou 'admin' encontrado (tentativas: ${JSON.stringify(tried)})`
+      agentsFetchInfo.value = `Nenhum usuário com role 'designer' ou 'admin' encontrado (tentativas: ${JSON.stringify(tried)})`
     } else {
       agentsFetchStatus.value = 'ok'
       agentsFetchInfo.value = `Encontrados ${agentsList.value.length} usuários (fonte: ${res.url || 'unknown'})`

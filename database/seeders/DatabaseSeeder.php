@@ -34,11 +34,11 @@ class DatabaseSeeder extends Seeder
         $colab = User::firstOrCreate(
             ['email' => 'colab@squagi.com.br'],
             [
-                'first_name' => 'Colab',
+                'first_name' => 'Designer',
                 'last_name' => 'Padrão',
                 'phone' => '31990000000',
                 'password' => bcrypt('password'),
-                'role' => 'colab',
+                'role' => 'designer',
                 'status' => true,
             ]
         );
@@ -68,12 +68,12 @@ class DatabaseSeeder extends Seeder
             'status' => true,
         ]);
 
-        // Link collaborator to company (role colab)
+        // Link collaborator to company (role designer)
         CompanyUser::firstOrCreate([
             'user_id' => $colab->id,
             'company_id' => $company->id,
         ], [
-            'role' => 'colab',
+            'role' => 'designer',
             'status' => true,
         ]);
 

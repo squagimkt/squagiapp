@@ -34,7 +34,15 @@
         <div>
           <label class="block text-sm text-neutral-300">Tipo de Conta</label>
           <select v-model="form.role" class="w-full mt-1 p-2 rounded bg-neutral-800 text-neutral-100">
-            <option value="colab">Colaborador</option>
+            <option value="designer">Designer</option>
+            <option value="traffic_manager">Traffic Manager</option>
+            <option value="developer">Desenvolvedor</option>
+            <option value="developer_wp">Desenvolvedor WordPress</option>
+            <option value="manager">Gerenciador</option>
+            <option value="financial">Financeiro</option>
+            <option value="accounting">Contabilidade</option>
+            <option value="lawyer">Advogado</option>
+            <option value="seller">Vendedor</option>
             <option value="admin">Administrador</option>
           </select>
         </div>
@@ -146,7 +154,7 @@ const form = reactive({
   email: '',
   phone: '',
   password: '',
-  role: 'colab' as 'colab' | 'admin',
+  role: 'designer' as 'designer' | 'traffic_manager' | 'developer' | 'developer_wp' | 'manager' | 'financial' | 'accounting' | 'lawyer' | 'seller' | 'admin',
   notify_push: false,
   notify_sms: false,
   notify_whatsapp: true,

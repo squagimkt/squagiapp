@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Models\User;
 
 class PixSettingsController extends Controller
 {
     public function edit(Request $request)
     {
         // Verifica se o usuário tem permissão
-        if (!in_array($request->user()->role, ['admin', 'colab'])) {
+        if (!in_array($request->user()->role, array_merge(['admin'], User::COLLABORATOR_ROLES))) {
             abort(403, 'Unauthorized');
         }
 
@@ -27,7 +28,7 @@ class PixSettingsController extends Controller
     public function update(Request $request)
     {
         // Verifica se o usuário tem permissão
-        if (!in_array($request->user()->role, ['admin', 'colab'])) {
+        if (!in_array($request->user()->role, array_merge(['admin'], User::COLLABORATOR_ROLES))) {
             return response()->json(['message' => 'Não autorizado'], 403);
         }
 

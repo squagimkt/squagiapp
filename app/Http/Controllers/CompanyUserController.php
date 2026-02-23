@@ -50,7 +50,7 @@ class CompanyUserController extends Controller
                                 ->where('status', true);
                 }),
             ],
-            'role' => ['required', Rule::in(['owner', 'colab'])],
+            'role' => ['required', Rule::in(array_merge(['owner'], User::COLLABORATOR_ROLES))],
         ], [
             'user_id.required' => 'O usuário é obrigatório',
             'user_id.unique' => 'Este usuário já está vinculado à empresa',
@@ -95,7 +95,7 @@ class CompanyUserController extends Controller
     public function update(Request $request, Company $company, CompanyUser $user)
     {
         $validated = $request->validate([
-            'role' => ['required', Rule::in(['owner', 'colab'])],
+            'role' => ['required', Rule::in(array_merge(['owner'], User::COLLABORATOR_ROLES))],
         ], [
             'role.required' => 'O papel é obrigatório',
             'role.in' => 'O papel deve ser proprietário ou colaborador'

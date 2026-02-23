@@ -34,7 +34,7 @@ class ColabPaymentController extends Controller
      */
     public function index(int $userId)
     {
-        $user = User::whereIn('role', ['admin', 'colab'])->findOrFail($userId);
+        $user = User::whereIn('role', array_merge(['admin'], User::COLLABORATOR_ROLES))->findOrFail($userId);
 
         $query = ColabPayment::with(['task'])->where('user_id', $userId);
 
@@ -128,7 +128,7 @@ class ColabPaymentController extends Controller
      */
     public function store(Request $request, int $userId)
     {
-        $user = User::whereIn('role', ['admin', 'colab'])->findOrFail($userId);
+        $user = User::whereIn('role', array_merge(['admin'], User::COLLABORATOR_ROLES))->findOrFail($userId);
 
         $validated = $request->validate([
             'task_id' => 'nullable|exists:tasks,id',
@@ -149,7 +149,7 @@ class ColabPaymentController extends Controller
 
     public function update(Request $request, int $userId, int $paymentId)
     {
-        $user = User::whereIn('role', ['admin', 'colab'])->findOrFail($userId);
+        $user = User::whereIn('role', array_merge(['admin'], User::COLLABORATOR_ROLES))->findOrFail($userId);
         $payment = ColabPayment::where('user_id', $userId)->findOrFail($paymentId);
 
         $validated = $request->validate([
@@ -263,7 +263,7 @@ class ColabPaymentController extends Controller
      */
     public function destroy(int $userId, int $paymentId)
     {
-        $user = User::whereIn('role', ['admin', 'colab'])->findOrFail($userId);
+        $user = User::whereIn('role', array_merge(['admin'], User::COLLABORATOR_ROLES))->findOrFail($userId);
         $payment = ColabPayment::where('user_id', $userId)->findOrFail($paymentId);
 
         // Não pode deletar se já foi solicitado ou recebido
@@ -298,7 +298,7 @@ class ColabPaymentController extends Controller
      */
     public function requestPayment(Request $request, int $userId)
     {
-        $user = User::whereIn('role', ['admin', 'colab'])->findOrFail($userId);
+        $user = User::whereIn('role', array_merge(['admin'], User::COLLABORATOR_ROLES))->findOrFail($userId);
 
         $validated = $request->validate([
             'payment_ids' => 'required|array|min:1',

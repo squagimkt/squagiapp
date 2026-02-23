@@ -20,7 +20,11 @@ export function useAuth() {
 
     const isAdmin: ComputedRef<boolean> = computed(() => hasRole('admin' as UserRole));
     const isUser: ComputedRef<boolean> = computed(() => hasRole('user' as UserRole));
-    const isCollaborator: ComputedRef<boolean> = computed(() => hasRole('colab' as UserRole));
+    const isCollaborator: ComputedRef<boolean> = computed(() => {
+        if (!user.value) return false;
+        const collaboratorRoles: UserRole[] = ['designer' as UserRole, 'traffic_manager' as UserRole, 'developer' as UserRole, 'developer_wp' as UserRole, 'manager' as UserRole, 'financial' as UserRole, 'accounting' as UserRole, 'lawyer' as UserRole, 'seller' as UserRole];
+        return collaboratorRoles.includes(user.value.role);
+    });
 
     return {
         auth,

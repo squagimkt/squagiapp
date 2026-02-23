@@ -19,7 +19,7 @@
       </Link>
 
       <Link
-        v-if="['admin', 'colab'].includes(page.props.auth?.user?.role)"
+        v-if="['admin', 'designer', 'traffic_manager', 'developer', 'developer_wp', 'manager', 'financial', 'accounting', 'lawyer', 'seller'].includes(page.props.auth?.user?.role)"
         href="/settings/pix"
         class="whitespace-nowrap px-3 py-2 rounded-md text-sm"
         :class="active === 'pix' ? 'bg-neutral-800 text-white' : 'text-neutral-300 hover:bg-neutral-800'"
@@ -52,7 +52,7 @@
           </Link>
         </li>
 
-        <li v-if="['admin', 'colab'].includes(page.props.auth?.user?.role)">
+        <li v-if="['admin', 'designer', 'traffic_manager', 'developer', 'developer_wp', 'manager', 'financial', 'accounting', 'lawyer', 'seller'].includes(page.props.auth?.user?.role)">
           <Link
             href="/settings/pix"
             class="block text-left w-full p-3 rounded-md text-sm"

@@ -20,7 +20,15 @@ export type AppPageProps<T extends Record<string, unknown> = Record<string, unkn
 export enum UserRole {
     Admin = 'admin',
     User = 'user',
-    Collaborator = 'colab',
+    Designer = 'designer',
+    TrafficManager = 'traffic_manager',
+    Developer = 'developer',
+    DeveloperWp = 'developer_wp',
+    Manager = 'manager',
+    Financial = 'financial',
+    Accounting = 'accounting',
+    Lawyer = 'lawyer',
+    Seller = 'seller',
 }
 
 /**

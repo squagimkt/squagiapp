@@ -189,22 +189,43 @@ function getRoleLabel(role: string): string {
   switch (role) {
     case 'admin':
       return 'Administrador'
-    case 'colab':
-      return 'Colaborador'
+    case 'designer':
+      return 'Designer'
+    case 'traffic_manager':
+      return 'Traffic Manager'
+    case 'developer':
+      return 'Desenvolvedor'
+    case 'developer_wp':
+      return 'Desenvolvedor WordPress'
+    case 'manager':
+      return 'Gerenciador'
+    case 'financial':
+      return 'Financeiro'
+    case 'accounting':
+      return 'Contabilidade'
+    case 'lawyer':
+      return 'Advogado'
+    case 'seller':
+      return 'Vendedor'
     default:
       return role
   }
 }
 
 function getRoleBadgeClass(role: string): string {
-  switch (role) {
-    case 'admin':
-      return 'px-2 py-1 bg-purple-900 text-purple-200 rounded text-xs font-semibold'
-    case 'colab':
-      return 'px-2 py-1 bg-blue-900 text-blue-200 rounded text-xs font-semibold'
-    default:
-      return 'px-2 py-1 bg-gray-700 text-gray-200 rounded text-xs font-semibold'
+  const colors: Record<string, string> = {
+    'admin': 'px-2 py-1 bg-purple-900 text-purple-200 rounded text-xs font-semibold',
+    'designer': 'px-2 py-1 bg-blue-900 text-blue-200 rounded text-xs font-semibold',
+    'traffic_manager': 'px-2 py-1 bg-cyan-900 text-cyan-200 rounded text-xs font-semibold',
+    'developer': 'px-2 py-1 bg-green-900 text-green-200 rounded text-xs font-semibold',
+    'developer_wp': 'px-2 py-1 bg-emerald-900 text-emerald-200 rounded text-xs font-semibold',
+    'manager': 'px-2 py-1 bg-indigo-900 text-indigo-200 rounded text-xs font-semibold',
+    'financial': 'px-2 py-1 bg-rose-900 text-rose-200 rounded text-xs font-semibold',
+    'accounting': 'px-2 py-1 bg-orange-900 text-orange-200 rounded text-xs font-semibold',
+    'lawyer': 'px-2 py-1 bg-yellow-900 text-yellow-200 rounded text-xs font-semibold',
+    'seller': 'px-2 py-1 bg-fuchsia-900 text-fuchsia-200 rounded text-xs font-semibold',
   }
+  return colors[role] || 'px-2 py-1 bg-gray-700 text-gray-200 rounded text-xs font-semibold'
 }
 
 async function copyToClipboard(text: string) {

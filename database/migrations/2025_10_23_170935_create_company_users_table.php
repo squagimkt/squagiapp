@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id(); // BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY
             $table->foreignId('user_id')->constrained()->onDelete('cascade'); // FK para users(id)
             $table->foreignId('company_id')->constrained()->onDelete('cascade'); // FK para companies(id)
-            $table->enum('role', ['owner', 'member', 'viewer', 'colab'])->default('member');
+            $table->enum('role', ['owner', 'member', 'viewer', 'designer'])->default('member');
             $table->boolean('status')->default(true);
             $table->timestamps(); // created_at e updated_at
         });

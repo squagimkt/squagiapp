@@ -12,11 +12,11 @@ use Inertia\Inertia;
 class CollaboratorController extends Controller
 {
     /**
-     * Display a listing of collaborators (admin and colab roles only).
+     * Display a listing of collaborators (admin and collaborator roles).
      */
     public function index(Request $request)
     {
-        $query = User::whereIn('role', ['admin', 'colab'])
+        $query = User::whereIn('role', ['admin', ...User::COLLABORATOR_ROLES])
             ->orderBy('first_name');
 
         // Search filter
@@ -79,11 +79,11 @@ class CollaboratorController extends Controller
     }
 
     /**
-     * Return a JSON list of collaborators (admin and colab roles) for AJAX consumers.
+     * Return a JSON list of collaborators (admin and collaborator roles) for AJAX consumers.
      */
     public function listJson(Request $request)
     {
-        $query = User::whereIn('role', ['admin', 'colab'])
+        $query = User::whereIn('role', ['admin', ...User::COLLABORATOR_ROLES])
             ->orderBy('first_name');
 
         if ($request->filled('q')) {
@@ -122,7 +122,7 @@ class CollaboratorController extends Controller
      */
     public function show(int $id)
     {
-        $user = User::whereIn('role', ['admin', 'colab'])
+        $user = User::whereIn('role', ['admin', ...User::COLLABORATOR_ROLES])
             ->findOrFail($id);
 
         return Inertia::render('admin/collaborators/view', [
@@ -131,7 +131,7 @@ class CollaboratorController extends Controller
     }
 
     /**
-     * Show the create collaborator form (admin can create colab or admin).
+     * Show the create collaborator form (admin can create collaborator or admin).
      */
     public function create()
     {
@@ -143,7 +143,7 @@ class CollaboratorController extends Controller
      */
     public function update(Request $request, int $id)
     {
-        $user = User::whereIn('role', ['admin', 'colab'])
+        $user = User::whereIn('role', ['admin', ...User::COLLABORATOR_ROLES])
             ->findOrFail($id);
 
         $rules = [
@@ -209,7 +209,7 @@ class CollaboratorController extends Controller
             'last_name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'phone' => 'nullable|string|min:10|max:11|unique:users,phone',
-            'role' => 'required|in:colab,admin',
+            'role' => 'required|in:designer,traffic_manager,developer,developer_wp,manager,financial,accounting,lawyer,seller,admin',
             'password' => 'nullable|min:6',
             'notify_push' => 'nullable|boolean',
             'notify_sms' => 'nullable|boolean',
@@ -264,7 +264,7 @@ class CollaboratorController extends Controller
      */
     public function toggle(Request $request, int $id)
     {
-        $user = User::whereIn('role', ['admin', 'colab'])
+        $user = User::whereIn('role', ['admin', ...User::COLLABORATOR_ROLES])
             ->findOrFail($id);
 
         $newStatus = $request->input('status') == 1 ? true : false;

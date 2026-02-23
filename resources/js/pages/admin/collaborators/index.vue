@@ -54,8 +54,9 @@
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ user.email }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ user.phone || '—' }}</td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm">
-                    <span v-if="user.role === 'admin'" class="px-2 py-1 bg-purple-600 text-white rounded text-xs">Administrador</span>
-                    <span v-else class="px-2 py-1 bg-blue-600 text-white rounded text-xs">Colaborador</span>
+                    <span :class="`px-2 py-1 ${getRoleBadgeClass(user.role)} rounded text-xs font-semibold`">
+                      {{ getRoleLabel(user.role) }}
+                    </span>
                   </td>
                   <td class="px-2 py-2 md:px-4 md:py-3 text-center">
                     <button @click.stop="toggleStatus(user)" class="relative inline-flex h-6 w-11 items-center rounded-full" 
@@ -248,5 +249,48 @@ function toggleStatus(user: any) {
   .catch(error => {
     console.error('Erro ao atualizar status:', error)
   })
+}
+
+function getRoleLabel(role: string): string {
+  switch (role) {
+    case 'admin':
+      return 'Administrador'
+    case 'designer':
+      return 'Designer'
+    case 'traffic_manager':
+      return 'Traffic Manager'
+    case 'developer':
+      return 'Desenvolvedor'
+    case 'developer_wp':
+      return 'Desenvolvedor WordPress'
+    case 'manager':
+      return 'Gerenciador'
+    case 'financial':
+      return 'Financeiro'
+    case 'accounting':
+      return 'Contabilidade'
+    case 'lawyer':
+      return 'Advogado'
+    case 'seller':
+      return 'Vendedor'
+    default:
+      return role
+  }
+}
+
+function getRoleBadgeClass(role: string): string {
+  const colors: Record<string, string> = {
+    'admin': 'bg-purple-900 text-purple-200',
+    'designer': 'bg-blue-900 text-blue-200',
+    'traffic_manager': 'bg-cyan-900 text-cyan-200',
+    'developer': 'bg-green-900 text-green-200',
+    'developer_wp': 'bg-emerald-900 text-emerald-200',
+    'manager': 'bg-indigo-900 text-indigo-200',
+    'financial': 'bg-rose-900 text-rose-200',
+    'accounting': 'bg-orange-900 text-orange-200',
+    'lawyer': 'bg-yellow-900 text-yellow-200',
+    'seller': 'bg-fuchsia-900 text-fuchsia-200',
+  }
+  return colors[role] || 'bg-gray-700 text-gray-200'
 }
 </script>

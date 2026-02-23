@@ -80,7 +80,7 @@ import { usePage } from '@inertiajs/vue3'
 const page = usePage()
 const canManagePix = computed(() => {
   const role = page.props.auth?.user?.role
-  return role === 'admin' || role === 'colab'
+  return ['admin', 'designer', 'traffic_manager', 'developer', 'developer_wp', 'manager', 'financial', 'accounting', 'lawyer', 'seller'].includes(role)
 })
 
 interface UserPix {

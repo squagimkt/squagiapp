@@ -19,7 +19,7 @@ return new class extends Migration
               $table->string('phone', 20)->unique();
               $table->string('password', 255); // Senha (armazene hash, não plain text)
               $table->boolean('status')->default(true); // true = ativo
-              $table->enum('role', ['admin', 'colab', 'user'])->default('user');
+              $table->enum('role', ['admin', 'user', 'designer', 'traffic_manager', 'developer', 'developer_wp', 'manager', 'financial', 'accounting', 'lawyer', 'seller'])->default('user');
               $table->string('pix', 255)->nullable();
               $table->string('pix_type', 50)->nullable();
               $table->timestamps(); // created_at e updated_at

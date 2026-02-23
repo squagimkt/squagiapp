@@ -227,7 +227,15 @@ const currentSidebar = computed(() => {
       return SidebarAdmin
     case 'user':
       return SidebarService
-    case 'colab':
+    case 'designer':
+    case 'traffic_manager':
+    case 'developer':
+    case 'developer_wp':
+    case 'manager':
+    case 'financial':
+    case 'accounting':
+    case 'lawyer':
+    case 'seller':
       return SidebarColab
     default:
       return null

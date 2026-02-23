@@ -230,7 +230,7 @@ class ExpenseController extends Controller
     {
         $this->authorize('create', Expense::class);
         $categories = ExpenseCategory::orderBy('name')->get();
-        $users = User::whereIn('role', ['admin', 'colab'])->orderBy('first_name')->get();
+        $users = User::whereIn('role', ['admin', ...User::COLLABORATOR_ROLES])->orderBy('first_name')->get();
         $companies = Company::where('status', true)->orderBy('name')->get();
 
         return Inertia::render('admin/expenses/create', [
@@ -333,7 +333,7 @@ class ExpenseController extends Controller
         }
 
         $categories = ExpenseCategory::orderBy('name')->get();
-        $users = User::whereIn('role', ['admin', 'colab'])->orderBy('first_name')->get();
+        $users = User::whereIn('role', ['admin', ...User::COLLABORATOR_ROLES])->orderBy('first_name')->get();
         $companies = Company::where('status', true)->orderBy('name')->get();
 
         // Determina qual view renderizar baseado na rota

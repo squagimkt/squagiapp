@@ -18,7 +18,18 @@ class User extends Authenticatable
 
     const ROLE_ADMIN = 'admin';
     const ROLE_USER = 'user';
-    const ROLE_COLAB = 'colab';
+    const ROLE_DESIGNER = 'designer';
+    const ROLE_TRAFFIC_MANAGER = 'traffic_manager';
+    const ROLE_DEVELOPER = 'developer';
+    const ROLE_DEVELOPER_WP = 'developer_wp';
+    const ROLE_MANAGER = 'manager';
+    const ROLE_FINANCIAL = 'financial';
+    const ROLE_ACCOUNTING = 'accounting';
+    const ROLE_LAWYER = 'lawyer';
+    const ROLE_SELLER = 'seller';
+
+    // Roles que são consideradas "colaboradores" (acesso a áreas administrativas)
+    const COLLABORATOR_ROLES = ['designer', 'traffic_manager', 'developer', 'developer_wp', 'manager', 'financial', 'accounting', 'lawyer', 'seller'];
 
     /**
      * The attributes that are mass assignable.
