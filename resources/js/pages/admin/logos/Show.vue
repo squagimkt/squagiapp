@@ -244,6 +244,40 @@
               </div>
             </div>
           </div>
+
+          <!-- Card: Informações do Designer -->
+          <div v-if="service?.collaborator" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Informações do Designer</h3>
+
+            <div class="space-y-4">
+              <!-- ID -->
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
+                <p class="text-neutral-100 font-medium">{{ service.collaborator.id }}</p>
+              </div>
+
+              <!-- Nome -->
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Designer</p>
+                <p class="text-neutral-100 font-medium">{{ service.collaborator.name }}</p>
+              </div>
+
+              <!-- Separador -->
+              <div class="border-t border-neutral-700"></div>
+
+              <!-- Data de Início -->
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Designer Iniciou</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.designer_started_at) }}</p>
+              </div>
+
+              <!-- Data de Conclusão -->
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Designer Concluiu</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.designer_finished_at) || '-' }}</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

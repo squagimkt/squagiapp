@@ -61,6 +61,14 @@ class Service extends Model
     }
 
     /**
+     * Get all work sessions for this service
+     */
+    public function workSessions()
+    {
+        return $this->hasMany(ServiceWorkSession::class, 'service_id');
+    }
+
+    /**
      * Scope to filter by status
      */
     public function scopeByStatus($query, $status)

@@ -302,7 +302,7 @@ class LogoController extends Controller
     {
         $service->load(['company', 'collaborator', 'logoDetails']);
         $companies = Company::select('id', 'name')->orderBy('name')->get();
-        $collaborators = User::where('role', '!=', 'user')
+        $collaborators = User::whereIn('role', array_merge(['admin'], User::COLLABORATOR_ROLES))
             ->select('id', 'name')
             ->orderBy('name')
             ->get();
