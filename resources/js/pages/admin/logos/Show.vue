@@ -279,6 +279,53 @@
             </div>
           </div>
 
+          <!-- Card: Histórico de Rejeições (Sempre Visível) -->
+          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Histórico de Rejeições</h3>
+
+            <!-- Comments List -->
+            <div v-if="service?.comments && service.comments.length > 0" class="space-y-4 mb-4 max-h-96 overflow-y-auto">
+              <div
+                v-for="comment in service.comments"
+                :key="comment.id"
+                class="bg-neutral-700 rounded-lg p-4 border-l-4 border-red-500"
+              >
+                <!-- Header with user and date -->
+                <div class="flex items-start justify-between mb-2">
+                  <div>
+                    <p class="text-neutral-100 font-medium text-sm">{{ comment.user?.name || 'Admin' }}</p>
+                    <p class="text-neutral-400 text-xs">{{ formatCommentDate(comment.created_at) }}</p>
+                  </div>
+                </div>
+
+                <!-- Comment Text or Audio -->
+                <div v-if="comment.comment_text" class="text-neutral-100 text-sm leading-relaxed">
+                  {{ comment.comment_text }}
+                </div>
+                <div v-if="comment.audio_path" class="flex items-center gap-2 mt-2">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                    class="w-5 h-5 text-red-400"
+                  >
+                    <path
+                      d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5h4V7h2v5h4l-5 5z"
+                    />
+                  </svg>
+                  <audio controls class="h-8 flex-1">
+                    <source :src="`/storage/${comment.audio_path}`" type="audio/webm" />
+                    Seu navegador não suporta reprodução de áudio.
+                  </audio>
+                </div>
+              </div>
+            </div>
+
+            <div v-else class="text-neutral-400 text-sm italic">
+              Nenhuma rejeição ainda
+            </div>
+          </div>
+
           <!-- Card: Ações de Revisão -->
           <div v-if="!showApprovalForm" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h3 class="font-semibold text-neutral-100 mb-4">Revisão do Serviço</h3>
@@ -300,7 +347,7 @@
             </div>
           </div>
 
-          <!-- Card: Comentários sobre Rejeições -->
+          <!-- Card: Chat de Rejeição -->
           <ServiceCommentSection 
             v-show="showApprovalForm"
             :service="service" 
@@ -390,6 +437,21 @@ const formatDate = (date: string | null) => {
   const dateObj = new Date(date)
   const datePart = dateObj.toLocaleDateString('pt-BR', {
     year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+  const timePart = dateObj.toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return `${datePart} - ${timePart}`
+}
+
+const formatCommentDate = (date: string | null) => {
+  if (!date) return '-'
+  const dateObj = new Date(date)
+  const datePart = dateObj.toLocaleDateString('pt-BR', {
+    year: '2-digit',
     month: '2-digit',
     day: '2-digit',
   })
