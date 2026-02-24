@@ -37,6 +37,8 @@ createInertiaApp({
             transition: 'Vue-Toastification__bounce',
             maxToasts: 20,
             theme: 'dark',
+            className: 'vue-toastification-toast',
+            newestOnTop: true,
         });
 
         // Global directives

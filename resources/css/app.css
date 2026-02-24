@@ -90,3 +90,30 @@ button:disabled,
     scrollbar-color: #262626 #0A0A0A;
     scrollbar-width: auto;
 }
+/* Vue Toastification customization */
+.vue-toastification-toast {
+    min-width: 300px !important;
+    max-width: 500px !important;
+    padding: 16px !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
+}
+
+.vue-toastification-container {
+    width: 100% !important;
+}
+
+/* Ensure toast text is fully visible */
+.Vue-Toastification__toast {
+    word-break: break-word !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+}
+
+.Vue-Toastification__toast--error {
+    background-color: #dc2626 !important;
+    color: white !important;
+}
+
+.Vue-Toastification__toast--error div {
+    color: white !important;
+}
