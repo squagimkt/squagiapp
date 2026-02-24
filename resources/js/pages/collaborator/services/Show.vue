@@ -238,14 +238,14 @@
                 </div>
               </template>
 
-              <!-- Botão Submeter Entrega -->
+              <!-- Botão Enviar Entrega -->
               <div class="pt-4 border-t border-neutral-700">
                 <button
                   @click="submitDelivery"
                   :disabled="isSubmittingDelivery"
                   class="w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {{ isSubmittingDelivery ? 'Enviando...' : 'Submeter Entrega' }}
+                  {{ isSubmittingDelivery ? 'Enviando...' : 'Enviar' }}
                 </button>
               </div>
             </div>
