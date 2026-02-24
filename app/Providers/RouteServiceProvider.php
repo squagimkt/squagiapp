@@ -38,7 +38,7 @@ class RouteServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('forgot-password', function (Request $request) {
-            return Limit::perMinutes(5, 3)->by($request->email());
+            return Limit::perMinutes(5, 3)->by($request->input('email'));
         });
     }
 }

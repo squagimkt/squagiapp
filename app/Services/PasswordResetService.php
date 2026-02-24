@@ -5,6 +5,8 @@ namespace App\Services;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use App\Notifications\ResetPasswordNotification;
+use Illuminate\Support\Facades\Log;
+use App\Services\Webhooks\WebhookDispatcher;
 
 class PasswordResetService
 {
@@ -85,5 +87,48 @@ class PasswordResetService
     public function deleteToken(string $email): void
     {
         DB::table('password_reset_tokens')->where('email', $email)->delete();
+    }
+
+    /**
+     * Envia webhook com link de recuperação de senha
+     * Usa o sistema de webhooks configurado em /admin/webhooks
+     */
+    public function sendPasswordResetWebhook(string $email, string $token): bool
+    {
+        try {
+            $dispatcher = new WebhookDispatcher();
+
+            // Gerar link de reset
+            $resetLink = url("/reset-password?email=" . urlencode($email) . "&token=" . $token);
+
+            $payload = [
+                'event_type' => 'password.reset.requested',
+                'email' => $email,
+                'reset_link' => $resetLink,
+                'token' => $token,
+                'expires_in_minutes' => $this->expires,
+            ];
+
+            // Disparar webhook usando o sistema configurado em /admin/webhooks
+            $dispatcher->dispatch(
+                'password.reset.requested',  // eventKey
+                'password_reset',             // entityType
+                0,                            // entityId (não aplicável para este evento)
+                $payload
+            );
+
+            Log::info('Password reset webhook dispatched', [
+                'email' => $email,
+                'event' => 'password.reset.requested',
+            ]);
+
+            return true;
+        } catch (\Exception $e) {
+            Log::error('Error dispatching password reset webhook', [
+                'email' => $email,
+                'exception' => $e->getMessage(),
+            ]);
+            return false;
+        }
     }
 }

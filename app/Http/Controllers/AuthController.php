@@ -204,6 +204,10 @@ class AuthController extends Controller
             $resetService = new \App\Services\PasswordResetService();
             $token = $resetService->createOrReuseToken($email);
 
+            // Enviar webhook com link de recuperação
+            $resetService->sendPasswordResetWebhook($email, $token);
+
+            // Também enviar notificação por email
             $user->notify(new \App\Notifications\ResetPasswordNotification($token));
 
             // Registrar tentativa bem-sucedida
