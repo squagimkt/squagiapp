@@ -19,7 +19,7 @@
         <!-- Coluna Esquerda: Preview e Informações Técnicas -->
         <div class="lg:col-span-2 space-y-6">
           <!-- Abas para alternar entre Referência e Logotipo -->
-          <div v-if="(carouselReferences.length > 0 || carouselDeliverables.length > 0)" class="flex gap-2 border-b border-neutral-700">
+          <div v-if="hasDeliverables && carouselReferences.length > 0" class="flex gap-2 border-b border-neutral-700">
             <button
               @click="activeTab = 'reference'"
               :class="[
@@ -492,7 +492,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 
@@ -576,6 +576,19 @@ const carouselDeliverables = computed(() => {
 const hasDeliverables = computed(() => {
   return !!(props.service?.colored || props.service?.white || props.service?.black_white)
 })
+
+// Watch para atualizar activeTab quando hasDeliverables muda
+watch(
+  () => hasDeliverables.value,
+  (hasDeliv) => {
+    if (hasDeliv) {
+      activeTab.value = 'deliverable'
+    } else {
+      activeTab.value = 'reference'
+    }
+  },
+  { immediate: true }
+)
 
 const statusLabels = computed(() => props.statusLabels || {})
 const priorityLabels = computed(() => props.priorityLabels || {})
