@@ -351,7 +351,7 @@ class ServiceController extends Controller
             ]);
 
             return redirect()->back()
-                ->with('success', 'Entrega submetida com sucesso! Aguardando revisão do cliente.');
+                ->with('success', 'Entrega realizada com sucesso! Aguardando revisão do cliente.');
         } catch (\Throwable $exception) {
             \Log::error('CollaboratorServiceController@submitDelivery - Error', [
                 'message' => $exception->getMessage(),
