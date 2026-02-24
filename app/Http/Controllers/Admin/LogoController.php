@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Models\ServiceLogo;
+use App\Models\CompanyLogo;
 use App\Models\Company;
 use App\Models\User;
 use App\Http\Requests\StoreServiceLogoRequest;
@@ -369,27 +370,96 @@ class LogoController extends Controller
      */
     public function update(Request $request, Service $service)
     {
-        $request->validate([
-            'status' => 'required|in:pending,in_progress,completed',
-            'collaborator_id' => 'nullable|exists:users,id',
-        ]);
+        try {
+            $request->validate([
+                'status' => 'required|in:pending,in_progress,completed',
+                'collaborator_id' => 'nullable|exists:users,id',
+                'replace_company_logos' => 'nullable|boolean',
+            ]);
 
-        // If collaborator is being assigned and status is still pending, change to in_progress
-        if ($request->collaborator_id && $service->status === 'pending') {
-            $request->merge(['status' => 'in_progress']);
-            $service->logoDetails()->update(['status' => 'in_progress']);
+            // If collaborator is being assigned and status is still pending, change to in_progress
+            if ($request->collaborator_id && $service->status === 'pending') {
+                $request->merge(['status' => 'in_progress']);
+                $service->logoDetails()->update(['status' => 'in_progress']);
+            }
+
+            $service->update($request->validated());
+
+            // If service is marked as completed, update logo details too
+            if ($request->status === 'completed') {
+                $service->logoDetails()->update(['status' => 'completed']);
+                $service->update(['completed_at' => now()]);
+
+                // If replace_company_logos is true, copy files to company_logotipos
+                if ($request->boolean('replace_company_logos')) {
+                    $logoDetails = $service->logoDetails;
+                    
+                    if ($logoDetails) {
+                        // Get or create company logo record
+                        $companyLogo = CompanyLogo::firstOrCreate(
+                            ['company_id' => $service->company_id],
+                            ['company_id' => $service->company_id]
+                        );
+
+                        // Map and copy files from service_logos to company_logotipos
+                        $updateData = [];
+                        
+                        if (!empty($logoDetails->favicon)) {
+                            $updateData['favicon'] = $logoDetails->favicon;
+                        }
+                        if (!empty($logoDetails->colored)) {
+                            $updateData['colorida'] = $logoDetails->colored;
+                        }
+                        if (!empty($logoDetails->white)) {
+                            $updateData['branca'] = $logoDetails->white;
+                        }
+                        if (!empty($logoDetails->black_white)) {
+                            $updateData['preto_branco'] = $logoDetails->black_white;
+                        }
+                        if (!empty($logoDetails->brand_identity)) {
+                            $updateData['identidade_logo'] = $logoDetails->brand_identity;
+                        }
+                        if (!empty($logoDetails->vectorized)) {
+                            $updateData['vetorizada'] = $logoDetails->vectorized;
+                        }
+                        if (!empty($logoDetails->logo_file)) {
+                            $updateData['arquivo_logo'] = $logoDetails->logo_file;
+                        }
+
+                        // Update company logo only if there are files to copy
+                        if (!empty($updateData)) {
+                            $companyLogo->update($updateData);
+                            \Log::info('Company logo files updated', [
+                                'service_id' => $service->id,
+                                'company_id' => $service->company_id,
+                                'fields_copied' => array_keys($updateData),
+                            ]);
+                        }
+                    }
+                }
+
+                // Log the approval action
+                \Log::info('Logo service approved', [
+                    'service_id' => $service->id,
+                    'company_id' => $service->company_id,
+                    'replace_company_logos' => $request->boolean('replace_company_logos'),
+                    'completed_at' => $service->completed_at,
+                ]);
+            }
+
+            return redirect()->back()
+                ->with('success', 'Solicitação de logo atualizada com sucesso!');
+        } catch (\Throwable $exception) {
+            \Log::error('LogoController@update - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+                'trace' => $exception->getTraceAsString(),
+            ]);
+
+            return redirect()->back()
+                ->with('error', 'Erro ao atualizar solicitação: ' . $exception->getMessage());
         }
-
-        $service->update($request->validated());
-
-        // If service is marked as completed, update logo details too
-        if ($request->status === 'completed') {
-            $service->logoDetails()->update(['status' => 'completed']);
-            $service->update(['completed_at' => now()]);
-        }
-
-        return redirect()->back()
-            ->with('success', 'Solicitação de logo atualizada com sucesso!');
     }
 
     /**
