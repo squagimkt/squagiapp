@@ -431,11 +431,11 @@
           </div>
 
           <!-- Card: Ações de Revisão -->
-          <div v-if="!showApprovalForm && service?.logo_status === 'awaiting_review'" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+          <div v-if="!showApprovalForm && !showApprovalConfirmation && service?.logo_status === 'awaiting_review'" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h3 class="font-semibold text-neutral-100 mb-4">Revisão do Serviço</h3>
             <div class="flex gap-3">
               <button
-                @click="approveService"
+                @click="showApprovalConfirmation = true"
                 :disabled="isProcessing"
                 class="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -458,6 +458,43 @@
             :comments="service?.comments || []"
             @close="showApprovalForm = false"
           />
+
+          <!-- Card: Confirmação de Aprovação -->
+          <div v-if="showApprovalConfirmation" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h4 class="font-medium text-neutral-100 mb-4">Confirmar Aprovação</h4>
+            
+            <!-- Aviso Importante -->
+            <div class="mb-4 p-4 bg-yellow-500 bg-opacity-20 border border-yellow-500 rounded-lg">
+              <p class="text-yellow-300 text-sm">
+                <span class="font-semibold">⚠️ Atenção:</span> Após aprovação, não será possível fazer reajustes. Entendemos que o serviço foi concluído com sucesso.
+              </p>
+            </div>
+
+            <!-- Pergunta de Confirmação -->
+            <div class="mb-6 p-4 bg-neutral-700 bg-opacity-50 rounded-lg border border-neutral-600">
+              <p class="text-neutral-100 text-sm">
+                Você tem certeza que deseja <strong>aprovar este serviço</strong> e <strong>substituir os arquivos de logo da empresa</strong> pelos arquivos entregues?
+              </p>
+            </div>
+
+            <!-- Botões -->
+            <div class="flex gap-3">
+              <button
+                @click="approveService"
+                :disabled="isProcessing"
+                class="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {{ isProcessing ? 'Processando...' : 'Aprovar' }}
+              </button>
+              <button
+                @click="showApprovalConfirmation = false"
+                :disabled="isProcessing"
+                class="flex-1 px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-100 font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -482,6 +519,7 @@ const carouselDeliverableIndex = ref(0)
 const activeTab = ref('reference')
 const isProcessing = ref(false)
 const showApprovalForm = ref(false)
+const showApprovalConfirmation = ref(false)
 
 const typeLabels = {
   development: 'Desenvolver',
@@ -683,6 +721,7 @@ const approveService = async () => {
       preserveState: true,
       preserveScroll: true,
     })
+    showApprovalConfirmation.value = false
   } catch (error) {
     console.error('Error approving service:', error)
   } finally {
