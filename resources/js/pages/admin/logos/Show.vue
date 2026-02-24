@@ -2,7 +2,7 @@
   <AppLayout>
     <Head :title="`Solicitação de Logo - ${service?.id || 'Carregando...'}`" />
 
-    <section class="p-4 md:p-6">
+    <section class="p-4 md:p-6 max-h-[calc(100vh-3.5rem)] overflow-y-auto">
       <div class="mb-6 flex items-center justify-between">
         <div class="flex items-center gap-0">
           <!-- Menu de Ações -->

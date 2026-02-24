@@ -85,7 +85,7 @@
             </Suspense>
 
             <!-- Dynamic sidebar based on user role -->
-            <Suspense>
+            <Suspense v-if="currentSidebar">
               <template #default>
                 <component
                   :is="currentSidebar"
@@ -97,7 +97,10 @@
               </template>
             </Suspense>
 
-            <!-- Role-specific navigation is handled by each sidebar component -->
+            <!-- Fallback when no role matches -->
+            <div v-else class="text-neutral-400 text-sm p-4">
+              Role não identificado
+            </div>
           </div>
         </nav>
 
@@ -123,10 +126,10 @@
     <!-- Main content area -->
     <div :class="[
       'flex-1 min-w-0 pt-14 transition-all duration-200',
-      'w-full max-w-full overflow-x-hidden',
+      'w-full max-w-full overflow-x-hidden overflow-y-auto',
       isOpen ? 'md:ml-64' : 'md:ml-0'
     ]">
-      <div class="bg-[#0a0a0a] max-h-[calc(100vh-3.5rem)] overflow-y-auto p-3 sm:p-4 md:p-8 text-white">
+      <div class="bg-[#0a0a0a] min-h-[calc(100vh-3.5rem)] p-3 sm:p-4 md:p-8 text-white">
         <slot />
       </div>
     </div>
@@ -217,19 +220,32 @@ if (typeof window !== 'undefined') {
 // Get user role from auth props
 const userRole = computed(() => {
   const page = usePage()
-  return (page.props as any).auth?.user?.role || ''
+  const role = (page.props as any).auth?.user?.role || ''
+  return role
 })
+
+// Watch role changes for debugging
+watch(userRole, (newRole) => {
+  console.log('User role updated:', newRole)
+}, { immediate: true })
 
 // Dynamic sidebar component based on user role
 const currentSidebar = computed(() => {
-  switch (userRole.value) {
+  const role = userRole.value.toLowerCase()
+  
+  console.log('Matching role:', role)
+  
+  switch (role) {
     case 'admin':
       return SidebarAdmin
     case 'user':
       return SidebarService
     case 'colab':
+    case 'collaborator':
+    case 'designer':
       return SidebarColab
     default:
+      console.warn('Role não mapeado:', role)
       return null
   }
 })
