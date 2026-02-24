@@ -90,6 +90,17 @@ button:disabled,
     scrollbar-color: #262626 #0A0A0A;
     scrollbar-width: auto;
 }
+
+/* Hide vue-toastification wrapper to prevent white bar */
+[theme="dark"].vue-toastification-toast {
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: none !important;
+    overflow: visible !important;
+}
+
 /* Vue Toastification customization */
 .vue-toastification-toast {
     min-width: 300px !important;
