@@ -2,7 +2,7 @@
   <AppLayout>
     <Head :title="`Solicitação de Logo - ${service?.id || 'Carregando...'}`" />
 
-    <section class="p-4 md:p-6 max-h-[calc(100vh-3.5rem)] overflow-y-auto">
+    <section class="p-4 md:p-6">
       <div class="mb-6 flex items-center justify-between">
         <h1 class="text-2xl font-bold text-neutral-100">Solicitação</h1>
         <Link href="/colab/services" class="text-neutral-400 hover:text-neutral-100 transition-colors">
