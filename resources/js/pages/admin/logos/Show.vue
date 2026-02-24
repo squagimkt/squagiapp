@@ -465,15 +465,41 @@
             
             <!-- Aviso Importante -->
             <div class="mb-4 p-4 bg-yellow-500 bg-opacity-20 border border-yellow-500 rounded-lg">
-              <p class="text-yellow-300 text-sm">
-                <span class="font-semibold">⚠️ Atenção:</span> Após aprovação, não será possível fazer reajustes. Entendemos que o serviço foi concluído com sucesso.
+              <p class="text-black text-sm font-semibold">
+                ⚠️ Atenção: Após aprovação, não será possível fazer reajustes. Entendemos que o serviço foi concluído com sucesso.
               </p>
             </div>
 
             <!-- Pergunta de Confirmação -->
             <div class="mb-6 p-4 bg-neutral-700 bg-opacity-50 rounded-lg border border-neutral-600">
-              <p class="text-neutral-100 text-sm">
-                Você tem certeza que deseja <strong>aprovar este serviço</strong> e <strong>substituir os arquivos de logo da empresa</strong> pelos arquivos entregues?
+              <p class="text-black text-sm font-semibold">
+                Você tem certeza que deseja aprovar este serviço e substituir os arquivos de logo da empresa pelos arquivos entregues?
+              </p>
+            </div>
+
+            <!-- Toggle para Substituição de Arquivos -->
+            <div class="mb-6 p-4 bg-neutral-700 bg-opacity-30 rounded-lg border border-neutral-600">
+              <div class="flex items-center justify-between">
+                <label class="text-neutral-100 text-sm font-medium">
+                  Substituir arquivos da empresa?
+                </label>
+                <button
+                  @click="replaceCompanyLogos = !replaceCompanyLogos"
+                  :class="[
+                    'relative inline-flex h-8 w-16 items-center rounded-full transition-colors',
+                    replaceCompanyLogos ? 'bg-green-600' : 'bg-neutral-600'
+                  ]"
+                >
+                  <span
+                    :class="[
+                      'inline-block h-6 w-6 transform rounded-full bg-white transition-transform',
+                      replaceCompanyLogos ? 'translate-x-9' : 'translate-x-1'
+                    ]"
+                  ></span>
+                </button>
+              </div>
+              <p class="text-neutral-400 text-xs mt-2">
+                {{ replaceCompanyLogos ? 'Sim' : 'Não' }} - {{ replaceCompanyLogos ? 'Os arquivos de logo da empresa serão substituídos' : 'Os arquivos de logo da empresa não serão alterados' }}
               </p>
             </div>
 
@@ -520,6 +546,7 @@ const activeTab = ref('reference')
 const isProcessing = ref(false)
 const showApprovalForm = ref(false)
 const showApprovalConfirmation = ref(false)
+const replaceCompanyLogos = ref(true)
 
 const typeLabels = {
   development: 'Desenvolver',
@@ -717,6 +744,7 @@ const approveService = async () => {
     await router.patch(`/admin/logos/${props.service.id}`, {
       status: 'completed',
       completed_at: new Date().toISOString(),
+      replace_company_logos: replaceCompanyLogos.value,
     }, {
       preserveState: true,
       preserveScroll: true,
