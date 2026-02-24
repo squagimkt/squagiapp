@@ -74,6 +74,24 @@
                 </button>
               </div>
             </div>
+
+            <!-- Botões de Ação -->
+            <div class="flex gap-3">
+              <button
+                @click="approveService"
+                :disabled="isProcessing"
+                class="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {{ isProcessing ? 'Processando...' : 'Aprovar' }}
+              </button>
+              <button
+                @click="showRejectModal = true"
+                :disabled="isProcessing"
+                class="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {{ isProcessing ? 'Processando...' : 'Reprovar' }}
+              </button>
+            </div>
           </div>
 
           <!-- Card: Briefing do Logo -->
@@ -289,7 +307,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Head, Link } from '@inertiajs/vue3'
+import { Head, Link, router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import ServiceCommentSection from '@/components/ServiceCommentSection.vue'
 
@@ -301,6 +319,8 @@ const props = defineProps<{
 }>()
 
 const carouselIndex = ref(0)
+const isProcessing = ref(false)
+const showRejectModal = ref(false)
 
 const typeLabels = {
   development: 'Desenvolver',
@@ -438,6 +458,23 @@ const getPriorityClass = (priority: string) => {
     urgent: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
   }
   return classes[priority] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+}
+
+// Approve Service
+const approveService = async () => {
+  isProcessing.value = true
+  try {
+    await router.patch(`/admin/logos/${props.service.id}`, {
+      status: 'completed',
+    }, {
+      preserveState: true,
+      preserveScroll: true,
+    })
+  } catch (error) {
+    console.error('Error approving service:', error)
+  } finally {
+    isProcessing.value = false
+  }
 }
 
 // Funções do carrossel
