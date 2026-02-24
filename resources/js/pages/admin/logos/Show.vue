@@ -466,14 +466,7 @@
             <!-- Aviso Importante -->
             <div class="mb-4 p-4 bg-yellow-500 bg-opacity-20 border border-yellow-500 rounded-lg">
               <p class="text-black text-sm font-semibold">
-                ⚠️ Atenção: Após aprovação, não será possível fazer reajustes. Entendemos que o serviço foi concluído com sucesso.
-              </p>
-            </div>
-
-            <!-- Pergunta de Confirmação -->
-            <div class="mb-6 p-4 bg-neutral-700 bg-opacity-50 rounded-lg border border-neutral-600">
-              <p class="text-black text-sm font-semibold">
-                Você tem certeza que deseja aprovar este serviço e substituir os arquivos de logo da empresa pelos arquivos entregues?
+                Atenção: Após aprovação, não será possível fazer reajustes. Entendemos que o serviço foi concluído com sucesso.
               </p>
             </div>
 
@@ -486,14 +479,14 @@
                 <button
                   @click="replaceCompanyLogos = !replaceCompanyLogos"
                   :class="[
-                    'relative inline-flex h-8 w-16 items-center rounded-full transition-colors',
+                    'relative inline-flex h-6 w-12 items-center rounded-full transition-colors',
                     replaceCompanyLogos ? 'bg-green-600' : 'bg-neutral-600'
                   ]"
                 >
                   <span
                     :class="[
-                      'inline-block h-6 w-6 transform rounded-full bg-white transition-transform',
-                      replaceCompanyLogos ? 'translate-x-9' : 'translate-x-1'
+                      'inline-block h-5 w-5 transform rounded-full bg-white transition-transform',
+                      replaceCompanyLogos ? 'translate-x-6' : 'translate-x-0.5'
                     ]"
                   ></span>
                 </button>
@@ -546,7 +539,7 @@ const activeTab = ref('reference')
 const isProcessing = ref(false)
 const showApprovalForm = ref(false)
 const showApprovalConfirmation = ref(false)
-const replaceCompanyLogos = ref(true)
+const replaceCompanyLogos = ref(false)
 
 const typeLabels = {
   development: 'Desenvolver',
