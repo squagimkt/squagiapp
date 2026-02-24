@@ -110,14 +110,23 @@
         </audio>
       </div>
 
-      <!-- Submit Button -->
-      <button
-        @click="submitRejection"
-        :disabled="isSubmitting || (!rejectionForm.comment_text && !rejectionForm.audio_file)"
-        class="w-full px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        {{ isSubmitting ? 'Enviando...' : 'Enviar Rejeição' }}
-      </button>
+      <!-- Buttons -->
+      <div class="flex gap-2">
+        <button
+          @click="submitRejection"
+          :disabled="isSubmitting || (!rejectionForm.comment_text && !rejectionForm.audio_file)"
+          class="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {{ isSubmitting ? 'Enviando...' : 'Enviar Rejeição' }}
+        </button>
+        <button
+          @click="closeForm"
+          :disabled="isSubmitting"
+          class="px-4 py-2 bg-neutral-600 hover:bg-neutral-700 text-neutral-100 font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Voltar
+        </button>
+      </div>
     </div>
 
     <!-- Show Rejection Form Button -->
@@ -138,6 +147,10 @@ import { router } from '@inertiajs/vue3'
 const props = defineProps<{
   service: any
   comments: any[]
+}>()
+
+const emit = defineEmits<{
+  close: []
 }>()
 
 const showRejectionForm = ref(false)
@@ -237,11 +250,20 @@ const submitRejection = async () => {
       preserveState: true,
       preserveScroll: true,
     })
+    emit('close')
   } catch (error) {
     console.error('Error submitting rejection:', error)
   } finally {
     isSubmitting.value = false
   }
+}
+
+const closeForm = () => {
+  showRejectionForm.value = false
+  rejectionForm.value.comment_text = ''
+  rejectionForm.value.audio_file = null
+  rejectionForm.value.audioPreview = ''
+  emit('close')
 }
 
 onUnmounted(() => {

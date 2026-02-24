@@ -74,24 +74,6 @@
                 </button>
               </div>
             </div>
-
-            <!-- Botões de Ação -->
-            <div class="flex gap-3">
-              <button
-                @click="approveService"
-                :disabled="isProcessing"
-                class="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {{ isProcessing ? 'Processando...' : 'Aprovar' }}
-              </button>
-              <button
-                @click="showRejectModal = true"
-                :disabled="isProcessing"
-                class="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {{ isProcessing ? 'Processando...' : 'Reprovar' }}
-              </button>
-            </div>
           </div>
 
           <!-- Card: Briefing do Logo -->
@@ -297,8 +279,34 @@
             </div>
           </div>
 
+          <!-- Card: Ações de Revisão -->
+          <div v-if="!showApprovalForm" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Revisão do Serviço</h3>
+            <div class="flex gap-3">
+              <button
+                @click="approveService"
+                :disabled="isProcessing"
+                class="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {{ isProcessing ? 'Processando...' : 'Aprovar' }}
+              </button>
+              <button
+                @click="showApprovalForm = true"
+                :disabled="isProcessing"
+                class="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {{ isProcessing ? 'Processando...' : 'Reprovar' }}
+              </button>
+            </div>
+          </div>
+
           <!-- Card: Comentários sobre Rejeições -->
-          <ServiceCommentSection :service="service" :comments="service?.comments || []" />
+          <ServiceCommentSection 
+            v-show="showApprovalForm"
+            :service="service" 
+            :comments="service?.comments || []"
+            @close="showApprovalForm = false"
+          />
         </div>
       </div>
     </section>
@@ -320,7 +328,7 @@ const props = defineProps<{
 
 const carouselIndex = ref(0)
 const isProcessing = ref(false)
-const showRejectModal = ref(false)
+const showApprovalForm = ref(false)
 
 const typeLabels = {
   development: 'Desenvolver',
@@ -466,6 +474,7 @@ const approveService = async () => {
   try {
     await router.patch(`/admin/logos/${props.service.id}`, {
       status: 'completed',
+      completed_at: new Date().toISOString(),
     }, {
       preserveState: true,
       preserveScroll: true,
