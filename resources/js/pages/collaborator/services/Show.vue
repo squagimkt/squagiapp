@@ -336,8 +336,41 @@
             </div>
           </div>
 
-          <!-- Card: Informações do Designer -->
-          <div v-if="service?.collaborator" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+          <!-- Card: Histórico de Rejeição (para Designer) ou Informações do Designer -->
+          <div v-if="service?.collaborator && currentUserId === service.collaborator_id" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Histórico de Rejeições</h3>
+            
+            <div v-if="service?.comments && service.comments.length > 0" class="space-y-4">
+              <div v-for="comment in service.comments" :key="comment.id" class="bg-neutral-700 rounded-lg p-4 border border-neutral-600">
+                <!-- Data e Usuário -->
+                <div class="flex justify-between items-start mb-2">
+                  <p class="text-neutral-400 text-xs font-medium">
+                    {{ comment.user?.name || 'Admin' }}
+                  </p>
+                  <p class="text-neutral-500 text-xs">{{ formatCommentDate(comment.created_at) }}</p>
+                </div>
+
+                <!-- Texto do Comentário -->
+                <div v-if="comment.comment_text" class="mb-3">
+                  <p class="text-neutral-100 text-sm leading-relaxed">{{ comment.comment_text }}</p>
+                </div>
+
+                <!-- Áudio do Comentário -->
+                <div v-if="comment.audio_path" class="mt-3">
+                  <audio controls class="w-full h-8">
+                    <source :src="`/storage/${comment.audio_path}`" type="audio/webm" />
+                    Seu navegador não suporta áudio HTML5.
+                  </audio>
+                </div>
+              </div>
+            </div>
+            <div v-else class="text-neutral-400 text-sm italic">
+              Nenhuma rejeição ainda. Seu trabalho foi aprovado!
+            </div>
+          </div>
+
+          <!-- Card: Informações do Designer (apenas para outros usuários) -->
+          <div v-else-if="service?.collaborator" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h3 class="font-semibold text-neutral-100 mb-4">Informações do Designer</h3>
 
             <div class="space-y-4">
@@ -377,8 +410,11 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Head, Link, router } from '@inertiajs/vue3'
+import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+
+const page = usePage()
+const currentUserId = computed(() => (page.props as any).auth?.user?.id)
 
 const props = defineProps<{
   service: any
@@ -458,6 +494,18 @@ const formatDate = (date: string | null) => {
     year: '2-digit',
     month: '2-digit',
     day: '2-digit',
+  })
+}
+
+const formatCommentDate = (date: string | null) => {
+  if (!date) return '-'
+  const dateObj = new Date(date)
+  return dateObj.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   })
 }
 

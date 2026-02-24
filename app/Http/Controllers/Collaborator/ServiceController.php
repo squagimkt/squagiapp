@@ -112,7 +112,8 @@ class ServiceController extends Controller
             $service->load([
                 'company',
                 'collaborator',
-                'creator'
+                'creator',
+                'comments.user'
             ]);
 
             // Load the logo details separately using the relationship
