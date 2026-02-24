@@ -49,7 +49,7 @@ class DatabaseSeeder extends Seeder
             [
                 'document' => '00.000.000/0001-00',
                 'email' => 'contato@squagi.com.br',
-                'phone' => '+55(31)99999-9999',
+                'phone' => '3199999-9999',
                 'website' => 'https://squagi.com.br',
                 'niche' => 'Tecnologia',
                 'country' => 'BR',

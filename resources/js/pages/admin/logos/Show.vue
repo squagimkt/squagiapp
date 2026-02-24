@@ -19,7 +19,7 @@
             <!-- Dropdown Menu -->
             <div
               v-if="isActionMenuOpen"
-              class="absolute left-0 mt-2 w-48 bg-neutral-800 border border-neutral-700 rounded-lg shadow-lg z-10"
+              class="absolute left-0 mt-2 w-48 bg-neutral-800 border border-neutral-700 rounded-lg shadow-lg z-50"
             >
               <button
                 @click="handleEditService"
