@@ -24,6 +24,7 @@
 - [Funcionalidades](#-funcionalidades-principais)
 - [Instalação](#-instalação-rápida) 
 - [Comandos Úteis](#-comandos-úteis)
+- [Regras de Branches](#-regras-de-branches)
 - [Stack Técnico](#-stack-técnico)
 - [Storage e Upload](#-sistema-de-storage-e-upload)
 - [Testes](#-testes)
@@ -151,6 +152,22 @@ php artisan config:cache              # Cache configuração
 php artisan route:cache               # Cache rotas
 composer install --optimize-autoloader --no-dev
 ```
+
+---
+
+## 🌳 Regras de Branches
+
+```
+main → branch principal (produção)
+staging → homologação (ambiente de testes antes da produção)
+development → desenvolvimento (ambiente de desenvolvimento)
+```
+
+**Fluxo de Desenvolvimento:**
+1. Desenvolva sua feature na branch `development`
+2. Faça PR dos testes finais: `development` → `staging`
+3. Validação e testes em `staging`
+4. Quando validado: `staging` → `main` (produção)
 
 ---
 
