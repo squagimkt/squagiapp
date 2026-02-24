@@ -387,7 +387,11 @@ class LogoController extends Controller
 
             // If service is marked as completed, update logo details too
             if ($request->status === 'completed') {
-                $service->logoDetails()->update(['status' => 'completed']);
+                // Update logo details status and save replace_company_logos preference
+                $service->logoDetails()->update([
+                    'status' => 'completed',
+                    'replace_company_logos' => $request->boolean('replace_company_logos'),
+                ]);
                 $service->update(['completed_at' => now()]);
 
                 // If replace_company_logos is true, copy files to company_logotipos

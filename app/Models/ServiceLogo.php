@@ -38,6 +38,7 @@ class ServiceLogo extends Model
         'brand_identity',
         'vectorized',
         'logo_file',
+        'replace_company_logos',
     ];
 
     protected $casts = [
