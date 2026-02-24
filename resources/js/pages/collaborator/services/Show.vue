@@ -178,6 +178,89 @@
             </div>
           </div>
 
+        </div>
+
+        <!-- Coluna Direita: Informações do Designer -->
+        <div class="space-y-6">
+          <!-- Card: Informações Técnicas -->
+          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Informações Técnicas</h3>
+
+            <div class="space-y-3">
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
+                <p class="text-neutral-100 font-medium">{{ service?.id }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Serviço</p>
+                <p class="text-neutral-100 font-medium">Logotipo</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Tipo</p>
+                <p class="text-neutral-100 font-medium">{{ typeLabels[service?.logo_type] || service?.logo_type }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Status</p>
+                <span :class="['mt-1 inline-block', getStatusClass(service?.logo_status)]">
+                  {{ statusLabels[service?.logo_status] || service?.logo_status }}
+                </span>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Prioridade</p>
+                <span :class="['mt-1 inline-block', getPriorityClass(service?.priority)]">
+                  {{ priorityLabels[service?.priority] || service?.priority }}
+                </span>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Solicitado em</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.created_at) }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Prazo</p>
+                <p :class="['font-medium text-sm mt-1', getTermClass(service?.term)]">
+                  {{ formatTerm(service?.term) }}
+                </p>
+              </div>
+              <div class="pt-2 border-t border-neutral-700">
+                <button
+                  v-if="service?.collaborator_id === null"
+                  @click="startWork"
+                  :disabled="isStartingWork"
+                  class="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {{ isStartingWork ? 'Iniciando...' : 'Começar' }}
+                </button>
+                <button
+                  v-else-if="service?.logo_status === 'rejected'"
+                  @click="adjustWork"
+                  :disabled="isAdjustingWork"
+                  class="w-full px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-black font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {{ isAdjustingWork ? 'Ajustando...' : 'Ajustar' }}
+                </button>
+                <div v-else class="text-neutral-400 text-sm italic">
+                  Trabalho iniciado
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card: Empresa -->
+          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Empresa</h3>
+
+            <div class="space-y-3">
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Nome</p>
+                <p class="text-neutral-100 mt-1">{{ service?.company?.name || '-' }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Telefone</p>
+                <p class="text-neutral-100 mt-1">{{ service?.company?.phone || '-' }}</p>
+              </div>
+            </div>
+          </div>
+
           <!-- Card: Briefing do Logo -->
           <div v-if="hasBriefingData" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h2 class="text-lg font-semibold text-neutral-100 mb-4">Briefing do Logo</h2>
@@ -252,6 +335,41 @@
                 <p class="text-neutral-400 text-sm font-medium">Tipografia</p>
                 <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.typography_style }}</p>
               </div>
+            </div>
+          </div>
+
+          <!-- Card: Histórico de Rejeição -->
+          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Histórico de Rejeições</h3>
+            
+            <div v-if="service?.comments && service.comments.length > 0" class="space-y-4">
+              <div v-for="comment in service.comments" :key="comment.id" class="bg-neutral-700 rounded-lg p-4 border-l-4 border-red-500">
+                <!-- Header with user and date -->
+                <div class="flex items-start justify-between mb-2">
+                  <div>
+                    <p class="text-neutral-100 font-medium text-sm">{{ comment.user?.name || 'Admin' }}</p>
+                    <p class="text-neutral-400 text-xs">{{ formatCommentDate(comment.created_at) }}</p>
+                  </div>
+                </div>
+
+                <!-- Comment Text or Audio -->
+                <div v-if="comment.comment_text" class="text-neutral-100 text-sm leading-relaxed">
+                  {{ comment.comment_text }}
+                </div>
+                <div v-if="comment.audio_path" class="flex items-center gap-2 mt-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" class="w-5 h-5 text-red-400">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5h4V7h2v5h4l-5 5z" />
+                  </svg>
+                  <audio controls class="h-8 flex-1">
+                    <source :src="`/storage/${comment.audio_path}`" type="audio/webm" />
+                    Seu navegador não suporta reprodução de áudio.
+                  </audio>
+                </div>
+              </div>
+            </div>
+
+            <div v-else class="text-neutral-400 text-sm italic">
+              Nenhuma rejeição ainda
             </div>
           </div>
 
@@ -350,231 +468,6 @@
                   {{ isSubmittingDelivery ? 'Enviando...' : 'Enviar' }}
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Coluna Direita: Informações do Designer -->
-        <div class="space-y-6">
-          <!-- Card: Informações Técnicas -->
-          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Informações Técnicas</h3>
-
-            <div class="space-y-3">
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
-                <p class="text-neutral-100 font-medium">{{ service?.id }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Serviço</p>
-                <p class="text-neutral-100 font-medium">Logotipo</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Tipo</p>
-                <p class="text-neutral-100 font-medium">{{ typeLabels[service?.logo_type] || service?.logo_type }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Status</p>
-                <span :class="['mt-1 inline-block', getStatusClass(service?.logo_status)]">
-                  {{ statusLabels[service?.logo_status] || service?.logo_status }}
-                </span>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Prioridade</p>
-                <span :class="['mt-1 inline-block', getPriorityClass(service?.priority)]">
-                  {{ priorityLabels[service?.priority] || service?.priority }}
-                </span>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Solicitado em</p>
-                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.created_at) }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Prazo</p>
-                <p :class="['font-medium text-sm mt-1', getTermClass(service?.term)]">
-                  {{ formatTerm(service?.term) }}
-                </p>
-              </div>
-              <div class="pt-2 border-t border-neutral-700">
-                <button
-                  v-if="service?.collaborator_id === null"
-                  @click="startWork"
-                  :disabled="isStartingWork"
-                  class="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {{ isStartingWork ? 'Iniciando...' : 'Começar' }}
-                </button>
-                <button
-                  v-else-if="service?.logo_status === 'rejected'"
-                  @click="adjustWork"
-                  :disabled="isAdjustingWork"
-                  class="w-full px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-black font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {{ isAdjustingWork ? 'Ajustando...' : 'Ajustar' }}
-                </button>
-                <div v-else class="text-neutral-400 text-sm italic">
-                  Trabalho iniciado
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Card: Solicitante -->
-          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Solicitante</h3>
-
-            <div class="space-y-3">
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Empresa</p>
-                <p class="text-neutral-100 mt-1">{{ service?.company?.name || '-' }}</p>
-              </div>
-              <div v-if="service?.collaborator_id !== null">
-                <p class="text-neutral-400 text-xs font-medium uppercase">Telefone</p>
-                <p class="text-neutral-100 mt-1">{{ service?.company?.phone || '-' }}</p>
-              </div>
-              <div v-else class="text-neutral-500 text-xs italic pt-1">
-                Comunicação apenas via sistema
-              </div>
-            </div>
-          </div>
-
-          <!-- Card: Informações do Designer (sempre mostrar) -->
-          <div v-if="service?.collaborator" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Informações do Designer</h3>
-
-            <div class="space-y-4">
-              <!-- ID -->
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
-                <p class="text-neutral-100 font-medium">{{ service.collaborator.id }}</p>
-              </div>
-
-              <!-- Nome -->
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Designer</p>
-                <p class="text-neutral-100 font-medium">{{ service.collaborator.name }}</p>
-              </div>
-
-              <!-- Separador -->
-              <div class="border-t border-neutral-700"></div>
-
-              <!-- Data de Início -->
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Designer Iniciou</p>
-                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.designer_started_at) }}</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Card: Briefing do Logo -->
-          <div v-if="hasBriefingData" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-6 z-10">
-            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Briefing do Logo</h2>
-
-            <div class="space-y-4">
-              <div v-if="service?.logo_elements">
-                <p class="text-neutral-400 text-sm font-medium">Elementos do Logo</p>
-                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.logo_elements }}</p>
-              </div>
-
-              <div v-if="service?.products_description">
-                <p class="text-neutral-400 text-sm font-medium">Produtos e Serviços</p>
-                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.products_description }}</p>
-              </div>
-
-              <div v-if="service?.long_term_goals">
-                <p class="text-neutral-400 text-sm font-medium">Metas a Longo Prazo</p>
-                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.long_term_goals }}</p>
-              </div>
-
-              <div v-if="service?.logo_reason">
-                <p class="text-neutral-400 text-sm font-medium">Motivo do Logo</p>
-                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.logo_reason }}</p>
-              </div>
-
-              <div v-if="service?.desired_feelings">
-                <p class="text-neutral-400 text-sm font-medium">Sensações e Mensagens</p>
-                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.desired_feelings }}</p>
-              </div>
-
-              <div v-if="service?.main_competitors">
-                <p class="text-neutral-400 text-sm font-medium">Principais Concorrentes</p>
-                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.main_competitors }}</p>
-              </div>
-
-              <div v-if="service?.competitors_differentials">
-                <p class="text-neutral-400 text-sm font-medium">Diferenciais dos Concorrentes</p>
-                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.competitors_differentials }}</p>
-              </div>
-
-              <div v-if="service?.target_audience">
-                <p class="text-neutral-400 text-sm font-medium">Perfil do Público-Alvo</p>
-                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.target_audience }}</p>
-              </div>
-
-              <div v-if="service?.preferred_style">
-                <p class="text-neutral-400 text-sm font-medium">Estilo Preferido</p>
-                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.preferred_style }}</p>
-              </div>
-
-              <div v-if="service?.preferred_colors">
-                <p class="text-neutral-400 text-sm font-medium">Preferência de Cores</p>
-                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.preferred_colors }}</p>
-              </div>
-
-              <div v-if="service?.colors_to_avoid">
-                <p class="text-neutral-400 text-sm font-medium">Cores a Evitar</p>
-                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.colors_to_avoid }}</p>
-              </div>
-
-              <div v-if="service?.inspiring_logos">
-                <p class="text-neutral-400 text-sm font-medium">Logos Inspiradores</p>
-                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.inspiring_logos }}</p>
-              </div>
-
-              <div v-if="service?.inspiring_logos_observations">
-                <p class="text-neutral-400 text-sm font-medium">O que Chamou Atenção</p>
-                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.inspiring_logos_observations }}</p>
-              </div>
-
-              <div v-if="service?.typography_style">
-                <p class="text-neutral-400 text-sm font-medium">Tipografia</p>
-                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.typography_style }}</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Card: Histórico de Rejeição -->
-          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Histórico de Rejeições</h3>
-            
-            <div v-if="service?.comments && service.comments.length > 0" class="space-y-4 mb-4 max-h-96 overflow-y-auto">
-              <div v-for="comment in service.comments" :key="comment.id" class="bg-neutral-700 rounded-lg p-4 border-l-4 border-red-500">
-                <!-- Header with user and date -->
-                <div class="flex items-start justify-between mb-2">
-                  <div>
-                    <p class="text-neutral-100 font-medium text-sm">{{ comment.user?.name || 'Admin' }}</p>
-                    <p class="text-neutral-400 text-xs">{{ formatCommentDate(comment.created_at) }}</p>
-                  </div>
-                </div>
-
-                <!-- Comment Text or Audio -->
-                <div v-if="comment.comment_text" class="text-neutral-100 text-sm leading-relaxed">
-                  {{ comment.comment_text }}
-                </div>
-                <div v-if="comment.audio_path" class="flex items-center gap-2 mt-2">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" class="w-5 h-5 text-red-400">
-                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5h4V7h2v5h4l-5 5z" />
-                  </svg>
-                  <audio controls class="h-8 flex-1">
-                    <source :src="`/storage/${comment.audio_path}`" type="audio/webm" />
-                    Seu navegador não suporta reprodução de áudio.
-                  </audio>
-                </div>
-              </div>
-            </div>
-
-            <div v-else class="text-neutral-400 text-sm italic">
-              Nenhuma rejeição ainda
             </div>
           </div>
         </div>
