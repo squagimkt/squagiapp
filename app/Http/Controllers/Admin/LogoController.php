@@ -379,11 +379,14 @@ class LogoController extends Controller
 
             // If collaborator is being assigned and status is still pending, change to in_progress
             if ($request->collaborator_id && $service->status === 'pending') {
-                $request->merge(['status' => 'in_progress']);
+                $service->update(['status' => 'in_progress']);
                 $service->logoDetails()->update(['status' => 'in_progress']);
             }
 
-            $service->update($request->validated());
+            // Update service status if provided
+            if ($request->status && $request->status !== $service->status) {
+                $service->update(['status' => $request->status]);
+            }
 
             // If service is marked as completed, update logo details too
             if ($request->status === 'completed') {
