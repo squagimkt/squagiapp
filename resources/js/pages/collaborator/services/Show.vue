@@ -18,8 +18,35 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Coluna Esquerda: Preview e Informações Técnicas -->
         <div class="lg:col-span-2 space-y-6">
-          <!-- Card: Arquivos de Referência - Carrosel (apenas quando não há entrega) -->
-          <div v-if="!hasDeliverables && carouselReferences.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+          <!-- Abas para alternar entre Referência e Logotipo -->
+          <div v-if="(carouselReferences.length > 0 || carouselDeliverables.length > 0)" class="flex gap-2 border-b border-neutral-700">
+            <button
+              @click="activeTab = 'reference'"
+              :class="[
+                'px-4 py-3 font-medium text-sm border-b-2 transition-colors',
+                activeTab === 'reference'
+                  ? 'text-blue-400 border-blue-400'
+                  : 'text-neutral-400 border-transparent hover:text-neutral-300'
+              ]"
+            >
+              Referência
+            </button>
+            <button
+              v-if="hasDeliverables"
+              @click="activeTab = 'deliverable'"
+              :class="[
+                'px-4 py-3 font-medium text-sm border-b-2 transition-colors',
+                activeTab === 'deliverable'
+                  ? 'text-blue-400 border-blue-400'
+                  : 'text-neutral-400 border-transparent hover:text-neutral-300'
+              ]"
+            >
+              Logotipo
+            </button>
+          </div>
+
+          <!-- Card: Arquivos de Referência - Carrosel -->
+          <div v-if="activeTab === 'reference' && carouselReferences.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h2 class="text-lg font-semibold text-neutral-100 mb-4">
               {{ service?.logo_type === 'vectorization' ? 'Imagens para Vetorizar' : 'Imagens Entregues' }}
             </h2>
@@ -76,8 +103,8 @@
             </div>
           </div>
 
-          <!-- Card: Logotipo - Carrosel (apenas quando há entrega) -->
-          <div v-if="hasDeliverables && carouselDeliverables.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+          <!-- Card: Logotipo - Carrosel -->
+          <div v-if="activeTab === 'deliverable' && carouselDeliverables.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h2 class="text-lg font-semibold text-neutral-100 mb-4">Logotipo</h2>
             
             <!-- Carrosel Container -->
@@ -482,6 +509,7 @@ const props = defineProps<{
 const carouselIndex = ref(0)
 const carouselReferenceIndex = ref(0)
 const carouselDeliverableIndex = ref(0)
+const activeTab = ref('reference')
 const isStartingWork = ref(false)
 const isAdjustingWork = ref(false)
 const isSubmittingDelivery = ref(false)
