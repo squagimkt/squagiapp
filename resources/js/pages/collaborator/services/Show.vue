@@ -20,36 +20,31 @@
         <div class="lg:col-span-2 space-y-6">
           <!-- Card: Arquivos de Referência - Carrosel -->
           <div v-if="activeTab === 'reference' && carouselReferences.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="text-lg font-semibold text-neutral-100">
-                {{ service?.logo_type === 'vectorization' ? 'Imagens para Vetorizar' : 'Imagens Entregues' }}
-              </h2>
-              <!-- Abas dentro do card -->
-              <div v-if="hasDeliverables && carouselReferences.length > 0" class="flex gap-2">
-                <button
-                  @click="activeTab = 'reference'"
-                  :class="[
-                    'px-3 py-1 text-xs font-medium rounded transition-colors',
-                    activeTab === 'reference'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
-                  ]"
-                >
-                  Referência
-                </button>
-                <button
-                  v-if="hasDeliverables"
-                  @click="activeTab = 'deliverable'"
-                  :class="[
-                    'px-3 py-1 text-xs font-medium rounded transition-colors',
-                    activeTab === 'deliverable'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
-                  ]"
-                >
-                  Logotipo
-                </button>
-              </div>
+            <!-- Abas dentro do card -->
+            <div v-if="hasDeliverables && carouselReferences.length > 0" class="flex gap-2 mb-4">
+              <button
+                @click="activeTab = 'reference'"
+                :class="[
+                  'px-3 py-1 text-xs font-medium rounded transition-colors',
+                  activeTab === 'reference'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
+                ]"
+              >
+                Referência
+              </button>
+              <button
+                v-if="hasDeliverables"
+                @click="activeTab = 'deliverable'"
+                :class="[
+                  'px-3 py-1 text-xs font-medium rounded transition-colors',
+                  activeTab === 'deliverable'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
+                ]"
+              >
+                Logotipo
+              </button>
             </div>
             
             <!-- Carrosel Container -->
@@ -106,34 +101,31 @@
 
           <!-- Card: Logotipo - Carrosel -->
           <div v-if="activeTab === 'deliverable' && carouselDeliverables.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="text-lg font-semibold text-neutral-100">Logotipo</h2>
-              <!-- Abas dentro do card -->
-              <div v-if="hasDeliverables && carouselReferences.length > 0" class="flex gap-2">
-                <button
-                  @click="activeTab = 'reference'"
-                  :class="[
-                    'px-3 py-1 text-xs font-medium rounded transition-colors',
-                    activeTab === 'reference'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
-                  ]"
-                >
-                  Referência
-                </button>
-                <button
-                  v-if="hasDeliverables"
-                  @click="activeTab = 'deliverable'"
-                  :class="[
-                    'px-3 py-1 text-xs font-medium rounded transition-colors',
-                    activeTab === 'deliverable'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
-                  ]"
-                >
-                  Logotipo
-                </button>
-              </div>
+            <!-- Abas dentro do card -->
+            <div v-if="hasDeliverables && carouselReferences.length > 0" class="flex gap-2 mb-4">
+              <button
+                @click="activeTab = 'reference'"
+                :class="[
+                  'px-3 py-1 text-xs font-medium rounded transition-colors',
+                  activeTab === 'reference'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
+                ]"
+              >
+                Referência
+              </button>
+              <button
+                v-if="hasDeliverables"
+                @click="activeTab = 'deliverable'"
+                :class="[
+                  'px-3 py-1 text-xs font-medium rounded transition-colors',
+                  activeTab === 'deliverable'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
+                ]"
+              >
+                Logotipo
+              </button>
             </div>
             
             <!-- Carrosel Container -->
