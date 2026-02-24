@@ -184,6 +184,17 @@ Route::middleware('auth')->group(function () {
     Route::post('/settings/delete-account', App\Http\Controllers\DeleteAccountController::class);
 });
 
+// Collaborator area: services and work pages
+use App\Http\Controllers\Collaborator\ServiceController as CollaboratorServiceController;
+
+Route::prefix('colab')->name('colab.')->middleware(['auth', 'admin_or_colab'])->group(function () {
+    // Services listing
+    Route::get('/services', [CollaboratorServiceController::class, 'index'])->name('services.index');
+    Route::get('/services/{service}', [CollaboratorServiceController::class, 'show'])->name('services.show');
+    Route::post('/services/{service}/assign', [CollaboratorServiceController::class, 'assign'])->name('services.assign');
+    Route::post('/services/{service}/start', [CollaboratorServiceController::class, 'start'])->name('services.start');
+});
+
 // Admin area: companies and users pages
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\CompanyController as AdminCompanyController;

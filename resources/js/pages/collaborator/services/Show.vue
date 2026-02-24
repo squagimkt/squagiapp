@@ -1,0 +1,430 @@
+<template>
+  <AppLayout>
+    <Head :title="`Solicitação de Logo - ${service?.id || 'Carregando...'}`" />
+
+    <section class="p-4 md:p-6">
+      <div class="mb-6 flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-bold text-neutral-100">Solicitação</h1>
+        </div>
+        <Link href="/colab/services"
+          class="px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-100 rounded font-medium text-sm"
+        >
+          ← Voltar
+        </Link>
+      </div>
+
+      <!-- Grid principal -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Coluna Esquerda: Preview e Informações Técnicas -->
+        <div class="lg:col-span-2 space-y-6">
+          <!-- Card: Referências de Arquivo - Carrosel -->
+          <div v-if="referenceFiles.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h2 class="text-lg font-semibold text-neutral-100 mb-4">
+              {{ service?.logo_type === 'vectorization' ? 'Imagem para Vetorizar' : 'Arquivos de Referência' }}
+            </h2>
+            
+            <!-- Carrosel Container -->
+            <div class="relative group">
+              <!-- Imagem/Arquivo Atual -->
+              <div class="bg-neutral-700 rounded-lg overflow-hidden">
+                <div class="block">
+                  <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
+                    <div v-if="isImageFile(referenceFiles[carouselIndex])" class="flex items-center justify-center w-full h-full select-none">
+                      <img 
+                        :src="`/storage/${referenceFiles[carouselIndex]}`" 
+                        :alt="`Referência ${carouselIndex + 1}`" 
+                        class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
+                        @contextmenu.prevent
+                        @dragstart.prevent
+                      />
+                    </div>
+                    <div v-else class="text-center py-16">
+                      <p class="text-neutral-400 text-sm">📄 {{ getFileName(referenceFiles[carouselIndex]) }}</p>
+                      <p class="text-neutral-500 text-xs mt-1">Arquivo</p>
+                    </div>
+                    
+                    <!-- Indicador de slide -->
+                    <div class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
+                      {{ carouselIndex + 1 }} / {{ referenceFiles.length }}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Seta Anterior (Esquerda) -->
+                <button
+                  v-if="referenceFiles.length > 1 && carouselIndex > 0"
+                  @click="previousSlide"
+                  class="absolute left-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                  </svg>
+                </button>
+
+                <!-- Seta Próxima (Direita) -->
+                <button
+                  v-if="referenceFiles.length > 1 && carouselIndex < referenceFiles.length - 1"
+                  @click="nextSlide"
+                  class="absolute right-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5L15.75 12l-7.5 7.5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card: Briefing do Logo -->
+          <div v-if="hasBriefingData" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Briefing do Logo</h2>
+
+            <div class="space-y-4">
+              <div v-if="service?.logo_elements">
+                <p class="text-neutral-400 text-sm font-medium">Elementos do Logo</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.logo_elements }}</p>
+              </div>
+
+              <div v-if="service?.products_description">
+                <p class="text-neutral-400 text-sm font-medium">Produtos e Serviços</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.products_description }}</p>
+              </div>
+
+              <div v-if="service?.long_term_goals">
+                <p class="text-neutral-400 text-sm font-medium">Metas a Longo Prazo</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.long_term_goals }}</p>
+              </div>
+
+              <div v-if="service?.logo_reason">
+                <p class="text-neutral-400 text-sm font-medium">Motivo do Logo</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.logo_reason }}</p>
+              </div>
+
+              <div v-if="service?.desired_feelings">
+                <p class="text-neutral-400 text-sm font-medium">Sensações e Mensagens</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.desired_feelings }}</p>
+              </div>
+
+              <div v-if="service?.main_competitors">
+                <p class="text-neutral-400 text-sm font-medium">Principais Concorrentes</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.main_competitors }}</p>
+              </div>
+
+              <div v-if="service?.competitors_differentials">
+                <p class="text-neutral-400 text-sm font-medium">Diferenciais dos Concorrentes</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.competitors_differentials }}</p>
+              </div>
+
+              <div v-if="service?.target_audience">
+                <p class="text-neutral-400 text-sm font-medium">Perfil do Público-Alvo</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.target_audience }}</p>
+              </div>
+
+              <div v-if="service?.preferred_style">
+                <p class="text-neutral-400 text-sm font-medium">Estilo Preferido</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.preferred_style }}</p>
+              </div>
+
+              <div v-if="service?.preferred_colors">
+                <p class="text-neutral-400 text-sm font-medium">Preferência de Cores</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.preferred_colors }}</p>
+              </div>
+
+              <div v-if="service?.colors_to_avoid">
+                <p class="text-neutral-400 text-sm font-medium">Cores a Evitar</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.colors_to_avoid }}</p>
+              </div>
+
+              <div v-if="service?.inspiring_logos">
+                <p class="text-neutral-400 text-sm font-medium">Logos Inspiradores</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.inspiring_logos }}</p>
+              </div>
+
+              <div v-if="service?.inspiring_logos_observations">
+                <p class="text-neutral-400 text-sm font-medium">O que Chamou Atenção</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.inspiring_logos_observations }}</p>
+              </div>
+
+              <div v-if="service?.typography_style">
+                <p class="text-neutral-400 text-sm font-medium">Tipografia</p>
+                <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.typography_style }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Informações do Designer -->
+        <div class="space-y-6">
+          <!-- Card: Informações Técnicas -->
+          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Informações Técnicas</h3>
+
+            <div class="space-y-3">
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
+                <p class="text-neutral-100 font-medium">{{ service?.id }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Serviço</p>
+                <p class="text-neutral-100 font-medium">Logotipo</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Tipo</p>
+                <p class="text-neutral-100 font-medium">{{ typeLabels[service?.logo_type] || service?.logo_type }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Status</p>
+                <span :class="['mt-1 inline-block', getStatusClass(service?.logo_status)]">
+                  {{ statusLabels[service?.logo_status] || service?.logo_status }}
+                </span>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Prioridade</p>
+                <span :class="['mt-1 inline-block', getPriorityClass(service?.priority)]">
+                  {{ priorityLabels[service?.priority] || service?.priority }}
+                </span>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Solicitado em</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.created_at) }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Prazo</p>
+                <p :class="['font-medium text-sm mt-1', getTermClass(service?.term)]">
+                  {{ formatTerm(service?.term) }}
+                </p>
+              </div>
+              <div class="pt-2 border-t border-neutral-700">
+                <button
+                  v-if="service?.collaborator_id === null"
+                  @click="startWork"
+                  :disabled="isStartingWork"
+                  class="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {{ isStartingWork ? 'Iniciando...' : 'Começar' }}
+                </button>
+                <div v-else class="text-neutral-400 text-sm italic">
+                  Trabalho iniciado
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card: Empresa -->
+          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Empresa</h3>
+
+            <div class="space-y-3">
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Nome</p>
+                <p class="text-neutral-100 mt-1">{{ service?.company?.name || '-' }}</p>
+              </div>
+              <div v-if="service?.collaborator_id !== null">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Telefone</p>
+                <p class="text-neutral-100 mt-1">{{ service?.company?.phone || '-' }}</p>
+              </div>
+              <div v-else class="text-neutral-500 text-xs italic pt-1">
+                Comunicação apenas via sistema
+              </div>
+            </div>
+          </div>
+
+          <!-- Card: Informações do Designer -->
+          <div v-if="service?.collaborator" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Informações do Designer</h3>
+
+            <div class="space-y-4">
+              <!-- ID -->
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
+                <p class="text-neutral-100 font-medium">{{ service.collaborator.id }}</p>
+              </div>
+
+              <!-- Nome -->
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Designer</p>
+                <p class="text-neutral-100 font-medium">{{ service.collaborator.name }}</p>
+              </div>
+
+              <!-- Separador -->
+              <div class="border-t border-neutral-700"></div>
+
+              <!-- Data de Início -->
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Designer Iniciou</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.designer_started_at) }}</p>
+              </div>
+
+              <!-- Data de Conclusão -->
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Designer Concluiu</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.designer_finished_at) || '-' }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </AppLayout>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { Head, Link, router } from '@inertiajs/vue3'
+import AppLayout from '@/Layouts/AppLayout.vue'
+
+const props = defineProps<{
+  service: any
+  statusLabels: Record<string, string>
+  priorityLabels: Record<string, string>
+  logoStatuses: Record<string, string>
+}>()
+
+const carouselIndex = ref(0)
+const isStartingWork = ref(false)
+
+const typeLabels = {
+  development: 'Desenvolver',
+  vectorization: 'Vetorizar',
+}
+
+const referenceFiles = computed(() => {
+  if (!props.service?.reference_file_path) return []
+  try {
+    const parsed = JSON.parse(props.service.reference_file_path)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+})
+
+const hasBriefingData = computed(() => {
+  const fields = [
+    'logo_elements',
+    'products_description',
+    'long_term_goals',
+    'logo_reason',
+    'desired_feelings',
+    'main_competitors',
+    'competitors_differentials',
+    'target_audience',
+    'preferred_style',
+    'preferred_colors',
+    'colors_to_avoid',
+    'inspiring_logos',
+    'inspiring_logos_observations',
+    'typography_style',
+  ]
+  return fields.some(field => props.service?.[field])
+})
+
+const statusLabels = computed(() => props.statusLabels || {})
+const priorityLabels = computed(() => props.priorityLabels || {})
+
+const formatDate = (date: string | null) => {
+  if (!date) return '-'
+  const dateObj = new Date(date)
+  return dateObj.toLocaleDateString('pt-BR', {
+    year: '2-digit',
+    month: '2-digit',
+    day: '2-digit',
+  })
+}
+
+const formatTerm = (term: string | null) => {
+  if (!term) return '-'
+  const termDate = new Date(term)
+  return termDate.toLocaleDateString('pt-BR', {
+    year: '2-digit',
+    month: '2-digit',
+    day: '2-digit',
+  })
+}
+
+const getTermClass = (term: string | null) => {
+  if (!term) return 'text-neutral-400'
+  const termDate = new Date(term)
+  const today = new Date()
+  const diffTime = termDate.getTime() - today.getTime()
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+  
+  if (diffDays < 0) {
+    return 'text-red-400'
+  }
+  if (diffDays <= 2) {
+    return 'text-orange-400'
+  }
+  if (diffDays <= 5) {
+    return 'text-yellow-400'
+  }
+  return 'text-green-400'
+}
+
+const isImageFile = (path: string) => {
+  const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg']
+  return imageExtensions.some(ext => path.toLowerCase().endsWith(ext))
+}
+
+const getFileName = (path: string) => {
+  return path.split('/').pop() || 'arquivo'
+}
+
+const getUserRole = (role: string) => {
+  const roleMap: Record<string, string> = {
+    admin: 'Admin',
+    owner: 'Proprietário',
+    collaborator: 'Colaborador',
+  }
+  return roleMap[role] || role
+}
+
+const getStatusClass = (status: string) => {
+  const classes: Record<string, string> = {
+    pending: 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    in_progress: 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    awaiting_review: 'px-2 py-1 rounded bg-purple-900/50 text-purple-400',
+    rejected: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    completed: 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+  }
+  return classes[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+}
+
+const getPriorityClass = (priority: string) => {
+  const classes: Record<string, string> = {
+    low: 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    medium: 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    high: 'px-2 py-1 rounded bg-orange-900/50 text-orange-400',
+    urgent: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+  }
+  return classes[priority] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+}
+
+// Funções do carrossel
+const nextSlide = () => {
+  if (carouselIndex.value < referenceFiles.value.length - 1) {
+    carouselIndex.value++
+  }
+}
+
+const previousSlide = () => {
+  if (carouselIndex.value > 0) {
+    carouselIndex.value--
+  }
+}
+
+// Iniciar trabalho
+const startWork = async () => {
+  isStartingWork.value = true
+  try {
+    await router.post(`/colab/services/${props.service.id}/start`, {}, {
+      preserveState: true,
+      preserveScroll: true,
+    })
+  } catch (error) {
+    console.error('Error starting work:', error)
+  } finally {
+    isStartingWork.value = false
+  }
+}
+</script>

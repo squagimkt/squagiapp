@@ -1,0 +1,271 @@
+<?php
+
+namespace App\Http\Controllers\Collaborator;
+
+use App\Http\Controllers\Controller;
+use App\Models\Service;
+use App\Models\ServiceLogo;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class ServiceController extends Controller
+{
+    /**
+     * Display a listing of services for the collaborator
+     */
+    public function index(Request $request)
+    {
+        try {
+            $userId = auth()->id();
+            $perPage = $request->get('perPage', 25);
+            $search = $request->get('q', '');
+            $statusFilter = $request->get('status', '');
+            $priorityFilter = $request->get('priority', '');
+
+            // Base query: Get services where:
+            // 1. The collaborator is assigned (collaborator_id matches user)
+            // OR
+            // 2. No collaborator is assigned AND status is pending
+            $query = ServiceLogo::with([
+                'service.company',
+                'service.collaborator',
+                'service.creator'
+            ])
+            ->whereHas('service', function ($subQuery) use ($userId) {
+                $subQuery->where('type', 'logo')
+                    ->where(function ($query) use ($userId) {
+                        $query->where('collaborator_id', $userId)
+                            ->orWhere(function ($q) {
+                                $q->whereNull('collaborator_id')
+                                    ->where('status', 'pending');
+                            });
+                    });
+            });
+
+            // Apply search filter
+            if ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->whereHas('service.company', function ($sq) use ($search) {
+                        $sq->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('service.collaborator', function ($sq) use ($search) {
+                        $sq->where('name', 'like', "%{$search}%");
+                    });
+                });
+            }
+
+            // Apply status filter
+            if ($statusFilter) {
+                $query->where('status', $statusFilter);
+            }
+
+            // Apply priority filter
+            if ($priorityFilter) {
+                $query->whereHas('service', function ($q) use ($priorityFilter) {
+                    $q->where('priority', $priorityFilter);
+                });
+            }
+
+            // Calculate statistics before paginating
+            $allLogos = (clone $query)->get();
+            $statistics = [
+                'total' => $allLogos->count(),
+                'pending' => $allLogos->filter(fn($l) => $l->status == 'pending')->count(),
+                'in_progress' => $allLogos->filter(fn($l) => $l->status == 'in_progress')->count(),
+                'awaiting_review' => $allLogos->filter(fn($l) => $l->status == 'awaiting_review')->count(),
+                'rejected' => $allLogos->filter(fn($l) => $l->status == 'rejected')->count(),
+                'completed' => $allLogos->filter(fn($l) => $l->status == 'completed')->count(),
+            ];
+
+            // Paginate
+            $services = $query->paginate($perPage)->appends($request->all());
+
+            return Inertia::render('collaborator/services/Index', [
+                'services' => $services,
+                'filters' => [
+                    'perPage' => $perPage,
+                    'q' => $search,
+                    'status' => $statusFilter,
+                    'priority' => $priorityFilter,
+                ],
+                'statistics' => $statistics,
+            ]);
+        } catch (\Throwable $exception) {
+            \Log::error('CollaboratorServiceController@index - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ]);
+            throw $exception;
+        }
+    }
+
+    /**
+     * Show a specific service
+     */
+    public function show(Service $service)
+    {
+        try {
+            $userId = auth()->id();
+
+            // Load relationships first
+            $service->load([
+                'company',
+                'collaborator',
+                'creator'
+            ]);
+
+            // Load the logo details separately using the relationship
+            $logoDetails = $service->logoDetails()->first();
+
+            // Check if user can view this service
+            // Check if service has a logo (type = 'logo') and user has access
+            if ($service->type !== 'logo') {
+                abort(403, 'Este serviço não é um logotipo.');
+            }
+
+            if ($logoDetails) {
+                // Check access based on logo details status
+                if ($logoDetails->status === 'pending' && $service->collaborator_id === null) {
+                    // Unassigned pending logo - collaborator can view
+                } elseif ($service->collaborator_id === $userId) {
+                    // Assigned to current user - can view
+                } else {
+                    abort(403, 'Acesso negado.');
+                }
+
+                // Merge logo details into service
+                $service->logo_elements = $logoDetails->logo_elements;
+                $service->products_description = $logoDetails->products_description;
+                $service->long_term_goals = $logoDetails->long_term_goals;
+                $service->logo_reason = $logoDetails->logo_reason;
+                $service->desired_feelings = $logoDetails->desired_feelings;
+                $service->main_competitors = $logoDetails->main_competitors;
+                $service->competitors_differentials = $logoDetails->competitors_differentials;
+                $service->target_audience = $logoDetails->target_audience;
+                $service->preferred_style = $logoDetails->preferred_style;
+                $service->preferred_colors = $logoDetails->preferred_colors;
+                $service->colors_to_avoid = $logoDetails->colors_to_avoid;
+                $service->inspiring_logos = $logoDetails->inspiring_logos;
+                $service->inspiring_logos_observations = $logoDetails->inspiring_logos_observations;
+                $service->typography_style = $logoDetails->typography_style;
+                $service->reference_file_path = $logoDetails->reference_file_path;
+                $service->logo_type = $logoDetails->type;
+                $service->logo_status = $logoDetails->status;
+                $service->priority = $logoDetails->priority;
+            } else {
+                abort(404, 'Detalhes do logotipo não encontrados.');
+            }
+
+            return Inertia::render('collaborator/services/Show', [
+                'service' => $service,
+                'statusLabels' => [
+                    'pending' => 'Pendente',
+                    'in_progress' => 'Em Andamento',
+                    'awaiting_review' => 'Aguardando Avaliação',
+                    'rejected' => 'Reprovado',
+                    'completed' => 'Concluído',
+                ],
+                'priorityLabels' => [
+                    'low' => 'Baixa',
+                    'medium' => 'Média',
+                    'high' => 'Alta',
+                    'urgent' => 'Urgente',
+                ],
+                'logoStatuses' => [
+                    'pending' => 'Pendente',
+                    'in_progress' => 'Em Andamento',
+                    'awaiting_review' => 'Aguardando Avaliação',
+                    'rejected' => 'Reprovado',
+                    'completed' => 'Concluído',
+                ],
+            ]);
+        } catch (\Throwable $exception) {
+            \Log::error('CollaboratorServiceController@show - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+                'trace' => $exception->getTraceAsString(),
+            ]);
+            throw $exception;
+        }
+    }
+
+    /**
+     * Assign service to the current collaborator
+     */
+    public function assign(Service $service)
+    {
+        $userId = auth()->id();
+
+        // Can only assign if no collaborator is assigned and status is pending
+        if ($service->collaborator_id !== null || $service->status !== 'pending') {
+            return redirect()->back()
+                ->with('error', 'Este serviço não está disponível para atribuição.');
+        }
+
+        $service->update([
+            'collaborator_id' => $userId,
+        ]);
+
+        // Update logo details status to in_progress
+        $service->logoDetails()->update([
+            'status' => 'in_progress',
+        ]);
+
+        return redirect()->back()
+            ->with('success', 'Serviço atribuído com sucesso!');
+    }
+
+    /**
+     * Start work on a service (create work session)
+     */
+    public function start(Service $service)
+    {
+        try {
+            $userId = auth()->id();
+
+            // Check if user can start this service
+            if ($service->type !== 'logo') {
+                return redirect()->back()
+                    ->with('error', 'Este serviço não é um logotipo.');
+            }
+
+            $logoDetails = $service->logoDetails()->first();
+            if (!$logoDetails) {
+                return redirect()->back()
+                    ->with('error', 'Detalhes do logotipo não encontrados.');
+            }
+
+            // Can only start if unassigned pending or assigned to current user
+            if ($logoDetails->status === 'pending' && $service->collaborator_id === null) {
+                // Unassigned pending - can start and assign
+                $service->update(['collaborator_id' => $userId]);
+                $logoDetails->update(['status' => 'in_progress']);
+            } elseif ($service->collaborator_id === $userId && $logoDetails->status === 'pending') {
+                // Already assigned to user - just update status
+                $logoDetails->update(['status' => 'in_progress']);
+            } else {
+                return redirect()->back()
+                    ->with('error', 'Este serviço não pode ser iniciado.');
+            }
+
+            // Create work session
+            $workSession = $service->workSessions()->create([
+                'started_at' => now(),
+            ]);
+
+            return redirect()->back()
+                ->with('success', 'Trabalho iniciado com sucesso!');
+        } catch (\Throwable $exception) {
+            \Log::error('CollaboratorServiceController@start - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+                'trace' => $exception->getTraceAsString(),
+            ]);
+            return redirect()->back()
+                ->with('error', 'Erro ao iniciar trabalho. Tente novamente.');
+        }
+    }
+}
