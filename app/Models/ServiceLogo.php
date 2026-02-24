@@ -31,6 +31,13 @@ class ServiceLogo extends Model
         'inspiring_logos_observations',
         'typography_style',
         'reference_file_path',
+        'favicon',
+        'colorida',
+        'branca',
+        'preto_branco',
+        'identidade_logo',
+        'vetorizada',
+        'arquivo_logo',
     ];
 
     protected $casts = [
