@@ -252,7 +252,7 @@ class ServiceController extends Controller
 
             // Create work session
             $workSession = $service->workSessions()->create([
-                'started_at' => now(),
+                'collaborator_id' => $userId,
             ]);
 
             return redirect()->back()
