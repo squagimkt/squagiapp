@@ -270,6 +270,61 @@ class ServiceController extends Controller
     }
 
     /**
+     * Adjust work on a rejected service (create new work session)
+     */
+    public function adjust(Service $service)
+    {
+        try {
+            $userId = auth()->id();
+
+            // Check if user can adjust this service
+            if ($service->type !== 'logo') {
+                return redirect()->back()
+                    ->with('error', 'Este serviço não é um logotipo.');
+            }
+
+            if ($service->collaborator_id !== $userId) {
+                return redirect()->back()
+                    ->with('error', 'Você não tem permissão para ajustar este serviço.');
+            }
+
+            $logoDetails = $service->logoDetails()->first();
+            if (!$logoDetails) {
+                return redirect()->back()
+                    ->with('error', 'Detalhes do logotipo não encontrados.');
+            }
+
+            // Only allow adjust if service was rejected
+            if ($logoDetails->status !== 'rejected') {
+                return redirect()->back()
+                    ->with('error', 'Este serviço não foi rejeitado.');
+            }
+
+            // Update logo details status back to in_progress
+            $logoDetails->update([
+                'status' => 'in_progress',
+            ]);
+
+            // Create new work session for this adjustment
+            $workSession = $service->workSessions()->create([
+                'collaborator_id' => $userId,
+            ]);
+
+            return redirect()->back()
+                ->with('success', 'Ajustes liberados! Você pode reenviar os arquivos.');
+        } catch (\Throwable $exception) {
+            \Log::error('CollaboratorServiceController@adjust - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+                'trace' => $exception->getTraceAsString(),
+            ]);
+            return redirect()->back()
+                ->with('error', 'Erro ao liberar ajustes. Tente novamente.');
+        }
+    }
+
+    /**
      * Upload file for service delivery (colorida, white, etc)
      */
     public function uploadFile(Service $service, Request $request)

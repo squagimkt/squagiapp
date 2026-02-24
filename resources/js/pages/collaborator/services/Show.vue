@@ -302,6 +302,14 @@
                 >
                   {{ isStartingWork ? 'Iniciando...' : 'Começar' }}
                 </button>
+                <button
+                  v-else-if="service?.logo_status === 'rejected'"
+                  @click="adjustWork"
+                  :disabled="isAdjustingWork"
+                  class="w-full px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-black font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {{ isAdjustingWork ? 'Ajustando...' : 'Ajustar' }}
+                </button>
                 <div v-else class="text-neutral-400 text-sm italic">
                   Trabalho iniciado
                 </div>
@@ -381,6 +389,7 @@ const props = defineProps<{
 
 const carouselIndex = ref(0)
 const isStartingWork = ref(false)
+const isAdjustingWork = ref(false)
 const isSubmittingDelivery = ref(false)
 
 const typeLabels = {
@@ -545,6 +554,21 @@ const startWork = async () => {
     console.error('Error starting work:', error)
   } finally {
     isStartingWork.value = false
+  }
+}
+
+// Ajustar trabalho rejeitado
+const adjustWork = async () => {
+  isAdjustingWork.value = true
+  try {
+    await router.post(`/colab/services/${props.service.id}/adjust`, {}, {
+      preserveState: true,
+      preserveScroll: true,
+    })
+  } catch (error) {
+    console.error('Error adjusting work:', error)
+  } finally {
+    isAdjustingWork.value = false
   }
 }
 
