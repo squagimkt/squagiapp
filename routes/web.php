@@ -194,6 +194,7 @@ Route::prefix('colab')->name('colab.')->middleware(['auth', 'admin_or_colab'])->
     Route::post('/services/{service}/assign', [CollaboratorServiceController::class, 'assign'])->name('services.assign');
     Route::post('/services/{service}/start', [CollaboratorServiceController::class, 'start'])->name('services.start');
     Route::post('/services/{service}/upload-file', [CollaboratorServiceController::class, 'uploadFile'])->name('services.upload-file');
+    Route::post('/services/{service}/submit-delivery', [CollaboratorServiceController::class, 'submitDelivery'])->name('services.submit-delivery');
 });
 
 // Admin area: companies and users pages

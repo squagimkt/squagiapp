@@ -237,6 +237,17 @@
                   <p v-if="service?.logo_file" class="text-green-400 text-xs mt-1">✓ Enviado</p>
                 </div>
               </template>
+
+              <!-- Botão Submeter Entrega -->
+              <div class="pt-4 border-t border-neutral-700">
+                <button
+                  @click="submitDelivery"
+                  :disabled="isSubmittingDelivery"
+                  class="w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {{ isSubmittingDelivery ? 'Enviando...' : 'Submeter Entrega' }}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -370,6 +381,7 @@ const props = defineProps<{
 
 const carouselIndex = ref(0)
 const isStartingWork = ref(false)
+const isSubmittingDelivery = ref(false)
 
 const typeLabels = {
   development: 'Desenvolver',
@@ -556,6 +568,21 @@ const handleFileUpload = async (fieldName: string, event: Event) => {
     })
   } catch (error) {
     console.error('Error uploading file:', error)
+  }
+}
+
+// Submeter Entrega
+const submitDelivery = async () => {
+  isSubmittingDelivery.value = true
+  try {
+    await router.post(`/colab/services/${props.service.id}/submit-delivery`, {}, {
+      preserveState: true,
+      preserveScroll: true,
+    })
+  } catch (error) {
+    console.error('Error submitting delivery:', error)
+  } finally {
+    isSubmittingDelivery.value = false
   }
 }
 </script>

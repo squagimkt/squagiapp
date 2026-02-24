@@ -318,4 +318,49 @@ class ServiceController extends Controller
             return redirect()->back()
                 ->with('error', 'Erro ao enviar arquivo. Tente novamente.');
         }
-    }}
+    }
+
+    /**
+     * Submit delivery - Change service_logos status from in_progress to awaiting_review
+     */
+    public function submitDelivery(Request $request, Service $service)
+    {
+        try {
+            // Check if user is the collaborator assigned to this service
+            if ($service->collaborator_id !== auth()->id()) {
+                return redirect()->back()
+                    ->with('error', 'Você não tem permissão para submeter esta entrega.');
+            }
+
+            // Get the service logo
+            $logoDetails = ServiceLogo::where('service_id', $service->id)->first();
+            
+            if (!$logoDetails) {
+                return redirect()->back()
+                    ->with('error', 'Detalhes da logo não encontrados.');
+            }
+
+            // Update status to awaiting_review
+            $logoDetails->update([
+                'status' => 'awaiting_review',
+            ]);
+
+            // Update service status
+            $service->update([
+                'logo_status' => 'awaiting_review',
+            ]);
+
+            return redirect()->back()
+                ->with('success', 'Entrega submetida com sucesso! Aguardando revisão do cliente.');
+        } catch (\Throwable $exception) {
+            \Log::error('CollaboratorServiceController@submitDelivery - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+                'trace' => $exception->getTraceAsString(),
+            ]);
+            return redirect()->back()
+                ->with('error', 'Erro ao submeter entrega. Tente novamente.');
+        }
+    }
+}
