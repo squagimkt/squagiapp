@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\User;
 use App\Http\Requests\StoreServiceLogoRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class LogoController extends Controller
@@ -408,38 +409,69 @@ class LogoController extends Controller
                             ['company_id' => $service->company_id]
                         );
 
-                        // Map and copy files from service_logos to company_logotipos
-                        $updateData = [];
+                        // Base path for company logos in storage
+                        $companyLogoPath = "logos/companies/{$service->company_id}";
                         
-                        if (!empty($logoDetails->favicon)) {
-                            $updateData['favicon'] = $logoDetails->favicon;
-                        }
-                        if (!empty($logoDetails->colored)) {
-                            $updateData['colored'] = $logoDetails->colored;
-                        }
-                        if (!empty($logoDetails->white)) {
-                            $updateData['white'] = $logoDetails->white;
-                        }
-                        if (!empty($logoDetails->black_white)) {
-                            $updateData['black_white'] = $logoDetails->black_white;
-                        }
-                        if (!empty($logoDetails->brand_identity)) {
-                            $updateData['brand_identity'] = $logoDetails->brand_identity;
-                        }
-                        if (!empty($logoDetails->vectorized)) {
-                            $updateData['vectorized'] = $logoDetails->vectorized;
-                        }
-                        if (!empty($logoDetails->logo_file)) {
-                            $updateData['logo_file'] = $logoDetails->logo_file;
+                        // Ensure the directory exists
+                        if (!Storage::disk('public')->exists($companyLogoPath)) {
+                            Storage::disk('public')->makeDirectory($companyLogoPath);
                         }
 
-                        // Update company logo only if there are files to copy
+                        // Map of service_logos fields to company_logotipos fields
+                        $fileFields = [
+                            'favicon' => 'favicon',
+                            'colored' => 'colored',
+                            'white' => 'white',
+                            'black_white' => 'black_white',
+                            'brand_identity' => 'brand_identity',
+                            'vectorized' => 'vectorized',
+                            'logo_file' => 'logo_file',
+                        ];
+
+                        // Copy files and update paths
+                        $updateData = [];
+                        $copiedFiles = [];
+
+                        foreach ($fileFields as $serviceField => $companyField) {
+                            if (!empty($logoDetails->{$serviceField})) {
+                                $sourcePath = $logoDetails->{$serviceField};
+                                
+                                // Check if source file exists
+                                if (Storage::disk('public')->exists($sourcePath)) {
+                                    // Get filename from source path
+                                    $fileName = basename($sourcePath);
+                                    $destPath = "{$companyLogoPath}/{$fileName}";
+                                    
+                                    // Copy file to company logos directory
+                                    Storage::disk('public')->copy($sourcePath, $destPath);
+                                    
+                                    // Update with new path
+                                    $updateData[$companyField] = $destPath;
+                                    $copiedFiles[$serviceField] = $destPath;
+                                    
+                                    \Log::info("File copied for {$serviceField}", [
+                                        'from' => $sourcePath,
+                                        'to' => $destPath,
+                                        'exists' => true,
+                                    ]);
+                                } else {
+                                    // File doesn't exist, just use the path as is
+                                    $updateData[$companyField] = $logoDetails->{$serviceField};
+                                    \Log::warning("Source file not found", [
+                                        'field' => $serviceField,
+                                        'path' => $sourcePath,
+                                    ]);
+                                }
+                            }
+                        }
+
+                        // Update company logo with new file paths
                         if (!empty($updateData)) {
                             $companyLogo->update($updateData);
-                            \Log::info('Company logo files updated', [
+                            \Log::info('Company logo files copied and saved', [
                                 'service_id' => $service->id,
                                 'company_id' => $service->company_id,
-                                'fields_copied' => array_keys($updateData),
+                                'files_copied' => $copiedFiles,
                             ]);
                         }
                     }
