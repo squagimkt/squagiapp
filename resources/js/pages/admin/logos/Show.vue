@@ -278,6 +278,9 @@
               </div>
             </div>
           </div>
+
+          <!-- Card: Comentários sobre Rejeições -->
+          <ServiceCommentSection :service="service" :comments="service?.comments || []" />
         </div>
       </div>
     </section>
@@ -288,6 +291,7 @@
 import { computed, ref } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import ServiceCommentSection from '@/components/ServiceCommentSection.vue'
 
 const props = defineProps<{
   service: any

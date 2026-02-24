@@ -235,7 +235,8 @@ class LogoController extends Controller
                 'collaborator',
                 'creator',
                 'logoDetails',
-                'workSessions'
+                'workSessions',
+                'comments.user'
             ]);
 
             // Get logo details from service_logos table
@@ -381,5 +382,63 @@ class LogoController extends Controller
 
         return redirect()->back()
             ->with('success', 'Solicitação de logo atualizada com sucesso!');
+    }
+
+    /**
+     * Reject a service with comment (text or audio)
+     */
+    public function reject(Request $request, Service $service)
+    {
+        try {
+            // Validate - either comment_text or audio_file, but not both
+            $request->validate([
+                'comment_text' => 'nullable|string|max:5000',
+                'audio_file' => 'nullable|file|mimes:webm,mp3,wav,m4a|max:10240', // 10MB max
+            ]);
+
+            // Check that at least one is provided
+            if (!$request->comment_text && !$request->file('audio_file')) {
+                return redirect()->back()
+                    ->with('error', 'Envie um comentário em texto ou um áudio.');
+            }
+
+            // Check that NOT both are provided
+            if ($request->comment_text && $request->file('audio_file')) {
+                return redirect()->back()
+                    ->with('error', 'Envie apenas texto OR áudio, não ambos.');
+            }
+
+            $audioPath = null;
+
+            // Handle audio upload
+            if ($request->file('audio_file')) {
+                $audioFile = $request->file('audio_file');
+                $audioPath = $audioFile->store("services/{$service->id}/comments", 'public');
+            }
+
+            // Create comment
+            \App\Models\ServiceComment::create([
+                'service_id' => $service->id,
+                'user_id' => auth()->id(),
+                'comment_text' => $request->comment_text,
+                'audio_path' => $audioPath,
+            ]);
+
+            // Update service status to rejected
+            $service->update(['logo_status' => 'rejected']);
+            $service->logoDetails()->update(['status' => 'rejected']);
+
+            return redirect()->back()
+                ->with('success', 'Serviço rejeitado com novo comentário enviado!');
+        } catch (\Throwable $exception) {
+            \Log::error('LogoController@reject - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+                'trace' => $exception->getTraceAsString(),
+            ]);
+            return redirect()->back()
+                ->with('error', 'Erro ao rejeitar serviço. Tente novamente.');
+        }
     }
 }

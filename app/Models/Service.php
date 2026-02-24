@@ -69,6 +69,14 @@ class Service extends Model
     }
 
     /**
+     * Get all comments for this service (ordered by oldest first)
+     */
+    public function comments()
+    {
+        return $this->hasMany(ServiceComment::class, 'service_id')->orderBy('created_at', 'asc');
+    }
+
+    /**
      * Scope to filter by status
      */
     public function scopeByStatus($query, $status)
