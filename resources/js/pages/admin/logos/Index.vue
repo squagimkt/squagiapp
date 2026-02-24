@@ -2,9 +2,9 @@
   <AppLayout>
     <Head title="Solicitações de Logo" />
 
-    <section class="px-4 md:px-6 pt-0 pb-4 md:pb-6">
+    <section class="px-8 md:px-12 pt-6 md:pt-8 pb-4 md:pb-6">
       <div class="flex items-center justify-between mb-5">
-        <h1 class="text-lg font-semibold text-white truncate mb-1 pt-1">Logotipo</h1>
+        <h1 class="text-2xl font-bold text-neutral-100">Logotipo</h1>
         <div class="flex gap-3">
           <button 
             @click="showStatistics = !showStatistics" 
