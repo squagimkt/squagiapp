@@ -14,6 +14,7 @@ class ServiceWorkSession extends Model
         'collaborator_id',
         'created_at',
         'completed_at',
+        'hours_worked',
     ];
 
     protected $casts = [
@@ -47,7 +48,7 @@ class ServiceWorkSession extends Model
             return null;
         }
 
-        return $this->completed_at->diffInMinutes($this->created_at);
+        return abs($this->completed_at->diffInMinutes($this->created_at));
     }
 
     /**
@@ -69,5 +70,21 @@ class ServiceWorkSession extends Model
         }
 
         return "{$mins}m";
+    }
+
+    /**
+     * Calculate and return hours_worked in format "HH:MM"
+     */
+    public function calculateHoursWorked()
+    {
+        if (!$this->completed_at) {
+            return null;
+        }
+
+        $totalMinutes = abs($this->completed_at->diffInMinutes($this->created_at));
+        $hours = intval($totalMinutes / 60);
+        $minutes = $totalMinutes % 60;
+
+        return sprintf('%d:%02d', $hours, $minutes);
     }
 }

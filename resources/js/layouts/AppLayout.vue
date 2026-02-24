@@ -126,7 +126,7 @@
       'w-full max-w-full overflow-x-hidden',
       isOpen ? 'md:ml-64' : 'md:ml-0'
     ]">
-      <div class="bg-[#0a0a0a] min-h-[calc(100vh-3.5rem)] p-3 sm:p-4 md:p-8 text-white">
+      <div class="bg-[#0a0a0a] max-h-[calc(100vh-3.5rem)] overflow-y-auto p-3 sm:p-4 md:p-8 text-white">
         <slot />
       </div>
     </div>

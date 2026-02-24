@@ -274,6 +274,11 @@ class LogoController extends Controller
                 $service->logo_file = $logoDetails->logo_file;
             }
 
+            // Get designer completion info from latest work session
+            $lastSession = $logoDetails->getLastWorkSession();
+            $service->designer_completed_at = $lastSession ? $lastSession->completed_at : null;
+            $service->hours_worked = $logoDetails->calculateTotalHoursWorked();
+
             return Inertia::render('admin/logos/Show', [
                 'service' => $service,
                 'statusLabels' => [

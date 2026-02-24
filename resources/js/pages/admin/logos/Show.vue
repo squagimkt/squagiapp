@@ -4,13 +4,67 @@
 
     <section class="p-4 md:p-6">
       <div class="mb-6 flex items-center justify-between">
-        <div>
+        <div class="flex items-center gap-0">
+          <!-- Menu de Ações -->
+          <div class="relative">
+            <button
+              @click="isActionMenuOpen = !isActionMenuOpen"
+              class="text-neutral-400 transition-colors p-2 rounded-lg"
+              title="Mais opções"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 12.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 18.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5Z" />
+              </svg>
+            </button>
+            <!-- Dropdown Menu -->
+            <div
+              v-if="isActionMenuOpen"
+              class="absolute left-0 mt-2 w-48 bg-neutral-800 border border-neutral-700 rounded-lg shadow-lg z-10"
+            >
+              <button
+                @click="handleEditService"
+                class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors first:rounded-t-lg flex items-center gap-2"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 9.75a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+                </svg>
+                Editar
+              </button>
+              <button
+                @click="handleDuplicateService"
+                class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors flex items-center gap-2"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-.621-.504-1.125-1.125-1.125H9.375c-.621 0-1.125.504-1.125 1.125v5.375c0 .621.504 1.125 1.125 1.125z" />
+                </svg>
+                Duplicar
+              </button>
+              <button
+                @click="handleDownloadFiles"
+                class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors flex items-center gap-2"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M7.5 12l4.72-4.72a.75.75 0 011.06 0l4.72 4.72m-6-6v12" />
+                </svg>
+                Baixar Arquivos
+              </button>
+              <button
+                @click="handleDeleteService"
+                class="w-full text-left px-4 py-2 text-red-400 hover:bg-red-900/20 transition-colors last:rounded-b-lg flex items-center gap-2"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 2.991a1.125 1.125 0 00-1.06-.814h-7.2a1.125 1.125 0 00-1.06.814l-.822 12.844m13.24-3.06a2.25 2.25 0 00-2.25-2.25H7.5a2.25 2.25 0 00-2.25 2.25m13.5 0a2.25 2.25 0 01-2.25 2.25H7.5a2.25 2.25 0 01-2.25-2.25" />
+                </svg>
+                Deletar
+              </button>
+            </div>
+          </div>
           <h1 class="text-2xl font-bold text-neutral-100">Solicitação</h1>
         </div>
-        <Link href="/admin/logos"
-          class="px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-100 rounded font-medium text-sm"
-        >
-          ← Voltar
+        <Link href="/admin/logos" class="text-neutral-400 hover:text-neutral-100 transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" class="w-6 h-6">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
         </Link>
       </div>
 
@@ -19,7 +73,7 @@
         <!-- Coluna Esquerda: Preview e Informações Técnicas -->
         <div class="lg:col-span-2 space-y-6">
           <!-- Card: Arquivos de Referência - Carrosel -->
-          <div v-if="activeTab === 'reference' && referenceFiles.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+          <div v-if="activeTab === 'reference' && referenceFiles.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
             <!-- Abas dentro do card -->
             <div v-if="hasDeliverables && referenceFiles.length > 0" class="flex gap-2 mb-4">
               <button
@@ -100,7 +154,7 @@
           </div>
 
           <!-- Card: Logotipo - Carrosel -->
-          <div v-if="activeTab === 'deliverable' && carouselDeliverables.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+          <div v-if="activeTab === 'deliverable' && carouselDeliverables.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
             <!-- Abas dentro do card -->
             <div v-if="hasDeliverables && referenceFiles.length > 0" class="flex gap-2 mb-4">
               <button
@@ -179,9 +233,139 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- Coluna Direita: Informações do Designer -->
+        <div class="space-y-6">
+          <!-- Card: Informações Técnicas -->
+          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Informações Técnicas</h3>
+
+            <div class="space-y-3">
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
+                <p class="text-neutral-100 font-medium">#{{ service?.id }} Designer</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Serviço</p>
+                <p class="text-neutral-100 font-medium">Logotipo</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Tipo</p>
+                <p class="text-neutral-100 font-medium">{{ typeLabels[service?.logo_type] || service?.logo_type }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Status</p>
+                <span :class="['mt-1 inline-block', getStatusClass(service?.logo_status)]">
+                  {{ statusLabels[service?.logo_status] || service?.logo_status }}
+                </span>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Prioridade</p>
+                <span :class="['mt-1 inline-block', getPriorityClass(service?.priority)]">
+                  {{ priorityLabels[service?.priority] || service?.priority }}
+                </span>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Solicitado em</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.created_at) }}</p>
+              </div>
+              <div v-if="service?.logo_status !== 'completed'">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Atualizado em</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.updated_at) }}</p>
+              </div>
+              <div v-if="service?.logo_status !== 'completed'">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Prazo</p>
+                <p :class="['font-medium text-sm mt-1', getTermClass(service?.term)]">
+                  {{ formatTerm(service?.term) }}
+                </p>
+              </div>
+              <div v-if="service?.logo_status === 'completed'">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Concluído</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.completed_at) }}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card: Solicitante -->
+          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Solicitante</h3>
+
+            <div class="space-y-4">
+              <!-- Seção Empresa -->
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Empresa</p>
+                <div v-if="service?.company" class="mt-2 space-y-2">
+                  <div>
+                    <p class="text-neutral-400 text-xs uppercase">Nome</p>
+                    <p class="text-neutral-100">#{{ service.company.id }} {{ service.company.name }}</p>
+                  </div>
+                  <div>
+                    <p class="text-neutral-400 text-xs uppercase">Telefone</p>
+                    <p class="text-neutral-100">{{ service.company.phone || '-' }}</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Separador -->
+              <div class="border-t border-neutral-700"></div>
+
+              <!-- Seção Solicitante -->
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Usuário</p>
+                <div v-if="service?.creator" class="mt-2 space-y-2">
+                  <div>
+                    <p class="text-neutral-400 text-xs uppercase">Nome</p>
+                    <p class="text-neutral-100">#{{ service.creator.id }} {{ service.creator.name }} <span class="text-neutral-500">({{ getUserRole(service.creator.role) }})</span></p>
+                  </div>
+                  <div>
+                    <p class="text-neutral-400 text-xs uppercase">Telefone</p>
+                    <p class="text-neutral-100">{{ service.creator.phone || '-' }}</p>
+                  </div>
+                </div>
+                <div v-else class="text-neutral-400 italic text-sm">
+                  Informação não disponível
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card: Informações do Designer -->
+          <div v-if="service?.collaborator" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Informações do Designer</h3>
+
+            <div class="space-y-4">
+              <!-- ID e Nome do Designer -->
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Designer</p>
+                <p class="text-neutral-100 font-medium">#{{ service.collaborator.id }} {{ service.collaborator.name }}</p>
+              </div>
+
+              <!-- Separador -->
+              <div class="border-t border-neutral-700"></div>
+
+              <!-- Data de Início -->
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Designer Iniciou</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(designerStartedAt) }}</p>
+              </div>
+
+              <!-- Data de Conclusão -->
+              <div v-if="service?.logo_status === 'completed'">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Designer Concluiu</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.designer_completed_at) || '-' }}</p>
+              </div>
+
+              <!-- Horas Trabalhadas -->
+              <div v-if="service?.logo_status === 'completed'">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Horas Trabalhadas</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ service?.hours_worked || '-' }}</p>
+              </div>
+            </div>
+          </div>
 
           <!-- Card: Briefing do Logo -->
-          <div v-if="hasBriefingData" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+          <div v-if="hasBriefingData" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-6 z-10">
             <h2 class="text-lg font-semibold text-neutral-100 mb-4">Briefing do Logo</h2>
 
             <div class="space-y-4">
@@ -253,132 +437,6 @@
               <div v-if="service?.typography_style">
                 <p class="text-neutral-400 text-sm font-medium">Tipografia</p>
                 <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.typography_style }}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Coluna Direita: Informações do Designer -->
-        <div class="space-y-6">
-          <!-- Card: Informações Técnicas -->
-          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Informações Técnicas</h3>
-
-            <div class="space-y-3">
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
-                <p class="text-neutral-100 font-medium">{{ service?.id }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Serviço</p>
-                <p class="text-neutral-100 font-medium">Logotipo</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Tipo</p>
-                <p class="text-neutral-100 font-medium">{{ typeLabels[service?.logo_type] || service?.logo_type }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Status</p>
-                <span :class="['mt-1 inline-block', getStatusClass(service?.logo_status)]">
-                  {{ statusLabels[service?.logo_status] || service?.logo_status }}
-                </span>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Prioridade</p>
-                <span :class="['mt-1 inline-block', getPriorityClass(service?.priority)]">
-                  {{ priorityLabels[service?.priority] || service?.priority }}
-                </span>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Solicitado em</p>
-                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.created_at) }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Atualizado em</p>
-                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.updated_at) }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Prazo</p>
-                <p :class="['font-medium text-sm mt-1', getTermClass(service?.term)]">
-                  {{ formatTerm(service?.term) }}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Card: Solicitante -->
-          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Solicitante</h3>
-
-            <div class="space-y-4">
-              <!-- Seção Empresa -->
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Empresa</p>
-                <div v-if="service?.company" class="mt-2 space-y-2">
-                  <div>
-                    <p class="text-neutral-400 text-xs uppercase">Nome</p>
-                    <p class="text-neutral-100">{{ service.company.name }}</p>
-                  </div>
-                  <div>
-                    <p class="text-neutral-400 text-xs uppercase">Telefone</p>
-                    <p class="text-neutral-100">{{ service.company.phone || '-' }}</p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Separador -->
-              <div class="border-t border-neutral-700"></div>
-
-              <!-- Seção Solicitante -->
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Usuário</p>
-                <div v-if="service?.creator" class="mt-2 space-y-2">
-                  <div>
-                    <p class="text-neutral-400 text-xs uppercase">Nome</p>
-                    <p class="text-neutral-100">{{ service.creator.name }} <span class="text-neutral-500">({{ getUserRole(service.creator.role) }})</span></p>
-                  </div>
-                  <div>
-                    <p class="text-neutral-400 text-xs uppercase">Telefone</p>
-                    <p class="text-neutral-100">{{ service.creator.phone || '-' }}</p>
-                  </div>
-                </div>
-                <div v-else class="text-neutral-400 italic text-sm">
-                  Informação não disponível
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Card: Informações do Designer -->
-          <div v-if="service?.collaborator" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Informações do Designer</h3>
-
-            <div class="space-y-4">
-              <!-- ID -->
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
-                <p class="text-neutral-100 font-medium">{{ service.collaborator.id }}</p>
-              </div>
-
-              <!-- Nome -->
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Designer</p>
-                <p class="text-neutral-100 font-medium">{{ service.collaborator.name }}</p>
-              </div>
-
-              <!-- Separador -->
-              <div class="border-t border-neutral-700"></div>
-
-              <!-- Data de Início -->
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Designer Iniciou</p>
-                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(designerStartedAt) }}</p>
-              </div>
-
-              <!-- Data de Conclusão -->
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Designer Concluiu</p>
-                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.designer_finished_at) || '-' }}</p>
               </div>
             </div>
           </div>
@@ -540,6 +598,7 @@ const isProcessing = ref(false)
 const showApprovalForm = ref(false)
 const showApprovalConfirmation = ref(false)
 const replaceCompanyLogos = ref(false)
+const isActionMenuOpen = ref(false)
 
 const typeLabels = {
   development: 'Desenvolver',
@@ -774,5 +833,35 @@ const previousDeliverableSlide = () => {
   if (carouselDeliverableIndex.value > 0) {
     carouselDeliverableIndex.value--
   }
+}
+
+// Ações do Menu
+const handleEditService = () => {
+  isActionMenuOpen.value = false
+  router.visit(`/admin/logos/${props.service.id}/edit`)
+}
+
+const handleDuplicateService = () => {
+  isActionMenuOpen.value = false
+  router.post(`/admin/logos/${props.service.id}/duplicate`, {}, {
+    preserveState: true,
+    preserveScroll: true,
+  })
+}
+
+const handleDeleteService = () => {
+  if (confirm('Tem certeza que deseja deletar esta solicitação?')) {
+    isActionMenuOpen.value = false
+    router.delete(`/admin/logos/${props.service.id}`, {
+      preserveState: true,
+      preserveScroll: true,
+    })
+  }
+}
+
+const handleDownloadFiles = () => {
+  isActionMenuOpen.value = false
+  // Implementar download dos arquivos entregues
+  console.log('Baixando arquivos...')
 }
 </script>
