@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen flex bg-[#121212]">
+  <div class="flex h-screen bg-[#121212]">
     <!-- Header fixo -->
     <header class="fixed top-0 left-0 right-0 h-14 bg-[#121212] border-b border-neutral-800/50 z-50 flex items-center justify-between px-3 sm:px-4">
       <div class="flex items-center gap-3 sm:gap-4">
@@ -127,11 +127,10 @@
     <div :class="[
       'flex-1 min-w-0 pt-14 transition-all duration-200',
       'w-full max-w-full overflow-x-hidden overflow-y-auto',
+      'bg-[#0a0a0a] text-white',
       isOpen ? 'md:ml-64' : 'md:ml-0'
     ]">
-      <div class="bg-[#0a0a0a] min-h-[calc(100vh-3.5rem)] p-3 sm:p-4 md:p-8 text-white">
-        <slot />
-      </div>
+      <slot />
     </div>
 
   </div>
