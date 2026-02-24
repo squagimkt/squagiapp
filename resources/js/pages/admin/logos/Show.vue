@@ -431,7 +431,7 @@
           </div>
 
           <!-- Card: Ações de Revisão -->
-          <div v-if="!showApprovalForm && (!service?.comments || service.comments.length === 0)" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+          <div v-if="!showApprovalForm && service?.logo_status === 'awaiting_review'" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h3 class="font-semibold text-neutral-100 mb-4">Revisão do Serviço</h3>
             <div class="flex gap-3">
               <button
