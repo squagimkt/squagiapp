@@ -268,7 +268,7 @@
               <!-- Data de Início -->
               <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">Designer Iniciou</p>
-                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.designer_started_at) }}</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(designerStartedAt) }}</p>
               </div>
 
               <!-- Data de Conclusão -->
@@ -331,6 +331,23 @@ const hasBriefingData = computed(() => {
     'typography_style',
   ]
   return fields.some(field => props.service?.[field])
+})
+
+// Get oldest work session created_at for the designer
+const designerStartedAt = computed(() => {
+  if (!props.service?.work_sessions || props.service.work_sessions.length === 0) {
+    return props.service?.designer_started_at || null
+  }
+  
+  const sessions = props.service.work_sessions
+  const oldestSession = sessions.reduce((oldest: any, session: any) => {
+    if (!oldest) return session
+    const oldestDate = new Date(oldest.created_at).getTime()
+    const sessionDate = new Date(session.created_at).getTime()
+    return sessionDate < oldestDate ? session : oldest
+  })
+  
+  return oldestSession?.created_at || props.service?.designer_started_at || null
 })
 
 const statusLabels = computed(() => props.statusLabels || {})

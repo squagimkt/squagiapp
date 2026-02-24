@@ -234,7 +234,8 @@ class LogoController extends Controller
                 'company',
                 'collaborator',
                 'creator',
-                'logoDetails'
+                'logoDetails',
+                'workSessions'
             ]);
 
             // Get logo details from service_logos table
