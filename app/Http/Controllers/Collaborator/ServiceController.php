@@ -268,4 +268,54 @@ class ServiceController extends Controller
                 ->with('error', 'Erro ao iniciar trabalho. Tente novamente.');
         }
     }
-}
+
+    /**
+     * Upload file for service delivery (colorida, white, etc)
+     */
+    public function uploadFile(Service $service, Request $request)
+    {
+        try {
+            $userId = auth()->id();
+
+            // Check permissions
+            if ($service->collaborator_id !== $userId) {
+                return redirect()->back()
+                    ->with('error', 'Você não tem permissão para editar este serviço.');
+            }
+
+            // Get logo details
+            $logoDetails = $service->logoDetails()->first();
+            if (!$logoDetails) {
+                return redirect()->back()
+                    ->with('error', 'Detalhes do logotipo não encontrados.');
+            }
+
+            // Allowed fields for upload
+            $allowedFields = ['favicon', 'colored', 'white', 'black_white', 'brand_identity', 'vectorized', 'logo_file'];
+            
+            foreach ($allowedFields as $field) {
+                if ($request->hasFile($field)) {
+                    // Store the file
+                    $file = $request->file($field);
+                    $path = $file->store("services/{$service->id}", 'public');
+                    
+                    // Update the database
+                    $logoDetails->update([
+                        $field => $path,
+                    ]);
+                }
+            }
+
+            return redirect()->back()
+                ->with('success', 'Arquivo enviado com sucesso!');
+        } catch (\Throwable $exception) {
+            \Log::error('CollaboratorServiceController@uploadFile - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+                'trace' => $exception->getTraceAsString(),
+            ]);
+            return redirect()->back()
+                ->with('error', 'Erro ao enviar arquivo. Tente novamente.');
+        }
+    }}

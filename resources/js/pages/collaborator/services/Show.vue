@@ -19,9 +19,9 @@
         <!-- Coluna Esquerda: Preview e Informações Técnicas -->
         <div class="lg:col-span-2 space-y-6">
           <!-- Card: Referências de Arquivo - Carrosel -->
-          <div v-if="referenceFiles.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+          <div v-if="carouselFiles.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h2 class="text-lg font-semibold text-neutral-100 mb-4">
-              {{ service?.logo_type === 'vectorization' ? 'Imagem para Vetorizar' : 'Arquivos de Referência' }}
+              {{ service?.logo_type === 'vectorization' ? 'Imagens para Vetorizar' : 'Imagens Entregues' }}
             </h2>
             
             <!-- Carrosel Container -->
@@ -30,30 +30,30 @@
               <div class="bg-neutral-700 rounded-lg overflow-hidden">
                 <div class="block">
                   <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
-                    <div v-if="isImageFile(referenceFiles[carouselIndex])" class="flex items-center justify-center w-full h-full select-none">
+                    <div v-if="isImageFile(carouselFiles[carouselIndex])" class="flex items-center justify-center w-full h-full select-none">
                       <img 
-                        :src="`/storage/${referenceFiles[carouselIndex]}`" 
-                        :alt="`Referência ${carouselIndex + 1}`" 
+                        :src="`/storage/${carouselFiles[carouselIndex]}`" 
+                        :alt="`Imagem ${carouselIndex + 1}`" 
                         class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
                         @contextmenu.prevent
                         @dragstart.prevent
                       />
                     </div>
                     <div v-else class="text-center py-16">
-                      <p class="text-neutral-400 text-sm">📄 {{ getFileName(referenceFiles[carouselIndex]) }}</p>
+                      <p class="text-neutral-400 text-sm">📄 {{ getFileName(carouselFiles[carouselIndex]) }}</p>
                       <p class="text-neutral-500 text-xs mt-1">Arquivo</p>
                     </div>
                     
                     <!-- Indicador de slide -->
                     <div class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
-                      {{ carouselIndex + 1 }} / {{ referenceFiles.length }}
+                      {{ carouselIndex + 1 }} / {{ carouselFiles.length }}
                     </div>
                   </div>
                 </div>
 
                 <!-- Seta Anterior (Esquerda) -->
                 <button
-                  v-if="referenceFiles.length > 1 && carouselIndex > 0"
+                  v-if="carouselFiles.length > 1 && carouselIndex > 0"
                   @click="previousSlide"
                   class="absolute left-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
                 >
@@ -64,7 +64,7 @@
 
                 <!-- Seta Próxima (Direita) -->
                 <button
-                  v-if="referenceFiles.length > 1 && carouselIndex < referenceFiles.length - 1"
+                  v-if="carouselFiles.length > 1 && carouselIndex < carouselFiles.length - 1"
                   @click="nextSlide"
                   class="absolute right-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
                 >
@@ -150,6 +150,93 @@
                 <p class="text-neutral-400 text-sm font-medium">Tipografia</p>
                 <p class="text-neutral-100 mt-2 text-sm leading-relaxed">{{ service.typography_style }}</p>
               </div>
+            </div>
+          </div>
+
+          <!-- Card: Upload de Arquivos (Entrega) - Aparece quando Em Andamento -->
+          <div v-if="service?.logo_status === 'in_progress'" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h2 class="text-lg font-semibold text-neutral-100 mb-4">
+              {{ service?.logo_type === 'vectorization' ? 'Entrega - Vetorização' : 'Entrega - Desenvolvimento' }}
+            </h2>
+
+            <div class="space-y-4">
+              <!-- VETORIZAÇÃO: colored, white, black_white, vectorized, logo_file -->
+              <template v-if="service?.logo_type === 'vectorization'">
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Colorida *</label>
+                  <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp" @change="handleFileUpload('colored', $event)" />
+                  <p v-if="service?.colored" class="text-green-400 text-xs mt-1">✓ Enviado</p>
+                </div>
+
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Branca *</label>
+                  <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp" @change="handleFileUpload('white', $event)" />
+                  <p v-if="service?.white" class="text-green-400 text-xs mt-1">✓ Enviado</p>
+                </div>
+
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Preto e Branco *</label>
+                  <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp" @change="handleFileUpload('black_white', $event)" />
+                  <p v-if="service?.black_white" class="text-green-400 text-xs mt-1">✓ Enviado</p>
+                </div>
+
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Vetorizada (PDF) *</label>
+                  <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".pdf" @change="handleFileUpload('vectorized', $event)" />
+                  <p v-if="service?.vectorized" class="text-green-400 text-xs mt-1">✓ Enviado</p>
+                </div>
+
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">Arquivo de Trabalho (CDR, PSD, AI)</label>
+                  <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".cdr,.psd,.ai" @change="handleFileUpload('logo_file', $event)" />
+                  <p v-if="service?.logo_file" class="text-green-400 text-xs mt-1">✓ Enviado</p>
+                </div>
+              </template>
+
+              <!-- DESENVOLVIMENTO: favicon, colored, white, black_white, brand_identity, vectorized, logo_file -->
+              <template v-else>
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">Favicon *</label>
+                  <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp,.svg" @change="handleFileUpload('favicon', $event)" />
+                  <p v-if="service?.favicon" class="text-green-400 text-xs mt-1">✓ Enviado</p>
+                </div>
+
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Colorida *</label>
+                  <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp" @change="handleFileUpload('colored', $event)" />
+                  <p v-if="service?.colored" class="text-green-400 text-xs mt-1">✓ Enviado</p>
+                </div>
+
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Branca *</label>
+                  <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp" @change="handleFileUpload('white', $event)" />
+                  <p v-if="service?.white" class="text-green-400 text-xs mt-1">✓ Enviado</p>
+                </div>
+
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Preto e Branco *</label>
+                  <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp" @change="handleFileUpload('black_white', $event)" />
+                  <p v-if="service?.black_white" class="text-green-400 text-xs mt-1">✓ Enviado</p>
+                </div>
+
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">Identidade de Logo</label>
+                  <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".pdf,.png,.jpg,.jpeg,.webp" @change="handleFileUpload('brand_identity', $event)" />
+                  <p v-if="service?.brand_identity" class="text-green-400 text-xs mt-1">✓ Enviado</p>
+                </div>
+
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Vetorizada (PDF)</label>
+                  <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".pdf" @change="handleFileUpload('vectorized', $event)" />
+                  <p v-if="service?.vectorized" class="text-green-400 text-xs mt-1">✓ Enviado</p>
+                </div>
+
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">Arquivo de Trabalho (CDR, PSD, AI)</label>
+                  <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".cdr,.psd,.ai" @change="handleFileUpload('logo_file', $event)" />
+                  <p v-if="service?.logo_file" class="text-green-400 text-xs mt-1">✓ Enviado</p>
+                </div>
+              </template>
             </div>
           </div>
         </div>
@@ -319,6 +406,27 @@ const hasBriefingData = computed(() => {
   return fields.some(field => props.service?.[field])
 })
 
+// Carrosel Files: Mostra arquivos entregues (colored/white) ou referência se vazio
+const carouselFiles = computed(() => {
+  const deliverables = []
+  
+  // Se houver colored ou white, retorna esses arquivos
+  if (props.service?.colored) {
+    deliverables.push(props.service.colored)
+  }
+  if (props.service?.white) {
+    deliverables.push(props.service.white)
+  }
+  
+  // Se houver arquivos entregues, retorna-os
+  if (deliverables.length > 0) {
+    return deliverables
+  }
+  
+  // Caso contrário, retorna arquivos de referência
+  return referenceFiles.value
+})
+
 const statusLabels = computed(() => props.statusLabels || {})
 const priorityLabels = computed(() => props.priorityLabels || {})
 
@@ -402,7 +510,7 @@ const getPriorityClass = (priority: string) => {
 
 // Funções do carrossel
 const nextSlide = () => {
-  if (carouselIndex.value < referenceFiles.value.length - 1) {
+  if (carouselIndex.value < carouselFiles.value.length - 1) {
     carouselIndex.value++
   }
 }
@@ -425,6 +533,29 @@ const startWork = async () => {
     console.error('Error starting work:', error)
   } finally {
     isStartingWork.value = false
+  }
+}
+
+// Carregar e enviar arquivo
+const handleFileUpload = async (fieldName: string, event: Event) => {
+  const target = event.target as HTMLInputElement
+  const file = target.files?.[0]
+  
+  if (!file) return
+  
+  const formData = new FormData()
+  formData.append(fieldName, file)
+  
+  try {
+    await router.post(`/colab/services/${props.service.id}/upload-file`, formData as any, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+      preserveState: true,
+      preserveScroll: true,
+    })
+  } catch (error) {
+    console.error('Error uploading file:', error)
   }
 }
 </script>
