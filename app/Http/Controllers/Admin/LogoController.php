@@ -415,22 +415,22 @@ class LogoController extends Controller
                             $updateData['favicon'] = $logoDetails->favicon;
                         }
                         if (!empty($logoDetails->colored)) {
-                            $updateData['colorida'] = $logoDetails->colored;
+                            $updateData['colored'] = $logoDetails->colored;
                         }
                         if (!empty($logoDetails->white)) {
-                            $updateData['branca'] = $logoDetails->white;
+                            $updateData['white'] = $logoDetails->white;
                         }
                         if (!empty($logoDetails->black_white)) {
-                            $updateData['preto_branco'] = $logoDetails->black_white;
+                            $updateData['black_white'] = $logoDetails->black_white;
                         }
                         if (!empty($logoDetails->brand_identity)) {
-                            $updateData['identidade_logo'] = $logoDetails->brand_identity;
+                            $updateData['brand_identity'] = $logoDetails->brand_identity;
                         }
                         if (!empty($logoDetails->vectorized)) {
-                            $updateData['vetorizada'] = $logoDetails->vectorized;
+                            $updateData['vectorized'] = $logoDetails->vectorized;
                         }
                         if (!empty($logoDetails->logo_file)) {
-                            $updateData['arquivo_logo'] = $logoDetails->logo_file;
+                            $updateData['logo_file'] = $logoDetails->logo_file;
                         }
 
                         // Update company logo only if there are files to copy
