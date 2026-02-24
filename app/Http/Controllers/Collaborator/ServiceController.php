@@ -154,6 +154,14 @@ class ServiceController extends Controller
                 $service->logo_type = $logoDetails->type;
                 $service->logo_status = $logoDetails->status;
                 $service->priority = $logoDetails->priority;
+                // Adicionar campos de entrega
+                $service->colored = $logoDetails->colored;
+                $service->white = $logoDetails->white;
+                $service->black_white = $logoDetails->black_white;
+                $service->favicon = $logoDetails->favicon;
+                $service->brand_identity = $logoDetails->brand_identity;
+                $service->vectorized = $logoDetails->vectorized;
+                $service->logo_file = $logoDetails->logo_file;
             } else {
                 abort(404, 'Detalhes do logotipo não encontrados.');
             }
