@@ -350,6 +350,19 @@ class ServiceController extends Controller
                 'logo_status' => 'awaiting_review',
             ]);
 
+            // Fill completed_at in service_work_sessions for this collaborator and service
+            $workSession = \DB::table('service_work_sessions')
+                ->where('service_id', $service->id)
+                ->where('collaborator_id', auth()->id())
+                ->whereNull('completed_at')
+                ->first();
+
+            if ($workSession) {
+                \DB::table('service_work_sessions')
+                    ->where('id', $workSession->id)
+                    ->update(['completed_at' => now()]);
+            }
+
             return redirect()->back()
                 ->with('success', 'Entrega realizada com sucesso! Aguardando revisão do cliente.');
         } catch (\Throwable $exception) {
