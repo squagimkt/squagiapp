@@ -19,7 +19,7 @@
         <!-- Coluna Esquerda: Preview e Informações Técnicas -->
         <div class="lg:col-span-2 space-y-6">
           <!-- Card: Arquivos de Referência - Carrosel -->
-          <div v-if="activeTab === 'reference' && carouselReferences.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+          <div v-if="activeTab === 'reference' && carouselReferences.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
             <!-- Abas dentro do card -->
             <div v-if="hasDeliverables && carouselReferences.length > 0" class="flex gap-2 mb-4">
               <button
@@ -100,7 +100,7 @@
           </div>
 
           <!-- Card: Logotipo - Carrosel -->
-          <div v-if="activeTab === 'deliverable' && carouselDeliverables.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+          <div v-if="activeTab === 'deliverable' && carouselDeliverables.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
             <!-- Abas dentro do card -->
             <div v-if="hasDeliverables && carouselReferences.length > 0" class="flex gap-2 mb-4">
               <button
