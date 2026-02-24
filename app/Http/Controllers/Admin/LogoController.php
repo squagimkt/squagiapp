@@ -410,7 +410,7 @@ class LogoController extends Controller
                         );
 
                         // Base path for company logos in storage
-                        $companyLogoPath = "logos/companies/{$service->company_id}";
+                        $companyLogoPath = "logos/company_{$service->company_id}";
                         
                         // Ensure the directory exists
                         if (!Storage::disk('public')->exists($companyLogoPath)) {
