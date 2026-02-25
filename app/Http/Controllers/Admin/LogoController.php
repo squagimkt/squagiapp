@@ -233,7 +233,12 @@ class LogoController extends Controller
         try {
             // Load relationships
             $service->load([
-                'company',
+                'company.colors',
+                'company.fonts',
+                'company.socials',
+                'company.site',
+                'company.logo',
+                'company.logotipos',
                 'collaborator',
                 'creator',
                 'logoDetails',

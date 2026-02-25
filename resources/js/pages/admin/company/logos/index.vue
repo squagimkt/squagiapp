@@ -73,7 +73,7 @@
                   <div class="flex-1 min-w-0">
                     <img 
                       :src="`/storage/${currentLogos.colored}`" 
-                      alt="Logo Colorida"
+                      alt="Logo Oficial"
                       class="max-h-40 max-w-xs object-contain rounded cursor-pointer hover:opacity-80 transition-opacity"
                       @click="openImageInNewTab(currentLogos.colored)"
                       title="Clique para abrir em nova aba"
@@ -113,7 +113,7 @@
                   <div class="flex-1 min-w-0">
                     <img 
                       :src="`/storage/${currentLogos.white}`" 
-                      alt="Logo Branca"
+                      alt="Logo Branco"
                       class="max-h-40 max-w-xs object-contain rounded cursor-pointer hover:opacity-80 transition-opacity"
                       @click="openImageInNewTab(currentLogos.white)"
                       title="Clique para abrir em nova aba"
@@ -439,7 +439,6 @@ const submitForm = async () => {
       formData,
       {
         headers: {
-          'Content-Type': 'multipart/form-data',
           'X-CSRF-TOKEN': page.props.csrf_token,
         },
       }

@@ -133,13 +133,23 @@ class Company extends Model
     }
 
     /**
+     * Get the logotipos (logos) for this company
+     * 
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne
+     */
+    public function logotipos(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(CompanyLogo::class);
+    }
+
+    /**
      * Get all social media links for this company
      * 
-     * @return HasMany
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne
      */
-    public function socials(): HasMany
+    public function socials(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
-        return $this->hasMany(CompanySocial::class);
+        return $this->hasOne(CompanySocial::class);
     }
 
     /**

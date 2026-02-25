@@ -110,7 +110,12 @@ class ServiceController extends Controller
 
             // Load relationships first
             $service->load([
-                'company',
+                'company.colors',
+                'company.fonts',
+                'company.socials',
+                'company.site',
+                'company.logo',
+                'company.logotipos',
                 'collaborator',
                 'creator',
                 'comments.user'
@@ -249,10 +254,11 @@ class ServiceController extends Controller
             // Can only start if unassigned pending or assigned to current user
             if ($logoDetails->status === 'pending' && $service->collaborator_id === null) {
                 // Unassigned pending - can start and assign
-                $service->update(['collaborator_id' => $userId]);
+                $service->update(['collaborator_id' => $userId, 'status' => 'in_progress']);
                 $logoDetails->update(['status' => 'in_progress']);
             } elseif ($service->collaborator_id === $userId && $logoDetails->status === 'pending') {
                 // Already assigned to user - just update status
+                $service->update(['status' => 'in_progress']);
                 $logoDetails->update(['status' => 'in_progress']);
             } else {
                 return redirect()->back()
