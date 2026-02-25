@@ -65,7 +65,7 @@ class ScheduledWebhookService
             
             // Disparar evento único com todas as faturas
             $this->dispatcher->dispatchBatch(
-                'reminder',
+                'invoice',
                 'invoice',
                 null, // Sem ID específico
                 $payload
@@ -141,7 +141,7 @@ class ScheduledWebhookService
             
             // Disparar evento único com todos os orçamentos
             $this->dispatcher->dispatchBatch(
-                'reminder',
+                'estimate',
                 'estimate',
                 null, // Sem ID específico
                 $payload
@@ -213,11 +213,11 @@ class ScheduledWebhookService
         
         return $invoices->map(function ($invoice) use ($today) {
             $daysUntilExpiry = $invoice->duedate->diffInDays($today);
-            $invoiceData = WebhookDispatcher::buildInvoiceExpiringPayload($invoice, $daysUntilExpiry, 'reminder');
+            $invoiceData = WebhookDispatcher::buildInvoiceExpiringPayload($invoice, $daysUntilExpiry, 'invoice');
             
             return [
                 'invoice' => $invoiceData,
-                'event' => 'reminder',
+                'event' => 'invoice',
                 'entity_type' => 'invoice',
             ];
         })->toArray();
@@ -234,11 +234,11 @@ class ScheduledWebhookService
         
         return $estimates->map(function ($estimate) use ($today) {
             $daysUntilExpiry = $estimate->duedate->diffInDays($today);
-            $estimateData = WebhookDispatcher::buildEstimateExpiringPayload($estimate, $daysUntilExpiry, 'reminder');
+            $estimateData = WebhookDispatcher::buildEstimateExpiringPayload($estimate, $daysUntilExpiry, 'estimate');
             
             return [
                 'estimate' => $estimateData,
-                'event' => 'reminder',
+                'event' => 'estimate',
                 'entity_type' => 'estimate',
             ];
         })->toArray();

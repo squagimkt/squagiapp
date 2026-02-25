@@ -27,6 +27,8 @@ class SendRemindersCommand extends Command
             // Obter a data/hora atual
             $now = Carbon::now();
             
+            $this->info("🔍 Verificando lembretes às {$now}");
+            
             // Buscar lembretes não enviados que devem ser disparados
             // Cobrindo:
             // 1. Lembretes que já passou a hora (minutos anteriores/iguais de hoje)
@@ -36,24 +38,32 @@ class SendRemindersCommand extends Command
                 ->get();
 
             if ($reminders->isEmpty()) {
+                $this->info('✅ Nenhum lembrete para enviar no momento');
                 Log::debug('Nenhum lembrete para enviar no momento');
                 return self::SUCCESS;
             }
+
+            $this->info("📌 Encontrados {$reminders->count()} lembretes para enviar");
 
             $sentCount = 0;
 
             foreach ($reminders as $reminder) {
                 try {
+                    $this->info("  ► Processando reminder #{$reminder->id}...");
+                    
                     // Preparar dados do lembrete
                     $payload = $this->buildReminderPayload($reminder);
 
                     if ($payload === null) {
+                        $this->warn("    ⚠️ Não foi possível construir payload");
                         Log::warning('Não foi possível construir payload para reminder', [
                             'reminder_id' => $reminder->id,
                         ]);
                         continue;
                     }
 
+                    $this->info("    🚀 Disparando webhook...");
+                    
                     // Disparar webhook
                     $this->dispatcher->dispatch(
                         'reminder.sent',
@@ -66,6 +76,7 @@ class SendRemindersCommand extends Command
                     $reminder->update(['sent' => true]);
                     $sentCount++;
 
+                    $this->info("    ✅ Lembrete #{$reminder->id} enviado!");
                     Log::info('✅ Lembrete enviado com sucesso', [
                         'reminder_id' => $reminder->id,
                         'lead_id' => $reminder->lead_id,
@@ -74,6 +85,7 @@ class SendRemindersCommand extends Command
                     ]);
 
                 } catch (\Exception $e) {
+                    $this->error("    ❌ Erro: {$e->getMessage()}");
                     Log::error('❌ Erro ao enviar lembrete', [
                         'reminder_id' => $reminder->id,
                         'error' => $e->getMessage(),
@@ -81,10 +93,12 @@ class SendRemindersCommand extends Command
                 }
             }
 
+            $this->info("📊 Resumo: {$sentCount}/{$reminders->count()} lembretes enviados com sucesso");
             Log::info("✅ Lembretes enviados: {$sentCount}/{$reminders->count()}");
             return self::SUCCESS;
 
         } catch (\Exception $e) {
+            $this->error("❌ Erro crítico: {$e->getMessage()}");
             Log::error('❌ Erro no comando de lembretes', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),

@@ -60,7 +60,17 @@ Route::get('/cron/index', function () {
             \Illuminate\Support\Facades\Log::error('❌ Erro ao atualizar orçamentos: ' . $e->getMessage());
         }
         
-        // 5. Webhooks - Executar apenas às 10:00
+        // 5. Enviar Lembretes - A cada minuto
+        try {
+            \Illuminate\Support\Facades\Artisan::call('reminders:send');
+            $output['reminders:send'] = 'OK';
+            \Illuminate\Support\Facades\Log::info('✅ Verificação de lembretes realizada');
+        } catch (\Exception $e) {
+            $output['reminders:send'] = 'ERROR: ' . $e->getMessage();
+            \Illuminate\Support\Facades\Log::error('❌ Erro ao verificar lembretes: ' . $e->getMessage());
+        }
+        
+        // 6. Webhooks - Executar apenas às 10:00
         if (now()->format('H:i') === '10:00') {
             try {
                 \Illuminate\Support\Facades\Artisan::call('webhook:send-expiring-invoices');
