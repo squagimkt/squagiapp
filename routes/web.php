@@ -516,6 +516,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         ]);
     })->name('admin.integration.index');
     Route::post('/webhooks/{webhook}/test', [\App\Http\Controllers\Admin\WebhookController::class, 'test'])->name('admin.webhooks.test');
+    Route::post('/webhooks/{webhook}/test-reminders', [\App\Http\Controllers\Admin\WebhookController::class, 'testReminders'])->name('admin.webhooks.test-reminders');
     Route::post('/webhooks/{webhook}/regenerate-secret', [\App\Http\Controllers\Admin\WebhookController::class, 'regenerateSecret'])->name('admin.webhooks.regenerate-secret');
     Route::post('/webhooks/{webhook}/reactivate', [\App\Http\Controllers\Admin\WebhookController::class, 'reactivate'])->name('admin.webhooks.reactivate');
     Route::get('/webhooks/{webhook}/logs', [\App\Http\Controllers\Admin\WebhookController::class, 'logs'])->name('admin.webhooks.logs');

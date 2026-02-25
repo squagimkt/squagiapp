@@ -23,6 +23,11 @@ class Kernel extends ConsoleKernel
         // Update expired estimates status every 5 minutes
         $schedule->command('update-expired-estimates')->everyFiveMinutes();
         
+        // Send reminders every minute (verifica e envia lembretes via webhook)
+        $schedule->command('reminders:send')
+            ->everyMinute()
+            ->withoutOverlapping();
+        
         // Send expiring invoices webhook daily at 10 AM São Paulo time
         $schedule->command('webhook:send-expiring-invoices')
             ->dailyAt('10:00')

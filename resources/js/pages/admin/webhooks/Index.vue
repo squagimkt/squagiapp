@@ -195,6 +195,15 @@
             </div>
 
             <button
+              @click="testReminders"
+              :disabled="!webhook.url || isSubmitting"
+              class="w-full px-4 py-2 rounded-lg font-semibold transition bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              title="Enviar webhook de teste com lembretes"
+            >
+              🔔 {{ testingReminders ? 'Testando...' : 'Teste Lembretes' }}
+            </button>
+
+            <button
               v-if="logs.length > 0"
               @click="showLogs = !showLogs"
               class="w-full px-4 py-2 rounded-lg font-semibold transition bg-neutral-700 hover:bg-neutral-600 text-white flex items-center justify-center gap-2"
@@ -285,6 +294,7 @@ const headersInput = ref('{}')
 const headersError = ref('')
 const isSubmitting = ref(false)
 const testingWebhook = ref(false)
+const testingReminders = ref(false)
 const sendingInvoices = ref(false)
 const sendingEstimates = ref(false)
 const showLogs = ref(false)
@@ -454,6 +464,39 @@ async function testWebhook() {
     testResponse.value = { error: error.message }
   } finally {
     testingWebhook.value = false
+  }
+}
+
+// Testar webhook com lembretes
+async function testReminders() {
+  if (!webhook.value.url) return
+
+  testingReminders.value = true
+  successMessage.value = ''
+  errorMessage.value = ''
+  testResponse.value = null
+  
+  try {
+    const response = await fetch(`/admin/webhooks/${webhook.value.id}/test-reminders`, {
+      method: 'POST',
+      headers: {
+        'X-CSRF-TOKEN': (document.querySelector('[name="csrf-token"]') as HTMLMetaElement)?.content || '',
+      },
+    })
+
+    const data = await response.json()
+    testResponse.value = data.response || data
+    
+    if (response.ok && data.success) {
+      successMessage.value = data.message || 'Teste de lembretes enviado com sucesso!'
+    } else {
+      errorMessage.value = data.message || 'Erro ao testar lembretes'
+    }
+  } catch (error: any) {
+    errorMessage.value = 'Erro ao testar lembretes: ' + error.message
+    testResponse.value = { error: error.message }
+  } finally {
+    testingReminders.value = false
   }
 }
 
