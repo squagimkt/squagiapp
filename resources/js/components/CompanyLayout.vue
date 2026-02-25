@@ -90,17 +90,6 @@
               Lembretes
             </Link>
             <Link
-              :href="`/admin/companies/${company.id}/notes`"
-              :class="[
-                'px-2.5 py-2 rounded text-sm text-left transition-colors',
-                current === 'notes'
-                  ? 'bg-neutral-900 text-white'
-                  : 'text-neutral-300 hover:bg-neutral-800'
-              ]"
-            >
-              Notas
-            </Link>
-            <Link
               :href="`/admin/companies/${company.id}/keys`"
               :class="[
                 'px-2.5 py-2 rounded text-sm text-left transition-colors',
@@ -112,15 +101,15 @@
               Credenciais
             </Link>
             <Link
-              :href="`/admin/companies/${company.id}/site`"
+              :href="`/admin/companies/${company.id}/logos`"
               :class="[
                 'px-2.5 py-2 rounded text-sm text-left transition-colors',
-                current === 'site'
+                current === 'logos'
                   ? 'bg-neutral-900 text-white'
                   : 'text-neutral-300 hover:bg-neutral-800'
               ]"
             >
-              Site
+              Logotipo
             </Link>
             <Link
               :href="`/admin/companies/${company.id}/socials`"
@@ -132,17 +121,6 @@
               ]"
             >
               Redes Sociais
-            </Link>
-            <Link
-              :href="`/admin/companies/${company.id}/competitors`"
-              :class="[
-                'px-2.5 py-2 rounded text-sm text-left transition-colors',
-                current === 'competitors'
-                  ? 'bg-neutral-900 text-white'
-                  : 'text-neutral-300 hover:bg-neutral-800'
-              ]"
-            >
-              Concorrentes
             </Link>
             <Link
               :href="`/admin/companies/${company.id}/colors`"
@@ -167,15 +145,37 @@
               Fontes
             </Link>
             <Link
-              :href="`/admin/companies/${company.id}/logos`"
+              :href="`/admin/companies/${company.id}/competitors`"
               :class="[
                 'px-2.5 py-2 rounded text-sm text-left transition-colors',
-                current === 'logos'
+                current === 'competitors'
                   ? 'bg-neutral-900 text-white'
                   : 'text-neutral-300 hover:bg-neutral-800'
               ]"
             >
-              Logotipo
+              Concorrentes
+            </Link>
+            <Link
+              :href="`/admin/companies/${company.id}/site`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'site'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Site
+            </Link>
+            <Link
+              :href="`/admin/companies/${company.id}/notes`"
+              :class="[
+                'px-2.5 py-2 rounded text-sm text-left transition-colors',
+                current === 'notes'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-300 hover:bg-neutral-800'
+              ]"
+            >
+              Notas
             </Link>
           </nav>
         </div>
@@ -268,17 +268,6 @@
               Lembretes
             </Link>
             <Link
-              :href="`/admin/companies/${company.id}/notes`"
-              :class="[
-                'px-3 py-1.5 rounded text-sm transition-colors',
-                current === 'notes'
-                  ? 'bg-neutral-800 text-white'
-                  : 'text-neutral-400 hover:text-white'
-              ]"
-            >
-              Notas
-            </Link>
-            <Link
               :href="`/admin/companies/${company.id}/keys`"
               :class="[
                 'px-3 py-1.5 rounded text-sm transition-colors',
@@ -290,15 +279,15 @@
               Credenciais
             </Link>
             <Link
-              :href="`/admin/companies/${company.id}/site`"
+              :href="`/admin/companies/${company.id}/logos`"
               :class="[
                 'px-3 py-1.5 rounded text-sm transition-colors',
-                current === 'site'
+                current === 'logos'
                   ? 'bg-neutral-800 text-white'
                   : 'text-neutral-400 hover:text-white'
               ]"
             >
-              Site
+              Logotipo
             </Link>
             <Link
               :href="`/admin/companies/${company.id}/socials`"
@@ -312,17 +301,6 @@
               Redes Sociais
             </Link>
             <Link
-              :href="`/admin/companies/${company.id}/competitors`"
-              :class="[
-                'px-3 py-1.5 rounded text-sm transition-colors',
-                current === 'competitors'
-                  ? 'bg-neutral-800 text-white'
-                  : 'text-neutral-400 hover:text-white'
-              ]"
-            >
-              Concorrentes
-            </Link>
-            <Link
               :href="`/admin/companies/${company.id}/colors`"
               :class="[
                 'px-3 py-1.5 rounded text-sm transition-colors',
@@ -334,26 +312,26 @@
               Cores
             </Link>
             <Link
-              :href="`/admin/companies/${company.id}/fonts`"
+              :href="`/admin/companies/${company.id}/site`"
               :class="[
                 'px-3 py-1.5 rounded text-sm transition-colors',
-                current === 'fonts'
+                current === 'site'
                   ? 'bg-neutral-800 text-white'
                   : 'text-neutral-400 hover:text-white'
               ]"
             >
-              Fontes
+              Site
             </Link>
             <Link
-              :href="`/admin/companies/${company.id}/logos`"
+              :href="`/admin/companies/${company.id}/notes`"
               :class="[
                 'px-3 py-1.5 rounded text-sm transition-colors',
-                current === 'logos'
+                current === 'notes'
                   ? 'bg-neutral-800 text-white'
                   : 'text-neutral-400 hover:text-white'
               ]"
             >
-              Logotipo
+              Notas
             </Link>
           </nav>
         </div>
