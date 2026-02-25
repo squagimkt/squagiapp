@@ -339,7 +339,7 @@
           </div>
 
           <!-- Card: Histórico de Rejeição -->
-          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+          <div v-if="service?.comments && service.comments.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h3 class="font-semibold text-neutral-100 mb-4">Histórico de Rejeições</h3>
             
             <div v-if="service?.comments && service.comments.length > 0" class="space-y-4">
