@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Models\ServiceLogo;
+use App\Models\CompanyLogo;
 use App\Models\Company;
 use App\Models\User;
 use App\Http\Requests\StoreServiceLogoRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class LogoController extends Controller
@@ -231,10 +233,17 @@ class LogoController extends Controller
         try {
             // Load relationships
             $service->load([
-                'company',
+                'company.colors',
+                'company.fonts',
+                'company.socials',
+                'company.site',
+                'company.logo',
+                'company.logotipos',
                 'collaborator',
                 'creator',
-                'logoDetails'
+                'logoDetails',
+                'workSessions',
+                'comments.user'
             ]);
 
             // Get logo details from service_logos table
@@ -260,7 +269,20 @@ class LogoController extends Controller
                 $service->logo_type = $logoDetails->type;
                 $service->logo_status = $logoDetails->status;
                 $service->priority = $logoDetails->priority;
+                // Adicionar campos de entrega
+                $service->colored = $logoDetails->colored;
+                $service->white = $logoDetails->white;
+                $service->black_white = $logoDetails->black_white;
+                $service->favicon = $logoDetails->favicon;
+                $service->brand_identity = $logoDetails->brand_identity;
+                $service->vectorized = $logoDetails->vectorized;
+                $service->logo_file = $logoDetails->logo_file;
             }
+
+            // Get designer completion info from latest work session
+            $lastSession = $logoDetails->getLastWorkSession();
+            $service->designer_completed_at = $lastSession ? $lastSession->completed_at : null;
+            $service->hours_worked = $logoDetails->calculateTotalHoursWorked();
 
             return Inertia::render('admin/logos/Show', [
                 'service' => $service,
@@ -359,26 +381,191 @@ class LogoController extends Controller
      */
     public function update(Request $request, Service $service)
     {
-        $request->validate([
-            'status' => 'required|in:pending,in_progress,completed',
-            'collaborator_id' => 'nullable|exists:users,id',
-        ]);
+        try {
+            $request->validate([
+                'status' => 'required|in:pending,in_progress,completed',
+                'collaborator_id' => 'nullable|exists:users,id',
+                'replace_company_logos' => 'nullable|boolean',
+            ]);
 
-        // If collaborator is being assigned and status is still pending, change to in_progress
-        if ($request->collaborator_id && $service->status === 'pending') {
-            $request->merge(['status' => 'in_progress']);
-            $service->logoDetails()->update(['status' => 'in_progress']);
+            // If collaborator is being assigned and status is still pending, change to in_progress
+            if ($request->collaborator_id && $service->status === 'pending') {
+                $service->update(['status' => 'in_progress']);
+                $service->logoDetails()->update(['status' => 'in_progress']);
+            }
+
+            // Update service status if provided
+            if ($request->status && $request->status !== $service->status) {
+                $service->update(['status' => $request->status]);
+            }
+
+            // If service is marked as completed, update logo details too
+            if ($request->status === 'completed') {
+                // Update logo details status and save replace_company_logos preference
+                $service->logoDetails()->update([
+                    'status' => 'completed',
+                    'replace_company_logos' => $request->boolean('replace_company_logos'),
+                ]);
+                $service->update(['completed_at' => now()]);
+
+                // If replace_company_logos is true, copy files to company_logotipos
+                if ($request->boolean('replace_company_logos')) {
+                    $logoDetails = $service->logoDetails;
+                    
+                    if ($logoDetails) {
+                        // Get or create company logo record
+                        $companyLogo = CompanyLogo::firstOrCreate(
+                            ['company_id' => $service->company_id],
+                            ['company_id' => $service->company_id]
+                        );
+
+                        // Base path for company logos in storage
+                        $companyLogoPath = "logos/company_{$service->company_id}";
+                        
+                        // Ensure the directory exists
+                        if (!Storage::disk('public')->exists($companyLogoPath)) {
+                            Storage::disk('public')->makeDirectory($companyLogoPath);
+                        }
+
+                        // Map of service_logos fields to company_logotipos fields
+                        $fileFields = [
+                            'favicon' => 'favicon',
+                            'colored' => 'colored',
+                            'white' => 'white',
+                            'black_white' => 'black_white',
+                            'brand_identity' => 'brand_identity',
+                            'vectorized' => 'vectorized',
+                            'logo_file' => 'logo_file',
+                        ];
+
+                        // Copy files and update paths
+                        $updateData = [];
+                        $copiedFiles = [];
+
+                        foreach ($fileFields as $serviceField => $companyField) {
+                            if (!empty($logoDetails->{$serviceField})) {
+                                $sourcePath = $logoDetails->{$serviceField};
+                                
+                                // Check if source file exists
+                                if (Storage::disk('public')->exists($sourcePath)) {
+                                    // Get filename from source path
+                                    $fileName = basename($sourcePath);
+                                    $destPath = "{$companyLogoPath}/{$fileName}";
+                                    
+                                    // Copy file to company logos directory
+                                    Storage::disk('public')->copy($sourcePath, $destPath);
+                                    
+                                    // Update with new path
+                                    $updateData[$companyField] = $destPath;
+                                    $copiedFiles[$serviceField] = $destPath;
+                                    
+                                    \Log::info("File copied for {$serviceField}", [
+                                        'from' => $sourcePath,
+                                        'to' => $destPath,
+                                        'exists' => true,
+                                    ]);
+                                } else {
+                                    // File doesn't exist, just use the path as is
+                                    $updateData[$companyField] = $logoDetails->{$serviceField};
+                                    \Log::warning("Source file not found", [
+                                        'field' => $serviceField,
+                                        'path' => $sourcePath,
+                                    ]);
+                                }
+                            }
+                        }
+
+                        // Update company logo with new file paths
+                        if (!empty($updateData)) {
+                            $companyLogo->update($updateData);
+                            \Log::info('Company logo files copied and saved', [
+                                'service_id' => $service->id,
+                                'company_id' => $service->company_id,
+                                'files_copied' => $copiedFiles,
+                            ]);
+                        }
+                    }
+                }
+
+                // Log the approval action
+                \Log::info('Logo service approved', [
+                    'service_id' => $service->id,
+                    'company_id' => $service->company_id,
+                    'replace_company_logos' => $request->boolean('replace_company_logos'),
+                    'completed_at' => $service->completed_at,
+                ]);
+            }
+
+            return redirect()->back()
+                ->with('success', 'Solicitação de logo atualizada com sucesso!');
+        } catch (\Throwable $exception) {
+            \Log::error('LogoController@update - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+                'trace' => $exception->getTraceAsString(),
+            ]);
+
+            return redirect()->back()
+                ->with('error', 'Erro ao atualizar solicitação: ' . $exception->getMessage());
         }
+    }
 
-        $service->update($request->validated());
+    /**
+     * Reject a service with comment (text or audio)
+     */
+    public function reject(Request $request, Service $service)
+    {
+        try {
+            // Validate - either comment_text or audio_file, but not both
+            $request->validate([
+                'comment_text' => 'nullable|string|max:5000',
+                'audio_file' => 'nullable|file|mimes:webm,mp3,wav,m4a|max:10240', // 10MB max
+            ]);
 
-        // If service is marked as completed, update logo details too
-        if ($request->status === 'completed') {
-            $service->logoDetails()->update(['status' => 'completed']);
-            $service->update(['completed_at' => now()]);
+            // Check that at least one is provided
+            if (!$request->comment_text && !$request->file('audio_file')) {
+                return redirect()->back()
+                    ->with('error', 'Envie um comentário em texto ou um áudio.');
+            }
+
+            // Check that NOT both are provided
+            if ($request->comment_text && $request->file('audio_file')) {
+                return redirect()->back()
+                    ->with('error', 'Envie apenas texto OR áudio, não ambos.');
+            }
+
+            $audioPath = null;
+
+            // Handle audio upload
+            if ($request->file('audio_file')) {
+                $audioFile = $request->file('audio_file');
+                $audioPath = $audioFile->store("services/{$service->id}/comments", 'public');
+            }
+
+            // Create comment
+            \App\Models\ServiceComment::create([
+                'service_id' => $service->id,
+                'user_id' => auth()->id(),
+                'comment_text' => $request->comment_text,
+                'audio_path' => $audioPath,
+            ]);
+
+            // Update service status to rejected
+            $service->update(['logo_status' => 'rejected']);
+            $service->logoDetails()->update(['status' => 'rejected']);
+
+            return redirect()->back()
+                ->with('success', 'Serviço rejeitado com novo comentário enviado!');
+        } catch (\Throwable $exception) {
+            \Log::error('LogoController@reject - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+                'trace' => $exception->getTraceAsString(),
+            ]);
+            return redirect()->back()
+                ->with('error', 'Erro ao rejeitar serviço. Tente novamente.');
         }
-
-        return redirect()->back()
-            ->with('success', 'Solicitação de logo atualizada com sucesso!');
     }
 }

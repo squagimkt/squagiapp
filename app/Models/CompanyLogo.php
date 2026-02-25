@@ -15,12 +15,12 @@ class CompanyLogo extends Model
     protected $fillable = [
         'company_id',
         'favicon',
-        'colorida',
-        'branca',
-        'preto_branco',
-        'identidade_logo',
-        'vetorizada',
-        'arquivo_logo',
+        'colored',
+        'white',
+        'black_white',
+        'brand_identity',
+        'vectorized',
+        'logo_file',
     ];
 
     protected $casts = [

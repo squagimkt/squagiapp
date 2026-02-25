@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { Head, Link, usePage, router } from '@inertiajs/vue3'
 import { ref, onMounted } from 'vue'
+import { useToast } from 'vue-toastification'
 
 const email = ref('')
 const password = ref('')
 const remember = ref(false)
-const message = ref('')
 const loading = ref(false)
 const page = usePage()
+const toast = useToast()
 
 // 🔹 Texto dinâmico baseado no parâmetro 'title' da URL
 const dynamicTitle = ref(
@@ -28,7 +29,6 @@ onMounted(() => {
 });
 
 function submit() {
-  message.value = ''
   loading.value = true
 
   // Converte o email para minúsculo antes de enviar
@@ -42,20 +42,15 @@ function submit() {
       remember: remember.value 
     },
     {
-      preserveState: false,
-      preserveScroll: false,
-      onError: (errors) => {
+      preserveState: true,
+      preserveScroll: true,
+      onError: (errors: any) => {
         loading.value = false
-        // Se houver erro de validação, pegar a primeira mensagem
-        if (errors.message) {
-          message.value = errors.message
-        } else if (errors.email) {
-          message.value = errors.email
-        } else if (errors.password) {
-          message.value = errors.password
-        } else {
-          message.value = 'Erro ao tentar logar'
-        }
+        // Limpar apenas a senha e manter o email
+        password.value = ''
+        // Mostrar notificação genérica
+        const message = errors?.message || 'E-mail ou senha incorreta'
+        toast.error(message)
       },
       onFinish: () => {
         loading.value = false
@@ -119,9 +114,6 @@ function submit() {
                 Esqueceu a senha?
               </Link>
             </div>
-
-            <!-- Mensagem de erro -->
-            <div v-if="message" class="text-red-500 text-sm">{{ message }}</div>
 
             <!-- Botão entrar -->
             <button

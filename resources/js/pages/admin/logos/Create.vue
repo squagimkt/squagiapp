@@ -279,7 +279,6 @@
               <ul class="space-y-1">
                 <li v-for="(file, idx) in selectedFiles" :key="idx" class="flex items-center justify-between text-sm text-neutral-300 bg-neutral-700 p-2 rounded">
                   <div class="flex items-center flex-1 min-w-0">
-                    <span class="mr-2">📄</span>
                     <div class="flex-1 min-w-0">
                       <p class="truncate">{{ file.name }}</p>
                       <p class="text-xs text-neutral-400">{{ formatFileSize(file.size) }}</p>
@@ -288,9 +287,12 @@
                   <button 
                     type="button"
                     @click="removeFile(idx)"
-                    class="ml-2 px-2 py-1 text-xs bg-red-600 hover:bg-red-700 text-white rounded"
+                    class="ml-2 p-1 text-neutral-400 hover:text-red-400 transition-colors"
+                    title="Remover arquivo"
                   >
-                    Remover
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
                   </button>
                 </li>
               </ul>
@@ -332,7 +334,6 @@
               <p class="text-neutral-300 text-sm font-medium mb-2">Arquivo selecionado:</p>
               <div v-for="(file, idx) in selectedFiles" :key="idx" class="flex items-center justify-between text-sm text-neutral-300 bg-neutral-700 p-2 rounded">
                 <div class="flex items-center flex-1 min-w-0">
-                  <span class="mr-2">📄</span>
                   <div class="flex-1 min-w-0">
                     <p class="truncate">{{ file.name }}</p>
                     <p class="text-xs text-neutral-400">{{ formatFileSize(file.size) }}</p>
@@ -341,9 +342,12 @@
                 <button 
                   type="button"
                   @click="removeFile(idx)"
-                  class="ml-2 px-2 py-1 text-xs bg-red-600 hover:bg-red-700 text-white rounded"
+                  class="ml-2 p-1 text-neutral-400 hover:text-red-400 transition-colors"
+                  title="Remover arquivo"
                 >
-                  Remover
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                  </svg>
                 </button>
               </div>
             </div>
@@ -355,7 +359,7 @@
           <button type="submit" :disabled="submitting"
             class="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 disabled:cursor-not-allowed text-white rounded font-medium"
           >
-            {{ submitting ? 'Criando...' : 'Criar Solicitação' }}
+            {{ submitting ? 'Solicitando...' : 'Solicitar' }}
           </button>
           <Link href="/admin/logos"
             class="px-6 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-100 rounded font-medium inline-block"

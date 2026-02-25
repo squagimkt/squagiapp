@@ -13,6 +13,7 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
@@ -52,16 +53,9 @@ class AuthController extends Controller
                 ? "Conta bloqueada por 24 horas. Tente novamente em {$lockoutStatus['duration']} horas."
                 : "Muitas tentativas de login. Tente novamente em {$lockoutStatus['duration']} minutos.";
 
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'message' => $message,
-                    'locked_until' => $lockoutStatus['unlock_at'],
-                ], 429);
-            }
-
-            return Redirect::back()
-                ->with('error', $message)
-                ->withInput();
+            throw ValidationException::withMessages([
+                'message' => $message,
+            ]);
         }
 
         // Localizar usuário pelo email
@@ -79,13 +73,9 @@ class AuthController extends Controller
                         'ip' => $request->ip(),
                     ]);
 
-                    if ($request->expectsJson()) {
-                        return response()->json(['message' => 'Conta suspensa, entre em contato com suporte.'], 403);
-                    }
-
-                    return Redirect::back()
-                        ->with('error', 'Conta suspensa, entre em contato com suporte.')
-                        ->withInput();
+                    throw ValidationException::withMessages([
+                        'message' => 'Conta suspensa, entre em contato com suporte.'
+                    ]);
                 }
 
                 // Login bem-sucedido
@@ -124,11 +114,9 @@ class AuthController extends Controller
         }
 
         // Resposta genérica (não revela se user existe ou não)
-        if ($request->expectsJson()) {
-            return response()->json(['message' => 'Senha ou email invalido'], 401);
-        }
-
-        return Redirect::back()->with('error', 'Senha ou email invalido')->withInput();
+        throw ValidationException::withMessages([
+            'message' => 'E-mail ou senha incorreta'
+        ]);
     }
 
     public function showRegister()
@@ -216,6 +204,10 @@ class AuthController extends Controller
             $resetService = new \App\Services\PasswordResetService();
             $token = $resetService->createOrReuseToken($email);
 
+            // Enviar webhook com link de recuperação
+            $resetService->sendPasswordResetWebhook($email, $token);
+
+            // Também enviar notificação por email
             $user->notify(new \App\Notifications\ResetPasswordNotification($token));
 
             // Registrar tentativa bem-sucedida

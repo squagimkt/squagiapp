@@ -394,5 +394,129 @@ class WebhookController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Testar envio de lembretes via webhook
+     */
+    public function testReminders(Webhook $webhook)
+    {
+        try {
+            // Validar URL
+            if (empty($webhook->url)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => '❌ URL do webhook não configurada'
+                ], 422);
+            }
+
+            // Buscar lembretes não enviados ou para testes
+            $reminders = \App\Models\Reminder::query()
+                ->with(['lead', 'company'])
+                ->limit(5)
+                ->get();
+
+            if ($reminders->isEmpty()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => '⚠️ Não há lembretes para testar'
+                ], 422);
+            }
+
+            // Construir payload de teste com lembretes
+            $payload = [
+                'event' => 'reminder.test',
+                'timestamp' => now()->toIso8601String(),
+                'webhook_id' => $webhook->ulid,
+                'test' => true,
+                'reminders_count' => $reminders->count(),
+                'data' => $reminders->map(function ($reminder) {
+                    if ($reminder->lead_id && $reminder->lead) {
+                        return [
+                            'type' => 'lead',
+                            'reminder_id' => $reminder->id,
+                            'text' => $reminder->description,
+                            'name' => $reminder->lead->name,
+                            'phone' => $reminder->lead->phone,
+                            'email' => $reminder->lead->email,
+                            'reminder_datetime' => $reminder->reminder_datetime->toIso8601String(),
+                        ];
+                    } elseif ($reminder->company_id && $reminder->company) {
+                        return [
+                            'type' => 'company',
+                            'reminder_id' => $reminder->id,
+                            'text' => $reminder->description,
+                            'name' => $reminder->company->name,
+                            'phone' => $reminder->company->phone,
+                            'email' => $reminder->company->email ?? '',
+                            'reminder_datetime' => $reminder->reminder_datetime->toIso8601String(),
+                        ];
+                    }
+                    return null;
+                })->filter()->values()->all(),
+            ];
+
+            // Enviar webhook
+            $headers = [
+                'Content-Type' => 'application/json',
+                'User-Agent' => 'Squagi-Webhooks/1.0',
+                'X-Webhook-ID' => $webhook->ulid,
+                'X-Delivery-ID' => 'test-reminder-' . time(),
+            ];
+
+            \Log::info('Testando webhook de lembretes', [
+                'webhook_id' => $webhook->id,
+                'url' => $webhook->url,
+                'reminders_count' => $reminders->count(),
+            ]);
+
+            $response = \Illuminate\Support\Facades\Http::withHeaders($headers)
+                ->timeout(30)
+                ->withoutVerifying()
+                ->post($webhook->url, $payload);
+
+            \Log::info('Resposta do webhook de lembretes', [
+                'webhook_id' => $webhook->id,
+                'status' => $response->status(),
+            ]);
+
+            if ($response->successful()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => "✅ Teste de lembretes enviado com sucesso! Status: {$response->status()}",
+                    'reminders_count' => $reminders->count(),
+                    'response' => $response->json() ?? $response->body()
+                ]);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => "❌ Webhook respondeu com erro HTTP {$response->status()}",
+                    'response' => $response->body()
+                ], 422);
+            }
+
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            \Log::error('Erro de conexão ao testar webhook de lembretes', [
+                'webhook_id' => $webhook->id,
+                'error' => $e->getMessage(),
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => '❌ Erro de conexão: Não conseguiu se conectar à URL'
+            ], 422);
+
+        } catch (\Exception $e) {
+            \Log::error('Erro ao testar webhook de lembretes', [
+                'webhook_id' => $webhook->id,
+                'error' => $e->getMessage(),
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => '❌ Erro: ' . $e->getMessage()
+            ], 422);
+        }
+    }
 }
+
 

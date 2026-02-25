@@ -184,6 +184,20 @@ Route::middleware('auth')->group(function () {
     Route::post('/settings/delete-account', App\Http\Controllers\DeleteAccountController::class);
 });
 
+// Collaborator area: services and work pages
+use App\Http\Controllers\Collaborator\ServiceController as CollaboratorServiceController;
+
+Route::prefix('colab')->name('colab.')->middleware(['auth', 'admin_or_colab'])->group(function () {
+    // Services listing
+    Route::get('/services', [CollaboratorServiceController::class, 'index'])->name('services.index');
+    Route::get('/services/{service}', [CollaboratorServiceController::class, 'show'])->name('services.show');
+    Route::post('/services/{service}/assign', [CollaboratorServiceController::class, 'assign'])->name('services.assign');
+    Route::post('/services/{service}/start', [CollaboratorServiceController::class, 'start'])->name('services.start');
+    Route::post('/services/{service}/adjust', [CollaboratorServiceController::class, 'adjust'])->name('services.adjust');
+    Route::post('/services/{service}/upload-file', [CollaboratorServiceController::class, 'uploadFile'])->name('services.upload-file');
+    Route::post('/services/{service}/submit-delivery', [CollaboratorServiceController::class, 'submitDelivery'])->name('services.submit-delivery');
+});
+
 // Admin area: companies and users pages
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\CompanyController as AdminCompanyController;
@@ -502,6 +516,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         ]);
     })->name('admin.integration.index');
     Route::post('/webhooks/{webhook}/test', [\App\Http\Controllers\Admin\WebhookController::class, 'test'])->name('admin.webhooks.test');
+    Route::post('/webhooks/{webhook}/test-reminders', [\App\Http\Controllers\Admin\WebhookController::class, 'testReminders'])->name('admin.webhooks.test-reminders');
     Route::post('/webhooks/{webhook}/regenerate-secret', [\App\Http\Controllers\Admin\WebhookController::class, 'regenerateSecret'])->name('admin.webhooks.regenerate-secret');
     Route::post('/webhooks/{webhook}/reactivate', [\App\Http\Controllers\Admin\WebhookController::class, 'reactivate'])->name('admin.webhooks.reactivate');
     Route::get('/webhooks/{webhook}/logs', [\App\Http\Controllers\Admin\WebhookController::class, 'logs'])->name('admin.webhooks.logs');
@@ -539,6 +554,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/logos/{service}/edit', [\App\Http\Controllers\Admin\LogoController::class, 'edit'])->name('admin.logos.edit');
     Route::patch('/logos/{service}', [\App\Http\Controllers\Admin\LogoController::class, 'update'])->name('admin.logos.update');
     Route::post('/logos/{service}/assign-collaborator', [\App\Http\Controllers\Admin\LogoController::class, 'assignCollaborator'])->name('admin.logos.assign-collaborator');
+    Route::post('/logos/{service}/reject', [\App\Http\Controllers\Admin\LogoController::class, 'reject'])->name('admin.logos.reject');
 });
 
 // Company Keys (Credentials) Management

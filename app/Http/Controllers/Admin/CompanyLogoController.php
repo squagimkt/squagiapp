@@ -40,7 +40,7 @@ class CompanyLogoController extends Controller
 
         // First, check which files were sent
         $submittedFiles = [];
-        foreach (['favicon', 'colorida', 'branca', 'preto_branco', 'identidade_logo', 'vetorizada', 'arquivo_logo'] as $field) {
+        foreach (['favicon', 'colored', 'white', 'black_white', 'brand_identity', 'vectorized', 'logo_file'] as $field) {
             if ($request->hasFile($field)) {
                 $submittedFiles[$field] = $request->file($field)->getClientOriginalName();
             }
@@ -51,23 +51,23 @@ class CompanyLogoController extends Controller
         // No file size validation errors - just check if files exist
         $validated = $request->validate([
             'favicon' => 'nullable|file',
-            'colorida' => 'nullable|file',
-            'branca' => 'nullable|file',
-            'preto_branco' => 'nullable|file',
-            'identidade_logo' => 'nullable|file',
-            'vetorizada' => 'nullable|file',
-            'arquivo_logo' => 'nullable|file',
+            'colored' => 'nullable|file',
+            'white' => 'nullable|file',
+            'black_white' => 'nullable|file',
+            'brand_identity' => 'nullable|file',
+            'vectorized' => 'nullable|file',
+            'logo_file' => 'nullable|file',
         ]);
 
         // Additional validation for specific file types by extension
         $validations = [
             'favicon' => ['png', 'jpg', 'jpeg', 'webp', 'svg'],
-            'colorida' => ['png', 'jpg', 'jpeg', 'webp'],
-            'branca' => ['png', 'jpg', 'jpeg', 'webp'],
-            'preto_branco' => ['png', 'jpg', 'jpeg', 'webp'],
-            'identidade_logo' => ['pdf', 'png', 'jpg', 'jpeg', 'webp'],
-            'vetorizada' => ['pdf'],
-            'arquivo_logo' => ['cdr', 'psd', 'ai'],
+            'colored' => ['png', 'jpg', 'jpeg', 'webp'],
+            'white' => ['png', 'jpg', 'jpeg', 'webp'],
+            'black_white' => ['png', 'jpg', 'jpeg', 'webp'],
+            'brand_identity' => ['pdf', 'png', 'jpg', 'jpeg', 'webp'],
+            'vectorized' => ['pdf'],
+            'logo_file' => ['cdr', 'psd', 'ai'],
         ];
 
         foreach ($validations as $field => $allowedExtensions) {
@@ -88,12 +88,12 @@ class CompanyLogoController extends Controller
                 // Check file size
                 $maxSizes = [
                     'favicon' => 1 * 1024 * 1024 * 1024,        // 1 GB
-                    'colorida' => 1 * 1024 * 1024 * 1024,       // 1 GB
-                    'branca' => 1 * 1024 * 1024 * 1024,         // 1 GB
-                    'preto_branco' => 1 * 1024 * 1024 * 1024,   // 1 GB
-                    'identidade_logo' => 1 * 1024 * 1024 * 1024, // 1 GB
-                    'vetorizada' => 1 * 1024 * 1024 * 1024,     // 1 GB
-                    'arquivo_logo' => 1 * 1024 * 1024 * 1024,   // 1 GB
+                    'colored' => 1 * 1024 * 1024 * 1024,       // 1 GB
+                    'white' => 1 * 1024 * 1024 * 1024,         // 1 GB
+                    'black_white' => 1 * 1024 * 1024 * 1024,   // 1 GB
+                    'brand_identity' => 1 * 1024 * 1024 * 1024, // 1 GB
+                    'vectorized' => 1 * 1024 * 1024 * 1024,     // 1 GB
+                    'logo_file' => 1 * 1024 * 1024 * 1024,   // 1 GB
                 ];
 
                 $fileSizeKB = $file->getSize() / 1024 / 1024; // Em MB
@@ -116,7 +116,7 @@ class CompanyLogoController extends Controller
         }
 
         // Check if at least one file is provided
-        $hasFiles = collect(['favicon', 'colorida', 'branca', 'preto_branco', 'identidade_logo', 'vetorizada', 'arquivo_logo'])
+        $hasFiles = collect(['favicon', 'colored', 'white', 'black_white', 'brand_identity', 'vectorized', 'logo_file'])
             ->some(fn($field) => $request->hasFile($field));
 
         if (!$hasFiles) {
@@ -128,7 +128,7 @@ class CompanyLogoController extends Controller
         $logo = $company->logo()->firstOrCreate(['company_id' => $company->id]);
 
         // Process each file
-        foreach (['favicon', 'colorida', 'branca', 'preto_branco', 'identidade_logo', 'vetorizada', 'arquivo_logo'] as $field) {
+        foreach (['favicon', 'colored', 'white', 'black_white', 'brand_identity', 'vectorized', 'logo_file'] as $field) {
             if ($request->hasFile($field)) {
                 // Delete old file if exists
                 if ($logo->$field && Storage::disk('public')->exists($logo->$field)) {
@@ -181,7 +181,7 @@ class CompanyLogoController extends Controller
         $field = $request->input('field');
         
         // Validate field name
-        $allowed_fields = ['favicon', 'colorida', 'branca', 'preto_branco', 'identidade_logo', 'vetorizada', 'arquivo_logo'];
+        $allowed_fields = ['favicon', 'colored', 'white', 'black_white', 'brand_identity', 'vectorized', 'logo_file'];
         if (!in_array($field, $allowed_fields)) {
             return response()->json(['error' => 'Campo inválido'], 422);
         }

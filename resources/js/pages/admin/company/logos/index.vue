@@ -68,20 +68,20 @@
                 <span class="text-xs text-neutral-500 ml-1">(PNG, JPEG, JPG, WEBP)</span>
               </label>
               
-              <div v-if="currentLogos.colorida" class="mb-4 p-4 bg-neutral-800 rounded border border-neutral-700">
+              <div v-if="currentLogos.colored" class="mb-4 p-4 bg-neutral-800 rounded border border-neutral-700">
                 <div class="flex items-start gap-3">
                   <div class="flex-1 min-w-0">
                     <img 
-                      :src="`/storage/${currentLogos.colorida}`" 
-                      alt="Logo Colorida"
+                      :src="`/storage/${currentLogos.colored}`" 
+                      alt="Logo Oficial"
                       class="max-h-40 max-w-xs object-contain rounded cursor-pointer hover:opacity-80 transition-opacity"
-                      @click="openImageInNewTab(currentLogos.colorida)"
+                      @click="openImageInNewTab(currentLogos.colored)"
                       title="Clique para abrir em nova aba"
                     />
                   </div>
                   <button
                     type="button"
-                    @click="deleteImage('colorida')"
+                    @click="deleteImage('colored')"
                     class="p-2 text-neutral-400 hover:text-red-400 transition-colors flex-shrink-0"
                     title="Remover imagem"
                   >
@@ -93,9 +93,9 @@
               </div>
 
               <input
-                v-if="!currentLogos.colorida"
+                v-if="!currentLogos.colored"
                 type="file"
-                @change="handleFileChange('colorida', $event)"
+                @change="handleFileChange('colored', $event)"
                 accept="image/png,image/jpeg,image/jpg,image/webp"
                 class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-neutral-400 text-sm file:mr-3 file:py-1 file:px-2 file:rounded file:border file:border-neutral-600 file:text-xs file:font-medium file:bg-neutral-700 file:text-neutral-300 hover:file:bg-neutral-600 transition-colors"
               />
@@ -108,20 +108,20 @@
                 <span class="text-xs text-neutral-500 ml-1">(PNG, JPEG, JPG, WEBP)</span>
               </label>
               
-              <div v-if="currentLogos.branca" class="mb-4 p-4 bg-neutral-800 rounded border border-neutral-700">
+              <div v-if="currentLogos.white" class="mb-4 p-4 bg-neutral-800 rounded border border-neutral-700">
                 <div class="flex items-start gap-3">
                   <div class="flex-1 min-w-0">
                     <img 
-                      :src="`/storage/${currentLogos.branca}`" 
-                      alt="Logo Branca"
+                      :src="`/storage/${currentLogos.white}`" 
+                      alt="Logo Branco"
                       class="max-h-40 max-w-xs object-contain rounded cursor-pointer hover:opacity-80 transition-opacity"
-                      @click="openImageInNewTab(currentLogos.branca)"
+                      @click="openImageInNewTab(currentLogos.white)"
                       title="Clique para abrir em nova aba"
                     />
                   </div>
                   <button
                     type="button"
-                    @click="deleteImage('branca')"
+                    @click="deleteImage('white')"
                     class="p-2 text-neutral-400 hover:text-red-400 transition-colors flex-shrink-0"
                     title="Remover imagem"
                   >
@@ -133,9 +133,9 @@
               </div>
 
               <input
-                v-if="!currentLogos.branca"
+                v-if="!currentLogos.white"
                 type="file"
-                @change="handleFileChange('branca', $event)"
+                @change="handleFileChange('white', $event)"
                 accept="image/png,image/jpeg,image/jpg,image/webp"
                 class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-neutral-400 text-sm file:mr-3 file:py-1 file:px-2 file:rounded file:border file:border-neutral-600 file:text-xs file:font-medium file:bg-neutral-700 file:text-neutral-300 hover:file:bg-neutral-600 transition-colors"
               />
@@ -148,20 +148,20 @@
                 <span class="text-xs text-neutral-500 ml-1">(PNG, JPEG, JPG, WEBP)</span>
               </label>
               
-              <div v-if="currentLogos.preto_branco" class="mb-4 p-4 bg-neutral-800 rounded border border-neutral-700">
+              <div v-if="currentLogos.black_white" class="mb-4 p-4 bg-neutral-800 rounded border border-neutral-700">
                 <div class="flex items-start gap-3">
                   <div class="flex-1 min-w-0">
                     <img 
-                      :src="`/storage/${currentLogos.preto_branco}`" 
+                      :src="`/storage/${currentLogos.black_white}`" 
                       alt="Logo Preto e Branco"
                       class="max-h-40 max-w-xs object-contain rounded cursor-pointer hover:opacity-80 transition-opacity"
-                      @click="openImageInNewTab(currentLogos.preto_branco)"
+                      @click="openImageInNewTab(currentLogos.black_white)"
                       title="Clique para abrir em nova aba"
                     />
                   </div>
                   <button
                     type="button"
-                    @click="deleteImage('preto_branco')"
+                    @click="deleteImage('black_white')"
                     class="p-2 text-neutral-400 hover:text-red-400 transition-colors flex-shrink-0"
                     title="Remover imagem"
                   >
@@ -173,9 +173,9 @@
               </div>
 
               <input
-                v-if="!currentLogos.preto_branco"
+                v-if="!currentLogos.black_white"
                 type="file"
-                @change="handleFileChange('preto_branco', $event)"
+                @change="handleFileChange('black_white', $event)"
                 accept="image/png,image/jpeg,image/jpg,image/webp"
                 class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-neutral-400 text-sm file:mr-3 file:py-1 file:px-2 file:rounded file:border file:border-neutral-600 file:text-xs file:font-medium file:bg-neutral-700 file:text-neutral-300 hover:file:bg-neutral-600 transition-colors"
               />
@@ -188,30 +188,30 @@
                 <span class="text-xs text-neutral-500 ml-1">(PDF, PNG, JPEG, JPG, WEBP)</span>
               </label>
               
-              <div v-if="currentLogos.identidade_logo" class="mb-4 p-4 bg-neutral-800 rounded border border-neutral-700">
+              <div v-if="currentLogos.brand_identity" class="mb-4 p-4 bg-neutral-800 rounded border border-neutral-700">
                 <div class="flex items-start gap-3">
                   <div class="flex-1 min-w-0">
-                    <div v-if="isImage(currentLogos.identidade_logo)">
+                    <div v-if="isImage(currentLogos.brand_identity)">
                       <img 
-                        :src="`/storage/${currentLogos.identidade_logo}`" 
+                        :src="`/storage/${currentLogos.brand_identity}`" 
                         alt="Identidade Logo"
                         class="max-h-40 max-w-xs object-contain rounded cursor-pointer hover:opacity-80 transition-opacity"
-                        @click="openImageInNewTab(currentLogos.identidade_logo)"
+                        @click="openImageInNewTab(currentLogos.brand_identity)"
                         title="Clique para abrir em nova aba"
                       />
                     </div>
                     <div v-else class="flex items-center gap-3">
-                      <span class="text-sm text-blue-400 cursor-pointer hover:underline font-medium" @click="openImageInNewTab(currentLogos.identidade_logo)">
+                      <span class="text-sm text-blue-400 cursor-pointer hover:underline font-medium" @click="openImageInNewTab(currentLogos.brand_identity)">
                         PDF
                       </span>
-                      <span class="text-sm text-blue-400 cursor-pointer hover:underline" @click="openImageInNewTab(currentLogos.identidade_logo)">
-                        {{ currentLogos.identidade_logo.split('/').pop() }}
+                      <span class="text-sm text-blue-400 cursor-pointer hover:underline" @click="openImageInNewTab(currentLogos.brand_identity)">
+                        {{ currentLogos.brand_identity.split('/').pop() }}
                       </span>
                     </div>
                   </div>
                   <button
                     type="button"
-                    @click="deleteImage('identidade_logo')"
+                    @click="deleteImage('brand_identity')"
                     class="p-2 text-neutral-400 hover:text-red-400 transition-colors flex-shrink-0"
                     title="Remover arquivo"
                   >
@@ -223,9 +223,9 @@
               </div>
 
               <input
-                v-if="!currentLogos.identidade_logo"
+                v-if="!currentLogos.brand_identity"
                 type="file"
-                @change="handleFileChange('identidade_logo', $event)"
+                @change="handleFileChange('brand_identity', $event)"
                 accept="application/pdf,image/png,image/jpeg,image/jpg,image/webp"
                 class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-neutral-400 text-sm file:mr-3 file:py-1 file:px-2 file:rounded file:border file:border-neutral-600 file:text-xs file:font-medium file:bg-neutral-700 file:text-neutral-300 hover:file:bg-neutral-600 transition-colors"
               />
@@ -238,21 +238,21 @@
                 <span class="text-xs text-neutral-500 ml-1">(PDF)</span>
               </label>
               
-              <div v-if="currentLogos.vetorizada" class="mb-4 p-4 bg-neutral-800 rounded border border-neutral-700">
+              <div v-if="currentLogos.vectorized" class="mb-4 p-4 bg-neutral-800 rounded border border-neutral-700">
                 <div class="flex items-start gap-3">
                   <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-3">
-                      <span class="text-sm text-blue-400 cursor-pointer hover:underline font-medium" @click="openImageInNewTab(currentLogos.vetorizada)">
+                      <span class="text-sm text-blue-400 cursor-pointer hover:underline font-medium" @click="openImageInNewTab(currentLogos.vectorized)">
                         PDF
                       </span>
-                      <span class="text-sm text-blue-400 cursor-pointer hover:underline" @click="openImageInNewTab(currentLogos.vetorizada)">
-                        {{ currentLogos.vetorizada.split('/').pop() }}
+                      <span class="text-sm text-blue-400 cursor-pointer hover:underline" @click="openImageInNewTab(currentLogos.vectorized)">
+                        {{ currentLogos.vectorized.split('/').pop() }}
                       </span>
                     </div>
                   </div>
                   <button
                     type="button"
-                    @click="deleteImage('vetorizada')"
+                    @click="deleteImage('vectorized')"
                     class="p-2 text-neutral-400 hover:text-red-400 transition-colors flex-shrink-0"
                     title="Remover arquivo"
                   >
@@ -264,9 +264,9 @@
               </div>
 
               <input
-                v-if="!currentLogos.vetorizada"
+                v-if="!currentLogos.vectorized"
                 type="file"
-                @change="handleFileChange('vetorizada', $event)"
+                @change="handleFileChange('vectorized', $event)"
                 accept="application/pdf"
                 class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-neutral-400 text-sm file:mr-3 file:py-1 file:px-2 file:rounded file:border file:border-neutral-600 file:text-xs file:font-medium file:bg-neutral-700 file:text-neutral-300 hover:file:bg-neutral-600 transition-colors"
               />
@@ -279,21 +279,21 @@
                 <span class="text-xs text-neutral-500 ml-1">(CDR, PSD, AI)</span>
               </label>
               
-              <div v-if="currentLogos.arquivo_logo" class="mb-4 p-4 bg-neutral-800 rounded border border-neutral-700">
+              <div v-if="currentLogos.logo_file" class="mb-4 p-4 bg-neutral-800 rounded border border-neutral-700">
                 <div class="flex items-start gap-3">
                   <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-3">
-                      <span class="text-sm text-blue-400 cursor-pointer hover:underline font-medium" @click="openImageInNewTab(currentLogos.arquivo_logo)">
-                        {{ currentLogos.arquivo_logo.split('.').pop().toUpperCase() }}
+                      <span class="text-sm text-blue-400 cursor-pointer hover:underline font-medium" @click="openImageInNewTab(currentLogos.logo_file)">
+                        {{ currentLogos.logo_file.split('.').pop().toUpperCase() }}
                       </span>
-                      <span class="text-sm text-blue-400 cursor-pointer hover:underline" @click="openImageInNewTab(currentLogos.arquivo_logo)">
-                        {{ currentLogos.arquivo_logo.split('/').pop() }}
+                      <span class="text-sm text-blue-400 cursor-pointer hover:underline" @click="openImageInNewTab(currentLogos.logo_file)">
+                        {{ currentLogos.logo_file.split('/').pop() }}
                       </span>
                     </div>
                   </div>
                   <button
                     type="button"
-                    @click="deleteImage('arquivo_logo')"
+                    @click="deleteImage('logo_file')"
                     class="p-2 text-neutral-400 hover:text-red-400 transition-colors flex-shrink-0"
                     title="Remover arquivo"
                   >
@@ -305,9 +305,9 @@
               </div>
 
               <input
-                v-if="!currentLogos.arquivo_logo"
+                v-if="!currentLogos.logo_file"
                 type="file"
-                @change="handleFileChange('arquivo_logo', $event)"
+                @change="handleFileChange('logo_file', $event)"
                 class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-neutral-400 text-sm file:mr-3 file:py-1 file:px-2 file:rounded file:border file:border-neutral-600 file:text-xs file:font-medium file:bg-neutral-700 file:text-neutral-300 hover:file:bg-neutral-600 transition-colors"
               />
             </div>
@@ -356,12 +356,12 @@ const filesList = ref([])
 
 const currentLogos = reactive({
   favicon: props.logo?.favicon || null,
-  colorida: props.logo?.colorida || null,
-  branca: props.logo?.branca || null,
-  preto_branco: props.logo?.preto_branco || null,
-  identidade_logo: props.logo?.identidade_logo || null,
-  vetorizada: props.logo?.vetorizada || null,
-  arquivo_logo: props.logo?.arquivo_logo || null,
+  colored: props.logo?.colored || null,
+  white: props.logo?.white || null,
+  black_white: props.logo?.black_white || null,
+  brand_identity: props.logo?.brand_identity || null,
+  vectorized: props.logo?.vectorized || null,
+  logo_file: props.logo?.logo_file || null,
 })
 
 const handleFileChange = (field, event) => {
@@ -439,7 +439,6 @@ const submitForm = async () => {
       formData,
       {
         headers: {
-          'Content-Type': 'multipart/form-data',
           'X-CSRF-TOKEN': page.props.csrf_token,
         },
       }

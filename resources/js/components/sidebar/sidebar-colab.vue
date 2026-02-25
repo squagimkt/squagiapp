@@ -11,14 +11,14 @@
       </Link>
     </li>
 
-    <!-- Tarefas -->
+    <!-- Serviços -->
     <li>
       <Link 
-        href="/tarefas" 
+        href="/colab/services" 
         class="nav-btn"
-        :class="{ 'nav-btn--active': currentPath === '/tarefas', 'nav-btn--compact': collapsed }"
+        :class="{ 'nav-btn--active': currentPath === '/colab/services', 'nav-btn--compact': collapsed }"
       >
-        <span class="nav-text-sm">Tarefas</span>
+        <span class="nav-text-sm">Serviços</span>
       </Link>
     </li>
 
