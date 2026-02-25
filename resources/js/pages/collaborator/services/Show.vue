@@ -746,18 +746,27 @@ const submitDelivery = async () => {
       formData.append(fieldName, file)
     })
     
-    await router.post(`/colab/services/${props.service.id}/submit-delivery`, formData as any, {
+    // Usar fetch para enviar FormData com arquivos
+    const response = await fetch(`/colab/services/${props.service.id}/submit-delivery`, {
+      method: 'POST',
+      body: formData,
       headers: {
-        'Content-Type': 'multipart/form-data',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
       },
-      preserveState: true,
-      preserveScroll: true,
     })
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`)
+    }
+
+    // Recarregar a página após sucesso
+    window.location.reload()
     
     // Limpar arquivos selecionados após sucesso
     selectedFiles.value = {}
   } catch (error) {
     console.error('Error submitting delivery:', error)
+    alert('Erro ao enviar arquivos. Tente novamente.')
   } finally {
     isSubmittingDelivery.value = false
   }

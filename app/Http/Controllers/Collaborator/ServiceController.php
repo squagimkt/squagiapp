@@ -392,16 +392,36 @@ class ServiceController extends Controller
         try {
             // Check if user is the collaborator assigned to this service
             if ($service->collaborator_id !== auth()->id()) {
-                return redirect()->back()
-                    ->with('error', 'Você não tem permissão para submeter esta entrega.');
+                return response()->json([
+                    'error' => 'Você não tem permissão para submeter esta entrega.'
+                ], 403);
             }
 
             // Get the service logo
             $logoDetails = ServiceLogo::where('service_id', $service->id)->first();
             
             if (!$logoDetails) {
-                return redirect()->back()
-                    ->with('error', 'Detalhes da logo não encontrados.');
+                return response()->json([
+                    'error' => 'Detalhes da logo não encontrados.'
+                ], 404);
+            }
+
+            // Process uploaded files
+            $allowedFields = ['favicon', 'colored', 'white', 'black_white', 'brand_identity', 'vectorized', 'logo_file'];
+            $updatedFields = [];
+            
+            foreach ($allowedFields as $field) {
+                if ($request->hasFile($field)) {
+                    $file = $request->file($field);
+                    // Store the file
+                    $path = $file->store("services/{$service->id}", 'public');
+                    $updatedFields[$field] = $path;
+                }
+            }
+
+            // Update logo details with uploaded files
+            if (!empty($updatedFields)) {
+                $logoDetails->update($updatedFields);
             }
 
             // Update status to awaiting_review
@@ -427,8 +447,9 @@ class ServiceController extends Controller
                     ->update(['completed_at' => now()]);
             }
 
-            return redirect()->back()
-                ->with('success', 'Entrega realizada com sucesso! Aguardando revisão do cliente.');
+            return response()->json([
+                'success' => 'Entrega realizada com sucesso! Aguardando revisão do cliente.'
+            ], 200);
         } catch (\Throwable $exception) {
             \Log::error('CollaboratorServiceController@submitDelivery - Error', [
                 'message' => $exception->getMessage(),
@@ -436,8 +457,9 @@ class ServiceController extends Controller
                 'line' => $exception->getLine(),
                 'trace' => $exception->getTraceAsString(),
             ]);
-            return redirect()->back()
-                ->with('error', 'Erro ao submeter entrega. Tente novamente.');
+            return response()->json([
+                'error' => 'Erro ao submeter entrega. Tente novamente.'
+            ], 500);
         }
     }
 }
