@@ -227,7 +227,15 @@ const currentSidebar = computed(() => {
       return SidebarAdmin
     case 'user':
       return SidebarService
-    case 'colab':
+    case 'designer':
+    case 'traffic_manager':
+    case 'developer':
+    case 'developer_wp':
+    case 'manager':
+    case 'financial':
+    case 'accounting':
+    case 'lawyer':
+    case 'seller':
       return SidebarColab
     default:
       return null
@@ -298,6 +306,12 @@ const toggleFullscreen = async () => {
 
 // Watch fullscreen and route changes
 onMounted(() => {
+  console.log('AppLayout mounted', {
+    userRole: userRole.value,
+    currentSidebar: currentSidebar.value,
+    props: usePage().props,
+  })
+  
   document.addEventListener('fullscreenchange', onFullscreenChange)
 
   // Watch for route changes to close mobile menu
