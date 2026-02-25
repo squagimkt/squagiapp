@@ -20,7 +20,8 @@ export default defineConfig({
                 },
             },
         }),
-        wayfinder({
+        // Desabilitar wayfinder em produção devido a limitações de hospedagem
+        process.env.NODE_ENV !== 'production' && wayfinder({
             formVariants: true,
         }),
     ],
