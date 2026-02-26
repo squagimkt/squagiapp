@@ -7,7 +7,12 @@
     <input v-model="local.description" @input="emitUpdate" placeholder="Descrição longa" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
 
     <div class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1">
-      <input v-model.number="local.unit" @input="emitUpdate" type="number" min="0.01" step="0.01" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-left h-10" placeholder="Qtd" />
+      <input v-model.number="local.unit" type="number" min="1" step="1" inputmode="numeric"
+        @input="local.unit = Math.max(1, Math.round(local.unit || 1)); emitUpdate()"
+        @change="local.unit = Math.max(1, Math.round(local.unit || 1)); emitUpdate()"
+        @keydown.up="$event.preventDefault(); local.unit = Math.max(1, (local.unit || 1) + 1); emitUpdate()"
+        @keydown.down="$event.preventDefault(); local.unit = Math.max(1, (local.unit || 1) - 1); emitUpdate()"
+        class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-left h-10" placeholder="Qtd" />
     </div>
 
     <div class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1">
@@ -79,6 +84,13 @@ if (!Array.isArray(local.tax_id)) {
 
 // Expose taxaList as a local ref for template
 const taxaListProp = props.taxaList as Array<any>
+
+// Force local.unit to always be an integer
+watch(() => local.unit, (val) => {
+  if (val != null && !Number.isInteger(val)) {
+    local.unit = Math.round(val)
+  }
+}, { immediate: true })
 
 watch(() => props.item, (v) => {
   // When parent updates item, sync local
