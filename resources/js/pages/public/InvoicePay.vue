@@ -48,8 +48,8 @@
             <div class="text-white font-semibold">{{ getClientName(invoice) }}</div>
             
             <div class="mt-4 space-y-1 text-sm">
-              <div class="text-neutral-400">Data da Fatura: <span class="text-white">05/11/2025</span></div>
-              <div class="text-neutral-400">Data de Vencimento: <span class="text-white">06/11/2025</span></div>
+              <div class="text-neutral-400">Data da Fatura: <span class="text-white">{{ formatDate(invoice.date) }}</span></div>
+              <div class="text-neutral-400">Data de Vencimento: <span class="text-white">{{ formatDate(invoice.duedate) }}</span></div>
               <div class="text-neutral-400">Tipo: <span class="text-white inline-flex items-center gap-2">
                 {{ getInvoiceType() }}
                 <span class="relative group cursor-help">

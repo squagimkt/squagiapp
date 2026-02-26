@@ -148,7 +148,6 @@
                   </option>
                 </select>
                 <p v-if="loadingServices" class="text-xs text-blue-400 mt-1">Carregando serviços...</p>
-                <p v-else-if="!availableServices.length && form.company_id" class="text-xs text-orange-400 mt-1">Nenhum serviço encontrado para esta empresa</p>
               </div>
 
               <div>
