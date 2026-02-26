@@ -719,7 +719,7 @@ async function loadServicesByCompany(companyId: number | null) {
   
   loadingServices.value = true
   try {
-    const response = await fetch(`/admin/services/json?company_id=${companyId}&status=waiting_payment`)
+    const response = await fetch(`/admin/services/json?company_id=${companyId}&status=waiting_payment&exclude_with_invoices=1`)
     if (response.ok) {
       const data = await response.json()
       availableServices.value = Array.isArray(data) ? data : (data.data || [])

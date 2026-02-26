@@ -134,7 +134,7 @@
                 <select 
                   v-else
                   v-model.number="form.service_id" 
-                  :disabled="loadingServices || form.service_id != null"
+                  :disabled="isServiceFieldDisabled"
                   class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed">
                   <option :value="null">Selecione um serviço</option>
                   <option 
@@ -691,6 +691,22 @@ const serviceSearchTimer = ref<ReturnType<typeof setTimeout> | null>(null)
 const linkedService = ref<any>(null)
 const linkedServiceValue = ref<number>(0)
 
+/**
+ * Define se o campo de serviço pode ser selecionado/alterado
+ * Lógica:
+ * - Para 50/50: desbloqueado APENAS se não tem serviço vinculado
+ * - Para outros tipos: sempre desbloqueado (mas invisível no form)
+ */
+const canSelectService = computed(() => {
+  // Se a fatura NÃO tem um serviço vinculado, pode selecionar um novo
+  return form.service_id == null
+})
+
+const isServiceFieldDisabled = computed(() => {
+  // Desabilitar quando: carregando serviços OU já tem um serviço vinculado
+  return loadingServices.value || !canSelectService.value
+})
+
 async function loadServicesByCompany(companyId: number | null) {
   if (!companyId) {
     availableServices.value = []
@@ -699,7 +715,7 @@ async function loadServicesByCompany(companyId: number | null) {
   
   loadingServices.value = true
   try {
-    const response = await fetch(`/admin/services/json?company_id=${companyId}&status=waiting_payment`)
+    const response = await fetch(`/admin/services/json?company_id=${companyId}&status=waiting_payment&exclude_with_invoices=1`)
     if (response.ok) {
       const data = await response.json()
       availableServices.value = Array.isArray(data) ? data : (data.data || [])

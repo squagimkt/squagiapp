@@ -894,7 +894,7 @@ const getStatusClass = (status: string) => {
     canceled: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
   }
   return classes[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
-}}
+}
 
 const getPriorityClass = (priority: string) => {
   const classes: Record<string, string> = {

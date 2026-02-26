@@ -419,6 +419,9 @@ watch(() => form.total_cycles, (val) => {
   }
 }, { immediate: true })
 
+// ✅ DECLARE editorItem BEFORE watchers that use it
+const editorItem = reactive({ item_id: null as number | null, name: '', description: '', unit: 1, value: '0,00', tax_id: [] as string[] })
+
 // Force editorItem.unit to always be an integer
 watch(() => editorItem.unit, (val) => {
   if (val != null && !Number.isInteger(val)) {
@@ -454,8 +457,6 @@ const taxaList = ref<Array<any>>([])
 const selectedMasterItem = ref<string | number | null>('')
 const couponsList = ref<Array<any>>([])
 const agentsList = ref<Array<any>>([])
-
-const editorItem = reactive({ item_id: null as number | null, name: '', description: '', unit: 1, value: '0,00', tax_id: [] as string[] })
 
 function prefillEditor() {
   const id = selectedMasterItem.value

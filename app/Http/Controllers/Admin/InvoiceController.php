@@ -732,8 +732,41 @@ class InvoiceController extends Controller
                 }
             }
 
+            // ✅ NOVO: Guardar o valor antigo do service_id ANTES de fazer o update
+            $oldServiceId = $invoice->service_id;
+            $newServiceId = isset($data['service_id']) ? $data['service_id'] : $oldServiceId;
+
             if (!empty($updatePayload)) {
                 $invoice->update($updatePayload);
+            }
+
+            // ✅ NOVO: Se o service_id foi alterado E a fatura está paga, atualizar o serviço de waiting_payment → pending
+            if ($oldServiceId !== $newServiceId && !empty($newServiceId) && in_array($invoice->status, ['paid', 'pago', 'accepted'])) {
+                try {
+                    $newService = \App\Models\Service::find($newServiceId);
+                    
+                    if ($newService && $newService->status === 'waiting_payment') {
+                        // Atualizar o status do serviço para pending
+                        $newService->update(['status' => 'pending']);
+                        
+                        // Também atualizar o service_logo se existir
+                        if ($newService->logoDetails) {
+                            $newService->logoDetails()->update(['status' => 'pending']);
+                        }
+                        
+                        \Log::info('Serviço atualizado de waiting_payment → pending ao vincular a fatura paga', [
+                            'service_id' => $newService->id,
+                            'invoice_id' => $invoice->id,
+                            'invoice_status' => $invoice->status,
+                        ]);
+                    }
+                } catch (\Exception $e) {
+                    \Log::warning('Erro ao atualizar status do serviço ao vincular à fatura paga', [
+                        'service_id' => $newServiceId,
+                        'invoice_id' => $invoice->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
             }
 
             // persist items and recalc totals if provided

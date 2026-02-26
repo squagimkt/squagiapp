@@ -40,6 +40,16 @@ class UpdateServiceStatusWhenInvoicePaid
                 return;
             }
 
+            // ✅ Verificar se o serviço está em "waiting_payment" antes de atualizar
+            if ($service->status !== 'waiting_payment') {
+                Log::info('Serviço não está em waiting_payment, pulando atualização', [
+                    'service_id' => $service->id,
+                    'current_status' => $service->status,
+                    'invoice_id' => $invoice->id,
+                ]);
+                return;
+            }
+
             // Atualizar status do serviço para "pending"
             $oldStatus = $service->status;
             $service->update(['status' => 'pending']);
