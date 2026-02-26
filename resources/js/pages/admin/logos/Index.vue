@@ -468,11 +468,11 @@ const groupedLogos = computed(() => {
   const data = logosData.value.data || []
   
   // Define a ordem dos status que queremos exibir
-  const statusOrder = ['rejected', 'pending', 'in_progress', 'awaiting_review', 'waiting_payment', 'completed', 'canceled']
+  const statusOrder = ['rejected', 'in_progress', 'pending', 'awaiting_review', 'waiting_payment', 'completed', 'canceled']
   const statusLabels: Record<string, string> = {
     rejected: 'Recusado',
-    pending: 'Pendente',
     in_progress: 'Em Andamento',
+    pending: 'Pendente',
     awaiting_review: 'Aguardando Revisão',
     waiting_payment: 'Aguardando Pagamento',
     completed: 'Concluído',

@@ -91,7 +91,26 @@ class ServiceController extends Controller
             ];
 
             // Paginate results
-            $serviceLogos = $query->orderByDesc('service_logos.created_at')->paginate($perPage);
+            $serviceLogos = $query->orderByRaw("
+                CASE 
+                    WHEN status = 'rejected' THEN 1
+                    WHEN status = 'in_progress' THEN 2
+                    WHEN status = 'pending' THEN 3
+                    WHEN status = 'awaiting_review' THEN 4
+                    WHEN status = 'waiting_payment' THEN 5
+                    WHEN status = 'completed' THEN 6
+                    WHEN status = 'canceled' THEN 7
+                    ELSE 8
+                END ASC,
+                CASE
+                    WHEN priority = 'urgent' THEN 1
+                    WHEN priority = 'high' THEN 2
+                    WHEN priority = 'medium' THEN 3
+                    WHEN priority = 'low' THEN 4
+                    ELSE 5
+                END ASC,
+                service_logos.created_at DESC
+            ")->paginate($perPage);
 
             $companies = Company::select('id', 'name')->orderBy('name')->get();
 

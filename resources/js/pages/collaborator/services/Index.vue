@@ -78,10 +78,10 @@
             @change="search"
           >
             <option value="">Todos os status</option>
+            <option value="rejected">Recusado</option>
+            <option value="in_progress">Em Andamento</option>
             <option value="pending">Pendente</option>
-            <option value="in_progress">Andamento</option>
             <option value="awaiting_review">Aguardando Revisão</option>
-            <option value="rejected">Rejeitado</option>
             <option value="completed">Concluído</option>
           </select>
 
@@ -362,11 +362,13 @@ const getWorkTypeLabel = (type: string) => {
 
 const getStatusLabel = (status: string) => {
   const labels: Record<string, string> = {
+    rejected: 'Recusado',
+    in_progress: 'Em Andamento',
     pending: 'Pendente',
-    in_progress: 'Andamento',
     awaiting_review: 'Aguardando Revisão',
-    rejected: 'Rejeitado',
     completed: 'Concluído',
+    waiting_payment: 'Aguardando Pagamento',
+    canceled: 'Cancelado',
   }
   return labels[status] || status
 }

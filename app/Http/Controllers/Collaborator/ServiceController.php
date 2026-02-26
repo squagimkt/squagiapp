@@ -25,7 +25,7 @@ class ServiceController extends Controller
             // Base query: Get services where:
             // 1. The collaborator is assigned (collaborator_id matches user)
             // OR
-            // 2. No collaborator is assigned AND status is pending
+            // 2. No collaborator is assigned (status doesn't matter)
             $query = ServiceLogo::with([
                 'service.company',
                 'service.collaborator',
@@ -35,10 +35,7 @@ class ServiceController extends Controller
                 $subQuery->where('type', 'logo')
                     ->where(function ($query) use ($userId) {
                         $query->where('collaborator_id', $userId)
-                            ->orWhere(function ($q) {
-                                $q->whereNull('collaborator_id')
-                                    ->where('status', 'pending');
-                            });
+                            ->orWhereNull('collaborator_id');
                     });
             })
             // Designers don't see waiting_payment or canceled statuses
@@ -80,13 +77,13 @@ class ServiceController extends Controller
             ];
 
             // Ordenar por status (ordem customizada) e depois por prioridade
-            // Ordem de status: rejected → pending → in_progress → awaiting_review → completed
+            // Ordem de status: rejected → in_progress → pending → awaiting_review → completed
             // (waiting_payment e canceled não são mostrados para designers)
             $query->orderByRaw("
                 CASE 
                     WHEN status = 'rejected' THEN 1
-                    WHEN status = 'pending' THEN 2
-                    WHEN status = 'in_progress' THEN 3
+                    WHEN status = 'in_progress' THEN 2
+                    WHEN status = 'pending' THEN 3
                     WHEN status = 'awaiting_review' THEN 4
                     WHEN status = 'completed' THEN 5
                     ELSE 6
