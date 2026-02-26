@@ -591,7 +591,8 @@ const form = reactive({
   agent_id: invoice?.collaborator_id || null as number | null,
   admin_note: invoice?.adminnote || '',
   client_note: invoice?.clientnote || '',
-  service_id: invoice?.service_id || null as number | null,
+  // Para faturas filhas de 50/50, pega o serviço do pai; caso contrário, usa o serviço da fatura
+  service_id: (invoice?.type === '50/50' && invoice?.parent_invoice_id) ? (invoice?.parent_invoice?.service_id || null) : (invoice?.service_id || null as number | null),
 })
 
 // Editor state (definido aqui antes dos watchers que o usam)
@@ -691,12 +692,24 @@ const linkedService = ref<any>(null)
 const linkedServiceValue = ref<number>(0)
 
 /**
+ * Verifica se é uma fatura filha de tipo 50/50
+ */
+const isChildOf5050 = computed(() => {
+  return invoice?.type === '50/50' && (invoice?.parent_invoice_id || invoice?.is_child)
+})
+
+/**
  * Define se o campo de serviço pode ser selecionado/alterado
  * Lógica:
- * - Para 50/50: desbloqueado APENAS se não tem serviço vinculado
+ * - Para 50/50 filha: SEMPRE desabilitado (puxa do pai)
+ * - Para 50/50 pai: desbloqueado APENAS se não tem serviço vinculado
  * - Para outros tipos: sempre desbloqueado (mas invisível no form)
  */
 const canSelectService = computed(() => {
+  // Se é fatura filha de 50/50, não pode selecionar
+  if (isChildOf5050.value) {
+    return false
+  }
   // Se a fatura NÃO tem um serviço vinculado, pode selecionar um novo
   return form.service_id == null
 })
@@ -713,8 +726,8 @@ const isCompanyFieldDisabled = computed(() => {
 })
 
 const isServiceFieldDisabled = computed(() => {
-  // Desabilitar quando: carregando serviços OU já tem um serviço vinculado
-  return loadingServices.value || !canSelectService.value
+  // Desabilitar quando: carregando serviços OU já tem um serviço vinculado OU é fatura filha de 50/50
+  return loadingServices.value || !canSelectService.value || isChildOf5050.value
 })
 
 async function loadServicesByCompany(companyId: number | null) {
@@ -2221,6 +2234,11 @@ onMounted(() => {
   // Load lead data if it's a lead invoice
   if (invoice?.user_company_id) {
     loadLeadData(invoice.user_company_id)
+  }
+  
+  // Load linked service if it's a child 50/50 invoice
+  if (isChildOf5050.value && form.service_id) {
+    loadLinkedService(form.service_id)
   }
   
   // Debug: Log invoice data on mount

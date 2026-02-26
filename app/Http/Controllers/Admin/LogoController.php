@@ -416,6 +416,21 @@ class LogoController extends Controller
                 ]);
                 $service->update(['completed_at' => now()]);
 
+                // Handle 50/50 invoice child creation
+                if ($service->invoice_id) {
+                    $invoice = $service->invoice;
+                    if ($invoice) {
+                        $childInvoice = $invoice->createChildInvoiceIfNeeded();
+                        if ($childInvoice) {
+                            \Log::info('Child invoice created for service', [
+                                'service_id' => $service->id,
+                                'parent_invoice_id' => $invoice->id,
+                                'child_invoice_id' => $childInvoice->id,
+                            ]);
+                        }
+                    }
+                }
+
                 // If replace_company_logos is true, copy files to company_logotipos
                 if ($request->boolean('replace_company_logos')) {
                     $logoDetails = $service->logoDetails;

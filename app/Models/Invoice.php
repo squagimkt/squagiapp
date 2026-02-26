@@ -247,4 +247,76 @@ class Invoice extends Model
         }
         return true;
     }
+
+    /**
+     * Cria uma fatura filha se não existir e for do tipo 50/50
+     * Para faturas 50/50, apenas 1 filha é permitida
+     * A filha terá vencimento com D+7 da data de hoje
+     * 
+     * @return Invoice|null
+     */
+    public function createChildInvoiceIfNeeded()
+    {
+        // Verifica se é uma fatura 50/50
+        if ($this->type !== '50/50') {
+            return null;
+        }
+
+        // Verifica se já existe uma filha
+        $hasChild = $this->childInvoices()->exists();
+        if ($hasChild) {
+            return null;
+        }
+
+        // Cria a fatura filha com vencimento D+7 e status PENDENTE
+        $childInvoice = new Invoice([
+            'type' => $this->type,
+            'company_id' => $this->company_id,
+            'user_company_id' => $this->user_company_id,
+            'lead_id' => $this->lead_id,
+            'date' => now(),
+            'duedate' => now()->addDays(7),
+            'subtotal' => $this->subtotal,
+            'total_tax' => $this->total_tax,
+            'coupon_discount' => $this->coupon_discount,
+            'total' => $this->total,
+            'value' => $this->value,
+            'status' => 'pending', // Status PENDENTE para fatura nova
+            'addedfrom' => $this->addedfrom,
+            'allowed_payment_modes' => $this->allowed_payment_modes,
+            'clientnote' => $this->clientnote,
+            'adminnote' => $this->adminnote,
+            'collaborator_id' => $this->collaborator_id,
+            'discount' => $this->discount,
+            'discount_type' => $this->discount_type,
+            'parent_invoice_id' => $this->id, // Define a fatura pai
+            'is_recurring' => false,
+            'cycle_number' => 2, // Segunda fatura (filho)
+        ]);
+
+        $childInvoice->save();
+
+        // Copiar itens da fatura pai para a filha
+        $items = $this->items()->get();
+        foreach ($items as $item) {
+            $childInvoice->items()->create([
+                'name' => $item->name,
+                'description' => $item->description,
+                'unit' => $item->unit,
+                'value' => $item->value,
+                'tax_id' => $item->tax_id, // tax_id é um array
+                'item_order' => $item->item_order,
+            ]);
+        }
+
+        \Log::info('Child invoice created for 50/50 service', [
+            'parent_invoice_id' => $this->id,
+            'child_invoice_id' => $childInvoice->id,
+            'duedate' => $childInvoice->duedate,
+            'status' => $childInvoice->status,
+            'items_copied' => $childInvoice->items()->count(),
+        ]);
+
+        return $childInvoice;
+    }
 }
