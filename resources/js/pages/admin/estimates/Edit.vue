@@ -732,6 +732,7 @@ async function submit(registerPayment: boolean = false) {
   if (!form.company_id && !form.lead_id) { toast.error('Informe a empresa emissora ou selecione um lead'); return }
   if (!form.due_date) { toast.error('Data de vencimento é obrigatória'); return }
   if (form.type === 'Assinatura' && form.recurrence_period === 'none') { toast.error('Orçamentos do tipo "Assinatura" devem ter recorrência definida'); return }
+  if (displayTotals.value.total <= 0) { toast.error('Valor total do orçamento deve ser maior que zero'); return }
   processing.value = true
   try {
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''

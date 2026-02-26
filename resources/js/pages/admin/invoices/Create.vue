@@ -1179,6 +1179,11 @@ async function submit(registerPayment: boolean = false) {
     return
   }
 
+  if (displayTotals.value.total <= 0) {
+    toast.error('Valor total da fatura deve ser maior que zero')
+    return
+  }
+
   // 🔒 PROTEÇÃO 2: Desabilitar botão IMEDIATAMENTE (antes da requisição)
   processing.value = true
 

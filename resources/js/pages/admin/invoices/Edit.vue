@@ -1330,6 +1330,11 @@ async function submit(registerPayment: boolean = false) {
     toast.error('Faturas do tipo "Assinatura" devem ter recorrência definida')
     return
   }
+
+  if (displayTotals.value.total <= 0) {
+    toast.error('Valor total da fatura deve ser maior que zero')
+    return
+  }
   
   processing.value = true
   try {
