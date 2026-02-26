@@ -1,0 +1,9 @@
+$service = \App\Models\Service::find(1);
+$controller = new \App\Http\Controllers\Admin\ServiceController();
+$response = $controller->show($service);
+echo 'Status: ' . $response->getStatusCode() . "\n";
+$data = json_decode($response->getContent(), true);
+echo "ID: " . $data['id'] . "\n";
+echo "Type: " . $data['type'] . "\n";  
+echo "Work Type: " . ($data['work_type'] ?? 'null') . "\n";
+echo "Priority: " . ($data['priority'] ?? 'null') . "\n";

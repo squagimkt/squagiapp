@@ -202,7 +202,7 @@
               <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">Status</p>
                 <span :class="['mt-1 inline-block', getStatusClass(service?.logo_status)]">
-                  {{ statusLabels[service?.logo_status] || service?.logo_status }}
+                  {{ getStatusLabel(service?.logo_status) }}
                 </span>
               </div>
               <div>
@@ -801,6 +801,19 @@ watch(
 const statusLabels = computed(() => props.statusLabels || {})
 const priorityLabels = computed(() => props.priorityLabels || {})
 
+const getStatusLabel = (status: string) => {
+  const labels: Record<string, string> = {
+    pending: 'Pendente',
+    waiting_payment: 'Pendente',
+    in_progress: 'Andamento',
+    awaiting_review: 'Aguardando Revisão',
+    rejected: 'Rejeitado',
+    completed: 'Concluído',
+    canceled: 'Cancelado',
+  }
+  return labels[status] || status
+}
+
 const formatDate = (date: string | null) => {
   if (!date) return '-'
   const dateObj = new Date(date)
@@ -873,13 +886,15 @@ const getUserRole = (role: string) => {
 const getStatusClass = (status: string) => {
   const classes: Record<string, string> = {
     pending: 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    waiting_payment: 'px-2 py-1 rounded bg-orange-900/50 text-orange-400',
     in_progress: 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
     awaiting_review: 'px-2 py-1 rounded bg-purple-900/50 text-purple-400',
     rejected: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     completed: 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    canceled: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
   }
   return classes[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
-}
+}}
 
 const getPriorityClass = (priority: string) => {
   const classes: Record<string, string> = {

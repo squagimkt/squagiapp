@@ -19,6 +19,7 @@ class Service extends Model
         'credits_spent',
         'completed_at',
         'term',
+        'invoice_id',
     ];
 
     protected $casts = [
@@ -27,6 +28,34 @@ class Service extends Model
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
+
+    /**
+     * Boot method para validações
+     */
+    protected static function boot()
+    {
+        parent::boot();
+
+        // Validação ao tentar alterar status de serviço finalizado
+        static::updating(function ($service) {
+            $oldStatus = $service->getOriginal('status');
+            $newStatus = $service->status;
+
+            // Não permite voltar de 'completed' para outro status
+            if ($oldStatus === 'completed' && $oldStatus !== $newStatus) {
+                throw new \Exception('Serviço finalizado não pode ter status alterado');
+            }
+
+            return true;
+        });
+
+        // Ao deletar
+        static::deleting(function ($service) {
+            if ($service->invoice_id) {
+                throw new \Exception('Serviço vinculado à fatura não pode ser deletado diretamente');
+            }
+        });
+    }
 
     /**
      * Get the company that requested the service
@@ -52,8 +81,14 @@ class Service extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    /**
-     * Get the logo details if type is 'logo'
+    /**     * Get the invoice that this service is linked to (50/50)
+     */
+    public function invoice()
+    {
+        return $this->belongsTo(Invoice::class, 'invoice_id');
+    }
+
+    /**     * Get the logo details if type is 'logo'
      */
     public function logoDetails()
     {
@@ -98,6 +133,22 @@ class Service extends Model
     public function scopeByCompany($query, $companyId)
     {
         return $query->where('company_id', $companyId);
+    }
+
+    /**
+     * Scope to filter by waiting_payment status
+     */
+    public function scopeWaitingPayment($query)
+    {
+        return $query->where('status', 'waiting_payment');
+    }
+
+    /**
+     * Scope to filter by canceled status
+     */
+    public function scopeCanceled($query)
+    {
+        return $query->where('status', 'canceled');
     }
 
     /**

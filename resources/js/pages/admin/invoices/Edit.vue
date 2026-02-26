@@ -93,7 +93,8 @@
                 <input v-model="form.due_date" type="date" :min="minDue" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" required />
               </div>
 
-              <div>
+              <!-- Fatura Recorrente (oculto para 50/50) -->
+              <div v-if="form.type !== '50/50'">
                 <label class="block text-sm text-neutral-300">Fatura recorrente?</label>
                 <select v-model="form.recurrence_period" 
                   :disabled="form.type === 'Avulso' || form.type === '50/50' || invoice.is_child"
@@ -125,6 +126,32 @@
                     <p v-if="invoice.is_child" class="text-xs text-red-400 mt-1">Campo desabilitado para faturas filhas</p>
                   </div>
                 </div>
+              </div>
+
+              <!-- Serviço (apenas para 50/50) -->
+              <div v-if="form.type === '50/50'">
+                <label class="block text-sm text-neutral-300">Serviço <span class="text-red-400">*</span></label>
+                <div v-if="!form.company_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-400 border border-neutral-700 flex items-center">
+                  <span class="text-sm">Selecione uma empresa emissora primeiro</span>
+                </div>
+                <select 
+                  v-else
+                  v-model.number="form.service_id" 
+                  :disabled="loadingServices"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                  <option :value="null">Selecione um serviço</option>
+                  <option 
+                    v-if="form.service_id && linkedService"
+                    :key="`selected-${linkedService.id}`"
+                    :value="form.service_id">
+                    {{ formatServiceOption(linkedService) }}
+                  </option>
+                  <option v-for="s in availableServices" :key="s.id" :value="s.id">
+                    {{ formatServiceOption(s) }}
+                  </option>
+                </select>
+                <p v-if="loadingServices" class="text-xs text-blue-400 mt-1">Carregando serviços...</p>
+                <p v-else-if="!availableServices.length && form.company_id" class="text-xs text-orange-400 mt-1">Nenhum serviço encontrado para esta empresa</p>
               </div>
 
               <div>
@@ -543,11 +570,9 @@
 
 <script setup lang="ts">
 import { usePage, Head, router } from '@inertiajs/vue3'
-import { ref, reactive, computed, watch, onMounted, nextTick, onUnmounted, defineAsyncComponent, Teleport } from 'vue'
+import { ref, reactive, computed, watch, onMounted, nextTick, onUnmounted, Teleport } from 'vue'
 import { useToast } from 'vue-toastification'
-
-// Import AppLayout component async
-const AppLayout = defineAsyncComponent(() => import('@/layouts/AppLayout.vue'))
+import AppLayout from '@/Layouts/AppLayout.vue'
 
 const toast = useToast()
 const processing = ref(false)
@@ -571,6 +596,17 @@ const form = reactive({
   agent_id: invoice?.collaborator_id || null as number | null,
   admin_note: invoice?.adminnote || '',
   client_note: invoice?.clientnote || '',
+  service_id: invoice?.service_id || null as number | null,
+})
+
+// Editor state (definido aqui antes dos watchers que o usam)
+const editorItem = reactive({
+  item_id: null as number | null,
+  name: '',
+  description: '',
+  unit: 1,
+  value: '0,00',
+  tax_id: [] as string[],
 })
 
 // Helper functions
@@ -652,6 +688,150 @@ watch(() => form.discount_type, (val) => {
   }
 })
 
+// Services management for 50/50 invoices
+const availableServices = ref<any[]>([])
+const loadingServices = ref(false)
+const serviceSearchTimer = ref<ReturnType<typeof setTimeout> | null>(null)
+const linkedService = ref<any>(null)
+const linkedServiceValue = ref<number>(0)
+
+async function loadServicesByCompany(companyId: number | null) {
+  if (!companyId) {
+    availableServices.value = []
+    return
+  }
+  
+  loadingServices.value = true
+  try {
+    const response = await fetch(`/admin/services/json?company_id=${companyId}&status=waiting_payment`)
+    if (response.ok) {
+      const data = await response.json()
+      availableServices.value = Array.isArray(data) ? data : (data.data || [])
+    }
+  } catch (error) {
+    console.error('Erro ao carregar serviços:', error)
+    availableServices.value = []
+  } finally {
+    loadingServices.value = false
+  }
+}
+
+async function loadLinkedService(serviceId: number | null) {
+  if (!serviceId) {
+    linkedService.value = null
+    linkedServiceValue.value = 0
+    return
+  }
+
+  try {
+    const response = await fetch(`/admin/services/${serviceId}`)
+    if (response.ok) {
+      const data = await response.json()
+      linkedService.value = data
+      
+      // Atualizar o valor com o total atual da fatura
+      updateLinkedServiceValue()
+    } else {
+      linkedService.value = null
+      linkedServiceValue.value = 0
+    }
+  } catch (error) {
+    console.error('Erro ao carregar serviço vinculado:', error)
+    linkedService.value = null
+    linkedServiceValue.value = 0
+  }
+}
+
+function updateLinkedServiceValue() {
+  if (linkedService.value && form.service_id) {
+    try {
+      // Acessar o valor total da fatura
+      const currentTotal = displayTotals?.total || 0
+      linkedServiceValue.value = currentTotal
+      console.log('Linked service value updated:', linkedServiceValue.value)
+    } catch (e) {
+      console.error('Error updating linked service value:', e)
+    }
+  }
+}
+
+function getLinkedServiceStatus(): string {
+  if (!linkedService.value) return ''
+  const status = linkedService.value.status
+  const labels: any = {
+    'waiting_payment': 'Aguardando Pagamento',
+    'pending': 'Pendente',
+    'accepted': 'Aceito',
+    'in_progress': 'Em Andamento',
+    'completed': 'Concluído',
+    'canceled': 'Cancelado'
+  }
+  return labels[status] || status
+}
+
+function getServiceStatusLabel(status: string): string {
+  const labels: any = {
+    'waiting_payment': 'Aguardando Pagamento',
+    'paid': 'Pago',
+    'completed': 'Concluído',
+    'cancelled': 'Cancelado'
+  }
+  return labels[status] || status
+}
+
+function getServiceTypeLabel(type: string): string {
+  const labels: any = {
+    'logo': 'Logotipo',
+    'development': 'Desenvolvimento',
+    'vectorization': 'Vetorização'
+  }
+  return labels[type] || type
+}
+
+function getPriorityLabel(priority: string): string {
+  const labels: any = {
+    'low': 'Baixa',
+    'medium': 'Média',
+    'high': 'Alta',
+    'urgent': 'Urgente',
+    'normal': 'Normal'
+  }
+  return labels[priority?.toLowerCase()] || priority || 'Normal'
+}
+
+function formatServiceOption(service: any): string {
+  // Formato: #ID tipo - trabalho (prioridade)
+  // Exemplo: #7 logotipo - Vetorização (Baixa)
+  const serviceType = getServiceTypeLabel(service.type)
+  const workType = service.work_type ? getServiceTypeLabel(service.work_type) : ''
+  const priority = getPriorityLabel(service.priority)
+  
+  if (workType) {
+    return `#${service.id} ${serviceType} - ${workType} (${priority})`
+  }
+  return `#${service.id} ${serviceType} (${priority})`
+}
+
+// Watch company_id to load services when it changes
+watch(() => form.company_id, (newCompanyId) => {
+  if (serviceSearchTimer.value) {
+    clearTimeout(serviceSearchTimer.value)
+  }
+  
+  if (newCompanyId) {
+    serviceSearchTimer.value = setTimeout(() => {
+      loadServicesByCompany(newCompanyId)
+    }, 300)
+  } else {
+    availableServices.value = []
+  }
+})
+
+// Watch service_id to load linked service details
+watch(() => form.service_id, (newServiceId) => {
+  loadLinkedService(newServiceId)
+})
+
 // Items management
 const items = ref<any[]>([])
 
@@ -668,6 +848,16 @@ if (invoice?.items && Array.isArray(invoice.items)) {
       : [i?.tax_id, i?.tax2_id].filter(Boolean).map((t: any) => String(t)),
   }))
 }
+
+// Watch items array to update linked service value when invoice items change
+watch(() => items.value.length, () => {
+  updateLinkedServiceValue()
+}, { immediate: false })
+
+// Also watch discount changes
+watch(() => form.discount_value, () => {
+  updateLinkedServiceValue()
+})
 
 // Drag and drop
 const dragIndex = ref<number | null>(null)
@@ -713,16 +903,6 @@ const taxaList = ref<Array<any>>([])
 const agentsList = ref<Array<any>>([])
 const couponsList = ref<Array<any>>([])
 const selectedMasterItem = ref<string | number | null>('')
-
-// Editor state
-const editorItem = reactive({
-  item_id: null as number | null,
-  name: '',
-  description: '',
-  unit: 1,
-  value: '0,00',
-  tax_id: [] as string[],
-})
 
 const editorTaxDropdownOpen = ref(false)
 const taxSelectRoot = ref<HTMLElement | null>(null)
@@ -1375,6 +1555,7 @@ async function submit(registerPayment: boolean = false) {
       agent_id: form.agent_id || null,
       adminnote: form.admin_note || null,
       clientnote: form.client_note || null,
+      service_id: form.type === '50/50' ? form.service_id : null,
       register_payment: registerPayment ? 1 : 0,
       items: items.value.map(it => ({ 
         name: it.name,
@@ -1966,6 +2147,16 @@ onMounted(() => {
   loadAgentsList()
   loadCouponsList()
   document.addEventListener('click', handleDocClick)
+  
+  // Load available services if company is selected and invoice type is 50/50
+  if (form.company_id && form.type === '50/50') {
+    loadServicesByCompany(form.company_id)
+  }
+  
+  // Load linked service if it exists
+  if (form.service_id) {
+    loadLinkedService(form.service_id)
+  }
   
   // Debug payment data
   console.log('Invoice payments:', invoice.payments)

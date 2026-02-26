@@ -278,6 +278,7 @@ class InvoiceController extends Controller
                 'invoice_date' => 'nullable|date',
                 'due_date' => 'required|date',
                 'agent_id' => 'nullable|exists:users,id',
+                'service_id' => 'nullable|exists:services,id',
                 'coupon_id' => 'nullable', // Temporariamente removido exists:coupons,id
                 'discount_type' => 'nullable|string|in:none,percent,fixed,coupon',
                 'discount_value' => 'nullable|numeric',
@@ -320,6 +321,7 @@ class InvoiceController extends Controller
                 'discount' => isset($data['discount_value']) ? (float)$data['discount_value'] : 0,
                 'clientnote' => $data['client_note'] ?? null,
                 'adminnote' => $data['admin_note'] ?? null,
+                'service_id' => $data['service_id'] ?? null,
                 'hash' => bin2hex(random_bytes(16)),
                 'subtotal' => 0,
                 'total' => 0,
@@ -338,6 +340,21 @@ class InvoiceController extends Controller
             $invoice = Invoice::withoutEvents(function () use ($createPayload) {
                 return Invoice::create($createPayload);
             });
+
+            // Vincular serviço bidirecionalamente se fornecido
+            if (!empty($data['service_id'])) {
+                $service = \App\Models\Service::find($data['service_id']);
+                if ($service) {
+                    // Atualizar invoice_id do serviço
+                    $service->update(['invoice_id' => $invoice->id]);
+                    
+                    \Log::info('Serviço vinculado à fatura', [
+                        'service_id' => $service->id,
+                        'invoice_id' => $invoice->id,
+                        'type' => $invoice->type,
+                    ]);
+                }
+            }
 
             // If items provided, persist and calculate totals
             if (!empty($data['items'])) {
@@ -465,6 +482,33 @@ class InvoiceController extends Controller
         return Inertia::render('admin/invoices/Edit', ['invoice' => $invoice]);
     }
 
+    public function show(Invoice $invoice)
+    {
+        try {
+            $invoice->load(['items', 'payments', 'company', 'lead', 'coupon', 'parentInvoice', 'childInvoices', 'service']);
+            
+            return response()->json([
+                'id' => $invoice->id,
+                'total' => $invoice->total,
+                'status' => $invoice->status,
+                'company' => $invoice->company,
+                'service' => $invoice->service,
+                'items' => $invoice->items,
+                'payments' => $invoice->payments,
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('InvoiceController@show error', [
+                'invoice_id' => $invoice->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return response()->json([
+                'error' => 'Erro ao buscar fatura: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
     public function update(Request $request, Invoice $invoice)
     {
         try {
@@ -537,6 +581,7 @@ class InvoiceController extends Controller
                 'recurrence_period' => 'nullable|string|in:none,semanal,quinzenal,mensal,bimestral,trimestral,semestral,anual',
                 'total_cycles' => 'nullable|integer|min:1',
                 'register_payment' => 'nullable|boolean',
+                'service_id' => 'nullable|exists:services,id',
                 'items' => 'nullable|array',
                 'items.*.name' => 'required_with:items|string',
                 'items.*.description' => 'nullable|string',
@@ -609,6 +654,76 @@ class InvoiceController extends Controller
                 $updatePayload['discount_type'] = $data['discount_type'];
                 // Ensure discount is never null - default to 0
                 $updatePayload['discount'] = isset($data['discount_value']) ? (float)$data['discount_value'] : 0.0;
+            }
+
+            // Handled service_id separately with validations
+            if (array_key_exists('service_id', $data)) {
+                // Se está tentando vincular um service
+                if (!empty($data['service_id'])) {
+                    $service = \App\Models\Service::findOrFail($data['service_id']);
+
+                    // Validações de vincular
+                    if ($service->status !== 'waiting_payment') {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Serviço deve estar em status "Aguardando Pagamento"'
+                        ], 422);
+                    }
+
+                    if ($service->invoice_id !== null) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Serviço já está vinculado a uma fatura'
+                        ], 422);
+                    }
+
+                    if ($invoice->status !== 'paid' && !in_array($invoice->status, [\App\Enums\StatusEnum::INVOICE_PAID, 'paid'])) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Fatura deve estar paga para vincular um serviço'
+                        ], 422);
+                    }
+
+                    if ($invoice->type !== '50/50') {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Fatura deve ser do tipo 50/50'
+                        ], 422);
+                    }
+
+                    if ($invoice->parent_invoice_id !== null) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Apenas a primeira fatura 50/50 pode ser vinculada a um serviço'
+                        ], 422);
+                    }
+
+                    if ($service->company_id !== $invoice->company_id) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Serviço e fatura devem pertencer à mesma empresa'
+                        ], 422);
+                    }
+
+                    // Vincula
+                    $updatePayload['service_id'] = $service->id;
+                    // Note: Service status será atualizado em cascata via relacionamento
+
+                    \Log::info('ServiceController@update: Vinculando service à invoice', [
+                        'invoice_id' => $invoice->id,
+                        'service_id' => $service->id,
+                    ]);
+                } else {
+                    // Se tentando desvincular (service_id = null)
+                    if ($invoice->service_id !== null) {
+                        // Não pode desvincular se já foi paga
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Não é possível desvincular fatura já paga'
+                        ], 422);
+                    }
+                    $updatePayload['service_id'] = null;
+                }
             }
 
             if (!empty($updatePayload)) {

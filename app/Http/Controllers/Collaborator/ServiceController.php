@@ -71,10 +71,12 @@ class ServiceController extends Controller
             $statistics = [
                 'total' => $allLogos->count(),
                 'pending' => $allLogos->filter(fn($l) => $l->status == 'pending')->count(),
+                'waiting_payment' => $allLogos->filter(fn($l) => $l->status == 'waiting_payment')->count(),
                 'in_progress' => $allLogos->filter(fn($l) => $l->status == 'in_progress')->count(),
                 'awaiting_review' => $allLogos->filter(fn($l) => $l->status == 'awaiting_review')->count(),
                 'rejected' => $allLogos->filter(fn($l) => $l->status == 'rejected')->count(),
                 'completed' => $allLogos->filter(fn($l) => $l->status == 'completed')->count(),
+                'canceled' => $allLogos->filter(fn($l) => $l->status == 'canceled')->count(),
             ];
 
             // Paginate

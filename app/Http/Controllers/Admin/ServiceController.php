@@ -144,13 +144,22 @@ class ServiceController extends Controller
     public function store(StoreServiceLogoRequest $request)
     {
         try {
+            // Status pode ser 'pending' (padrão) ou 'waiting_payment' (se marcado)
+            $status = $request->input('service_status', 'pending');
+            
+            // Valida se status é permitido
+            if (!in_array($status, ['pending', 'waiting_payment'])) {
+                $status = 'pending';
+            }
+
             // Create service
             $service = Service::create([
                 'company_id' => $request->company_id,
                 'user_id' => auth()->id(),
                 'collaborator_id' => null,
                 'type' => 'logo',
-                'status' => 'pending',
+                'status' => $status,
+                'invoice_id' => null,
                 'credits_spent' => 0,
             ]);
 
@@ -286,5 +295,361 @@ class ServiceController extends Controller
 
         return redirect()->back()
             ->with('success', 'Serviço atualizado com sucesso!');
+    }
+
+    /**
+     * Vincular um serviço 'waiting_payment' a uma fatura 50/50 paga
+     * 
+     * POST /admin/services/{service}/attach-invoice
+     */
+    public function attachInvoice(Request $request, Service $service)
+    {
+        try {
+            // Validações
+            if ($service->status !== 'waiting_payment') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Serviço deve estar em status "Aguardando Pagamento"'
+                ], 422);
+            }
+
+            if ($service->invoice_id !== null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Serviço já está vinculado a uma fatura'
+                ], 422);
+            }
+
+            $request->validate([
+                'invoice_id' => 'required|exists:invoices,id',
+            ]);
+
+            $invoice = \App\Models\Invoice::findOrFail($request->invoice_id);
+
+            // Valida fatura
+            if ($invoice->type !== '50/50') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Fatura deve ser do tipo 50/50'
+                ], 422);
+            }
+
+            if ($invoice->status !== 'paid' && !in_array($invoice->status, [\App\Enums\StatusEnum::INVOICE_PAID, 'paid'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Fatura deve estar paga'
+                ], 422);
+            }
+
+            if ($invoice->service_id !== null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Fatura já tem um serviço vinculado'
+                ], 422);
+            }
+
+            if ($invoice->parent_invoice_id !== null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Apenas a primeira fatura 50/50 pode ser vinculada a um serviço'
+                ], 422);
+            }
+
+            if ($service->company_id !== $invoice->company_id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Serviço e fatura devem pertencer à mesma empresa'
+                ], 422);
+            }
+
+            // Vincula
+            $service->update([
+                'invoice_id' => $invoice->id,
+                'status' => 'pending', // Automático: waiting_payment → pending
+            ]);
+
+            $invoice->update([
+                'service_id' => $service->id,
+            ]);
+
+            // Log activity
+            $service->logActivity('service_attached_to_invoice', [
+                'invoice_id' => $invoice->id,
+                'old_status' => 'waiting_payment',
+                'new_status' => 'pending',
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Serviço vinculado à fatura com sucesso! Status alterado para Pendente.'
+            ], 200);
+        } catch (\Exception $e) {
+            \Log::error('ServiceController@attachInvoice error', [
+                'service_id' => $service->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Erro ao vincular serviço: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Finalizar um serviço (status → completed)
+     * Job CreateSecondInvoiceWhenServiceCompletedJob cria a fatura segunda após 30min
+     * 
+     * POST /admin/services/{service}/complete
+     */
+    public function complete(Request $request, Service $service)
+    {
+        try {
+            // Validações
+            if ($service->status === 'completed') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Serviço já foi finalizado'
+                ], 422);
+            }
+
+            if ($service->status === 'canceled') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Serviço cancelado não pode ser finalizado'
+                ], 422);
+            }
+
+            // Pode finalizar se: pending, accepted ou in_progress
+            if (!in_array($service->status, ['pending', 'accepted', 'in_progress', 'waiting_payment'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Serviço não pode ser finalizado neste status'
+                ], 422);
+            }
+
+            // Update status e completed_at
+            $service->update([
+                'status' => 'completed',
+                'completed_at' => now(),
+            ]);
+
+            // Se tem logo details, atualiza também
+            if ($service->logoDetails) {
+                $service->logoDetails()->update(['status' => 'completed']);
+            }
+
+            // Log activity
+            $service->logActivity('service_completed', [
+                'completed_at' => now(),
+                'has_invoice' => $service->invoice_id ? true : false,
+            ]);
+
+            $message = 'Serviço finalizado com sucesso!';
+            
+            // Se tem fatura 50/50 vinculada, informa que segunda será criada
+            if ($service->invoice && $service->invoice->type === '50/50') {
+                $message .= ' A segunda fatura 50/50 será criada em breve.';
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => $message
+            ], 200);
+        } catch (\Exception $e) {
+            \Log::error('ServiceController@complete error', [
+                'service_id' => $service->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Erro ao finalizar serviço: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Cancelar um serviço manualmente
+     * 
+     * POST /admin/services/{service}/cancel
+     */
+    public function cancel(Request $request, Service $service)
+    {
+        try {
+            // Validações
+            if ($service->status === 'completed') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Serviço finalizado não pode ser cancelado'
+                ], 422);
+            }
+
+            if ($service->status === 'canceled') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Serviço já foi cancelado'
+                ], 422);
+            }
+
+            // Se tem fatura vinculada, deve cancelar a fatura primeiro
+            if ($service->invoice_id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Serviço está vinculado à fatura. Cancele a fatura primeiro.'
+                ], 422);
+            }
+
+            // Atualiza status
+            $service->update([
+                'status' => 'canceled',
+            ]);
+
+            // Se tem logo details, atualiza também
+            if ($service->logoDetails) {
+                $service->logoDetails()->update(['status' => 'canceled']);
+            }
+
+            // Log activity
+            $service->logActivity('service_canceled_manually', [
+                'old_status' => $service->getOriginal('status'),
+                'canceled_by' => auth()->id(),
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Serviço cancelado com sucesso!'
+            ], 200);
+        } catch (\Exception $e) {
+            \Log::error('ServiceController@cancel error', [
+                'service_id' => $service->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Erro ao cancelar serviço: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Return a specific service in JSON format for AJAX requests
+     */
+    public function show(Service $service)
+    {
+        try {
+            $service->load(['logoDetails', 'company', 'invoice']);
+            
+            // Get work_type from logoDetails if available
+            $workType = null;
+            $priority = 'Normal';
+            
+            // Use collect() to ensure logoDetails is always a collection
+            $logoDetailsCollection = collect($service->logoDetails);
+            if ($logoDetailsCollection->isNotEmpty()) {
+                $workType = $logoDetailsCollection->first()->type ?? null;
+                $priority = $logoDetailsCollection->first()->priority ?? 'Normal';
+            }
+            
+            return response()->json([
+                'id' => $service->id,
+                'company_id' => $service->company_id,
+                'status' => $service->status,
+                'type' => $service->type,
+                'work_type' => $workType,
+                'priority' => $priority,
+                'created_at' => $service->created_at,
+                'invoice_id' => $service->invoice_id,
+                'company' => $service->company,
+                'invoice' => $service->invoice,
+                'logoDetails' => $service->logoDetails,
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('ServiceController@show error', [
+                'service_id' => $service->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return response()->json([
+                'error' => 'Erro ao buscar serviço: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Return services in JSON format for AJAX requests
+     */
+    public function jsonList(Request $request)
+    {
+        try {
+            $companyId = $request->input('company_id');
+            $status = $request->input('status');
+
+            $query = Service::query();
+
+            // Filter by company if provided
+            if ($companyId) {
+                $query->where('company_id', $companyId);
+            }
+
+            // Filter by status if provided
+            if ($status) {
+                $query->where('status', $status);
+            }
+
+            // Filter: serviços sem fatura vinculada (para usar em faturas 50/50)
+            // Serviço só pode estar vinculado a UMA fatura
+            $query->where(function ($q) {
+                $q->whereNull('invoice_id')
+                  ->orWhere('invoice_id', 0);
+            });
+
+            $services = $query->select([
+                'id',
+                'company_id',
+                'status',
+                'type',
+                'created_at',
+                'invoice_id'
+            ])
+            ->with('logoDetails:id,service_id,priority,type')
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(function ($service) {
+                $logoType = '';
+                $priority = $service->logoDetails?->priority ?? 'Normal';
+                
+                // Se for logo, pegar o tipo específico (development, vectorization)
+                if ($service->type === 'logo' && $service->logoDetails) {
+                    $logoType = $service->logoDetails->type;
+                }
+                
+                return [
+                    'id' => $service->id,
+                    'company_id' => $service->company_id,
+                    'status' => $service->status,
+                    'type' => $service->type,
+                    'priority' => $priority,
+                    'work_type' => $logoType, // tipo específico para logos
+                    'created_at' => $service->created_at,
+                ];
+            });
+
+            return response()->json($services);
+        } catch (\Exception $e) {
+            \Log::error('ServiceController@jsonList error', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return response()->json([
+                'error' => 'Erro ao buscar serviços: ' . $e->getMessage()
+            ], 500);
+        }
     }
 }

@@ -32,12 +32,12 @@ class DatabaseSeeder extends Seeder
 
         // 2) Create default collaborator user (idempotent)
         $colab = User::firstOrCreate(
-            ['email' => 'colab@squagi.com.br'],
+            ['email' => 'desinger@squagi.com.br'],
             [
                 'first_name' => 'Designer',
                 'last_name' => 'Padrão',
                 'phone' => '31990000000',
-                'password' => bcrypt('password'),
+                'password' => bcrypt('CESAR587'),
                 'role' => 'designer',
                 'status' => true,
             ]

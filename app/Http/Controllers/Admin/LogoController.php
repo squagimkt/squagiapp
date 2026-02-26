@@ -86,10 +86,12 @@ class LogoController extends Controller
             $statistics = [
                 'total' => $statsQuery->count(),
                 'pending' => (clone $statsQuery)->where('status', 'pending')->count(),
+                'waiting_payment' => (clone $statsQuery)->where('status', 'waiting_payment')->count(),
                 'in_progress' => (clone $statsQuery)->where('status', 'in_progress')->count(),
                 'awaiting_review' => (clone $statsQuery)->where('status', 'awaiting_review')->count(),
                 'rejected' => (clone $statsQuery)->where('status', 'rejected')->count(),
                 'completed' => (clone $statsQuery)->where('status', 'completed')->count(),
+                'canceled' => (clone $statsQuery)->where('status', 'canceled')->count(),
             ];
 
             // Paginate results
@@ -146,13 +148,19 @@ class LogoController extends Controller
     public function store(StoreServiceLogoRequest $request)
     {
         try {
-            // Create service
+            // Determine service status from request (pending or waiting_payment)
+            $serviceStatus = $request->input('service_status', 'pending');
+            if (!in_array($serviceStatus, ['pending', 'waiting_payment'])) {
+                $serviceStatus = 'pending';
+            }
+
+            // Create service with the specified status
             $service = Service::create([
                 'company_id' => $request->company_id,
                 'user_id' => auth()->id(),
                 'collaborator_id' => null,
                 'type' => 'logo',
-                'status' => 'pending',
+                'status' => $serviceStatus,
                 'credits_spent' => 0,
             ]);
 
@@ -170,7 +178,7 @@ class LogoController extends Controller
             ServiceLogo::create([
                 'service_id' => $service->id,
                 'type' => $request->type ?? 'development',
-                'status' => 'pending',
+                'status' => $request->input('service_status', 'pending'),
                 'priority' => $request->priority ?? 'low',
                 'logo_elements' => $request->logo_elements,
                 'products_description' => $request->products_description,

@@ -51,6 +51,21 @@ class Kernel extends ConsoleKernel
             ->onFailure(function () {
                 \Illuminate\Support\Facades\Log::error('❌ Erro ao enviar webhook de orçamentos expirando');
             });
+
+        // Cancel services waiting_payment > 24h without invoice - every hour
+        $schedule->job(\App\Jobs\CancelExpiredWaitingPaymentServicesJob::class)
+            ->hourly()
+            ->withoutOverlapping();
+
+        // Cancel expired 50/50 invoices and linked services - every hour
+        $schedule->job(\App\Jobs\CancelExpiredInvoiceAndServiceJob::class)
+            ->hourly()
+            ->withoutOverlapping();
+
+        // Create second 50/50 invoice when service is completed - every 30 minutes
+        $schedule->job(\App\Jobs\CreateSecondInvoiceWhenServiceCompletedJob::class)
+            ->everyThirtyMinutes()
+            ->withoutOverlapping();
     }
 
     protected function commands(): void

@@ -28,7 +28,7 @@
             <p class="text-2xl font-bold text-yellow-500">{{ statistics.pending }}</p>
           </div>
           <div class="bg-neutral-800 p-4 rounded-lg">
-            <h3 class="text-sm text-neutral-400 mb-1">Em Andamento</h3>
+            <h3 class="text-sm text-neutral-400 mb-1">Andamento</h3>
             <p class="text-2xl font-bold text-blue-500">{{ statistics.in_progress }}</p>
           </div>
           <div class="bg-neutral-800 p-4 rounded-lg">
@@ -79,10 +79,12 @@
           >
             <option value="">Todos os status</option>
             <option value="pending">Pendente</option>
-            <option value="in_progress">Em Andamento</option>
+            <option value="waiting_payment">Aguard. Pg</option>
+            <option value="in_progress">Andamento</option>
             <option value="awaiting_review">Aguardando Revisão</option>
             <option value="rejected">Rejeitado</option>
             <option value="completed">Concluído</option>
+            <option value="canceled">Cancelado</option>
           </select>
 
           <select 
@@ -262,10 +264,12 @@ const statistics = computed(() => {
     return {
       total: props.statistics.total || 0,
       pending: props.statistics.pending || 0,
+      waiting_payment: props.statistics.waiting_payment || 0,
       in_progress: props.statistics.in_progress || 0,
       awaiting_review: props.statistics.awaiting_review || 0,
       rejected: props.statistics.rejected || 0,
       completed: props.statistics.completed || 0,
+      canceled: props.statistics.canceled || 0,
     }
   }
 
@@ -274,10 +278,12 @@ const statistics = computed(() => {
   return {
     total: servicesData.value.meta.total || 0,
     pending: data.filter((s: any) => s.status === 'pending').length,
+    waiting_payment: data.filter((s: any) => s.status === 'waiting_payment').length,
     in_progress: data.filter((s: any) => s.status === 'in_progress').length,
     awaiting_review: data.filter((s: any) => s.status === 'awaiting_review').length,
     rejected: data.filter((s: any) => s.status === 'rejected').length,
     completed: data.filter((s: any) => s.status === 'completed').length,
+    canceled: data.filter((s: any) => s.status === 'canceled').length,
   }
 })
 
@@ -363,10 +369,12 @@ const getWorkTypeLabel = (type: string) => {
 const getStatusLabel = (status: string) => {
   const labels: Record<string, string> = {
     pending: 'Pendente',
-    in_progress: 'Em Andamento',
+    waiting_payment: 'Pendente',
+    in_progress: 'Andamento',
     awaiting_review: 'Aguardando Revisão',
     rejected: 'Rejeitado',
     completed: 'Concluído',
+    canceled: 'Cancelado',
   }
   return labels[status] || status
 }
@@ -374,10 +382,12 @@ const getStatusLabel = (status: string) => {
 const getStatusClass = (status: string) => {
   const classes: Record<string, string> = {
     pending: 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    waiting_payment: 'px-2 py-1 rounded bg-orange-900/50 text-orange-400',
     in_progress: 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
     awaiting_review: 'px-2 py-1 rounded bg-purple-900/50 text-purple-400',
     rejected: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
     completed: 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    canceled: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
   }
   return classes[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }

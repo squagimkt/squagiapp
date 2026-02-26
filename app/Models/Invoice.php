@@ -45,6 +45,7 @@ class Invoice extends Model
         'parent_invoice_id',
         'is_recurring',
         'cycle_number',
+        'service_id',
         'idempotency_key',
         'idempotency_lock_at',
     ];
@@ -68,6 +69,21 @@ class Invoice extends Model
         static::creating(function ($model) {
             if (empty($model->hash)) {
                 $model->hash = Str::random(40);
+            }
+        });
+
+        // Ao deletar fatura
+        static::deleting(function ($invoice) {
+            // Se tem serviço vinculado
+            if ($invoice->service_id) {
+                $service = Service::find($invoice->service_id);
+                if ($service) {
+                    // Cancela o serviço
+                    $service->update([
+                        'status' => 'canceled',
+                        'invoice_id' => null,
+                    ]);
+                }
             }
         });
     }
@@ -145,6 +161,14 @@ class Invoice extends Model
     }
 
     /**
+     * Service relationship (serviço vinculado à fatura 50/50)
+     */
+    public function service()
+    {
+        return $this->hasOne(Service::class, 'invoice_id'); // Service.invoice_id aponta para Invoice.id
+    }
+
+    /**
      * Relacionamento com a fatura pai (recorrência)
      */
     public function parentInvoice()
@@ -158,6 +182,14 @@ class Invoice extends Model
     public function childInvoices()
     {
         return $this->hasMany(Invoice::class, 'parent_invoice_id');
+    }
+
+    /**
+     * Scope para faturas 50/50
+     */
+    public function scope50x50($query)
+    {
+        return $query->where('type', '50/50');
     }
 
     /**

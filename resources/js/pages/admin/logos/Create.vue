@@ -59,6 +59,21 @@
               <p v-if="form.errors.priority" class="text-red-400 text-sm mt-1">{{ form.errors.priority }}</p>
             </div>
 
+            <!-- Status do Serviço -->
+            <div>
+              <label class="block text-sm font-medium text-neutral-300 mb-2">
+                Status do Serviço <span class="text-red-500">*</span>
+              </label>
+              <select v-model="form.service_status"
+                class="w-full px-3 py-2 rounded bg-neutral-700 border border-neutral-600 text-neutral-100 focus:border-blue-500"
+                :class="{ 'border-red-500': form.errors.service_status }"
+              >
+                <option value="pending">Pendente</option>
+                <option value="waiting_payment">Aguardando Pagamento</option>
+              </select>
+              <p v-if="form.errors.service_status" class="text-red-400 text-sm mt-1">{{ form.errors.service_status }}</p>
+            </div>
+
             <!-- Tipo de Serviço -->
             <div>
               <label class="block text-sm font-medium text-neutral-300 mb-2">
@@ -396,6 +411,7 @@ const ALLOWED_EXTENSIONS = ['jpg', 'png', 'webp', 'jpeg', 'jpe', 'pdf', 'cdr', '
 const form = useForm({
   company_id: '',
   priority: 'low',
+  service_status: 'pending',
   type: '',
   logo_elements: '',
   products_description: '',
@@ -573,6 +589,7 @@ const submit = () => {
   // Adicionar campos de texto
   formData.append('company_id', form.company_id)
   formData.append('priority', form.priority)
+  formData.append('service_status', form.service_status)
   formData.append('type', form.type)
   formData.append('logo_elements', form.logo_elements)
   formData.append('products_description', form.products_description)

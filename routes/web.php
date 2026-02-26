@@ -397,6 +397,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/invoices/create', [\App\Http\Controllers\Admin\InvoiceController::class, 'create'])->name('invoices.create');
     Route::post('/invoices', [\App\Http\Controllers\Admin\InvoiceController::class, 'store'])->name('invoices.store');
     Route::get('/invoices/{invoice}/edit', [\App\Http\Controllers\Admin\InvoiceController::class, 'edit'])->name('invoices.edit');
+    Route::get('/invoices/{invoice}', [\App\Http\Controllers\Admin\InvoiceController::class, 'show'])->name('invoices.show');
     Route::patch('/invoices/{invoice}', [\App\Http\Controllers\Admin\InvoiceController::class, 'update'])->name('invoices.update');
     // Estimates (orçamentos) - similar to invoices but with expiry_date and accept action
     Route::get('/estimates', [\App\Http\Controllers\Admin\EstimateController::class, 'index'])->name('estimates.index');
@@ -414,6 +415,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::delete('/invoices/{invoice}', [\App\Http\Controllers\Admin\InvoiceController::class, 'destroy'])->name('invoices.destroy');
     Route::post('/invoices/{invoice}/cancel', [\App\Http\Controllers\Admin\InvoiceController::class, 'cancel'])->name('invoices.cancel');
     Route::get('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoiceController::class, 'payments'])->name('invoices.payments');
+
+    // Services (50/50 Invoice System)
+    Route::get('/services/json', [\App\Http\Controllers\Admin\ServiceController::class, 'jsonList'])->name('services.json');
+    Route::get('/services/{service}', [\App\Http\Controllers\Admin\ServiceController::class, 'show'])->name('services.show');
+    Route::get('/services', [\App\Http\Controllers\Admin\ServiceController::class, 'index'])->name('services.index');
+    Route::get('/services/create', [\App\Http\Controllers\Admin\ServiceController::class, 'create'])->name('services.create');
+    Route::post('/services', [\App\Http\Controllers\Admin\ServiceController::class, 'store'])->name('services.store');
+    Route::get('/services/{service}/edit', [\App\Http\Controllers\Admin\ServiceController::class, 'edit'])->name('services.edit');
+    Route::post('/services/{service}/attach-invoice', [\App\Http\Controllers\Admin\ServiceController::class, 'attachInvoice'])->name('services.attach-invoice');
+    Route::post('/services/{service}/complete', [\App\Http\Controllers\Admin\ServiceController::class, 'complete'])->name('services.complete');
+    Route::post('/services/{service}/cancel', [\App\Http\Controllers\Admin\ServiceController::class, 'cancel'])->name('services.cancel');
     Route::post('/invoices/{invoice}/payments', [\App\Http\Controllers\Admin\InvoicePaymentController::class, 'store'])->name('invoices.payments.store');
     // Cancelar assinatura infinita
     Route::post('/invoices/{invoice}/cancel-subscription', [\App\Http\Controllers\Admin\InvoiceController::class, 'cancelSubscription'])->name('invoices.cancel-subscription');

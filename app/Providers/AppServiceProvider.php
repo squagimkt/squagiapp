@@ -13,6 +13,7 @@ use App\Models\Company;
 use App\Models\Reminder;
 use App\Models\Estimate;
 use App\Models\Invoice;
+use App\Models\Service;
 use App\Policies\ExpensePolicy;
 use App\Policies\NotePolicy;
 use App\Policies\LeadPolicy;
@@ -23,6 +24,7 @@ use App\Observers\NoteObserver;
 use App\Observers\ReminderObserver;
 use App\Observers\EstimateObserver;
 use App\Observers\InvoiceObserver;
+use App\Observers\ServiceObserver;
 use App\Events\Webhooks\InvoiceCreated;
 use App\Events\Webhooks\InvoiceUpdated;
 use App\Events\Webhooks\InvoiceDeleted;
@@ -57,6 +59,7 @@ class AppServiceProvider extends ServiceProvider
         Reminder::observe(ReminderObserver::class);
         Estimate::observe(EstimateObserver::class);
         Invoice::observe(InvoiceObserver::class);
+        Service::observe(ServiceObserver::class);
 
         // Register webhook event listeners using closures
         // This ensures proper handler resolution in all contexts

@@ -70,7 +70,7 @@
                 <input v-model="form.due_date" :min="minDue" type="date" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" required />
               </div>
 
-              <div>
+              <div v-if="form.type !== '50/50'">
                 <label class="block text-sm text-neutral-300">Fatura recorrente?</label>
                 <select v-model="form.recurrence_period" 
                   :disabled="form.type === 'Avulso' || form.type === '50/50'"
@@ -99,6 +99,26 @@
                       class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
                   </div>
                 </div>
+              </div>
+
+              <!-- Serviço (apenas para 50/50) -->
+              <div v-if="form.type === '50/50'">
+                <label class="block text-sm text-neutral-300">Serviço <span class="text-red-400">*</span></label>
+                <div v-if="!form.company_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-400 border border-neutral-700 flex items-center">
+                  <span class="text-sm">Selecione uma empresa emissora primeiro</span>
+                </div>
+                <select 
+                  v-else
+                  v-model="form.service_id" 
+                  :disabled="loadingServices"
+                  class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                  <option value="">Selecione um serviço</option>
+                  <option v-for="s in availableServices" :key="s.id" :value="s.id">
+                    {{ formatServiceOption(s) }}
+                  </option>
+                </select>
+                <p v-if="loadingServices" class="text-xs text-blue-400 mt-1">Carregando serviços...</p>
+                <p v-else-if="!availableServices.length && form.company_id" class="text-xs text-orange-400 mt-1">Nenhum serviço encontrado para esta empresa</p>
               </div>
 
               <div>
@@ -286,6 +306,7 @@ const form = reactive({
   // notas de texto livre
   admin_note: '' as string | null,
   client_note: '' as string | null,
+  service_id: null as number | null,
   // discount_value removed: only discount_type is stored and sent
 })
 
@@ -349,6 +370,17 @@ watch(() => form.type, (newType) => {
     form.infinite_recurrence = false
     form.total_cycles = 1
   }
+})
+
+// Editor state (definido aqui antes dos watchers que o usam)
+const editorItem = reactive({
+  item_id: null as number | null,
+  name: '',
+  description: '',
+  unit: 1,
+  value: '0,00',
+  // array de IDs das taxas
+  tax_id: [] as string[],
 })
 
 // Force total_cycles to always be an integer
@@ -416,17 +448,6 @@ const agentsList = ref<Array<any>>([])
 const agentsFetchStatus = ref<'idle' | 'ok' | 'error' | 'not-found'>('idle')
 const agentsFetchInfo = ref<string>('')
 const showAgentsDebug = ref(false)
-
-// fixed top editor item (always visible). Selecting a master item pre-fills it; clicking the blue check adds it to the items list.
-const editorItem = reactive({
-  item_id: null as number | null,
-  name: '',
-  description: '',
-  unit: 1,
-  value: '0,00',
-  // array de IDs das taxas
-  tax_id: [] as string[],
-})
 
 const editorTaxesSummary = computed(() => {
   try {
@@ -682,6 +703,90 @@ watch(() => form.discount_type, (val) => {
   } else {
     // clear coupon selection when not coupon
     form.coupon_id = null
+  }
+})
+
+// Services management for 50/50 invoices
+const availableServices = ref<any[]>([])
+const loadingServices = ref(false)
+const serviceSearchTimer = ref<ReturnType<typeof setTimeout> | null>(null)
+
+async function loadServicesByCompany(companyId: number | null) {
+  if (!companyId) {
+    availableServices.value = []
+    return
+  }
+  
+  loadingServices.value = true
+  try {
+    const response = await fetch(`/admin/services/json?company_id=${companyId}&status=waiting_payment`)
+    if (response.ok) {
+      const data = await response.json()
+      availableServices.value = Array.isArray(data) ? data : (data.data || [])
+    }
+  } catch (error) {
+    console.error('Erro ao carregar serviços:', error)
+    availableServices.value = []
+  } finally {
+    loadingServices.value = false
+  }
+}
+
+function getServiceStatusLabel(status: string): string {
+  const labels: any = {
+    'waiting_payment': 'Aguardando Pagamento',
+    'paid': 'Pago',
+    'completed': 'Concluído',
+    'cancelled': 'Cancelado'
+  }
+  return labels[status] || status
+}
+
+function getServiceTypeLabel(type: string): string {
+  const labels: any = {
+    'logo': 'Logotipo',
+    'development': 'Desenvolvimento',
+    'vectorization': 'Vetorização'
+  }
+  return labels[type] || type
+}
+
+function getPriorityLabel(priority: string): string {
+  const labels: any = {
+    'low': 'Baixa',
+    'medium': 'Média',
+    'high': 'Alta',
+    'urgent': 'Urgente',
+    'normal': 'Normal'
+  }
+  return labels[priority?.toLowerCase()] || priority || 'Normal'
+}
+
+function formatServiceOption(service: any): string {
+  // Formato: #ID tipo - trabalho (prioridade)
+  // Exemplo: #7 logotipo - Vetorização (Baixa)
+  const serviceType = getServiceTypeLabel(service.type)
+  const workType = service.work_type ? getServiceTypeLabel(service.work_type) : ''
+  const priority = getPriorityLabel(service.priority)
+  
+  if (workType) {
+    return `#${service.id} ${serviceType} - ${workType} (${priority})`
+  }
+  return `#${service.id} ${serviceType} (${priority})`
+}
+
+// Watch company_id to load services when it changes
+watch(() => form.company_id, (newCompanyId) => {
+  if (serviceSearchTimer.value) {
+    clearTimeout(serviceSearchTimer.value)
+  }
+  
+  if (newCompanyId) {
+    serviceSearchTimer.value = setTimeout(() => {
+      loadServicesByCompany(newCompanyId)
+    }, 300)
+  } else {
+    availableServices.value = []
   }
 })
 
@@ -1221,6 +1326,7 @@ async function submit(registerPayment: boolean = false) {
         agent_id: form.agent_id || null,
         admin_note: form.admin_note || null,
         client_note: form.client_note || null,
+        service_id: form.type === '50/50' ? form.service_id : null,
         register_payment: registerPayment ? 1 : 0,
         idempotency_key: idempotency_key.value,
         items: items.value.map(it => ({ ...it })),
