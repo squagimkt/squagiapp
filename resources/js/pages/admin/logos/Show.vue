@@ -23,39 +23,21 @@
             >
               <button
                 @click="handleEditService"
-                class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors first:rounded-t-lg flex items-center gap-2"
+                class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors first:rounded-t-lg"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 9.75a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
-                </svg>
                 Editar
               </button>
               <button
-                @click="handleDuplicateService"
-                class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors flex items-center gap-2"
+                @click="openDesignerModal"
+                class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-.621-.504-1.125-1.125-1.125H9.375c-.621 0-1.125.504-1.125 1.125v5.375c0 .621.504 1.125 1.125 1.125z" />
-                </svg>
-                Duplicar
+                Designar
               </button>
               <button
-                @click="handleDownloadFiles"
-                class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors flex items-center gap-2"
+                @click="cancelService"
+                class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors last:rounded-b-lg"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M7.5 12l4.72-4.72a.75.75 0 011.06 0l4.72 4.72m-6-6v12" />
-                </svg>
-                Baixar Arquivos
-              </button>
-              <button
-                @click="handleDeleteService"
-                class="w-full text-left px-4 py-2 text-red-400 hover:bg-red-900/20 transition-colors last:rounded-b-lg flex items-center gap-2"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 2.991a1.125 1.125 0 00-1.06-.814h-7.2a1.125 1.125 0 00-1.06.814l-.822 12.844m13.24-3.06a2.25 2.25 0 00-2.25-2.25H7.5a2.25 2.25 0 00-2.25 2.25m13.5 0a2.25 2.25 0 01-2.25 2.25H7.5a2.25 2.25 0 01-2.25-2.25" />
-                </svg>
-                Deletar
+                Cancelar
               </button>
             </div>
           </div>
@@ -66,6 +48,47 @@
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
           </svg>
         </Link>
+      </div>
+
+      <!-- Modal: Designar Designer -->
+      <div v-if="showDesignerModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 w-96">
+          <h3 class="font-semibold text-neutral-100 mb-4">Escolher Designer</h3>
+          
+          <div class="mb-6">
+            <label class="block text-neutral-400 text-sm font-medium mb-2">Designer</label>
+            <select
+              v-model="selectedDesigner"
+              class="w-full px-4 py-2 bg-neutral-700 border border-neutral-600 text-neutral-100 rounded focus:outline-none focus:border-blue-500"
+            >
+              <option :value="null">Selecione um designer...</option>
+              <option
+                v-for="designer in designers"
+                :key="designer.id"
+                :value="designer.id"
+              >
+                {{ designer.name }} ({{ designer.email }})
+              </option>
+            </select>
+          </div>
+
+          <div class="flex gap-3">
+            <button
+              @click="designateDesigner"
+              :disabled="!selectedDesigner || isProcessing"
+              class="flex-1 px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-100 font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {{ isProcessing ? 'Designando...' : 'Confirmar' }}
+            </button>
+            <button
+              @click="showDesignerModal = false; selectedDesigner = null"
+              :disabled="isProcessing"
+              class="flex-1 px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-100 font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Grid principal -->
@@ -792,6 +815,7 @@ const props = defineProps<{
   statusLabels: Record<string, string>
   priorityLabels: Record<string, string>
   logoStatuses: Record<string, string>
+  designers: Array<{ id: number; name: string; email: string }>
 }>()
 
 const carouselIndex = ref(0)
@@ -801,6 +825,8 @@ const isProcessing = ref(false)
 const showApprovalForm = ref(false)
 const showApprovalConfirmation = ref(false)
 const replaceCompanyLogos = ref(false)
+const showDesignerModal = ref(false)
+const selectedDesigner = ref<number | null>(null)
 const isActionMenuOpen = ref(false)
 
 const typeLabels = {
@@ -1066,28 +1092,53 @@ const handleEditService = () => {
   router.visit(`/admin/logos/${props.service.id}/edit`)
 }
 
-const handleDuplicateService = () => {
+const openDesignerModal = () => {
   isActionMenuOpen.value = false
-  router.post(`/admin/logos/${props.service.id}/duplicate`, {}, {
-    preserveState: true,
-    preserveScroll: true,
-  })
+  showDesignerModal.value = true
 }
 
-const handleDeleteService = () => {
-  if (confirm('Tem certeza que deseja deletar esta solicitação?')) {
+const cancelService = async () => {
+  if (confirm('Tem certeza que deseja cancelar esta solicitação?')) {
     isActionMenuOpen.value = false
-    router.delete(`/admin/logos/${props.service.id}`, {
-      preserveState: true,
-      preserveScroll: true,
-    })
+    isProcessing.value = true
+    try {
+      await router.patch(`/admin/logos/${props.service.id}`, {
+        status: 'canceled',
+      }, {
+        preserveState: true,
+        preserveScroll: true,
+      })
+    } catch (error) {
+      console.error('Error canceling service:', error)
+    } finally {
+      isProcessing.value = false
+    }
   }
 }
 
-const handleDownloadFiles = () => {
-  isActionMenuOpen.value = false
-  // Implementar download dos arquivos entregues
-  console.log('Baixando arquivos...')
+const handleCancelService = async () => {
+  await cancelService()
+}
+
+const designateDesigner = async () => {
+  if (!selectedDesigner.value) return
+  
+  isProcessing.value = true
+  try {
+    await router.patch(`/admin/logos/${props.service.id}`, {
+      collaborator_id: selectedDesigner.value,
+      status: 'in_progress',
+    }, {
+      preserveState: true,
+      preserveScroll: true,
+    })
+    showDesignerModal.value = false
+    selectedDesigner.value = null
+  } catch (error) {
+    console.error('Error designating designer:', error)
+  } finally {
+    isProcessing.value = false
+  }
 }
 
 // Copy to Clipboard

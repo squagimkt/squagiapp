@@ -309,15 +309,30 @@ class LogoController extends Controller
                 $service->brand_identity = $logoDetails->brand_identity;
                 $service->vectorized = $logoDetails->vectorized;
                 $service->logo_file = $logoDetails->logo_file;
-            }
 
-            // Get designer completion info from latest work session
-            $lastSession = $logoDetails->getLastWorkSession();
-            $service->designer_completed_at = $lastSession ? $lastSession->completed_at : null;
-            $service->hours_worked = $logoDetails->calculateTotalHoursWorked();
+                // Get designer completion info from latest work session
+                $lastSession = $logoDetails->getLastWorkSession();
+                $service->designer_completed_at = $lastSession ? $lastSession->completed_at : null;
+                $service->hours_worked = $logoDetails->calculateTotalHoursWorked();
+            } else {
+                $service->designer_completed_at = null;
+                $service->hours_worked = null;
+            }
 
             return Inertia::render('admin/logos/Show', [
                 'service' => $service,
+                'designers' => User::where('role', 'designer')
+                    ->select('id', 'first_name', 'last_name', 'email')
+                    ->orderBy('first_name')
+                    ->orderBy('last_name')
+                    ->get()
+                    ->map(function ($user) {
+                        return [
+                            'id' => $user->id,
+                            'name' => $user->first_name . ' ' . $user->last_name,
+                            'email' => $user->email,
+                        ];
+                    }),
                 'statusLabels' => [
                     'pending' => 'Pendente',
                     'in_progress' => 'Em Andamento',
@@ -420,14 +435,17 @@ class LogoController extends Controller
                 'replace_company_logos' => 'nullable|boolean',
             ]);
 
-            // If collaborator is being assigned and status is still pending, change to in_progress
-            if ($request->collaborator_id && $service->status === 'pending') {
-                $service->update(['status' => 'in_progress']);
+            // If collaborator is being assigned
+            if ($request->collaborator_id) {
+                $service->update([
+                    'collaborator_id' => $request->collaborator_id,
+                    'status' => 'in_progress',
+                ]);
                 $service->logoDetails()->update(['status' => 'in_progress']);
             }
 
-            // Update service status if provided
-            if ($request->status && $request->status !== $service->status) {
+            // Update service status if provided (and not already handled by collaborator assignment)
+            if ($request->status && $request->status !== $service->status && !$request->collaborator_id) {
                 $service->update(['status' => $request->status]);
             }
 
