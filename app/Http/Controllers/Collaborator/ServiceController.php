@@ -40,7 +40,9 @@ class ServiceController extends Controller
                                     ->where('status', 'pending');
                             });
                     });
-            });
+            })
+            // Designers don't see waiting_payment or canceled statuses
+            ->whereNotIn('status', ['waiting_payment', 'canceled']);
 
             // Apply search filter
             if ($search) {
@@ -71,13 +73,33 @@ class ServiceController extends Controller
             $statistics = [
                 'total' => $allLogos->count(),
                 'pending' => $allLogos->filter(fn($l) => $l->status == 'pending')->count(),
-                'waiting_payment' => $allLogos->filter(fn($l) => $l->status == 'waiting_payment')->count(),
                 'in_progress' => $allLogos->filter(fn($l) => $l->status == 'in_progress')->count(),
                 'awaiting_review' => $allLogos->filter(fn($l) => $l->status == 'awaiting_review')->count(),
                 'rejected' => $allLogos->filter(fn($l) => $l->status == 'rejected')->count(),
                 'completed' => $allLogos->filter(fn($l) => $l->status == 'completed')->count(),
-                'canceled' => $allLogos->filter(fn($l) => $l->status == 'canceled')->count(),
             ];
+
+            // Ordenar por status (ordem customizada) e depois por prioridade
+            // Ordem de status: rejected → pending → in_progress → awaiting_review → completed
+            // (waiting_payment e canceled não são mostrados para designers)
+            $query->orderByRaw("
+                CASE 
+                    WHEN status = 'rejected' THEN 1
+                    WHEN status = 'pending' THEN 2
+                    WHEN status = 'in_progress' THEN 3
+                    WHEN status = 'awaiting_review' THEN 4
+                    WHEN status = 'completed' THEN 5
+                    ELSE 6
+                END ASC,
+                CASE
+                    WHEN priority = 'urgent' THEN 1
+                    WHEN priority = 'high' THEN 2
+                    WHEN priority = 'medium' THEN 3
+                    WHEN priority = 'low' THEN 4
+                    ELSE 5
+                END ASC,
+                service_logos.created_at DESC
+            ");
 
             // Paginate
             $services = $query->paginate($perPage)->appends($request->all());
