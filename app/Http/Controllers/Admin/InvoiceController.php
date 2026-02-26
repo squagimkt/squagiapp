@@ -479,6 +479,12 @@ class InvoiceController extends Controller
         // Add flag to indicate if this is a child invoice
         $invoice->is_child = !is_null($invoice->parent_invoice_id);
         
+        // Se for fatura filha, incluir dados de recorrência do pai
+        if ($invoice->is_child && $invoice->parentInvoice) {
+            $invoice->parent_recurrence_period = $invoice->parentInvoice->recurrence_period;
+            $invoice->parent_total_cycles = $invoice->parentInvoice->total_cycles;
+        }
+        
         return Inertia::render('admin/invoices/Edit', ['invoice' => $invoice]);
     }
 

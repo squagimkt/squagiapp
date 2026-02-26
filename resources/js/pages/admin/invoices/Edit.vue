@@ -73,13 +73,12 @@
 
               <div>
                 <label class="block text-sm text-neutral-300">Tipo</label>
-                <select v-model="form.type" :disabled="invoice.is_child" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                <select v-model="form.type" :disabled="true" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed">
                   <option value="Avulso">Avulso</option>
                   <option value="50/50">50/50</option>
                   <option value="Assinatura">Assinatura</option>
                   <option value="Parcelamento">Parcelamento</option>
                 </select>
-                <p v-if="invoice.is_child" class="text-xs text-red-400 mt-1">Campo desabilitado para faturas filhas</p>
               </div>
             </div>
             <!-- merged metadata: dates, recurrence and discount inside same panel -->
@@ -97,7 +96,7 @@
               <div v-if="form.type !== '50/50'">
                 <label class="block text-sm text-neutral-300">Fatura recorrente?</label>
                 <select v-model="form.recurrence_period" 
-                  :disabled="form.type === 'Avulso' || form.type === '50/50' || invoice.is_child"
+                  :disabled="form.type === 'Avulso' || form.type === '50/50' || form.type === 'Parcelamento' || form.type === 'Assinatura'"
                   class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed">
                   <option value="none">Não</option>
                   <option value="semanal">Semanal</option>
@@ -108,7 +107,6 @@
                   <option value="semestral">Semestral</option>
                   <option value="anual">Anual</option>
                 </select>
-                <p v-if="invoice.is_child" class="text-xs text-red-400 mt-1">Campo desabilitado para faturas filhas</p>
 
                 <div v-if="form.recurrence_period !== 'none'" class="mt-2 space-y-2">
                   <label v-if="form.type !== 'Parcelamento' && form.type !== 'Assinatura'" class="inline-flex items-center gap-2 text-sm text-neutral-300">
@@ -117,13 +115,12 @@
                   <div v-if="!form.infinite_recurrence">
                     <label class="text-sm text-neutral-300">Total de ciclos</label>
                     <input type="number" v-model.number="form.total_cycles" min="2" step="1" inputmode="numeric"
-                      :disabled="invoice.is_child"
+                      :disabled="form.type === 'Parcelamento' || form.type === 'Assinatura'"
                       @input="form.total_cycles = Math.max(2, Math.round(form.total_cycles || 2))"
                       @change="form.total_cycles = Math.max(2, Math.round(form.total_cycles || 2))"
                       @keydown.up="$event.preventDefault(); form.total_cycles = Math.max(2, (form.total_cycles || 2) + 1)"
                       @keydown.down="$event.preventDefault(); form.total_cycles = Math.max(2, (form.total_cycles || 2) - 1)"
                       class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed" />
-                    <p v-if="invoice.is_child" class="text-xs text-red-400 mt-1">Campo desabilitado para faturas filhas</p>
                   </div>
                 </div>
               </div>
@@ -137,7 +134,7 @@
                 <select 
                   v-else
                   v-model.number="form.service_id" 
-                  :disabled="loadingServices"
+                  :disabled="loadingServices || form.service_id != null"
                   class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed">
                   <option :value="null">Selecione um serviço</option>
                   <option 
@@ -161,7 +158,6 @@
                     <option value="">Nenhum</option>
                     <option v-for="a in agentsList" :key="a.id" :value="a.id">{{ a.name || a.email || a.id }}</option>
                   </select>
-                  <p v-if="invoice.is_child" class="text-xs text-red-400 mt-1">Campo desabilitado para faturas filhas</p>
                 </div>
               </div>
             </div>
@@ -587,9 +583,9 @@ const form = reactive({
   type: invoice?.type || 'Avulso',
   invoice_date: invoice?.date ? (new Date(invoice.date)).toISOString().slice(0,10) : '',
   due_date: invoice?.duedate ? (new Date(invoice.duedate)).toISOString().slice(0,10) : '',
-  recurrence_period: invoice?.recurrence_period || 'none',
+  recurrence_period: invoice?.is_child ? (invoice?.parent_recurrence_period || 'none') : (invoice?.recurrence_period || 'none'),
   infinite_recurrence: invoice?.infinite_recurrence || false,
-  total_cycles: invoice?.total_cycles || 1,
+  total_cycles: invoice?.is_child ? (invoice?.parent_total_cycles || 1) : (invoice?.total_cycles || 1),
   discount_type: invoice?.discount_type || 'none',
   discount_value: invoice?.discount || invoice?.discount_value || null as number | null,
   coupon_id: invoice?.coupon_id || null as number | null,
@@ -2147,6 +2143,12 @@ onMounted(() => {
   loadAgentsList()
   loadCouponsList()
   document.addEventListener('click', handleDocClick)
+  
+  // Debug: Log invoice data on mount
+  console.log('Invoice loaded:', invoice)
+  console.log('Form recurrence_period:', form.recurrence_period)
+  console.log('Form total_cycles:', form.total_cycles)
+  console.log('Invoice is_child:', invoice.is_child)
   
   // Load available services if company is selected and invoice type is 50/50
   if (form.company_id && form.type === '50/50') {
