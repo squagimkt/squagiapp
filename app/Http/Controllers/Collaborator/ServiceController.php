@@ -492,4 +492,66 @@ class ServiceController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Check service status for realtime updates (like invoice status polling)
+     */
+    public function checkStatus(Service $service)
+    {
+        try {
+            $userId = auth()->id();
+
+            // Load the current service data
+            $service->load('collaborator', 'logoDetails');
+
+            // Basic validation
+            if ($service->type !== 'logo') {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Este serviço não é um logotipo.'
+                ], 403);
+            }
+
+            $logoDetails = $service->logoDetails()->first();
+            
+            if (!$logoDetails) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Detalhes do logotipo não encontrados.'
+                ], 404);
+            }
+
+            // For polling purposes, allow any authenticated designer to check status of logo services
+            // This enables real-time notifications when another designer picks up the service
+            // Security: Only non-canceled logo services, and only for authenticated users
+            
+            if ($service->status === 'canceled') {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Serviço foi cancelado.'
+                ], 403);
+            }
+
+            // Return service status
+            return response()->json([
+                'success' => true,
+                'service_id' => $service->id,
+                'collaborator_id' => $service->collaborator_id,
+                'collaborator_name' => $service->collaborator?->name,
+                'status' => $logoDetails->status,
+                'service_status' => $service->status,
+            ]);
+        } catch (\Throwable $exception) {
+            \Log::error('CollaboratorServiceController@checkStatus - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+                'trace' => $exception->getTraceAsString(),
+            ]);
+            return response()->json([
+                'success' => false,
+                'error' => 'Erro ao verificar status.'
+            ], 500);
+        }
+    }
 }

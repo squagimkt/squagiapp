@@ -684,7 +684,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { useToast } from 'vue-toastification'
 import AppLayout from '@/Layouts/AppLayout.vue'
@@ -692,6 +692,10 @@ import AppLayout from '@/Layouts/AppLayout.vue'
 const page = usePage()
 const toast = useToast()
 const currentUserId = computed(() => (page.props as any).auth?.user?.id)
+
+// Polling state
+const pollingInterval = ref<ReturnType<typeof setInterval> | null>(null)
+const isPolling = ref(false)
 
 const props = defineProps<{
   service: any
@@ -1028,4 +1032,122 @@ const openLogoInNewTab = (path: string) => {
     window.open(`/storage/${path}`, '_blank')
   }
 }
+
+// 🔄 Check service status via API polling
+async function checkServiceStatus() {
+  if (!props.service?.id || !isPolling.value) {
+    return
+  }
+
+  try {
+    console.log('🔍 Polling service status...', {
+      service_id: props.service.id,
+      current_collaborator_id: props.service.collaborator_id,
+      current_user_id: currentUserId.value,
+      is_polling: isPolling.value,
+    })
+
+    const response = await fetch(`/api/services/${props.service.id}/status`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+    })
+
+    if (!response.ok) {
+      console.warn('⚠️ Status check failed:', response.status)
+      return
+    }
+
+    const data = await response.json()
+
+    if (!data.success) {
+      console.warn('⚠️ Status check failed:', data)
+      return
+    }
+
+    console.log('✓ Service status check response:', {
+      service_id: data.service_id,
+      collaborator_id: data.collaborator_id,
+      collaborator_name: data.collaborator_name,
+      status: data.status,
+      props_collaborator_id: props.service.collaborator_id,
+      current_user_id: currentUserId.value,
+    })
+
+    // 🔄 Detectar mudança no collaborator_id
+    console.log('🔍 Comparing:', {
+      'data.collaborator_id': data.collaborator_id,
+      'props.service.collaborator_id': props.service.collaborator_id,
+      'are_different': data.collaborator_id !== props.service.collaborator_id,
+    })
+
+    if (data.collaborator_id !== props.service.collaborator_id) {
+      console.log('🔔 Status changed! Collaborator ID changed')
+      
+      // Se agora há um collaborator_id que NÃO é o usuário atual
+      if (data.collaborator_id !== null && data.collaborator_id !== currentUserId.value) {
+        console.log('🔔 Serviço foi pego por outro designer! Redirecionando...')
+        
+        // Show toast notification
+        toast.info('Ops! Serviço foi iniciado por outro colaborador', {
+          timeout: 3000,
+        })
+
+        // Stop polling
+        if (pollingInterval.value) {
+          clearInterval(pollingInterval.value)
+        }
+        isPolling.value = false
+
+        // Redirect to services list after a short delay
+        setTimeout(() => {
+          router.visit('/colab/services')
+        }, 2000)
+      } else if (data.collaborator_id === currentUserId.value) {
+        // Se for o mesmo usuário que clicou, recarregar a página
+        console.log('✓ Você começou a trabalhar neste serviço. Recarregando página...')
+        window.location.reload()
+      }
+    } else {
+      console.log('✓ Nenhuma mudança detectada')
+    }
+  } catch (error) {
+    console.error('❌ Error checking service status:', error)
+    // Don't stop polling on error, just log it
+  }
+}
+
+// Lifecycle hooks
+onMounted(() => {
+  console.log('📋 Show.vue mounted, service ID:', props.service?.id)
+  console.log('📋 Current user ID:', currentUserId.value)
+  console.log('📋 Service collaborator_id:', props.service?.collaborator_id)
+  
+  // Start polling for service status updates (ALWAYS if viewing a pending service)
+  if (props.service?.id) {
+    // Sempre faz polling para detectar mudanças em tempo real
+    console.log('🔄 Starting service status polling...')
+    isPolling.value = true
+    
+    // Check immediately on mount
+    checkServiceStatus()
+    
+    // Then check every 10 seconds (same as invoice polling)
+    pollingInterval.value = setInterval(() => {
+      checkServiceStatus()
+    }, 10000)
+  } else {
+    console.log('❌ NOT starting polling - no service ID')
+  }
+})
+
+onUnmounted(() => {
+  // 🛑 Stop polling
+  if (pollingInterval.value) {
+    clearInterval(pollingInterval.value)
+    console.log('🛑 Service polling stopped')
+  }
+})
 </script>

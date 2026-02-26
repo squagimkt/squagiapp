@@ -208,6 +208,11 @@ Route::prefix('colab')->name('colab.')->middleware(['auth', 'admin_or_colab'])->
     Route::post('/services/{service}/submit-delivery', [CollaboratorServiceController::class, 'submitDelivery'])->name('services.submit-delivery');
 });
 
+// API routes for status checking (services)
+Route::prefix('api')->name('api.')->middleware(['auth'])->group(function () {
+    Route::get('/services/{service}/status', [CollaboratorServiceController::class, 'checkStatus'])->name('services.status');
+});
+
 // Admin area: companies and users pages
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\CompanyController as AdminCompanyController;
