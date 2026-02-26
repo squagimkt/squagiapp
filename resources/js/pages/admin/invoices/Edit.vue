@@ -53,14 +53,14 @@
               <div>
                 <label class="block text-sm text-neutral-300">Empresa emissora</label>
                 <div class="relative" ref="companyRoot">
-                  <button type="button" @click="openCompanyDropdown" class="w-full text-left px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 flex items-center justify-between">
+                  <button type="button" @click="openCompanyDropdown" :disabled="isCompanyFieldDisabled" class="w-full text-left px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 flex items-center justify-between disabled:opacity-50 disabled:cursor-not-allowed">
                     <span class="truncate">{{ companySearch || 'Selecione a empresa...' }}</span>
                     <span class="ml-2">▾</span>
                   </button>
 
                   <div v-if="companyDropdownOpen" class="absolute z-50 mt-1 w-full bg-neutral-800 border border-neutral-700 rounded shadow max-h-64 overflow-auto">
                     <div class="p-2">
-                      <input id="company-search-input" v-model="companySearch" @input="onCompanySearch" placeholder="Selecionar e começar a digitar" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
+                      <input id="company-search-input" v-model="companySearch" @input="onCompanySearch" :disabled="isCompanyFieldDisabled" placeholder="Selecionar e começar a digitar" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 disabled:opacity-50 disabled:cursor-not-allowed" />
                     </div>
                     <ul class="max-h-40 overflow-auto">
                       <li v-if="companyLoading" class="px-3 py-2 text-neutral-400">Buscando...</li>
@@ -701,6 +701,17 @@ const canSelectService = computed(() => {
   return form.service_id == null
 })
 
+/**
+ * Define se o campo de empresa emissora pode ser editado
+ * Lógica:
+ * - Se é um lead (tem user_company_id), desabilita para edição
+ * - Se já tem uma empresa vinculada (company_id), também desabilita para edição
+ * - Caso contrário, permite edição normal
+ */
+const isCompanyFieldDisabled = computed(() => {
+  return isLeadInvoice.value || form.company_id != null
+})
+
 const isServiceFieldDisabled = computed(() => {
   // Desabilitar quando: carregando serviços OU já tem um serviço vinculado
   return loadingServices.value || !canSelectService.value
@@ -928,15 +939,61 @@ const companyRoot = ref<HTMLElement | null>(null)
 const updateRoot = ref<HTMLElement | null>(null)
 const updateDropdownOpen = ref(false)
 
+// Lead company info
+const leadData = ref<any>(null)
+const isLeadInvoice = ref(false)
+const leadCompanyLoading = ref(false)
+
 // Coupon search
 const couponSearch = ref('')
 const couponDropdownOpen = ref(false)
 const couponRoot = ref<HTMLElement | null>(null)
 
+/**
+ * Carrega informações do Lead pelo user_company_id
+ */
+async function loadLeadData(userId: number | null) {
+  if (!userId) {
+    leadData.value = null
+    isLeadInvoice.value = false
+    return
+  }
+
+  leadCompanyLoading.value = true
+  try {
+    const response = await fetch(`/admin/leads/${userId}/show`, { headers: { Accept: 'application/json' } })
+    if (response.ok) {
+      const data = await response.json()
+      leadData.value = data
+      isLeadInvoice.value = true
+    }
+  } catch (error) {
+    console.error('Erro ao carregar dados do lead:', error)
+    leadData.value = null
+    isLeadInvoice.value = false
+  } finally {
+    leadCompanyLoading.value = false
+  }
+}
+
 // Initialize company
-if (invoice?.company?.name) {
+if (invoice?.user_company_id && invoice?.company_id) {
+  // Se tem ambos, usa user_company_id (lead)
+  // O companySearch será atualizado quando o lead for carregado (via watcher)
+} else if (invoice?.user_company_id && !invoice?.company_id) {
+  // Se tem apenas user_company_id, também é lead
+  // O companySearch será atualizado quando o lead for carregado (via watcher)
+} else if (invoice?.company?.name) {
+  // Caso contrário, usa company_id como antes
   companySearch.value = invoice.company.name
 }
+
+// Watch para atualizar companySearch quando leadData for carregado
+watch(() => leadData.value?.company_name, (newCompanyName) => {
+  if (newCompanyName && isLeadInvoice.value) {
+    companySearch.value = `#${invoice?.lead_id} ${newCompanyName} (lead)`
+  }
+})
 
 // Initialize coupon if exists
 if (invoice?.coupon?.code) {
@@ -1438,6 +1495,8 @@ function selectCoupon(c: any) {
 }
 
 function openCompanyDropdown() {
+  if (isCompanyFieldDisabled.value) return
+  
   companyDropdownOpen.value = !companyDropdownOpen.value
   if (companyDropdownOpen.value) {
     if (!companySuggestions.value.length) loadAllCompanies()
@@ -2158,6 +2217,11 @@ onMounted(() => {
   loadAgentsList()
   loadCouponsList()
   document.addEventListener('click', handleDocClick)
+  
+  // Load lead data if it's a lead invoice
+  if (invoice?.user_company_id) {
+    loadLeadData(invoice.user_company_id)
+  }
   
   // Debug: Log invoice data on mount
   console.log('Invoice loaded:', invoice)
