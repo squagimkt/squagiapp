@@ -94,8 +94,32 @@ class LogoController extends Controller
                 'canceled' => (clone $statsQuery)->where('status', 'canceled')->count(),
             ];
 
+            // Ordenar por status (ordem customizada) e depois por prioridade
+            // Ordem de status: rejected → pending → in_progress → awaiting_review → waiting_payment → completed → canceled
+            // Ordem de prioridade: urgent → high → medium → low
+            $query->orderByRaw("
+                CASE 
+                    WHEN status = 'rejected' THEN 1
+                    WHEN status = 'pending' THEN 2
+                    WHEN status = 'in_progress' THEN 3
+                    WHEN status = 'awaiting_review' THEN 4
+                    WHEN status = 'waiting_payment' THEN 5
+                    WHEN status = 'completed' THEN 6
+                    WHEN status = 'canceled' THEN 7
+                    ELSE 8
+                END ASC,
+                CASE
+                    WHEN priority = 'urgent' THEN 1
+                    WHEN priority = 'high' THEN 2
+                    WHEN priority = 'medium' THEN 3
+                    WHEN priority = 'low' THEN 4
+                    ELSE 5
+                END ASC,
+                service_logos.created_at DESC
+            ");
+
             // Paginate results
-            $logos = $query->orderByDesc('service_logos.created_at')->paginate($perPage);
+            $logos = $query->paginate($perPage);
 
             $companies = Company::select('id', 'name')->orderBy('name')->get();
 

@@ -116,7 +116,7 @@
         </div>
       </div>
 
-      <!-- Tabela -->
+      <!-- Tabela com agrupamento por status -->
       <div v-if="logosData.data && logosData.data.length > 0" class="bg-neutral-800 rounded-lg overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full">
@@ -133,26 +133,30 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-neutral-700">
-              <tr v-for="logo in logosData.data" :key="logo.id" class="hover:bg-neutral-700 cursor-pointer" @click="goToView(logo.service_id)">
-                <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">#{{ logo.service_id }}</td>
-                <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ getServiceType(logo.type || 'development') }}</td>
-                <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ logo.service?.company?.name || '-' }}</td>
-                <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ logo.service?.collaborator?.name || 'Não atribuído' }}</td>
-                <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm">
-                  <span :class="getPriorityClass(logo.priority || 'low')">
-                    {{ getPriorityLabel(logo.priority || 'low') }}
-                  </span>
-                </td>
-                <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm">
-                  <span :class="getStatusClass(logo.status)">
-                    {{ getStatusLabel(logo.status) }}
-                  </span>
-                </td>
-                <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDate(logo.created_at) }}</td>
-                <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-center">
-                  {{ logo.service?.completed_at ? formatDate(logo.service.completed_at) : '-' }}
-                </td>
-              </tr>
+              <!-- Renderizar grupos de status -->
+              <template v-for="group in groupedLogos" :key="group.status">
+                <!-- Items do grupo -->
+                <tr v-for="logo in group.items" :key="logo.id" class="hover:bg-neutral-700 cursor-pointer" @click="goToView(logo.service_id)">
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-100">#{{ logo.service_id }}</td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ getServiceType(logo.type || 'development') }}</td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ logo.service?.company?.name || '-' }}</td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ logo.service?.collaborator?.name || 'Não atribuído' }}</td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm">
+                    <span :class="getPriorityClass(logo.priority || 'low')">
+                      {{ getPriorityLabel(logo.priority || 'low') }}
+                    </span>
+                  </td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm">
+                    <span :class="getStatusClass(logo.status)">
+                      {{ getStatusLabel(logo.status) }}
+                    </span>
+                  </td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-neutral-300">{{ formatDate(logo.created_at) }}</td>
+                  <td class="px-2 py-2 md:px-4 md:py-3 text-xs md:text-sm text-center">
+                    {{ logo.service?.completed_at ? formatDate(logo.service.completed_at) : '-' }}
+                  </td>
+                </tr>
+              </template>
             </tbody>
           </table>
         </div>
@@ -455,4 +459,47 @@ const formatDate = (date: string) => {
     return '-'
   }
 }
+
+// Ordenação de prioridades para sorting
+const priorityOrder = { urgent: 0, high: 1, medium: 2, low: 3 }
+
+// Agrupamento e ordenação por status e prioridade
+const groupedLogos = computed(() => {
+  const data = logosData.value.data || []
+  
+  // Define a ordem dos status que queremos exibir
+  const statusOrder = ['rejected', 'pending', 'in_progress', 'awaiting_review', 'waiting_payment', 'completed', 'canceled']
+  const statusLabels: Record<string, string> = {
+    rejected: 'Recusado',
+    pending: 'Pendente',
+    in_progress: 'Em Andamento',
+    awaiting_review: 'Aguardando Revisão',
+    waiting_payment: 'Aguardando Pagamento',
+    completed: 'Concluído',
+    canceled: 'Cancelado',
+  }
+
+  const groups: Record<string, any[]> = {}
+  statusOrder.forEach(status => {
+    groups[status] = data.filter((logo: any) => logo.status === status)
+  })
+
+  // Ordenar cada grupo por prioridade
+  Object.keys(groups).forEach(status => {
+    groups[status].sort((a: any, b: any) => {
+      const priorityA = priorityOrder[a.priority as keyof typeof priorityOrder] ?? 4
+      const priorityB = priorityOrder[b.priority as keyof typeof priorityOrder] ?? 4
+      return priorityA - priorityB
+    })
+  })
+
+  // Retornar array de grupos com status e label
+  return statusOrder
+    .filter(status => groups[status].length > 0) // Apenas grupos com items
+    .map(status => ({
+      status,
+      label: statusLabels[status],
+      items: groups[status],
+    }))
+})
 </script>
