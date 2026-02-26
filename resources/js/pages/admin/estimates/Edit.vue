@@ -96,8 +96,11 @@
                   </label>
                   <div v-if="!form.infinite_recurrence">
                     <label class="text-sm text-neutral-300">Total de ciclos</label>
-                    <input type="number" v-model.number="form.total_cycles" min="2" 
-                      @blur="form.total_cycles = Math.max(2, form.total_cycles || 2)"
+                    <input type="number" v-model.number="form.total_cycles" min="2" step="1" inputmode="numeric"
+                      @input="form.total_cycles = Math.max(2, Math.round(form.total_cycles || 2))"
+                      @change="form.total_cycles = Math.max(2, Math.round(form.total_cycles || 2))"
+                      @keydown.up="$event.preventDefault(); form.total_cycles = Math.max(2, (form.total_cycles || 2) + 1)"
+                      @keydown.down="$event.preventDefault(); form.total_cycles = Math.max(2, (form.total_cycles || 2) - 1)"
                       class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700" />
                   </div>
                 </div>
@@ -177,7 +180,12 @@
                 <input v-model="editorItem.name" placeholder="Descrição" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
                 <input v-model="editorItem.description" placeholder="Descrição longa" class="col-span-1 sm:col-span-2 md:col-span-2 lg:col-span-3 px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 h-10" />
                 <div class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1">
-                  <input v-model.number="editorItem.unit" type="number" min="0.01" step="0.01" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-left h-10" placeholder="Qtd" />
+                  <input v-model.number="editorItem.unit" type="number" min="1" step="1" inputmode="numeric"
+                    @input="editorItem.unit = Math.max(1, Math.round(editorItem.unit || 1))"
+                    @change="editorItem.unit = Math.max(1, Math.round(editorItem.unit || 1))"
+                    @keydown.up="$event.preventDefault(); editorItem.unit = Math.max(1, (editorItem.unit || 1) + 1)"
+                    @keydown.down="$event.preventDefault(); editorItem.unit = Math.max(1, (editorItem.unit || 1) - 1)"
+                    class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-left h-10" placeholder="Qtd" />
                 </div>
                 <div class="col-span-1 sm:col-span-1 md:col-span-1 lg:col-span-1">
                   <input v-model="editorItem.value" placeholder="0,00" class="w-full px-2 py-2 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 text-left h-10" />
@@ -333,6 +341,20 @@ watch(() => form.type, (newType) => {
     form.total_cycles = 1
   }
 })
+
+// Force total_cycles to always be an integer
+watch(() => form.total_cycles, (val) => {
+  if (val != null && !Number.isInteger(val)) {
+    form.total_cycles = Math.round(val)
+  }
+}, { immediate: true })
+
+// Force editorItem.unit to always be an integer
+watch(() => editorItem.unit, (val) => {
+  if (val != null && !Number.isInteger(val)) {
+    editorItem.unit = Math.round(val)
+  }
+}, { immediate: true })
 
 const items = ref<any[]>(
   Array.isArray(estimate.estimate_items) 
