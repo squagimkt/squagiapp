@@ -88,13 +88,15 @@
             </Link>
           </li>
           <li>
-            <Link 
-              href="/logotipo/termos"
+            <a 
+              href="https://squagi.com.br/termos/logotipo/"
+              target="_blank"
+              rel="noopener noreferrer"
               class="nav-btn"
-              :class="{ 'nav-btn--active': currentPath === '/logotipo/termos', 'nav-btn--compact': collapsed }"
+              :class="{ 'nav-btn--compact': collapsed }"
             >
               <span class="nav-text-sm">Termos</span>
-            </Link>
+            </a>
           </li>
         </ul>
       </li>
