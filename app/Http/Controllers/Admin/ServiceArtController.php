@@ -520,6 +520,11 @@ class ServiceArtController extends Controller
                 'type' => $request->input('type') ?? $artDetails->type,
             ];
 
+            // Include status in update data if provided
+            if ($request->input('status')) {
+                $updateData['status'] = $request->input('status');
+            }
+
             // Handle reference file uploads (up to 10)
             if ($request->hasFile('reference_files')) {
                 // Parse existing reference files
@@ -558,23 +563,15 @@ class ServiceArtController extends Controller
                     'collaborator_id' => $request->collaborator_id,
                     'status' => 'in_progress',
                 ]);
-                $service->artDetails()->update(['status' => 'in_progress']);
             }
 
-            // Handle cancellation
-            if ($request->status === 'canceled') {
-                $service->update(['status' => 'canceled']);
-                $artDetails->update(['status' => 'canceled']);
+            // Handle status updates on Service model
+            if ($request->input('status')) {
+                $service->update(['status' => $request->input('status')]);
             }
 
-            // Update service status if provided (and not already handled by collaborator assignment or cancellation)
-            if ($request->status && $request->status !== $service->status && !$request->collaborator_id && $request->status !== 'canceled') {
-                $service->update(['status' => $request->status]);
-            }
-
-            // If service is marked as completed, update art details too
-            if ($request->status === 'completed') {
-                $service->artDetails()->update(['status' => 'completed']);
+            // If service is marked as completed, handle additional logic
+            if ($request->input('status') === 'completed') {
                 $service->update(['completed_at' => now()]);
 
                 // Handle 50/50 invoice child creation
