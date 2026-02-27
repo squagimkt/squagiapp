@@ -85,5 +85,7 @@ class DatabaseSeeder extends Seeder
         $this->call(LeadSourcesSeeder::class);
         // Seed default lead stages
         $this->call(LeadStagesSeeder::class);
+        // Seed default service art models
+        $this->call(ServiceArtModelSeeder::class);
     }
 }

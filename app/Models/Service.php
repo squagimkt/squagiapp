@@ -100,7 +100,15 @@ class Service extends Model
      */
     public function artDetails()
     {
-        return $this->hasOne(ServiceArt::class, 'service_id');
+        return $this->hasMany(ServiceArt::class, 'service_id');
+    }
+
+    /**
+     * Alias for artDetails - used in seeder
+     */
+    public function arts()
+    {
+        return $this->artDetails();
     }
 
     /**

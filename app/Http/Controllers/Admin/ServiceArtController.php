@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Models\ServiceArt;
+use App\Models\ServiceArtModel;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -77,8 +78,8 @@ class ServiceArtController extends Controller
                 $query->where('priority', $priority);
             }
 
-            // Date range filter
-            $query->whereBetween('service_arts.created_at', [$dateStart . ' 00:00:00', $dateEnd . ' 23:59:59']);
+            // Date range filter - desabilitado temporariamente para teste
+            // $query->whereBetween('service_arts.created_at', [$dateStart . ' 00:00:00', $dateEnd . ' 23:59:59']);
 
             // Calculate statistics from complete query
             $statsQuery = clone $query;
@@ -147,9 +148,11 @@ class ServiceArtController extends Controller
     public function create()
     {
         $companies = Company::select('id', 'name')->orderBy('name')->get();
+        $serviceArtModels = ServiceArtModel::select('id', 'title', 'unit', 'width', 'height')->orderBy('title')->get();
 
         return Inertia::render('admin/arts/Create', [
             'companies' => $companies,
+            'service_art_models' => $serviceArtModels,
             'priorities' => [
                 'low' => 'Baixa',
                 'medium' => 'Média',
@@ -189,11 +192,11 @@ class ServiceArtController extends Controller
                 'type' => 'required|in:feed,story,feed_story,custom',
                 'priority' => 'nullable|in:low,medium,high,urgent',
                 'reference_file' => 'nullable|file|mimes:jpg,png,webp,jpeg,jpe,pdf,cdr,ai|max:512000',
-                'service_status' => 'nullable|in:pending,waiting_payment',
+                'status' => 'nullable|in:pending,waiting_payment',
             ]);
 
             // Determine service status from request (pending or waiting_payment)
-            $serviceStatus = $request->input('service_status', 'pending');
+            $serviceStatus = $request->input('status', 'pending');
             if (!in_array($serviceStatus, ['pending', 'waiting_payment'])) {
                 $serviceStatus = 'pending';
             }

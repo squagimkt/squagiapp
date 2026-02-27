@@ -14,50 +14,7 @@
       <!-- Menu principal -->
       <ul class="space-y-2 font-medium">
         <template v-for="(item, index) in menuItems" :key="index">
-          <!-- Item com submenu -->
-          <li v-if="'submenu' in item">
-            <button 
-              type="button" 
-              class="flex items-center w-full p-2 text-base text-gray-900 transition duration-75 rounded-lg group hover:bg-gray-100"
-              :class="{ 'bg-gray-100': item.isOpen }"
-              @click="toggleSubmenu(item as MenuItemWithSubmenu)"
-            >
-              <span class="flex-1 text-left">{{ item.label }}</span>
-              <svg 
-                class="w-3 h-3 transition-transform"
-                :class="{ 'rotate-180': item.isOpen }"
-                aria-hidden="true" 
-                xmlns="http://www.w3.org/2000/svg" 
-                fill="none" 
-                viewBox="0 0 10 6"
-              >
-                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
-              </svg>
-            </button>
-            <!-- Submenu -->
-            <ul v-show="item.isOpen" class="py-2 space-y-2">
-              <li v-for="(subItem, subIndex) in item.submenu" :key="subIndex">
-                <Link 
-                  :href="subItem.href"
-                  class="flex items-center w-full p-2 text-gray-900 transition duration-75 rounded-lg pl-11 group hover:bg-gray-100"
-                  :class="{ 'bg-gray-100': currentPath === subItem.href }"
-                >
-                  {{ subItem.label }}
-                </Link>
-              </li>
-            </ul>
-          </li>
-
-          <!-- Item sem submenu -->
-          <li v-else>
-            <Link 
-              :href="item.href"
-              class="flex items-center p-2 text-gray-900 rounded-lg hover:bg-gray-100"
-              :class="{ 'bg-gray-100': currentPath === item.href }"
-            >
-              <span>{{ item.label }}</span>
-            </Link>
-          </li>
+          <MenuItem :item="item" :currentPath="currentPath" :level="0" />
         </template>
       </ul>
     </div>
@@ -70,19 +27,12 @@ import { Link, usePage } from '@inertiajs/vue3'
 
 interface MenuItem {
   label: string
-  href: string
+  href?: string
   submenu?: MenuItem[]
   isOpen?: boolean
 }
 
-interface MenuItemWithSubmenu {
-  label: string
-  href?: never
-  submenu: MenuItem[]
-  isOpen: boolean
-}
-
-type MenuItemType = MenuItem | MenuItemWithSubmenu
+type MenuItemType = MenuItem
 
 // Lista de itens do menu
 const menuItems = ref<MenuItemType[]>([
@@ -103,6 +53,13 @@ const menuItems = ref<MenuItemType[]>([
     label: 'Configurações',
     isOpen: false,
     submenu: [
+      {
+        label: 'Serviços',
+        isOpen: false,
+        submenu: [
+          { label: 'Modelos de Arte', href: '/admin/service-art-models' }
+        ]
+      },
       { label: 'Webhook', href: '/admin/webhooks' },
       { label: 'Registros de Atividade', href: '/admin/logs' }
     ]
@@ -110,7 +67,7 @@ const menuItems = ref<MenuItemType[]>([
 ])
 
 // Função para alternar submenu
-function toggleSubmenu(item: MenuItemWithSubmenu) {
+function toggleSubmenu(item: MenuItem) {
   if (item.isOpen !== undefined) {
     item.isOpen = !item.isOpen
   }
@@ -124,13 +81,94 @@ const currentPath = computed(() => {
 
 // Verifica se há um submenu ativo no carregamento
 onMounted(() => {
-  menuItems.value.forEach(item => {
-    if (item.submenu) {
-      const hasActiveChild = item.submenu.some(subItem => subItem.href === currentPath.value)
-      if (hasActiveChild) {
-        item.isOpen = true
+  const checkAndOpenSubmenu = (items: MenuItem[]) => {
+    items.forEach(item => {
+      if (item.submenu) {
+        const hasActiveChild = checkHasActiveChild(item.submenu)
+        if (hasActiveChild) {
+          item.isOpen = true
+        }
+        checkAndOpenSubmenu(item.submenu)
+      }
+    })
+  }
+  
+  const checkHasActiveChild = (items: MenuItem[]): boolean => {
+    return items.some(item => {
+      if (item.href === currentPath.value) return true
+      if (item.submenu) return checkHasActiveChild(item.submenu)
+      return false
+    })
+  }
+  
+  checkAndOpenSubmenu(menuItems.value)
+})
+</script>
+
+<script>
+import { defineComponent } from 'vue'
+import { Link } from '@inertiajs/vue3'
+
+export default defineComponent({
+  components: { Link },
+  props: ['item', 'currentPath', 'level'],
+  data() {
+    return {}
+  },
+  methods: {
+    toggleSubmenu(item: any) {
+      if (item.isOpen !== undefined) {
+        item.isOpen = !item.isOpen
       }
     }
-  })
+  },
+  template: `
+    <li>
+      <!-- Item com submenu -->
+      <button 
+        v-if="item.submenu"
+        type="button" 
+        class="flex items-center w-full p-2 text-base text-gray-900 transition duration-75 rounded-lg group hover:bg-gray-100"
+        :class="{ 'bg-gray-100': item.isOpen }"
+        @click="toggleSubmenu(item)"
+        :style="{ paddingLeft: (level * 0.75) + 0.5 + 'rem' }"
+      >
+        <span class="flex-1 text-left">{{ item.label }}</span>
+        <svg 
+          class="w-3 h-3 transition-transform"
+          :class="{ 'rotate-180': item.isOpen }"
+          aria-hidden="true" 
+          xmlns="http://www.w3.org/2000/svg" 
+          fill="none" 
+          viewBox="0 0 10 6"
+        >
+          <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 4 4 4-4"/>
+        </svg>
+      </button>
+
+      <!-- Item sem submenu -->
+      <Link 
+        v-else
+        :href="item.href"
+        class="flex items-center w-full p-2 text-gray-900 rounded-lg hover:bg-gray-100"
+        :class="{ 'bg-gray-100': currentPath === item.href }"
+        :style="{ paddingLeft: (level * 0.75) + 0.5 + 'rem' }"
+      >
+        {{ item.label }}
+      </Link>
+
+      <!-- Submenu recursivo -->
+      <ul v-show="item.submenu && item.isOpen" class="py-2 space-y-2">
+        <MenuItem 
+          v-for="(subItem, subIndex) in item.submenu" 
+          :key="subIndex"
+          :item="subItem"
+          :currentPath="currentPath"
+          :level="level + 1"
+        />
+      </ul>
+    </li>
+  `
 })
+</script>
 </script>

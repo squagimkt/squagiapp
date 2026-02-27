@@ -268,6 +268,30 @@
         </ul>
       </li>
 
+      <!-- Serviços - Submenu -->
+      <li>
+        <button 
+          type="button" 
+          class="nav-btn nav-submenu-toggle"
+          :class="{ 'open': configServicesOpen, 'nav-btn--active': configServicesOpen || isServicesConfigRoute, 'nav-btn--compact': collapsed }"
+          @click="toggleConfigSubmenu('services')"
+        >
+          <span class="flex-1 text-sm truncate">Serviços</span>
+        </button>
+        <ul v-show="configServicesOpen" class="mt-1 ml-4 space-y-2">
+          <li>
+            <Link 
+              href="/admin/service-art-models"
+              class="nav-btn"
+              :class="{ 'nav-btn--active': currentPath.startsWith('/admin/service-art-models'), 'nav-btn--compact': collapsed }"
+              @click="closeConfigMenu"
+            >
+              <span class="nav-text-sm">Modelos de Arte</span>
+            </Link>
+          </li>
+        </ul>
+      </li>
+
       <!-- Financeiro - Submenu -->
       <li>
         <button 
@@ -423,6 +447,7 @@ const financeiroOpenState = ref(false)
 const relatorioOpen = ref(false)
 const showConfigMenu = ref(false)
 const configLeadOpen = ref(false)
+const configServicesOpen = ref(false)
 const configFinanceiroOpen = ref(false)
 const configWebhookOpen = ref(false)
 
@@ -479,22 +504,30 @@ const closeConfigMenu = () => {
 // Função para alternar submenus com comportamento de accordion
 // Se um submenu está fechado, abre e fecha o outro
 // Se um submenu está aberto, fecha (permitindo deixar todos fechados)
-const toggleConfigSubmenu = (submenuName: 'lead' | 'financeiro' | 'webhook') => {
+const toggleConfigSubmenu = (submenuName: 'lead' | 'services' | 'financeiro' | 'webhook') => {
   // Se o submenu que vamos clicar está fechado, fecha os outros
   if (
     (submenuName === 'lead' && !configLeadOpen.value) ||
+    (submenuName === 'services' && !configServicesOpen.value) ||
     (submenuName === 'financeiro' && !configFinanceiroOpen.value) ||
     (submenuName === 'webhook' && !configWebhookOpen.value)
   ) {
     // Fecha os outros submenus
     if (submenuName === 'lead') {
+      configServicesOpen.value = false
+      configFinanceiroOpen.value = false
+      configWebhookOpen.value = false
+    } else if (submenuName === 'services') {
+      configLeadOpen.value = false
       configFinanceiroOpen.value = false
       configWebhookOpen.value = false
     } else if (submenuName === 'financeiro') {
       configLeadOpen.value = false
+      configServicesOpen.value = false
       configWebhookOpen.value = false
     } else if (submenuName === 'webhook') {
       configLeadOpen.value = false
+      configServicesOpen.value = false
       configFinanceiroOpen.value = false
     }
   }
@@ -503,6 +536,9 @@ const toggleConfigSubmenu = (submenuName: 'lead' | 'financeiro' | 'webhook') => 
   switch(submenuName) {
     case 'lead':
       configLeadOpen.value = !configLeadOpen.value
+      break
+    case 'services':
+      configServicesOpen.value = !configServicesOpen.value
       break
     case 'financeiro':
       configFinanceiroOpen.value = !configFinanceiroOpen.value
@@ -619,6 +655,20 @@ watch(isLeadConfigRoute, (newValue) => {
   if (newValue) {
     showConfigMenu.value = true
     configLeadOpen.value = true
+  }
+}, { immediate: true })
+
+// Computed para detectar se está em rota de Serviços (config)
+const isServicesConfigRoute = computed(() => {
+  const path = currentPath.value
+  return path.startsWith('/admin/service-art-models')
+})
+
+// Watch para auto-expandir submenu Serviços
+watch(isServicesConfigRoute, (newValue) => {
+  if (newValue) {
+    showConfigMenu.value = true
+    configServicesOpen.value = true
   }
 }, { immediate: true })
 

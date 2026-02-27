@@ -508,6 +508,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::put('/taxa/{taxa}', [\App\Http\Controllers\Admin\TaxaController::class, 'update'])->name('taxa.update');
     Route::delete('/taxa/{taxa}', [\App\Http\Controllers\Admin\TaxaController::class, 'destroy'])->name('taxa.destroy');
 
+    // Service Art Models Routes
+    Route::get('/service-art-models', [\App\Http\Controllers\Admin\ServiceArtModelController::class, 'index'])->name('service-art-models.index');
+    Route::get('/service-art-models/json', [\App\Http\Controllers\Admin\ServiceArtModelController::class, 'listJson'])->name('service-art-models.json');
+    Route::post('/service-art-models', [\App\Http\Controllers\Admin\ServiceArtModelController::class, 'store'])->name('service-art-models.store');
+    Route::put('/service-art-models/{serviceArtModel}', [\App\Http\Controllers\Admin\ServiceArtModelController::class, 'update'])->name('service-art-models.update');
+    Route::delete('/service-art-models/{serviceArtModel}', [\App\Http\Controllers\Admin\ServiceArtModelController::class, 'destroy'])->name('service-art-models.destroy');
+
     Route::get('/items/json', [\App\Http\Controllers\Admin\ItemController::class, 'listJson'])->name('items.json');
     Route::post('/items', [\App\Http\Controllers\Admin\ItemController::class, 'store'])->name('items.store');
     Route::delete('/items/{item}', [\App\Http\Controllers\Admin\ItemController::class, 'destroy'])->name('items.destroy');

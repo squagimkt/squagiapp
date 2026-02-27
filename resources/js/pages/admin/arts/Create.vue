@@ -87,13 +87,13 @@
             <option value="feed">Feed</option>
             <option value="story">Story</option>
             <option value="feed_story">Feed / Story</option>
-            <option value="personalizado">Personalizado</option>
+            <option value="custom">Personalizado</option>
           </select>
           <span v-if="form.errors.type" class="text-red-500 text-sm mt-2">{{ form.errors.type }}</span>
         </div>
 
         <!-- Modelos (apenas para Personalizado) -->
-        <div v-if="form.type === 'personalizado'" class="mb-6">
+        <div v-if="form.type === 'custom'" class="mb-6">
           <label class="block text-sm font-medium text-neutral-300 mb-2">
             Modelos <span class="text-red-500">*</span>
           </label>
@@ -115,7 +115,7 @@
         </div>
 
         <!-- Dimensões -->
-        <div v-if="form.type === 'personalizado'" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div v-if="form.type === 'custom'" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div>
             <label class="block text-sm font-medium text-neutral-300 mb-2">
               Unidade <span class="text-red-500">*</span>
@@ -165,7 +165,7 @@
         </div>
 
         <!-- Checkbox Impressão Gráfica (apenas para Personalizado) -->
-        <div v-if="form.type === 'personalizado'" class="mb-6">
+        <div v-if="form.type === 'custom'" class="mb-6">
           <label class="flex items-start gap-3 cursor-pointer">
             <input 
               v-model="form.for_graphic_printing"
@@ -179,7 +179,7 @@
         </div>
 
         <!-- Quantidade de artes (sempre aparece quando personalizado) -->
-        <div v-if="form.type === 'personalizado'" class="mb-6">
+        <div v-if="form.type === 'custom'" class="mb-6">
           <label class="flex items-center gap-2 text-sm font-medium text-neutral-300 mb-2">
             Quantidade de artes <span class="text-red-500">*</span>
             <!-- Tooltip -->
@@ -208,7 +208,7 @@
         </div>
 
         <!-- Tipo de impressão (aparece quando checkbox está marcado) -->
-        <div v-if="form.type === 'personalizado' && form.for_graphic_printing" class="mb-6">
+        <div v-if="form.type === 'custom' && form.for_graphic_printing" class="mb-6">
           <label class="block text-sm font-medium text-neutral-300 mb-2">
             Tipo de impressão <span class="text-red-500">*</span>
           </label>
@@ -226,7 +226,7 @@
         </div>
 
         <!-- Gabarito da Gráfica (aparece quando checkbox está marcado) -->
-        <div v-if="form.type === 'personalizado' && form.for_graphic_printing" class="mb-6">
+        <div v-if="form.type === 'custom' && form.for_graphic_printing" class="mb-6">
           <label class="flex items-center gap-2 text-sm font-medium text-neutral-300 mb-2">
             Gabarito da Gráfica
             <!-- Tooltip -->
@@ -693,7 +693,7 @@ const applyModelValues = async () => {
 
 // Watch para resetar modelo quando tipo muda
 watch(() => form.type, (newType) => {
-  if (newType !== 'personalizado') {
+  if (newType !== 'custom') {
     selectedModel.value = ''
     showModelWarning.value = false
   }
