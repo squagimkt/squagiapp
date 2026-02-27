@@ -34,12 +34,8 @@
             <p class="text-2xl font-bold text-neutral-100">{{ statistics.total }}</p>
           </div>
           <div class="bg-neutral-800 p-4 rounded-lg">
-            <h3 class="text-sm text-neutral-400 mb-1">Pendentes</h3>
-            <p class="text-2xl font-bold text-yellow-500">{{ statistics.pending }}</p>
-          </div>
-          <div class="bg-neutral-800 p-4 rounded-lg">
-            <h3 class="text-sm text-neutral-400 mb-1">Aguard. Pg</h3>
-            <p class="text-2xl font-bold text-orange-500">{{ statistics.waiting_payment }}</p>
+            <h3 class="text-sm text-neutral-400 mb-1">Pendente</h3>
+            <p class="text-2xl font-bold text-yellow-500">{{ statistics.pending + statistics.waiting_payment }}</p>
           </div>
           <div class="bg-neutral-800 p-4 rounded-lg">
             <h3 class="text-sm text-neutral-400 mb-1">Andamento</h3>
