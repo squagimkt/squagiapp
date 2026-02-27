@@ -408,10 +408,6 @@ const confirmCancel = async () => {
       status: 'canceled',
     }, {
       onSuccess: () => {
-        toast.success('Solicitação cancelada com sucesso!', {
-          position: 'top-right',
-          timeout: 2000,
-        })
         setTimeout(() => {
           router.visit('/admin/arts')
         }, 500)
@@ -521,15 +517,15 @@ const getStatusLabel = (status: string) => {
 
 const getStatusClass = (status: string) => {
   const classes = {
-    pending: 'px-3 py-1 bg-yellow-900 text-yellow-200 rounded',
-    in_progress: 'px-3 py-1 bg-blue-900 text-blue-200 rounded',
-    awaiting_review: 'px-3 py-1 bg-purple-900 text-purple-200 rounded',
-    rejected: 'px-3 py-1 bg-red-900 text-red-200 rounded',
-    completed: 'px-3 py-1 bg-green-900 text-green-200 rounded',
-    canceled: 'px-3 py-1 bg-gray-900 text-gray-200 rounded',
-    waiting_payment: 'px-3 py-1 bg-orange-900 text-orange-200 rounded',
+    pending: 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    waiting_payment: 'px-2 py-1 rounded bg-orange-900/50 text-orange-400',
+    in_progress: 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    awaiting_review: 'px-2 py-1 rounded bg-purple-900/50 text-purple-400',
+    rejected: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    completed: 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    canceled: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
   }
-  return classes[status as keyof typeof classes] || 'px-3 py-1 bg-neutral-700 text-neutral-200 rounded'
+  return classes[status as keyof typeof classes] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
 }
 
 const getPriorityLabel = (priority: string) => {
