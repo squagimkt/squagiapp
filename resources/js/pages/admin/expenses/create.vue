@@ -208,11 +208,11 @@
                 </select>
               </div>
               <div>
-                <label class="block text-sm text-neutral-300 mb-1">Trabalho</label>
-                <select v-model="form.task_id"
+                <label class="block text-sm text-neutral-300 mb-1">Serviço</label>
+                <select v-model="form.service_id"
                   class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer">
-                  <option :value="undefined">Selecione um Trabalho...</option>
-                  <option v-for="t in tasks" :key="t.id" :value="t.id">{{ t.name || t.title || ('#' + t.id) }}</option>
+                  <option :value="undefined">Selecione um Serviço...</option>
+                  <option v-for="s in services" :key="s.id" :value="s.id">#{{ s.id }} {{ s.type }}</option>
                 </select>
               </div>
             </div>
@@ -266,7 +266,7 @@ const props = page.props as any
 const categories = computed<ExpenseCategory[]>(() => props.categories || [])
 const users = computed<User[]>(() => props.users || [])
 const companies = computed<Company[]>(() => props.companies || [])
-const tasks = computed(() => props.tasks || [])
+const services = computed(() => props.services || [])
 
 // Estado de validação dos valores
 const valueError = ref('')
@@ -341,7 +341,7 @@ const form = useForm({
   billable: false,
   user_id: undefined as number | undefined,
   company_id: undefined as number | undefined,
-  task_id: undefined as number | undefined,
+  service_id: undefined as number | undefined,
   // recorrência (apenas para tipo "fixa")
   infinite_recurrence: false as boolean,
   recurrence_period: 'mensal',
@@ -456,8 +456,8 @@ function submit() {
       // Se for fixa e recorrência infinita, não enviar total_parcels
       if (base.infinite_recurrence) {
         const { total_parcels, ...rest } = base
-        // Normalize task_id on the returned object as well
-        if (rest.task_id === undefined) rest.task_id = null
+        // Normalize service_id on the returned object as well
+        if (rest.service_id === undefined) rest.service_id = null
         return rest
       }
 
@@ -465,7 +465,7 @@ function submit() {
       // Normaliza IDs opcionais para evitar string vazia quebrando validações no backend
       if (base.user_id === undefined) base.user_id = null
       if (base.company_id === undefined) base.company_id = null
-      if (base.task_id === undefined) base.task_id = null
+      if (base.service_id === undefined) base.service_id = null
       if (base.total_parcels === undefined) base.total_parcels = null
       if (base.reminder_days === undefined) base.reminder_days = null
 

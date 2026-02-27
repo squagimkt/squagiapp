@@ -255,10 +255,10 @@
                 </select>
               </div>
               <div>
-                <label class="block text-sm text-neutral-300 mb-1">Trabalho</label>
-                <select v-model="expenseForm.task_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer">
-                  <option :value="undefined">Selecione um Trabalho...</option>
-                  <option v-for="t in tasks" :key="t.id" :value="t.id">{{ t.name || t.title || ('#' + t.id) }}</option>
+                <label class="block text-sm text-neutral-300 mb-1">Serviço</label>
+                <select v-model="expenseForm.service_id" class="w-full px-3 py-2 rounded bg-neutral-900 text-neutral-100 border border-neutral-700 cursor-pointer">
+                  <option :value="undefined">Selecione um Serviço...</option>
+                  <option v-for="s in services" :key="s.id" :value="s.id">#{{ s.id }} {{ s.type }}</option>
                 </select>
               </div>
             </div>
@@ -304,7 +304,7 @@ const expense = computed<Expense | undefined>(() => {
 const categories = computed<ExpenseCategory[]>(() => props.categories || [])
 const users = computed<User[]>(() => props.users || [])
 const companies = computed<Company[]>(() => props.companies || [])
-const tasks = computed(() => props.tasks || [])
+const services = computed(() => props.services || [])
 
 const flashSuccess = computed<string | undefined>(() => (page.props as any)?.flash?.success)
 
@@ -324,7 +324,7 @@ const expenseForm = useForm({
   billable: false as boolean,
   user_id: undefined as number | undefined,
   company_id: undefined as number | undefined,
-  task_id: undefined as number | undefined,
+  service_id: undefined as number | undefined,
   infinite_recurrence: false as boolean,
   recurrence_period: '',
   is_parcel: false as boolean,
@@ -355,7 +355,7 @@ watch(expense, (newExpense) => {
     expenseForm.billable = data.billable || false
     expenseForm.user_id = data.user?.id
     expenseForm.company_id = data.company?.id
-  expenseForm.task_id = data.task_id ?? undefined
+    expenseForm.service_id = data.service_id ?? undefined
     expenseForm.infinite_recurrence = data.infinite_recurrence || false
     expenseForm.recurrence_period = data.recurrence_period || 'mensal'
     expenseForm.is_parcel = data.is_parcel || false
@@ -533,7 +533,7 @@ function submitExpense() {
       // IDs opcionais devem ir como null quando não selecionados
       if (base.user_id === undefined) base.user_id = null
       if (base.company_id === undefined) base.company_id = null
-  if (base.task_id === undefined) base.task_id = null
+  if (base.service_id === undefined) base.service_id = null
       if (base.parent_expense_id === undefined) base.parent_expense_id = null
       if (base.total_parcels === undefined) base.total_parcels = null
       if (base.reminder_days === undefined) base.reminder_days = null
