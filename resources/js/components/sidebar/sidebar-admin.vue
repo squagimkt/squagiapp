@@ -40,7 +40,7 @@
         <button 
           type="button" 
           class="nav-btn nav-submenu-toggle"
-          :class="{ 'open': arteDigitalOpen, 'nav-btn--active': arteDigitalOpen || currentPath.startsWith('/arte-digital'), 'nav-btn--compact': collapsed }"
+          :class="{ 'open': arteDigitalOpen, 'nav-btn--active': arteDigitalOpen || currentPath.startsWith('/admin/arts'), 'nav-btn--compact': collapsed }"
           @click="toggleMenu('arteDigital')"
         >
           <span class="flex-1 text-sm truncate">Arte Digital</span>
@@ -48,9 +48,9 @@
         <ul v-show="arteDigitalOpen" class="mt-1 ml-4 space-y-2">
           <li>
             <Link 
-              href="/arte-digital/solicitacoes"
+              href="/admin/arts"
               class="nav-btn"
-              :class="{ 'nav-btn--active': currentPath === '/arte-digital/solicitacoes', 'nav-btn--compact': collapsed }"
+              :class="{ 'nav-btn--active': currentPath === '/admin/arts', 'nav-btn--compact': collapsed }"
             >
               <span class="nav-text-sm">Solicitações</span>
             </Link>
@@ -595,6 +595,19 @@ watch(isConfigRoute, (newValue) => {
   }
 }, { immediate: true })
 
+// Computed para detectar se está em rota de Arte Digital
+const isArteDigitalRoute = computed(() => {
+  const path = currentPath.value
+  return path.startsWith('/admin/arts')
+})
+
+// Watch para auto-expandir menu de Arte Digital
+watch(isArteDigitalRoute, (newValue) => {
+  if (newValue) {
+    arteDigitalOpen.value = true
+  }
+}, { immediate: true })
+
 // Computed para detectar se está em rota de Lead
 const isLeadConfigRoute = computed(() => {
   const path = currentPath.value
@@ -627,17 +640,6 @@ watch(isFinanceiroConfigRoute, (newValue) => {
   if (newValue) {
     showConfigMenu.value = true
     configFinanceiroOpen.value = true
-  }
-}, { immediate: true })
-
-// Watch para auto-abrir menu de Notificações quando estiver em rota de notificações
-watch(() => {}, (newValue) => {
-  if (newValue) {
-    showConfigMenu.value = true
-    // Garante que os outros submenus não estejam abertos
-    configLeadOpen.value = false
-    configFinanceiroOpen.value = false
-    configWebhookOpen.value = false
   }
 }, { immediate: true })
 

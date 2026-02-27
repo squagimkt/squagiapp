@@ -583,6 +583,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('/logos/{service}/assign-collaborator', [\App\Http\Controllers\Admin\LogoController::class, 'assignCollaborator'])->name('admin.logos.assign-collaborator');
     Route::post('/logos/{service}/reject', [\App\Http\Controllers\Admin\LogoController::class, 'reject'])->name('admin.logos.reject');
     Route::delete('/logos/{service}/reference-file', [\App\Http\Controllers\Admin\LogoController::class, 'removeReferenceFile'])->name('admin.logos.remove-reference-file');
+
+    // Service Art Management
+    Route::get('/arts', [\App\Http\Controllers\Admin\ServiceArtController::class, 'index'])->name('admin.arts.index');
+    Route::get('/arts/create', [\App\Http\Controllers\Admin\ServiceArtController::class, 'create'])->name('admin.arts.create');
+    Route::post('/arts', [\App\Http\Controllers\Admin\ServiceArtController::class, 'store'])->name('admin.arts.store');
+    Route::get('/arts/{service}', [\App\Http\Controllers\Admin\ServiceArtController::class, 'show'])->name('admin.arts.show');
+    Route::get('/arts/{service}/edit', [\App\Http\Controllers\Admin\ServiceArtController::class, 'edit'])->name('admin.arts.edit');
+    Route::patch('/arts/{service}', [\App\Http\Controllers\Admin\ServiceArtController::class, 'update'])->name('admin.arts.update');
+    Route::post('/arts/{service}/assign-collaborator', [\App\Http\Controllers\Admin\ServiceArtController::class, 'assignCollaborator'])->name('admin.arts.assign-collaborator');
+    Route::delete('/arts/{service}/reference-file', [\App\Http\Controllers\Admin\ServiceArtController::class, 'removeReferenceFile'])->name('admin.arts.remove-reference-file');
 });
 
 // Company Keys (Credentials) Management

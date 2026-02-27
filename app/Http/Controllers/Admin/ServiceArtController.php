@@ -1,0 +1,624 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Service;
+use App\Models\ServiceArt;
+use App\Models\Company;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+
+class ServiceArtController extends Controller
+{
+    public function index(Request $request)
+    {
+        try {
+            // Get params
+            $q = trim($request->input('q', ''));
+            $status = $request->input('status', '');
+            $priority = $request->input('priority', '');
+            $perPage = (int) ($request->input('perPage') ?? $request->input('per_page') ?? 25);
+
+            // Ensure perPage is valid
+            if (!in_array($perPage, [10, 25, 50, 100])) {
+                $perPage = 25;
+            }
+
+            \Log::info('ServiceArtController@index', [
+                'q' => $q,
+                'status' => $status,
+                'priority' => $priority,
+                'perPage' => $perPage,
+            ]);
+
+            // Define data padrão baseada em São Paulo (3 meses)
+            $today = now('America/Sao_Paulo');
+            $dateStart = $today->copy()->subMonth()->startOfMonth()->format('Y-m-d');
+            $dateEnd = $today->copy()->addMonth()->endOfMonth()->format('Y-m-d');
+
+            // Query service_arts
+            $query = ServiceArt::with([
+                'service.company',
+                'service.collaborator',
+                'service.creator'
+            ])
+            ->whereHas('service', function ($subQuery) {
+                $subQuery->where('type', 'art');
+            });
+
+            // Apply search filter
+            if (!empty($q)) {
+                $query->where(function ($searchQuery) use ($q) {
+                    $searchQuery->whereHas('service', function ($subQuery) use ($q) {
+                        $subQuery->where('services.id', 'like', "%{$q}%");
+                    })
+                    ->orWhereHas('service.company', function ($subQuery) use ($q) {
+                        $subQuery->where('companies.name', 'like', "%{$q}%");
+                    })
+                    ->orWhereHas('service.collaborator', function ($subQuery) use ($q) {
+                        $subQuery->where('first_name', 'like', "%{$q}%")
+                                 ->orWhere('last_name', 'like', "%{$q}%");
+                    })
+                    ->orWhere('service_arts.id', 'like', "%{$q}%")
+                    ->orWhere('title', 'like', "%{$q}%");
+                });
+            }
+
+            // Apply status filter
+            if (!empty($status)) {
+                $query->where('status', $status);
+            }
+
+            // Apply priority filter
+            if (!empty($priority)) {
+                $query->where('priority', $priority);
+            }
+
+            // Date range filter
+            $query->whereBetween('service_arts.created_at', [$dateStart . ' 00:00:00', $dateEnd . ' 23:59:59']);
+
+            // Calculate statistics from complete query
+            $statsQuery = clone $query;
+            $statistics = [
+                'total' => $statsQuery->count(),
+                'pending' => (clone $statsQuery)->where('status', 'pending')->count(),
+                'waiting_payment' => (clone $statsQuery)->where('status', 'waiting_payment')->count(),
+                'in_progress' => (clone $statsQuery)->where('status', 'in_progress')->count(),
+                'awaiting_review' => (clone $statsQuery)->where('status', 'awaiting_review')->count(),
+                'rejected' => (clone $statsQuery)->where('status', 'rejected')->count(),
+                'completed' => (clone $statsQuery)->where('status', 'completed')->count(),
+                'canceled' => (clone $statsQuery)->where('status', 'canceled')->count(),
+            ];
+
+            // Ordenar por status e depois por prioridade
+            $query->orderByRaw("
+                CASE 
+                    WHEN status = 'rejected' THEN 1
+                    WHEN status = 'pending' THEN 2
+                    WHEN status = 'in_progress' THEN 3
+                    WHEN status = 'awaiting_review' THEN 4
+                    WHEN status = 'waiting_payment' THEN 5
+                    WHEN status = 'completed' THEN 6
+                    WHEN status = 'canceled' THEN 7
+                    ELSE 8
+                END ASC,
+                CASE
+                    WHEN priority = 'urgent' THEN 1
+                    WHEN priority = 'high' THEN 2
+                    WHEN priority = 'medium' THEN 3
+                    WHEN priority = 'low' THEN 4
+                    ELSE 5
+                END ASC,
+                service_arts.created_at DESC
+            ");
+
+            // Paginate results
+            $arts = $query->paginate($perPage);
+
+            $companies = Company::select('id', 'name')->orderBy('name')->get();
+
+            return Inertia::render('admin/arts/Index', [
+                'arts' => $arts,
+                'filters' => [
+                    'q' => $q,
+                    'status' => $status,
+                    'priority' => $priority,
+                    'perPage' => $perPage,
+                ],
+                'companies' => $companies,
+                'statistics' => $statistics,
+            ]);
+        } catch (\Throwable $exception) {
+            \Log::error('ServiceArtController@index - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ]);
+            throw $exception;
+        }
+    }
+
+    /**
+     * Show the form for creating a new art request
+     */
+    public function create()
+    {
+        $companies = Company::select('id', 'name')->orderBy('name')->get();
+
+        return Inertia::render('admin/arts/Create', [
+            'companies' => $companies,
+            'priorities' => [
+                'low' => 'Baixa',
+                'medium' => 'Média',
+                'high' => 'Alta',
+                'urgent' => 'Urgente',
+            ],
+            'types' => [
+                'feed' => 'Feed',
+                'story' => 'Story',
+                'feed_story' => 'Feed e Story',
+                'custom' => 'Customizado',
+            ],
+            'units' => [
+                'pixels' => 'Pixels',
+                'inches' => 'Polegadas',
+                'millimeters' => 'Milímetros',
+                'centimeters' => 'Centímetros',
+                'meters' => 'Metros',
+            ],
+        ]);
+    }
+
+    /**
+     * Store a newly created art request in storage
+     */
+    public function store(Request $request)
+    {
+        try {
+            $request->validate([
+                'company_id' => 'required|exists:companies,id',
+                'title' => 'required|string|max:255',
+                'unit' => 'required|in:pixels,inches,millimeters,centimeters,meters',
+                'width' => 'nullable|integer|min:1',
+                'height' => 'nullable|integer|min:1',
+                'description' => 'nullable|string|max:5000',
+                'description_type' => 'nullable|in:text,audio',
+                'type' => 'required|in:feed,story,feed_story,custom',
+                'priority' => 'nullable|in:low,medium,high,urgent',
+                'reference_file' => 'nullable|file|mimes:jpg,png,webp,jpeg,jpe,pdf,cdr,ai|max:512000',
+                'service_status' => 'nullable|in:pending,waiting_payment',
+            ]);
+
+            // Determine service status from request (pending or waiting_payment)
+            $serviceStatus = $request->input('service_status', 'pending');
+            if (!in_array($serviceStatus, ['pending', 'waiting_payment'])) {
+                $serviceStatus = 'pending';
+            }
+
+            // Create service with the specified status
+            $service = Service::create([
+                'company_id' => $request->company_id,
+                'user_id' => auth()->id(),
+                'collaborator_id' => null,
+                'type' => 'art',
+                'status' => $serviceStatus,
+                'credits_spent' => 0,
+            ]);
+
+            // Process and store uploaded files
+            $referenceFilePath = null;
+            if ($request->hasFile('reference_file')) {
+                $file = $request->file('reference_file');
+                $referenceFilePath = $file->store("arts/{$service->id}", 'public');
+            }
+
+            // Create art details
+            ServiceArt::create([
+                'service_id' => $service->id,
+                'title' => $request->title,
+                'unit' => $request->unit,
+                'width' => $request->width,
+                'height' => $request->height,
+                'description' => $request->description,
+                'description_type' => $request->description_type ?? 'text',
+                'type' => $request->type,
+                'status' => $serviceStatus,
+                'priority' => $request->priority ?? 'medium',
+                'reference_file' => $referenceFilePath,
+            ]);
+
+            // Calculate and update term (prazo)
+            $service->update([
+                'term' => $service->calculateTerm(),
+            ]);
+
+            // Always return JSON for AJAX/axios requests
+            if ($request->expectsJson() || $request->isXmlHttpRequest()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Solicitação de arte criada com sucesso!',
+                    'service_id' => $service->id,
+                    'redirect_url' => '/admin/arts',
+                ]);
+            }
+
+            return redirect()->route('admin.arts.index')
+                ->with('success', 'Solicitação de arte criada com sucesso!');
+        } catch (\Throwable $exception) {
+            \Log::error('ServiceArtController@store - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+                'trace' => $exception->getTraceAsString(),
+            ]);
+
+            if ($request->expectsJson() || $request->isXmlHttpRequest()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Erro ao criar solicitação: ' . $exception->getMessage(),
+                ], 500);
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * Display the specified art request
+     */
+    public function show(Service $service)
+    {
+        try {
+            // Load relationships
+            $service->load([
+                'company.colors',
+                'company.fonts',
+                'company.socials',
+                'company.site',
+                'company.logo',
+                'company.logotipos',
+                'collaborator',
+                'creator',
+                'artDetails',
+                'workSessions',
+                'comments.user'
+            ]);
+
+            // Get art details from service_arts table
+            $artDetails = $service->artDetails;
+
+            // Merge art details into service
+            if ($artDetails) {
+                $service->art_title = $artDetails->title;
+                $service->art_unit = $artDetails->unit;
+                $service->art_width = $artDetails->width;
+                $service->art_height = $artDetails->height;
+                $service->art_description = $artDetails->description;
+                $service->art_description_type = $artDetails->description_type;
+                $service->art_type = $artDetails->type;
+                $service->art_status = $artDetails->status;
+                $service->priority = $artDetails->priority;
+                $service->reference_file = $artDetails->reference_file;
+
+                // Get designer completion info from latest work session
+                $lastSession = $artDetails->getLastWorkSession();
+                $service->designer_completed_at = $lastSession ? $lastSession->completed_at : null;
+                $service->hours_worked = $artDetails->calculateTotalHoursWorked();
+            } else {
+                $service->designer_completed_at = null;
+                $service->hours_worked = null;
+            }
+
+            return Inertia::render('admin/arts/Show', [
+                'service' => $service,
+                'designers' => User::where('role', 'designer')
+                    ->select('id', 'first_name', 'last_name', 'email')
+                    ->orderBy('first_name')
+                    ->orderBy('last_name')
+                    ->get()
+                    ->map(function ($user) {
+                        return [
+                            'id' => $user->id,
+                            'name' => $user->first_name . ' ' . $user->last_name,
+                            'email' => $user->email,
+                        ];
+                    }),
+                'statusLabels' => [
+                    'pending' => 'Pendente',
+                    'in_progress' => 'Em Andamento',
+                    'awaiting_review' => 'Aguardando Avaliação',
+                    'rejected' => 'Reprovado',
+                    'completed' => 'Concluído',
+                ],
+                'priorityLabels' => [
+                    'low' => 'Baixa',
+                    'medium' => 'Média',
+                    'high' => 'Alta',
+                    'urgent' => 'Urgente',
+                ],
+                'artStatuses' => [
+                    'pending' => 'Pendente',
+                    'in_progress' => 'Em Andamento',
+                    'awaiting_review' => 'Aguardando Avaliação',
+                    'rejected' => 'Reprovado',
+                    'completed' => 'Concluído',
+                ],
+            ]);
+        } catch (\Throwable $exception) {
+            \Log::error('ServiceArtController@show - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ]);
+            throw $exception;
+        }
+    }
+
+    /**
+     * Show the form for editing the specified art request
+     */
+    public function edit(Service $service)
+    {
+        $service->load(['company', 'collaborator', 'artDetails']);
+        
+        // Ensure artDetails exists
+        if (!$service->artDetails) {
+            $service->artDetails = ServiceArt::create([
+                'service_id' => $service->id,
+                'title' => 'Sem Lei',
+                'type' => 'feed',
+                'status' => $service->status,
+                'priority' => $service->priority ?? 'medium',
+            ]);
+        }
+        
+        $companies = Company::select('id', 'name')->orderBy('name')->get();
+        $collaborators = User::whereIn('role', array_merge(['admin'], User::COLLABORATOR_ROLES))
+            ->selectRaw("id, CONCAT(first_name, ' ', last_name) as name")
+            ->orderBy('first_name')
+            ->get();
+
+        // Convert to array to ensure relationships are included
+        $serviceData = $service->toArray();
+        if ($service->artDetails) {
+            $serviceData['artDetails'] = $service->artDetails->toArray();
+            // Include priority from artDetails
+            $serviceData['priority'] = $service->artDetails->priority ?? 'medium';
+        }
+
+        return Inertia::render('admin/arts/Edit', [
+            'service' => $serviceData,
+            'companies' => $companies,
+            'collaborators' => $collaborators,
+            'statuses' => [
+                'pending' => 'Pendente',
+                'in_progress' => 'Em Andamento',
+                'completed' => 'Concluído',
+            ],
+            'artStatuses' => [
+                'pending' => 'Pendente',
+                'in_progress' => 'Em Andamento',
+                'awaiting_review' => 'Aguardando Avaliação',
+                'rejected' => 'Reprovado',
+                'completed' => 'Concluído',
+            ],
+            'priorities' => [
+                'low' => 'Baixa',
+                'medium' => 'Média',
+                'high' => 'Alta',
+                'urgent' => 'Urgente',
+            ],
+            'types' => [
+                'feed' => 'Feed',
+                'story' => 'Story',
+                'feed_story' => 'Feed e Story',
+                'custom' => 'Customizado',
+            ],
+            'units' => [
+                'pixels' => 'Pixels',
+                'inches' => 'Polegadas',
+                'millimeters' => 'Milímetros',
+                'centimeters' => 'Centímetros',
+                'meters' => 'Metros',
+            ],
+        ]);
+    }
+
+    /**
+     * Update the specified art request
+     */
+    public function update(Request $request, Service $service)
+    {
+        try {
+            $request->validate([
+                'status' => 'nullable|in:pending,in_progress,completed,canceled',
+                'collaborator_id' => 'nullable|exists:users,id',
+                'title' => 'nullable|string|max:255',
+                'unit' => 'nullable|in:pixels,inches,millimeters,centimeters,meters',
+                'width' => 'nullable|integer|min:1',
+                'height' => 'nullable|integer|min:1',
+                'description' => 'nullable|string|max:5000',
+                'description_type' => 'nullable|in:text,audio',
+                'type' => 'nullable|in:feed,story,feed_story,custom',
+                'priority' => 'nullable|in:low,medium,high,urgent',
+                'reference_file' => 'nullable|file|mimes:jpg,png,webp,jpeg,jpe,pdf,cdr,ai|max:512000',
+            ]);
+
+            // Get or create art details
+            $artDetails = $service->artDetails;
+            if (!$artDetails) {
+                $artDetails = ServiceArt::create([
+                    'service_id' => $service->id,
+                    'title' => 'Sem Título',
+                    'type' => $request->input('type', 'feed'),
+                    'status' => $service->status,
+                    'priority' => $service->priority ?? 'medium',
+                ]);
+            }
+
+            // Update art details
+            $updateData = [
+                'title' => $request->input('title') ?? $artDetails->title,
+                'unit' => $request->input('unit') ?? $artDetails->unit,
+                'width' => $request->input('width') ?? $artDetails->width,
+                'height' => $request->input('height') ?? $artDetails->height,
+                'description' => $request->input('description') ?? $artDetails->description,
+                'description_type' => $request->input('description_type') ?? $artDetails->description_type,
+                'type' => $request->input('type') ?? $artDetails->type,
+            ];
+
+            // Handle reference file upload
+            if ($request->hasFile('reference_file')) {
+                $file = $request->file('reference_file');
+                $path = $file->store("arts/service_{$service->id}", 'public');
+                $updateData['reference_file'] = $path;
+            }
+
+            // Update art details
+            $artDetails->update($updateData);
+
+            // Handle cancellation
+            if ($request->status === 'canceled') {
+                $service->update(['status' => 'canceled']);
+                $artDetails->update(['status' => 'canceled']);
+                
+                return redirect('/admin/arts')
+                    ->with('success', 'Solicitação cancelada com sucesso!');
+            }
+
+            // If collaborator is being assigned
+            if ($request->collaborator_id) {
+                $service->update([
+                    'collaborator_id' => $request->collaborator_id,
+                    'status' => 'in_progress',
+                ]);
+                $service->artDetails()->update(['status' => 'in_progress']);
+            }
+
+            // Update service status if provided (and not already handled by collaborator assignment)
+            if ($request->status && $request->status !== $service->status && !$request->collaborator_id) {
+                $service->update(['status' => $request->status]);
+            }
+
+            // If service is marked as completed, update art details too
+            if ($request->status === 'completed') {
+                $service->artDetails()->update(['status' => 'completed']);
+                $service->update(['completed_at' => now()]);
+
+                // Handle 50/50 invoice child creation
+                if ($service->invoice_id) {
+                    $invoice = $service->invoice;
+                    if ($invoice) {
+                        $childInvoice = $invoice->createChildInvoiceIfNeeded();
+                        if ($childInvoice) {
+                            \Log::info('Child invoice created for service', [
+                                'service_id' => $service->id,
+                                'parent_invoice_id' => $invoice->id,
+                                'child_invoice_id' => $childInvoice->id,
+                            ]);
+                        }
+                    }
+                }
+
+                // Log the approval action
+                \Log::info('Art service approved', [
+                    'service_id' => $service->id,
+                    'company_id' => $service->company_id,
+                    'completed_at' => $service->completed_at,
+                ]);
+            }
+
+            // Return JSON for AJAX requests, redirect for normal requests
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Solicitação de arte atualizada com sucesso!',
+                ]);
+            }
+
+            return redirect()->back()
+                ->with('success', 'Solicitação de arte atualizada com sucesso!');
+        } catch (\Throwable $exception) {
+            \Log::error('ServiceArtController@update - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+                'trace' => $exception->getTraceAsString(),
+            ]);
+
+            // Return JSON for AJAX requests, redirect for normal requests
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Erro ao atualizar solicitação: ' . $exception->getMessage(),
+                ], 422);
+            }
+
+            return redirect()->back()
+                ->with('error', 'Erro ao atualizar solicitação: ' . $exception->getMessage());
+        }
+    }
+
+    /**
+     * Remove a specific reference file from an art request
+     */
+    public function removeReferenceFile(Request $request, Service $service)
+    {
+        try {
+            $artDetails = $service->artDetails;
+            if (!$artDetails) {
+                return response()->json(['error' => 'Art details not found'], 404);
+            }
+
+            $filePath = $artDetails->reference_file;
+            
+            // Delete from storage
+            if ($filePath && Storage::disk('public')->exists($filePath)) {
+                Storage::disk('public')->delete($filePath);
+            }
+
+            // Clear reference file
+            $artDetails->update(['reference_file' => null]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Arquivo removido com sucesso',
+            ]);
+        } catch (\Throwable $exception) {
+            \Log::error('ServiceArtController@removeReferenceFile - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ]);
+
+            return response()->json([
+                'error' => 'Erro ao remover arquivo: ' . $exception->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Assign a collaborator to an art request
+     */
+    public function assignCollaborator(Request $request, Service $service)
+    {
+        $request->validate([
+            'collaborator_id' => 'required|exists:users,id',
+        ]);
+
+        $service->update([
+            'collaborator_id' => $request->collaborator_id,
+            'status' => 'in_progress',
+        ]);
+
+        $service->artDetails()->update([
+            'status' => 'in_progress',
+        ]);
+
+        return redirect()->back()
+            ->with('success', 'Designer atribuído com sucesso!');
+    }
+}

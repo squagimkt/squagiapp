@@ -96,6 +96,14 @@ class Service extends Model
     }
 
     /**
+     * Get the art details if type is 'art'
+     */
+    public function artDetails()
+    {
+        return $this->hasOne(ServiceArt::class, 'service_id');
+    }
+
+    /**
      * Get all work sessions for this service
      */
     public function workSessions()
