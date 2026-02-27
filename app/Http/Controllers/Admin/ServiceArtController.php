@@ -552,15 +552,6 @@ class ServiceArtController extends Controller
             // Update art details
             $artDetails->update($updateData);
 
-            // Handle cancellation
-            if ($request->status === 'canceled') {
-                $service->update(['status' => 'canceled']);
-                $artDetails->update(['status' => 'canceled']);
-                
-                return redirect('/admin/arts')
-                    ->with('success', 'Solicitação cancelada com sucesso!');
-            }
-
             // If collaborator is being assigned
             if ($request->collaborator_id) {
                 $service->update([
@@ -570,8 +561,14 @@ class ServiceArtController extends Controller
                 $service->artDetails()->update(['status' => 'in_progress']);
             }
 
-            // Update service status if provided (and not already handled by collaborator assignment)
-            if ($request->status && $request->status !== $service->status && !$request->collaborator_id) {
+            // Handle cancellation
+            if ($request->status === 'canceled') {
+                $service->update(['status' => 'canceled']);
+                $artDetails->update(['status' => 'canceled']);
+            }
+
+            // Update service status if provided (and not already handled by collaborator assignment or cancellation)
+            if ($request->status && $request->status !== $service->status && !$request->collaborator_id && $request->status !== 'canceled') {
                 $service->update(['status' => $request->status]);
             }
 

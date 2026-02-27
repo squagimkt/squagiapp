@@ -407,11 +407,23 @@ const confirmCancel = async () => {
     await router.patch(`/admin/arts/${props.art.service_id}`, {
       status: 'canceled',
     }, {
-      preserveState: true,
-      preserveScroll: true,
+      onSuccess: () => {
+        toast.success('Solicitação cancelada com sucesso!', {
+          position: 'top-right',
+          timeout: 2000,
+        })
+        setTimeout(() => {
+          router.visit('/admin/arts')
+        }, 500)
+      },
     })
   } catch (error) {
     console.error('Error canceling service:', error)
+    toast.error('Erro ao cancelar solicitação', {
+      position: 'top-right',
+      timeout: 2000,
+    })
+  } finally {
     isProcessing.value = false
     showCancelModal.value = false
   }
@@ -426,13 +438,21 @@ const designateDesigner = async () => {
       collaborator_id: selectedDesigner.value,
       status: 'in_progress',
     }, {
-      preserveState: true,
-      preserveScroll: true,
+      onSuccess: () => {
+        showDesignerModal.value = false
+        selectedDesigner.value = null
+        toast.success('Designer atribuído com sucesso!', {
+          position: 'top-right',
+          timeout: 2000,
+        })
+      },
     })
-    showDesignerModal.value = false
-    selectedDesigner.value = null
   } catch (error) {
     console.error('Error designating designer:', error)
+    toast.error('Erro ao atribuir designer', {
+      position: 'top-right',
+      timeout: 2000,
+    })
   } finally {
     isProcessing.value = false
   }
