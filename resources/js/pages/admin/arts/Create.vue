@@ -164,6 +164,130 @@
           </div>
         </div>
 
+        <!-- Checkbox Impressão Gráfica (apenas para Personalizado) -->
+        <div v-if="form.type === 'personalizado'" class="mb-6">
+          <label class="flex items-start gap-3 cursor-pointer">
+            <input 
+              v-model="form.for_graphic_printing"
+              type="checkbox"
+              class="mt-1 w-4 h-4 rounded border-neutral-600 text-blue-600 focus:ring-blue-600 cursor-pointer"
+            />
+            <span class="text-sm text-neutral-300">
+              Esta arte será enviada para uma gráfica? Se sim, marque esta opção. Artes destinadas à impressão gráfica precisam ser desenvolvidas em <span class="font-medium text-blue-400">CMYK</span> — sem essa informação, as cores podem sair diferentes na impressão final.
+            </span>
+          </label>
+        </div>
+
+        <!-- Quantidade de artes (sempre aparece quando personalizado) -->
+        <div v-if="form.type === 'personalizado'" class="mb-6">
+          <label class="flex items-center gap-2 text-sm font-medium text-neutral-300 mb-2">
+            Quantidade de artes <span class="text-red-500">*</span>
+            <!-- Tooltip -->
+            <div class="group relative inline-block">
+              <button
+                type="button"
+                class="w-5 h-5 rounded-full bg-neutral-700 text-neutral-400 hover:text-neutral-100 flex items-center justify-center text-xs font-bold transition"
+              >
+                ?
+              </button>
+              <div class="invisible group-hover:visible absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-neutral-900 text-neutral-100 text-xs rounded whitespace-nowrap z-10">
+                Um cartão com frente e verso = 2 artes. Uma folha A4 só frente = 1 arte.
+              </div>
+            </div>
+          </label>
+          <input 
+            v-model="form.art_quantity"
+            type="number"
+            placeholder="Ex: 1"
+            min="1"
+            step="1"
+            class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            required
+          />
+          <span v-if="form.errors.art_quantity" class="text-red-500 text-sm mt-2">{{ form.errors.art_quantity }}</span>
+        </div>
+
+        <!-- Tipo de impressão (aparece quando checkbox está marcado) -->
+        <div v-if="form.type === 'personalizado' && form.for_graphic_printing" class="mb-6">
+          <label class="block text-sm font-medium text-neutral-300 mb-2">
+            Tipo de impressão <span class="text-red-500">*</span>
+          </label>
+          <select 
+            v-model="form.printing_type"
+            class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            required
+          >
+            <option value="">Selecione...</option>
+            <option v-for="option in printingTypeOptions" :key="option.value" :value="option.value">
+              {{ option.label }}
+            </option>
+          </select>
+          <span v-if="form.errors.printing_type" class="text-red-500 text-sm mt-2">{{ form.errors.printing_type }}</span>
+        </div>
+
+        <!-- Gabarito da Gráfica (aparece quando checkbox está marcado) -->
+        <div v-if="form.type === 'personalizado' && form.for_graphic_printing" class="mb-6">
+          <label class="flex items-center gap-2 text-sm font-medium text-neutral-300 mb-2">
+            Gabarito da Gráfica
+            <!-- Tooltip -->
+            <div class="group relative inline-block">
+              <button
+                type="button"
+                class="w-5 h-5 rounded-full bg-neutral-700 text-neutral-400 hover:text-neutral-100 flex items-center justify-center text-xs font-bold transition"
+              >
+                ?
+              </button>
+              <div class="invisible group-hover:visible absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-neutral-900 text-neutral-100 text-xs rounded z-10 w-56">
+                Arquivo ZIP fornecido pela gráfica com especificações técnicas essenciais: margens de segurança, zonas de corte, sangria e dimensões finais.
+              </div>
+            </div>
+          </label>
+          <p class="text-neutral-400 text-xs mb-3">Arquivo ZIP com o gabarito (máximo 500MB)</p>
+          
+          <!-- Upload area -->
+          <div v-if="!templateFileSelected" class="flex items-center justify-center w-full">
+            <label class="flex flex-col w-full h-32 border-2 border-dashed border-neutral-600 rounded-lg cursor-pointer hover:bg-neutral-700 transition-colors">
+              <div class="flex flex-col items-center justify-center pt-7">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8 text-neutral-400 mb-2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33A3 3 0 0116.5 19.5H6.75Z" />
+                </svg>
+                <p class="text-sm text-neutral-400">Clique para fazer upload do ZIP</p>
+              </div>
+              <input 
+                v-show="false"
+                type="file"
+                @change="handleTemplateFileUpload"
+                accept=".zip"
+              />
+            </label>
+          </div>
+
+          <!-- File selected -->
+          <div v-if="templateFileSelected" class="flex items-center justify-between bg-neutral-700 rounded-lg p-3">
+            <div class="flex items-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-green-500">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <div>
+                <p class="text-neutral-100 text-sm">{{ templateFileSelected }}</p>
+                <p class="text-neutral-400 text-xs">Arquivo pronto para envio</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="clearTemplateFile"
+              class="p-2 text-neutral-400 hover:text-neutral-100 transition"
+              title="Remover arquivo"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          
+          <span v-if="form.errors.template_file" class="text-red-500 text-sm mt-2">{{ form.errors.template_file }}</span>
+        </div>
+
         <!-- Descrição -->
         <div class="mb-6">
           <label class="block text-sm font-medium text-neutral-300 mb-2">
@@ -176,7 +300,7 @@
             <div class="relative">
               <textarea
                 v-model="form.description"
-                placeholder="Descreva os requisitos e detalhes da arte..."
+                placeholder="Descreva o que deseja para a arte. Se houver múltiplas páginas ou elementos, detalhe cada um separadamente. Você pode também gravar um áudio clicando no ícone do microfone ao lado."
                 class="w-full px-4 py-3 pr-12 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm placeholder-neutral-500 focus:outline-none focus:border-blue-500 resize-none"
                 rows="4"
               ></textarea>
@@ -260,24 +384,63 @@
           <label class="block text-sm font-medium text-neutral-300 mb-2">
             Arquivo de Referência
           </label>
-          <div class="flex items-center justify-center w-full">
+          <p class="text-neutral-400 text-xs mb-3">Envie até 10 imagens para referência</p>
+          
+          <!-- Upload area -->
+          <div v-if="referenceFiles.length < 10" class="flex items-center justify-center w-full mb-4">
             <label class="flex flex-col w-full h-32 border-2 border-dashed border-neutral-600 rounded-lg cursor-pointer hover:bg-neutral-700 transition-colors">
               <div class="flex flex-col items-center justify-center pt-7">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8 text-neutral-400 mb-2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33A3 3 0 0116.5 19.5H6.75Z" />
                 </svg>
-                <p class="text-sm text-neutral-400">Clique para fazer upload</p>
+                <p class="text-sm text-neutral-400">Clique para fazer upload ({{ referenceFiles.length }}/10)</p>
               </div>
               <input 
                 v-show="false"
                 type="file"
+                multiple
                 @change="handleFileUpload"
-                accept="image/*,video/*,.pdf,.psd"
+                accept="image/*"
               />
             </label>
           </div>
-          <span v-if="fileSelected" class="text-green-500 text-sm mt-2">{{ fileSelected }}</span>
-          <span v-if="form.errors.reference_file" class="text-red-500 text-sm mt-2">{{ form.errors.reference_file }}</span>
+
+          <!-- List of uploaded files -->
+          <div v-if="referenceFiles.length > 0" class="space-y-2">
+            <div v-for="(file, index) in referenceFiles" :key="index" class="flex items-center justify-between bg-neutral-700 rounded-lg p-3">
+              <div class="flex items-center gap-2 flex-1 min-w-0">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-green-500 flex-shrink-0">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <div class="min-w-0 flex-1">
+                  <p class="text-neutral-100 text-sm truncate">{{ file.name }}</p>
+                  <p class="text-neutral-400 text-xs">{{ (file.size / 1024 / 1024).toFixed(2) }} MB</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                @click="removeReferenceFile(index)"
+                class="p-2 text-neutral-400 hover:text-neutral-100 transition flex-shrink-0"
+                title="Remover arquivo"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            
+            <!-- Clear all button -->
+            <button
+              v-if="referenceFiles.length > 0"
+              type="button"
+              @click="clearAllReferenceFiles"
+              class="w-full mt-3 px-4 py-2 text-sm text-red-400 hover:text-red-300 border border-red-500 border-opacity-30 hover:bg-red-500 hover:bg-opacity-10 rounded transition"
+            >
+              Limpar tudo
+            </button>
+          </div>
+
+          <span v-if="form.errors.reference_files" class="text-red-500 text-sm mt-2">{{ form.errors.reference_files }}</span>
         </div>
 
         <!-- Botões -->
@@ -312,6 +475,8 @@ const props = defineProps<{
 }>()
 
 const fileSelected = ref('')
+const referenceFiles = ref<File[]>([])
+const templateFileSelected = ref('')
 const audioRecording = ref(false)
 const audioFile = ref<Blob | null>(null)
 const audioFilePreview = ref('')
@@ -319,6 +484,7 @@ const recordingTime = ref(0)
 const audioChunks = ref<Blob[]>([])
 const selectedModel = ref('')
 const showModelWarning = ref(false)
+const isApplyingModelValues = ref(false)
 let mediaRecorder: MediaRecorder | null = null
 let recordingInterval: NodeJS.Timeout | null = null
 
@@ -332,17 +498,67 @@ const form = useForm({
   priority: 'low',
   description: '',
   feed_description: '',
-  reference_file: null as File | null,
+  reference_files: [] as File[],
   status: 'pending',
   description_audio: null as Blob | null,
+  for_graphic_printing: false,
+  art_quantity: '',
+  printing_type: '',
+  template_file: null as File | null,
 })
 
 const handleFileUpload = (event: any) => {
+  const files = event.target.files
+  if (files) {
+    // Verificar limite de 10 arquivos
+    if (referenceFiles.value.length + files.length > 10) {
+      alert('Máximo de 10 imagens permitidas.')
+      return
+    }
+
+    // Adicionar novos arquivos
+    for (let i = 0; i < files.length; i++) {
+      referenceFiles.value.push(files[i])
+    }
+    
+    form.reference_files = referenceFiles.value
+  }
+}
+
+const removeReferenceFile = (index: number) => {
+  referenceFiles.value.splice(index, 1)
+  form.reference_files = referenceFiles.value
+}
+
+const clearAllReferenceFiles = () => {
+  referenceFiles.value = []
+  form.reference_files = []
+}
+
+const handleTemplateFileUpload = (event: any) => {
   const file = event.target.files[0]
   if (file) {
-    form.reference_file = file
-    fileSelected.value = file.name
+    // Verificar tipo de arquivo
+    if (file.type !== 'application/zip' && !file.name.endsWith('.zip')) {
+      alert('Por favor, selecione um arquivo ZIP válido.')
+      return
+    }
+    
+    // Verificar tamanho (500MB = 524288000 bytes)
+    const maxSize = 500 * 1024 * 1024
+    if (file.size > maxSize) {
+      alert('O arquivo excede o tamanho máximo de 500MB.')
+      return
+    }
+    
+    form.template_file = file
+    templateFileSelected.value = file.name
   }
+}
+
+const clearTemplateFile = () => {
+  form.template_file = null
+  templateFileSelected.value = ''
 }
 
 const formatRecordingTime = (seconds: number) => {
@@ -406,6 +622,26 @@ const formatNumber = (value: any): string => {
   return Number.isInteger(num) ? String(num) : String(num)
 }
 
+// Opções de tipo de impressão baseado na quantidade
+const printingTypeOptions = computed(() => {
+  const quantity = parseInt(form.art_quantity || '0')
+  
+  if (quantity === 2) {
+    return [
+      { value: '4x4', label: '4x4 — Frente e verso colorido' },
+      { value: '4x1', label: '4x1 — Frente colorida / Verso preto e branco' },
+      { value: '4x0', label: '4x0 — Frente colorida / Verso sem impressão' },
+      { value: '1x1', label: '1x1 — Frente e verso preto e branco' },
+    ]
+  } else {
+    // Para 1 ou 3+
+    return [
+      { value: '4', label: 'Colorido' },
+      { value: '1', label: 'Preto e branco' },
+    ]
+  }
+})
+
 const applyModelValues = async () => {
   if (!selectedModel.value) {
     showModelWarning.value = false
@@ -414,6 +650,7 @@ const applyModelValues = async () => {
   
   const model = props.service_art_models.find((m: any) => m.id === parseInt(selectedModel.value as string))
   if (model) {
+    isApplyingModelValues.value = true
     await nextTick()
     
     // Mapear valores de unit do banco para o select
@@ -448,6 +685,9 @@ const applyModelValues = async () => {
     
     // Mostrar mensagem de aviso
     showModelWarning.value = true
+    
+    await nextTick()
+    isApplyingModelValues.value = false
   }
 }
 
@@ -459,10 +699,41 @@ watch(() => form.type, (newType) => {
   }
 })
 
+// Watch para resetar printing_type quando quantidade muda
+watch(() => form.art_quantity, () => {
+  form.printing_type = ''
+})
+
+// Watch para resetar mensagem quando o select de modelo for resetado
+watch(() => selectedModel.value, (newValue) => {
+  if (!newValue) {
+    showModelWarning.value = false
+  }
+})
+
+// Watch para resetar modelo quando dimensões são alteradas manualmente
+watch(() => form.unit, () => {
+  if (!isApplyingModelValues.value) {
+    selectedModel.value = ''
+  }
+})
+
+watch(() => form.width, () => {
+  if (!isApplyingModelValues.value) {
+    selectedModel.value = ''
+  }
+})
+
+watch(() => form.height, () => {
+  if (!isApplyingModelValues.value) {
+    selectedModel.value = ''
+  }
+})
+
 const submit = () => {
   form.post('/admin/arts', {
     onSuccess: () => {
-      fileSelected.value = ''
+      referenceFiles.value = []
       audioFile.value = null
       audioFilePreview.value = ''
     },
