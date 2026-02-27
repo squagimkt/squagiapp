@@ -232,11 +232,13 @@ class ExpenseController extends Controller
         $categories = ExpenseCategory::orderBy('name')->get();
         $users = User::whereIn('role', ['admin', ...User::COLLABORATOR_ROLES])->orderBy('first_name')->get();
         $companies = Company::where('status', true)->orderBy('name')->get();
+        $services = \App\Models\Service::orderBy('id')->get();
 
         return Inertia::render('admin/expenses/create', [
             'categories' => $categories,
             'users' => $users,
             'companies' => $companies,
+            'services' => $services,
             'statusOptions' => StatusEnum::getTranslations('expense'),
         ]);
     }
@@ -272,6 +274,7 @@ class ExpenseController extends Controller
             'billable' => 'boolean',
             'user_id' => 'nullable|exists:users,id',
             'company_id' => 'nullable|exists:companies,id',
+            'service_id' => 'nullable|exists:services,id',
             'code' => 'nullable|string|max:255',
             'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:15360',
             // novos campos
@@ -315,7 +318,7 @@ class ExpenseController extends Controller
     public function edit(Expense $expense)
     {
         $this->authorize('view', $expense);
-        $expense->load(['category', 'user', 'company', 'payments', 'parentExpense', 'children', 'colabPayments']);
+        $expense->load(['category', 'user', 'company', 'service', 'payments', 'parentExpense', 'children', 'colabPayments']);
 
         // Carregar irmãos (despesas que compartilham o mesmo pai)
         if ($expense->parent_expense_id) {
@@ -335,6 +338,7 @@ class ExpenseController extends Controller
         $categories = ExpenseCategory::orderBy('name')->get();
         $users = User::whereIn('role', ['admin', ...User::COLLABORATOR_ROLES])->orderBy('first_name')->get();
         $companies = Company::where('status', true)->orderBy('name')->get();
+        $services = \App\Models\Service::orderBy('id')->get();
 
         // Determina qual view renderizar baseado na rota
         $view = request()->route()->getName() === 'admin.expenses.edit'
@@ -346,6 +350,7 @@ class ExpenseController extends Controller
             'categories' => $categories,
             'users' => $users,
             'companies' => $companies,
+            'services' => $services,
             'statusOptions' => StatusEnum::getTranslations('expense'),
         ]);
     }
@@ -392,6 +397,7 @@ class ExpenseController extends Controller
             'billable' => 'boolean',
             'user_id' => 'nullable|exists:users,id',
             'company_id' => 'nullable|exists:companies,id',
+            'service_id' => 'nullable|exists:services,id',
             'code' => 'nullable|string|max:255',
             'file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:15360',
             // novos campos

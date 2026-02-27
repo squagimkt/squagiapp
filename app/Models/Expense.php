@@ -26,6 +26,7 @@ class Expense extends Model
         'billable',
         'user_id',
         'company_id',
+        'service_id',
         'code',
         'file',
         // novos campos
@@ -106,6 +107,14 @@ class Expense extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * Relacionamento com serviço
+     */
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class);
     }
 
     /**

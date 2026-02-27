@@ -31,6 +31,9 @@ class ExpenseResource extends JsonResource
             'code' => $this->code,
             'file' => $this->file,
             'file_url' => $this->file ? asset('storage/' . $this->file) : null,
+            'user_id' => $this->user_id,
+            'company_id' => $this->company_id,
+            'service_id' => $this->service_id,
             // novos campos
             'due_date_reminder' => (bool) $this->due_date_reminder,
             'reminder_days' => $this->reminder_days,
@@ -65,6 +68,13 @@ class ExpenseResource extends JsonResource
                     'id' => $this->company->id,
                     'name' => $this->company->name,
                     'email' => $this->company->email,
+                ] : null;
+            }),
+            
+            'service' => $this->whenLoaded('service', function () {
+                return $this->service ? [
+                    'id' => $this->service->id,
+                    'type' => $this->service->type,
                 ] : null;
             }),
             
