@@ -8,6 +8,7 @@ const passwordConfirmation = ref('')
 const token = ref('')
 const message = ref('')
 const processing = ref(false)
+const appVersion = ref('')
 
 onMounted(() => {
 	const params = new URLSearchParams(window.location.search)
@@ -17,6 +18,7 @@ onMounted(() => {
 
 	// Redirect logged-in users away from auth pages
 	const page = usePage()
+	appVersion.value = (page.props as any).app_version || '0.0.0'
 	if ((page.props as any).auth?.user) {
 		router.visit('/dashboard')
 	}
@@ -153,7 +155,7 @@ async function submit(e: Event) {
 			</div>
 		</div>
 
-		<p class="absolute bottom-2 right-4 text-sm text-gray-500">Versão: 1.0</p>
+		<p class="absolute bottom-2 right-4 text-sm text-gray-500">Versão: {{ appVersion }}</p>
 	</div>
 </template>
 

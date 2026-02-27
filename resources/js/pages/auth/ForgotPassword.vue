@@ -8,6 +8,7 @@ const messageType = ref('') // 'success' | 'error'
 const processing = ref(false)
 const cooldownTimer = ref(0)
 const cooldownInterval = ref<number | null>(null)
+const appVersion = ref('')
 
 // Iniciar timer de cooldown
 function startCooldown() {
@@ -41,6 +42,7 @@ onUnmounted(() => {
 // Redirect logged-in users away from auth pages
 onMounted(() => {
   const page = usePage()
+  appVersion.value = (page.props as any).app_version || '0.0.0'
   if ((page.props as any).auth?.user) {
     router.visit('/dashboard')
   }
@@ -156,7 +158,7 @@ function submit(e: Event) {
 
     <!-- Versão -->
     <p class="absolute bottom-2 right-4 text-sm text-gray-500">
-      Versão: 1.0
+      Versão: {{ appVersion }}
     </p>
   </div>
 </template>

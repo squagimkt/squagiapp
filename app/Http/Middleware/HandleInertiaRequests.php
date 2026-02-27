@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use App\Services\VersionService;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -38,6 +39,8 @@ class HandleInertiaRequests extends Middleware
     {
         [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
 
+        $appVersion = VersionService::getVersion();
+
         $shared = [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -50,14 +53,18 @@ class HandleInertiaRequests extends Middleware
                 'error' => fn () => $request->session()->get('error'),
             ],
             'csrf_token' => csrf_token(),
+            'app_version' => $appVersion,
         ];
 
-        // DEBUG: Log se a rota é de keys edit
-        if ($request->route() && strpos($request->route()->getName(), 'keys.edit') !== false) {
-            \Log::info('HandleInertiaRequests.share() - keys.edit route detected', [
-                'route_name' => $request->route()->getName(),
-                'shared_keys' => array_keys($shared),
-            ]);
+        // DEBUG: Log da versão e auth pages
+        if ($request->route()) {
+            $routeName = $request->route()->getName() ?? '';
+            if (in_array($routeName, ['login', 'register', 'forgot-password', 'reset-password'])) {
+                \Log::debug('HandleInertiaRequests - Auth page version', [
+                    'route_name' => $routeName,
+                    'app_version' => $appVersion,
+                ]);
+            }
         }
 
         return $shared;

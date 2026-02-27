@@ -14,6 +14,7 @@ const isValidating = ref(false)
 const firstNameError = ref('')
 const lastNameError = ref('')
 const phoneError = ref('')
+const appVersion = ref('')
 
 const formatPhone = (value: string) => {
     let cleaned = value.replace(/\D/g, '');
@@ -100,6 +101,7 @@ const onLastNameInput = (e: Event) => {
 
 onMounted(() => {
     const page = usePage()
+    appVersion.value = (page.props as any).app_version || '0.0.0'
     if ((page.props as any).auth?.user) {
         router.visit('/dashboard')
     }
@@ -323,7 +325,7 @@ async function submit(e: Event) {
         </div>
 
         <!-- Versão -->
-        <p class="absolute bottom-2 right-4 text-sm text-gray-500">Versão: 1.0</p>
+        <p class="absolute bottom-2 right-4 text-sm text-gray-500">Versão: {{ appVersion }}</p>
     </div>
 </template>
 

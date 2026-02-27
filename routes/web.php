@@ -663,3 +663,25 @@ Route::middleware(['auth', 'admin'])->get('/financeiro/orcamentos', function () 
 Route::middleware(['auth', 'admin'])->get('/leads', function () {
     return redirect('/admin/leads');
 });
+
+// DEBUG: Check Inertia props being passed to auth pages
+Route::get('/debug/version', function () {
+    $versionInfo = \App\Services\VersionService::getVersionInfo();
+    return response()->json([
+        'version' => $versionInfo,
+        'env' => config('app.env'),
+        'git_check' => exec('git rev-list --count HEAD'),
+        'shell_exec_available' => function_exists('shell_exec'),
+        'disabled_functions' => ini_get('disable_functions'),
+    ]);
+})->name('debug.version');
+
+// DEBUG: Inertia props for login
+Route::get('/debug/inertia-props', function (\Illuminate\Http\Request $request) {
+    $version = \App\Services\VersionService::getVersion();
+    return response()->json([
+        'app_version' => $version,
+        'middleware_is_loaded' => true,
+        'request_path' => $request->path(),
+    ]);
+})->name('debug.inertia-props');

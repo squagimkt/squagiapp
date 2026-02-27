@@ -15,12 +15,18 @@ const dynamicTitle = ref(
   'Cresça tão rápido quanto o carregamento dessa página 🚀 e conte com os melhores serviços para isso acontecer.'
 );
 
+// 🔹 Versão dinâmica baseada em commits
+const appVersion = ref('')
+
 onMounted(() => {
   const params = new URLSearchParams(window.location.search);
   const titleParam = params.get('title');
   if (titleParam) {
     dynamicTitle.value = decodeURIComponent(titleParam);
   }
+
+  // Get app version from Inertia props
+  appVersion.value = (page.props as any).app_version || '0.0.0'
 
   // Redirect logged-in users away from auth pages
   if ((page.props as any).auth?.user) {
@@ -148,7 +154,7 @@ function submit() {
 
     <!-- Versão -->
     <p class="absolute bottom-2 right-4 text-sm text-gray-500">
-      Versão: 1.0
+      Versão: {{ appVersion }}
     </p>
   </div>
 </template>
