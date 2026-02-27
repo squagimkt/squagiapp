@@ -55,53 +55,66 @@
 
       <!-- Grid principal -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Coluna Esquerda: Preview de Arquivo -->
-        <div class="lg:col-span-2 space-y-6">
-          <!-- Card: Arquivo de Referência - Carrosel -->
-          <div v-if="art.reference_file" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
+        <!-- Coluna Esquerda: Preview de Arquivo (2 colunas) -->
+        <div class="lg:col-span-2">
+          <!-- Card: Arquivo de Referência - Carrossel -->
+          <div v-if="referenceFiles.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
             <!-- Carrosel Container -->
             <div class="relative group">
-              <!-- Arquivo Atual -->
+              <!-- Imagem/Arquivo Atual -->
               <div class="bg-neutral-700 rounded-lg overflow-hidden">
-                <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;">
-                  <div v-if="isImageFile(art.reference_file)" class="flex items-center justify-center w-full h-full select-none">
-                    <img 
-                      :src="`/storage/${art.reference_file}`" 
-                      alt="Arquivo de Referência" 
-                      class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
-                      @contextmenu.prevent
-                      @dragstart.prevent
-                    />
-                  </div>
-                  <div v-else class="text-center py-16">
-                    <p class="text-neutral-400 text-sm">📄 {{ getFileName(art.reference_file) }}</p>
-                    <p class="text-neutral-500 text-xs mt-1">Arquivo</p>
+                <div class="block">
+                  <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
+                    <div v-if="isImageFile(referenceFiles[carouselIndex])" class="flex items-center justify-center w-full h-full select-none">
+                      <img 
+                        :src="`/storage/${referenceFiles[carouselIndex]}`" 
+                        :alt="`Referência ${carouselIndex + 1}`" 
+                        class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
+                        @contextmenu.prevent
+                        @dragstart.prevent
+                      />
+                    </div>
+                    <div v-else class="text-center py-16">
+                      <p class="text-neutral-400 text-sm">📄 {{ getFileName(referenceFiles[carouselIndex]) }}</p>
+                      <p class="text-neutral-500 text-xs mt-1">Arquivo</p>
+                    </div>
+                    
+                    <!-- Indicador de slide -->
+                    <div class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
+                      {{ carouselIndex + 1 }} / {{ referenceFiles.length }}
+                    </div>
                   </div>
                 </div>
+
+                <!-- Seta Anterior (Esquerda) -->
+                <button
+                  v-if="referenceFiles.length > 1 && carouselIndex > 0"
+                  @click="previousSlide"
+                  class="absolute left-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                  </svg>
+                </button>
+
+                <!-- Seta Próxima (Direita) -->
+                <button
+                  v-if="referenceFiles.length > 1 && carouselIndex < referenceFiles.length - 1"
+                  @click="nextSlide"
+                  class="absolute right-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5L15.75 12l-7.5 7.5" />
+                  </svg>
+                </button>
               </div>
             </div>
-
-            <!-- Botão Download -->
-            <div class="mt-4 flex gap-2">
-              <a 
-                :href="`/storage/${art.reference_file}`"
-                target="_blank"
-                class="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-center text-sm font-medium"
-              >
-                Download
-              </a>
-              <button 
-                v-if="canEdit"
-                @click="removeRefFile"
-                type="button"
-                class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-sm font-medium"
-              >
-                Remover
-              </button>
-            </div>
           </div>
+        </div>
 
-          <!-- Card: Template File -->
+        <!-- Coluna Direita: Informações (1 coluna) -->
+        <div class="space-y-6">
+          <!-- Card: Arquivo de Template -->
           <div v-if="art.template_file" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h3 class="font-semibold text-neutral-100 mb-4">Arquivo de Template</h3>
             
@@ -121,10 +134,7 @@
               </a>
             </div>
           </div>
-        </div>
 
-        <!-- Coluna Direita: Informações -->
-        <div class="space-y-6">
           <!-- Card: Informações Técnicas -->
           <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h3 class="font-semibold text-neutral-100 mb-4">Informações Técnicas</h3>
@@ -232,21 +242,24 @@
                 <p class="text-xs text-neutral-400">{{ art.service.collaborator.email }}</p>
               </div>
             </div>
-            <div v-else class="text-neutral-500 italic mb-4">
+            <div v-else class="text-neutral-500 italic">
               Nenhum designer atribuído
             </div>
           </div>
 
           <!-- Card: Descrição -->
-          <div v-if="art.description" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Descrição</h3>
+          <div v-if="art.description || art.description_feed" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Briefing / Descrição</h3>
             
-            <div class="mb-3">
-              <span class="text-xs text-neutral-400 font-medium uppercase">Tipo</span>
-              <p class="text-neutral-100 text-sm">{{ art.description_type === 'text' ? 'Texto' : 'Áudio' }}</p>
+            <div v-if="art.description" class="mb-4">
+              <span class="text-xs text-neutral-400 font-medium uppercase">Descrição</span>
+              <p class="text-neutral-300 text-sm whitespace-pre-wrap mt-1">{{ art.description }}</p>
             </div>
 
-            <p class="text-neutral-300 text-sm whitespace-pre-wrap">{{ art.description }}</p>
+            <div v-if="art.description_feed">
+              <span class="text-xs text-neutral-400 font-medium uppercase">Legenda do post</span>
+              <p class="text-neutral-300 text-sm whitespace-pre-wrap mt-1">{{ art.description_feed }}</p>
+            </div>
           </div>
         </div>
       </div>
@@ -264,9 +277,21 @@ const props = defineProps<{
 }>()
 
 const isActionMenuOpen = ref(false)
+const carouselIndex = ref(0)
 
 const canEdit = computed(() => {
   return ['pending', 'waiting_payment', 'in_progress'].includes(props.art.status)
+})
+
+// Parse reference files from JSON
+const referenceFiles = computed(() => {
+  if (!props.art.reference_file) return []
+  try {
+    const parsed = JSON.parse(props.art.reference_file)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
 })
 
 const markAsComplete = () => {
@@ -285,13 +310,15 @@ const rejectArt = () => {
   }
 }
 
-const removeRefFile = () => {
-  if (confirm('Tem certeza que deseja remover o arquivo de referência?')) {
-    router.delete(`/admin/arts/${props.art.service_id}/reference-file`, {
-      onSuccess: () => {
-        // File removed successfully
-      },
-    })
+const nextSlide = () => {
+  if (carouselIndex.value < referenceFiles.value.length - 1) {
+    carouselIndex.value++
+  }
+}
+
+const previousSlide = () => {
+  if (carouselIndex.value > 0) {
+    carouselIndex.value--
   }
 }
 

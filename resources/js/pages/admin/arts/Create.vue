@@ -35,7 +35,7 @@
             required
           >
             <option value="pending" selected>Pendente</option>
-            <option value="waiting_payment">Pendente</option>
+            <option value="waiting_payment">Aguardando Pagamento</option>
           </select>
           <span v-if="form.errors.status" class="text-red-500 text-sm mt-2">{{ form.errors.status }}</span>
         </div>
@@ -384,7 +384,7 @@
           <label class="block text-sm font-medium text-neutral-300 mb-2">
             Arquivo de Referência
           </label>
-          <p class="text-neutral-400 text-xs mb-3">Envie até 10 imagens para referência</p>
+          <p class="text-neutral-400 text-xs mb-3">Envie até 10 imagens para referência (máximo 50MB cada)</p>
           
           <!-- Upload area -->
           <div v-if="referenceFiles.length < 10" class="flex items-center justify-center w-full mb-4">
@@ -474,8 +474,8 @@ const props = defineProps<{
   service_art_models: any[]
 }>()
 
-const fileSelected = ref('')
 const referenceFiles = ref<File[]>([])
+const referenceFilePreviews = ref<string[]>([])
 const templateFileSelected = ref('')
 const audioRecording = ref(false)
 const audioFile = ref<Blob | null>(null)
@@ -516,9 +516,25 @@ const handleFileUpload = (event: any) => {
       return
     }
 
-    // Adicionar novos arquivos
+    // Adicionar novos arquivos e previews
     for (let i = 0; i < files.length; i++) {
-      referenceFiles.value.push(files[i])
+      const file = files[i]
+      
+      // Verificar se é imagem
+      if (!file.type.startsWith('image/')) {
+        alert(`${file.name} não é uma imagem válida.`)
+        continue
+      }
+      
+      // Verificar tamanho (50MB por arquivo)
+      const maxSize = 50 * 1024 * 1024
+      if (file.size > maxSize) {
+        alert(`${file.name} excede o tamanho máximo de 50MB.`)
+        continue
+      }
+      
+      referenceFiles.value.push(file)
+      referenceFilePreviews.value.push(URL.createObjectURL(file))
     }
     
     form.reference_files = referenceFiles.value
@@ -527,11 +543,13 @@ const handleFileUpload = (event: any) => {
 
 const removeReferenceFile = (index: number) => {
   referenceFiles.value.splice(index, 1)
+  referenceFilePreviews.value.splice(index, 1)
   form.reference_files = referenceFiles.value
 }
 
 const clearAllReferenceFiles = () => {
   referenceFiles.value = []
+  referenceFilePreviews.value = []
   form.reference_files = []
 }
 
@@ -734,6 +752,7 @@ const submit = () => {
   form.post('/admin/arts', {
     onSuccess: () => {
       referenceFiles.value = []
+      referenceFilePreviews.value = []
       audioFile.value = null
       audioFilePreview.value = ''
     },

@@ -164,43 +164,63 @@
           <label class="block text-sm font-medium text-neutral-300 mb-2">
             Arquivo de Referência
           </label>
+          <p class="text-neutral-400 text-xs mb-3">Envie até 10 imagens para referência (máximo 50MB cada)</p>
           
-          <!-- Arquivo atual -->
-          <div v-if="art.reference_file" class="mb-4 p-4 bg-neutral-700 rounded flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-neutral-400">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33A3 3 0 0116.5 19.5H6.75Z" />
-              </svg>
-              <span class="text-neutral-100 text-sm">{{ getFileName(art.reference_file) }}</span>
-            </div>
-            <button
-              type="button"
-              @click="removeFile"
-              class="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-sm"
-            >
-              Remover
-            </button>
-          </div>
-
-          <!-- Upload novo arquivo -->
-          <div class="flex items-center justify-center w-full">
+          <!-- Upload area -->
+          <div v-if="referenceFiles.length < 10" class="flex items-center justify-center w-full mb-4">
             <label class="flex flex-col w-full h-32 border-2 border-dashed border-neutral-600 rounded-lg cursor-pointer hover:bg-neutral-700 transition-colors">
               <div class="flex flex-col items-center justify-center pt-7">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8 text-neutral-400 mb-2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33A3 3 0 0116.5 19.5H6.75Z" />
                 </svg>
-                <p class="text-sm text-neutral-400">{{ newFileSelected ? 'Novo arquivo selecionado' : 'Clique para fazer upload' }}</p>
+                <p class="text-sm text-neutral-400">Clique para fazer upload ({{ referenceFiles.length }}/10)</p>
               </div>
               <input 
                 v-show="false"
                 type="file"
+                multiple
                 @change="handleFileUpload"
-                accept="image/*,video/*,.pdf,.psd"
+                accept="image/*"
               />
             </label>
           </div>
-          <span v-if="newFileSelected" class="text-green-500 text-sm mt-2">{{ newFileSelected }}</span>
-          <span v-if="form.errors.reference_file" class="text-red-500 text-sm mt-2">{{ form.errors.reference_file }}</span>
+
+          <!-- List of uploaded files -->
+          <div v-if="referenceFiles.length > 0" class="space-y-2 mb-4">
+            <div v-for="(file, index) in referenceFiles" :key="index" class="flex items-center justify-between bg-neutral-700 rounded-lg p-3">
+              <div class="flex items-center gap-2 flex-1 min-w-0">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-green-500 flex-shrink-0">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <div class="min-w-0 flex-1">
+                  <p class="text-neutral-100 text-sm truncate">{{ file.name }}</p>
+                  <p class="text-neutral-400 text-xs">{{ (file.size / 1024 / 1024).toFixed(2) }} MB</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                @click="removeReferenceFile(index)"
+                class="p-2 text-neutral-400 hover:text-neutral-100 transition flex-shrink-0"
+                title="Remover arquivo"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            
+            <!-- Clear all button -->
+            <button
+              v-if="referenceFiles.length > 0"
+              type="button"
+              @click="clearAllReferenceFiles"
+              class="w-full mt-3 px-4 py-2 text-sm text-red-400 hover:text-red-300 border border-red-500 border-opacity-30 hover:bg-red-500 hover:bg-opacity-10 rounded transition"
+            >
+              Limpar tudo
+            </button>
+          </div>
+
+          <span v-if="form.errors.reference_files" class="text-red-500 text-sm mt-2">{{ form.errors.reference_files }}</span>
         </div>
 
         <!-- Botões -->
@@ -233,7 +253,7 @@ const props = defineProps<{
   art: any
 }>()
 
-const newFileSelected = ref('')
+const referenceFiles = ref<File[]>([])
 
 const form = useForm({
   title: props.art.title,
@@ -245,24 +265,50 @@ const form = useForm({
   description_type: props.art.description_type,
   description: props.art.description,
   status: props.art.status,
-  reference_file: null as File | null,
-  remove_reference_file: false,
+  reference_files: [] as File[],
 })
 
 const handleFileUpload = (event: any) => {
-  const file = event.target.files[0]
-  if (file) {
-    form.reference_file = file
-    newFileSelected.value = file.name
+  const files = event.target.files
+  if (files) {
+    // Verificar limite de 10 arquivos
+    if (referenceFiles.value.length + files.length > 10) {
+      alert('Máximo de 10 imagens permitidas.')
+      return
+    }
+
+    // Adicionar novos arquivos
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i]
+      
+      // Verificar se é imagem
+      if (!file.type.startsWith('image/')) {
+        alert(`${file.name} não é uma imagem válida.`)
+        continue
+      }
+      
+      // Verificar tamanho (50MB por arquivo)
+      const maxSize = 50 * 1024 * 1024
+      if (file.size > maxSize) {
+        alert(`${file.name} excede o tamanho máximo de 50MB.`)
+        continue
+      }
+      
+      referenceFiles.value.push(file)
+    }
+    
+    form.reference_files = referenceFiles.value
   }
 }
 
-const removeFile = () => {
-  if (confirm('Tem certeza que deseja remover o arquivo?')) {
-    form.remove_reference_file = true
-    form.reference_file = null
-    newFileSelected.value = ''
-  }
+const removeReferenceFile = (index: number) => {
+  referenceFiles.value.splice(index, 1)
+  form.reference_files = referenceFiles.value
+}
+
+const clearAllReferenceFiles = () => {
+  referenceFiles.value = []
+  form.reference_files = []
 }
 
 const getFileName = (path: string) => {
@@ -272,7 +318,7 @@ const getFileName = (path: string) => {
 const submit = () => {
   form.patch(`/admin/arts/${props.art.service_id}`, {
     onSuccess: () => {
-      newFileSelected.value = ''
+      referenceFiles.value = []
     },
   })
 }

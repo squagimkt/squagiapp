@@ -235,12 +235,22 @@ class ServiceArtController extends Controller
                 'credits_spent' => 0,
             ]);
 
-            // Process and store uploaded files
-            $referenceFilePath = null;
-            if ($request->hasFile('reference_file')) {
-                $file = $request->file('reference_file');
-                $referenceFilePath = $file->store("arts/{$service->id}", 'public');
+            // Process and store uploaded reference files (up to 10)
+            $referenceFilePaths = [];
+            if ($request->hasFile('reference_files')) {
+                $files = $request->file('reference_files');
+                if (!is_array($files)) {
+                    $files = [$files];
+                }
+                
+                foreach ($files as $file) {
+                    $path = $file->store("arts/{$service->id}", 'public');
+                    $referenceFilePaths[] = $path;
+                }
             }
+            
+            // Serialize reference files as JSON
+            $referenceFileJson = !empty($referenceFilePaths) ? json_encode($referenceFilePaths) : null;
 
             // Process template file (gráfica)
             $templateFilePath = null;
@@ -255,10 +265,11 @@ class ServiceArtController extends Controller
                 'title' => $request->title,
                 'type' => $request->type,
                 'description' => $request->description,
+                'description_feed' => $request->feed_description,
                 'description_type' => $request->description_type ?? 'text',
                 'status' => $serviceStatus,
                 'priority' => $request->priority ?? 'medium',
-                'reference_file' => $referenceFilePath,
+                'reference_file' => $referenceFileJson,
             ];
 
             // Adicionar campos obrigatórios apenas para tipo 'custom'
@@ -478,6 +489,7 @@ class ServiceArtController extends Controller
                 'width' => 'nullable|integer|min:1',
                 'height' => 'nullable|integer|min:1',
                 'description' => 'nullable|string|max:5000',
+                'feed_description' => 'nullable|string|max:5000',
                 'description_type' => 'nullable|in:text,audio',
                 'type' => 'nullable|in:feed,story,feed_story,custom',
                 'priority' => 'nullable|in:low,medium,high,urgent',
@@ -503,15 +515,38 @@ class ServiceArtController extends Controller
                 'width' => $request->input('width') ?? $artDetails->width,
                 'height' => $request->input('height') ?? $artDetails->height,
                 'description' => $request->input('description') ?? $artDetails->description,
+                'description_feed' => $request->input('feed_description') ?? $artDetails->description_feed,
                 'description_type' => $request->input('description_type') ?? $artDetails->description_type,
                 'type' => $request->input('type') ?? $artDetails->type,
             ];
 
-            // Handle reference file upload
-            if ($request->hasFile('reference_file')) {
-                $file = $request->file('reference_file');
-                $path = $file->store("arts/service_{$service->id}", 'public');
-                $updateData['reference_file'] = $path;
+            // Handle reference file uploads (up to 10)
+            if ($request->hasFile('reference_files')) {
+                // Parse existing reference files
+                $existingFiles = [];
+                try {
+                    $parsed = json_decode($artDetails->reference_file, true);
+                    $existingFiles = is_array($parsed) ? $parsed : [];
+                } catch (\Throwable $e) {
+                    $existingFiles = [];
+                }
+                
+                // Add new files
+                $files = $request->file('reference_files');
+                if (!is_array($files)) {
+                    $files = [$files];
+                }
+                
+                foreach ($files as $file) {
+                    $path = $file->store("arts/{$service->id}", 'public');
+                    $existingFiles[] = $path;
+                }
+                
+                // Limit to 10 files
+                $existingFiles = array_slice($existingFiles, 0, 10);
+                
+                // Serialize reference files to JSON
+                $updateData['reference_file'] = !empty($existingFiles) ? json_encode($existingFiles) : null;
             }
 
             // Update art details
@@ -610,15 +645,34 @@ class ServiceArtController extends Controller
                 return response()->json(['error' => 'Art details not found'], 404);
             }
 
-            $filePath = $artDetails->reference_file;
+            $index = $request->input('index');
             
-            // Delete from storage
-            if ($filePath && Storage::disk('public')->exists($filePath)) {
-                Storage::disk('public')->delete($filePath);
+            // Parse current reference files
+            $files = [];
+            try {
+                $parsed = json_decode($artDetails->reference_file, true);
+                $files = is_array($parsed) ? $parsed : [];
+            } catch (\Throwable $e) {
+                $files = [];
             }
 
-            // Clear reference file
-            $artDetails->update(['reference_file' => null]);
+            // Remove file at specified index
+            if (isset($files[$index])) {
+                $filePath = $files[$index];
+                
+                // Delete from storage
+                if ($filePath && Storage::disk('public')->exists($filePath)) {
+                    Storage::disk('public')->delete($filePath);
+                }
+                
+                // Remove from array
+                array_splice($files, $index, 1);
+            }
+
+            // Update with remaining files (or null if empty)
+            $artDetails->update([
+                'reference_file' => !empty($files) ? json_encode($files) : null
+            ]);
 
             return response()->json([
                 'success' => true,
