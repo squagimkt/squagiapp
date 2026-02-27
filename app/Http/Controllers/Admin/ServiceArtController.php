@@ -481,6 +481,12 @@ class ServiceArtController extends Controller
     public function update(Request $request, Service $service)
     {
         try {
+            \Log::info('ServiceArtController@update - Start', [
+                'service_id' => $service->id,
+                'request_data' => $request->all(),
+                'status_requested' => $request->input('status'),
+            ]);
+
             $request->validate([
                 'status' => 'nullable|in:pending,in_progress,completed,canceled',
                 'collaborator_id' => 'nullable|exists:users,id',
@@ -494,6 +500,11 @@ class ServiceArtController extends Controller
                 'type' => 'nullable|in:feed,story,feed_story,custom',
                 'priority' => 'nullable|in:low,medium,high,urgent',
                 'reference_file' => 'nullable|file|mimes:jpg,png,webp,jpeg,jpe,pdf,cdr,ai|max:512000',
+            ]);
+
+            \Log::info('ServiceArtController@update - Validation passed', [
+                'service_id' => $service->id,
+                'status' => $request->input('status'),
             ]);
 
             // Get or create art details
@@ -556,6 +567,12 @@ class ServiceArtController extends Controller
 
             // Update art details
             $artDetails->update($updateData);
+            \Log::info('ServiceArtController@update - Art details updated', [
+                'art_id' => $artDetails->id,
+                'service_id' => $artDetails->service_id,
+                'status' => $artDetails->fresh()->status,
+                'updated_fields' => array_keys($updateData),
+            ]);
 
             // If collaborator is being assigned
             if ($request->collaborator_id) {
@@ -567,7 +584,16 @@ class ServiceArtController extends Controller
 
             // Handle status updates on Service model
             if ($request->input('status')) {
+                \Log::info('ServiceArtController@update - Updating status', [
+                    'service_id' => $service->id,
+                    'new_status' => $request->input('status'),
+                    'old_status' => $service->status,
+                ]);
                 $service->update(['status' => $request->input('status')]);
+                \Log::info('ServiceArtController@update - Status updated on Service', [
+                    'service_id' => $service->id,
+                    'status_after_update' => $service->fresh()->status,
+                ]);
             }
 
             // If service is marked as completed, handle additional logic
