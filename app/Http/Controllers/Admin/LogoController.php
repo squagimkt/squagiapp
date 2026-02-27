@@ -415,6 +415,8 @@ class LogoController extends Controller
         $serviceData = $service->toArray();
         if ($service->logoDetails) {
             $serviceData['logoDetails'] = $service->logoDetails->toArray();
+            // Include priority from logoDetails
+            $serviceData['priority'] = $service->logoDetails->priority ?? 'medium';
         }
 
         return Inertia::render('admin/logos/Edit', [
