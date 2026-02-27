@@ -43,6 +43,14 @@ class ServiceArt extends Model
     }
 
     /**
+     * Get all files for this art
+     */
+    public function files()
+    {
+        return $this->hasMany(ServiceArtFile::class);
+    }
+
+    /**
      * Count filled fields in the briefing form
      */
     public function countFilledFields()

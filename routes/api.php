@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\InvoiceAsaasController;
 use App\Http\Controllers\Admin\SafeInvoiceController;
+use App\Http\Controllers\Admin\ServiceArtFileController;
 use App\Http\Controllers\Api\IntegrationController;
 use App\Http\Controllers\Public\EstimateController;
 use Illuminate\Support\Facades\Route;
@@ -114,6 +115,21 @@ Route::get('/test/auth-check', function (\Illuminate\Http\Request $request) {
         'guard' => auth()->getDefaultDriver(),
     ]);
 })->middleware(['web', 'auth']);
+
+// ========== SERVICE ART FILES ROUTES ==========
+Route::prefix('service-art-files')->middleware(['web', 'auth', 'admin'])->group(function () {
+    Route::post('/{serviceArt}', [ServiceArtFileController::class, 'store'])
+        ->name('api.service-art-files.store');
+    
+    Route::get('/{serviceArt}', [ServiceArtFileController::class, 'getFilesByServiceArt'])
+        ->name('api.service-art-files.list');
+    
+    Route::delete('/{serviceArtFile}', [ServiceArtFileController::class, 'destroy'])
+        ->name('api.service-art-files.delete');
+    
+    Route::get('/{serviceArtFile}/download', [ServiceArtFileController::class, 'download'])
+        ->name('api.service-art-files.download');
+});
 
 // ========== INTEGRATION ROUTES ==========
 Route::prefix('integration')->middleware(['web', 'auth', 'admin', 'throttle:60,1'])->group(function () {
