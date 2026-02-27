@@ -18,6 +18,33 @@
         </ul>
       </div>
 
+      <!-- Modal de Confirmação de Cancelamento -->
+      <div v-if="showCancelModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 w-96">
+          <div class="mb-6">
+            <h3 class="text-lg font-semibold text-neutral-100 mb-2">Cancelar Solicitação</h3>
+            <p class="text-neutral-400 text-sm">Tem certeza que deseja cancelar esta solicitação? <strong>Essa ação não pode ser desfeita.</strong></p>
+          </div>
+
+          <div class="flex gap-3">
+            <button
+              @click="confirmCancel"
+              :disabled="isCanceling"
+              class="flex-1 px-4 py-2 bg-red-700 hover:bg-red-600 disabled:bg-red-800 disabled:cursor-not-allowed text-white font-medium rounded text-sm transition"
+            >
+              {{ isCanceling ? 'Cancelando...' : 'Sim, Cancelar' }}
+            </button>
+            <button
+              @click="showCancelModal = false"
+              :disabled="isCanceling"
+              class="flex-1 px-4 py-2 bg-neutral-700 hover:bg-neutral-600 disabled:bg-neutral-800 disabled:opacity-50 text-neutral-100 font-medium rounded text-sm transition"
+            >
+              Voltar
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Coluna Esquerda: Informações do Serviço -->
         <div class="lg:col-span-2 space-y-6">
@@ -203,12 +230,14 @@
             </form>
           </div>
 
-          <!-- Botão Voltar -->
-          <Link href="/admin/logos"
-            class="block w-full px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-100 rounded font-medium text-sm text-center"
+          <!-- Botão Cancelar -->
+          <button
+            @click="showCancelModal = true"
+            :disabled="isCanceling"
+            class="block w-full px-4 py-2 bg-red-700 hover:bg-red-600 disabled:bg-red-800 disabled:cursor-not-allowed text-white rounded font-medium text-sm text-center transition"
           >
-            ← Voltar
-          </Link>
+            ✕ Cancelar Solicitação
+          </button>
         </div>
       </div>
     </section>
@@ -217,7 +246,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { Head, Link, useForm } from '@inertiajs/vue3'
+import { Head, Link, useForm, router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 
 const props = defineProps<{
@@ -230,6 +259,8 @@ const props = defineProps<{
 
 const assignSubmitting = ref(false)
 const statusSubmitting = ref(false)
+const isCanceling = ref(false)
+const showCancelModal = ref(false)
 
 const assignerForm = useForm({
   collaborator_id: props.service?.collaborator_id || '',
@@ -279,5 +310,25 @@ const changeStatus = () => {
       statusSubmitting.value = false
     }
   })
+}
+
+const cancelService = async () => {
+  isCanceling.value = true
+  try {
+    await router.patch(`/admin/logos/${props.service.id}`, {
+      status: 'canceled'
+    }, {
+      preserveState: false,
+      preserveScroll: false,
+    })
+  } catch (error) {
+    console.error('Erro ao cancelar solicitação:', error)
+    isCanceling.value = false
+    showCancelModal.value = false
+  }
+}
+
+const confirmCancel = () => {
+  cancelService()
 }
 </script>

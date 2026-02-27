@@ -91,6 +91,33 @@
         </div>
       </div>
 
+      <!-- Modal: Confirmar Cancelamento -->
+      <div v-if="showCancelModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 w-96">
+          <div class="mb-6">
+            <h3 class="text-lg font-semibold text-neutral-100 mb-2">Cancelar Solicitação</h3>
+            <p class="text-neutral-400 text-sm">Tem certeza que deseja cancelar esta solicitação? <strong>Essa ação não pode ser desfeita.</strong></p>
+          </div>
+
+          <div class="flex gap-3">
+            <button
+              @click="confirmCancel"
+              :disabled="isProcessing"
+              class="flex-1 px-4 py-2 bg-red-700 hover:bg-red-600 disabled:bg-red-800 disabled:cursor-not-allowed text-white font-medium rounded text-sm transition"
+            >
+              {{ isProcessing ? 'Cancelando...' : 'Sim, Cancelar' }}
+            </button>
+            <button
+              @click="showCancelModal = false"
+              :disabled="isProcessing"
+              class="flex-1 px-4 py-2 bg-neutral-700 hover:bg-neutral-600 disabled:bg-neutral-800 disabled:opacity-50 text-neutral-100 font-medium rounded text-sm transition"
+            >
+              Voltar
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Grid principal -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Coluna Esquerda: Preview e Informações Técnicas -->
@@ -828,6 +855,7 @@ const replaceCompanyLogos = ref(false)
 const showDesignerModal = ref(false)
 const selectedDesigner = ref<number | null>(null)
 const isActionMenuOpen = ref(false)
+const showCancelModal = ref(false)
 
 const typeLabels = {
   development: 'Desenvolver',
@@ -1097,22 +1125,24 @@ const openDesignerModal = () => {
   showDesignerModal.value = true
 }
 
-const cancelService = async () => {
-  if (confirm('Tem certeza que deseja cancelar esta solicitação?')) {
-    isActionMenuOpen.value = false
-    isProcessing.value = true
-    try {
-      await router.patch(`/admin/logos/${props.service.id}`, {
-        status: 'canceled',
-      }, {
-        preserveState: true,
-        preserveScroll: true,
-      })
-    } catch (error) {
-      console.error('Error canceling service:', error)
-    } finally {
-      isProcessing.value = false
-    }
+const cancelService = () => {
+  isActionMenuOpen.value = false
+  showCancelModal.value = true
+}
+
+const confirmCancel = async () => {
+  isProcessing.value = true
+  try {
+    await router.patch(`/admin/logos/${props.service.id}`, {
+      status: 'canceled',
+    }, {
+      preserveState: true,
+      preserveScroll: true,
+    })
+  } catch (error) {
+    console.error('Error canceling service:', error)
+    isProcessing.value = false
+    showCancelModal.value = false
   }
 }
 

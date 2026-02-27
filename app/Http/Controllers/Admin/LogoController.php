@@ -430,10 +430,19 @@ class LogoController extends Controller
     {
         try {
             $request->validate([
-                'status' => 'required|in:pending,in_progress,completed',
+                'status' => 'required|in:pending,in_progress,completed,canceled',
                 'collaborator_id' => 'nullable|exists:users,id',
                 'replace_company_logos' => 'nullable|boolean',
             ]);
+
+            // Handle cancellation
+            if ($request->status === 'canceled') {
+                $service->update(['status' => 'canceled']);
+                $service->logoDetails()->update(['status' => 'canceled']);
+                
+                return redirect('/admin/logos')
+                    ->with('success', 'Solicitação cancelada com sucesso!');
+            }
 
             // If collaborator is being assigned
             if ($request->collaborator_id) {
