@@ -367,7 +367,7 @@ const getStatusLabel = (status: string) => {
     pending: 'Pendente',
     awaiting_review: 'Aguardando Revisão',
     completed: 'Concluído',
-    waiting_payment: 'Aguardando Pagamento',
+    waiting_payment: 'Pendente',
     canceled: 'Cancelado',
   }
   return labels[status] || status

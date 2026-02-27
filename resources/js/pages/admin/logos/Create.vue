@@ -69,7 +69,7 @@
                 :class="{ 'border-red-500': form.errors.service_status }"
               >
                 <option value="pending">Pendente</option>
-                <option value="waiting_payment">Aguardando Pagamento</option>
+                <option value="waiting_payment">Pendente</option>
               </select>
               <p v-if="form.errors.service_status" class="text-red-400 text-sm mt-1">{{ form.errors.service_status }}</p>
             </div>

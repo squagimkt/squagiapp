@@ -733,7 +733,7 @@ async function loadServicesByCompany(companyId: number | null) {
 
 function getServiceStatusLabel(status: string): string {
   const labels: any = {
-    'waiting_payment': 'Aguardando Pagamento',
+    'waiting_payment': 'Pendente',
     'paid': 'Pago',
     'completed': 'Concluído',
     'cancelled': 'Cancelado'

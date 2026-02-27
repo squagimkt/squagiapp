@@ -287,7 +287,7 @@ const getStatusLabel = (status: string) => {
     rejected: 'Reprovado',
     completed: 'Concluído',
     canceled: 'Cancelado',
-    waiting_payment: 'Aguardando Pagamento',
+    waiting_payment: 'Pendente',
   }
   return labels[status as keyof typeof labels] || status
 }
@@ -330,7 +330,7 @@ const getTypeLabel = (type: string) => {
     feed: 'Feed',
     story: 'Story',
     feed_story: 'Feed e Story',
-    custom: 'Customizado',
+    custom: 'Personalizado',
   }
   return labels[type as keyof typeof labels] || type
 }

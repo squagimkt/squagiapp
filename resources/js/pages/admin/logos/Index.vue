@@ -470,7 +470,7 @@ const groupedLogos = computed(() => {
     in_progress: 'Em Andamento',
     pending: 'Pendente',
     awaiting_review: 'Aguardando Revisão',
-    waiting_payment: 'Aguardando Pagamento',
+    waiting_payment: 'Pendente',
     completed: 'Concluído',
     canceled: 'Cancelado',
   }

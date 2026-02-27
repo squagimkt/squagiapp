@@ -35,7 +35,7 @@
             required
           >
             <option value="pending" selected>Pendente</option>
-            <option value="waiting_payment">Aguardando Pagamento</option>
+            <option value="waiting_payment">Pendente</option>
           </select>
           <span v-if="form.errors.status" class="text-red-500 text-sm mt-2">{{ form.errors.status }}</span>
         </div>

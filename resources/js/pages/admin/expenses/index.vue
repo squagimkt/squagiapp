@@ -517,7 +517,7 @@ function getStatusLabel(status: string): string {
     'partial': 'Parcial',
     // ➡️ ADICIONAR TRADUÇÕES
     'requested': 'Solicitada',
-    'waiting': 'Aguardando Pagamento',
+    'waiting': 'Pendente',
 
     // Fallback para valores em português também (compatibilidade)
     'pendente': 'Pendente',

@@ -2,150 +2,226 @@
   <AppLayout>
     <Head title="Solicitação de Arte" />
 
-    <section class="px-8 md:px-12 pt-6 md:pt-8 pb-4 md:pb-6">
-      <div class="flex items-center justify-between mb-6">
-        <h1 class="text-2xl font-bold text-neutral-100">{{ art.title }}</h1>
-        <div class="flex gap-3">
-          <Link 
-            v-if="canEdit"
-            :href="`/admin/arts/${art.service_id}/edit`"
-            class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700 transition-colors"
-          >
-            Editar
-          </Link>
-          <Link 
-            href="/admin/arts"
-            class="px-4 py-2 rounded bg-neutral-700 text-neutral-100 hover:bg-neutral-600 transition-colors"
-          >
-            Voltar
-          </Link>
+    <section class="p-4 md:p-6">
+      <div class="mb-6 flex items-center justify-between">
+        <div class="flex items-center gap-0">
+          <!-- Menu de Ações -->
+          <div class="relative">
+            <button
+              @click="isActionMenuOpen = !isActionMenuOpen"
+              class="text-neutral-400 transition-colors p-2 rounded-lg"
+              title="Mais opções"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 12.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 18.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5Z" />
+              </svg>
+            </button>
+            <!-- Dropdown Menu -->
+            <div
+              v-if="isActionMenuOpen"
+              class="absolute left-0 mt-2 w-48 bg-neutral-800 border border-neutral-700 rounded-lg shadow-lg z-50"
+            >
+              <Link
+                v-if="canEdit"
+                :href="`/admin/arts/${art.service_id}/edit`"
+                class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors first:rounded-t-lg"
+              >
+                Editar
+              </Link>
+              <button
+                @click="markAsComplete"
+                v-if="art.status !== 'completed'"
+                class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors"
+              >
+                Marcar como Concluído
+              </button>
+              <button
+                @click="rejectArt"
+                v-if="art.status !== 'rejected' && art.status !== 'completed'"
+                class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors last:rounded-b-lg"
+              >
+                Rejeitar
+              </button>
+            </div>
+          </div>
+          <h1 class="text-2xl font-bold text-neutral-100">{{ art.title }}</h1>
         </div>
+        <Link href="/admin/arts" class="text-neutral-400 hover:text-neutral-100 transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" class="w-6 h-6">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </Link>
       </div>
 
+      <!-- Grid principal -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Coluna Esquerda - Detalhes Principais -->
+        <!-- Coluna Esquerda: Preview de Arquivo -->
         <div class="lg:col-span-2 space-y-6">
-          <!-- Informações Básicas -->
-          <div class="bg-neutral-800 rounded-lg p-6">
-            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Informações Básicas</h2>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-              <div>
-                <span class="text-sm text-neutral-400">Empresa</span>
-                <p class="text-neutral-100 font-medium">{{ art.service?.company?.name }}</p>
-              </div>
-              <div>
-                <span class="text-sm text-neutral-400">Tipo de Arte</span>
-                <p class="text-neutral-100 font-medium">{{ getTypeLabel(art.type) }}</p>
-              </div>
-              <div>
-                <span class="text-sm text-neutral-400">Prioridade</span>
-                <p>
-                  <span :class="getPriorityClass(art.priority)">
-                    {{ getPriorityLabel(art.priority) }}
-                  </span>
-                </p>
-              </div>
-              <div>
-                <span class="text-sm text-neutral-400">Status</span>
-                <p>
-                  <span :class="getStatusClass(art.status)">
-                    {{ getStatusLabel(art.status) }}
-                  </span>
-                </p>
+          <!-- Card: Arquivo de Referência - Carrosel -->
+          <div v-if="art.reference_file" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
+            <!-- Carrosel Container -->
+            <div class="relative group">
+              <!-- Arquivo Atual -->
+              <div class="bg-neutral-700 rounded-lg overflow-hidden">
+                <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;">
+                  <div v-if="isImageFile(art.reference_file)" class="flex items-center justify-center w-full h-full select-none">
+                    <img 
+                      :src="`/storage/${art.reference_file}`" 
+                      alt="Arquivo de Referência" 
+                      class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
+                      @contextmenu.prevent
+                      @dragstart.prevent
+                    />
+                  </div>
+                  <div v-else class="text-center py-16">
+                    <p class="text-neutral-400 text-sm">📄 {{ getFileName(art.reference_file) }}</p>
+                    <p class="text-neutral-500 text-xs mt-1">Arquivo</p>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <hr class="border-neutral-700 my-4" />
-
-            <!-- Dimensões -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <span class="text-sm text-neutral-400">Unidade</span>
-                <p class="text-neutral-100 font-medium">{{ getUnitLabel(art.unit) }}</p>
-              </div>
-              <div>
-                <span class="text-sm text-neutral-400">Largura</span>
-                <p class="text-neutral-100 font-medium">{{ art.width }} {{ art.unit }}</p>
-              </div>
-              <div>
-                <span class="text-sm text-neutral-400">Altura</span>
-                <p class="text-neutral-100 font-medium">{{ art.height }} {{ art.unit }}</p>
-              </div>
+            <!-- Botão Download -->
+            <div class="mt-4 flex gap-2">
+              <a 
+                :href="`/storage/${art.reference_file}`"
+                target="_blank"
+                class="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-center text-sm font-medium"
+              >
+                Download
+              </a>
+              <button 
+                v-if="canEdit"
+                @click="removeRefFile"
+                type="button"
+                class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-sm font-medium"
+              >
+                Remover
+              </button>
             </div>
           </div>
 
-          <!-- Descrição -->
-          <div class="bg-neutral-800 rounded-lg p-6">
-            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Descrição</h2>
-            
-            <div class="mb-4">
-              <span class="text-sm text-neutral-400">Tipo</span>
-              <p class="text-neutral-100 font-medium">{{ art.description_type === 'text' ? 'Texto' : 'Áudio' }}</p>
-            </div>
-
-            <p v-if="art.description" class="text-neutral-300 whitespace-pre-wrap">{{ art.description }}</p>
-            <p v-else class="text-neutral-500 italic">Nenhuma descrição fornecida</p>
-          </div>
-
-          <!-- Arquivo de Referência -->
-          <div v-if="art.reference_file" class="bg-neutral-800 rounded-lg p-6">
-            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Arquivo de Referência</h2>
+          <!-- Card: Template File -->
+          <div v-if="art.template_file" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Arquivo de Template</h3>
             
             <div class="flex items-center justify-between p-4 bg-neutral-700 rounded">
               <div class="flex items-center gap-3">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 text-neutral-400">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0013.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12a3.375 3.375 0 013.375 3.375v1.5a3.375 3.375 0 01-3.375 3.375m-7.5-9l-1.573-3.573" />
                 </svg>
-                <span class="text-neutral-100">{{ getFileName(art.reference_file) }}</span>
+                <span class="text-neutral-100">{{ getFileName(art.template_file) }}</span>
               </div>
               <a 
-                :href="`/storage/${art.reference_file}`"
+                :href="`/storage/${art.template_file}`"
                 target="_blank"
                 class="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-sm"
               >
                 Download
               </a>
             </div>
-
-            <button 
-              v-if="canEdit"
-              @click="removeRefFile"
-              type="button"
-              class="mt-3 px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-sm"
-            >
-              Remover arquivo
-            </button>
           </div>
         </div>
 
-        <!-- Coluna Direita - Informações de Trabalho -->
+        <!-- Coluna Direita: Informações -->
         <div class="space-y-6">
-          <!-- Data e Criação -->
-          <div class="bg-neutral-800 rounded-lg p-6">
-            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Cronograma</h2>
-            
+          <!-- Card: Informações Técnicas -->
+          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Informações Técnicas</h3>
+
             <div class="space-y-3">
               <div>
-                <span class="text-sm text-neutral-400">Criado em</span>
-                <p class="text-neutral-100 font-medium">{{ formatDateTime(art.created_at) }}</p>
+                <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
+                <p class="text-neutral-100 font-medium">#{{ art.service_id }}</p>
               </div>
               <div>
-                <span class="text-sm text-neutral-400">Atualizado em</span>
-                <p class="text-neutral-100 font-medium">{{ formatDateTime(art.updated_at) }}</p>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Tipo</p>
+                <p class="text-neutral-100 font-medium">{{ getTypeLabel(art.type) }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Status</p>
+                <span :class="['mt-1 inline-block', getStatusClass(art.status)]">
+                  {{ getStatusLabel(art.status) }}
+                </span>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Prioridade</p>
+                <span :class="['mt-1 inline-block', getPriorityClass(art.priority)]">
+                  {{ getPriorityLabel(art.priority) }}
+                </span>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Criado em</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDateTime(art.created_at) }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Atualizado em</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDateTime(art.updated_at) }}</p>
               </div>
               <div v-if="art.service?.completed_at">
-                <span class="text-sm text-neutral-400">Concluído em</span>
-                <p class="text-neutral-100 font-medium">{{ formatDateTime(art.service.completed_at) }}</p>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Concluído em</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDateTime(art.service.completed_at) }}</p>
               </div>
             </div>
           </div>
 
-          <!-- Designer Atribuído -->
-          <div class="bg-neutral-800 rounded-lg p-6">
-            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Designer</h2>
+          <!-- Card: Empresa -->
+          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Empresa</h3>
+
+            <div class="space-y-3">
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase mb-1">Nome</p>
+                <p class="text-neutral-100">{{ art.service?.company?.name }}</p>
+              </div>
+              <div v-if="art.service?.company?.email">
+                <p class="text-neutral-400 text-xs font-medium uppercase mb-1">Email</p>
+                <p class="text-neutral-100 cursor-pointer hover:text-blue-400 transition-colors" @click="copyToClipboard(art.service.company.email, 'Email')" title="Clique para copiar">
+                  {{ art.service.company.email }}
+                </p>
+              </div>
+              <div v-if="art.service?.company?.phone">
+                <p class="text-neutral-400 text-xs font-medium uppercase mb-1">Telefone</p>
+                <p class="text-neutral-100 cursor-pointer hover:text-blue-400 transition-colors" @click="copyToClipboard(art.service.company.phone, 'Telefone')" title="Clique para copiar">
+                  {{ art.service.company.phone }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card: Dimensões -->
+          <div v-if="art.width || art.height" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Dimensões</h3>
+
+            <div class="space-y-3">
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Unidade</p>
+                <p class="text-neutral-100 font-medium">{{ getUnitLabel(art.unit) }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Largura</p>
+                <p class="text-neutral-100 font-medium">{{ art.width }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Altura</p>
+                <p class="text-neutral-100 font-medium">{{ art.height }}</p>
+              </div>
+              <div v-if="art.art_quantity">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Quantidade</p>
+                <p class="text-neutral-100 font-medium">{{ art.art_quantity }}</p>
+              </div>
+              <div v-if="art.printing_type">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Tipo de Impressão</p>
+                <p class="text-neutral-100 font-medium">{{ art.printing_type }}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card: Designer -->
+          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Designer</h3>
             
-            <div v-if="art.service?.collaborator" class="flex items-center gap-3 p-3 bg-neutral-700 rounded mb-4">
+            <div v-if="art.service?.collaborator" class="flex items-center gap-3 p-3 bg-neutral-700 rounded">
               <div class="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white font-semibold">
                 {{ getInitials(art.service.collaborator) }}
               </div>
@@ -159,70 +235,18 @@
             <div v-else class="text-neutral-500 italic mb-4">
               Nenhum designer atribuído
             </div>
-
-            <button 
-              v-if="canAssignCollaborator"
-              @click="showAssignForm = !showAssignForm"
-              type="button"
-              class="w-full px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
-            >
-              {{ showAssignForm ? 'Cancelar' : 'Atribuir Designer' }}
-            </button>
-
-            <!-- Formulário de Atribuição -->
-            <div v-if="showAssignForm" class="mt-4">
-              <select 
-                v-model="selectedCollaborator"
-                class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600 mb-3"
-              >
-                <option value="">Selecione um designer...</option>
-                <option v-for="collab in collaborators" :key="collab.id" :value="collab.id">
-                  {{ collab.first_name }} {{ collab.last_name }}
-                </option>
-              </select>
-              <button 
-                @click="assignCollaborator"
-                :disabled="!selectedCollaborator || assigningCollaborator"
-                type="button"
-                class="w-full px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors disabled:opacity-50"
-              >
-                {{ assigningCollaborator ? 'Atribuindo...' : 'Confirmar' }}
-              </button>
-            </div>
           </div>
 
-          <!-- Horas Trabalhadas -->
-          <div v-if="totalHoursWorked" class="bg-neutral-800 rounded-lg p-6">
-            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Tempo de Trabalho</h2>
+          <!-- Card: Descrição -->
+          <div v-if="art.description" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Descrição</h3>
             
-            <div class="text-center">
-              <p class="text-3xl font-bold text-blue-400">{{ totalHoursWorked }}</p>
-              <p class="text-neutral-400 text-sm">horas trabalhadas</p>
+            <div class="mb-3">
+              <span class="text-xs text-neutral-400 font-medium uppercase">Tipo</span>
+              <p class="text-neutral-100 text-sm">{{ art.description_type === 'text' ? 'Texto' : 'Áudio' }}</p>
             </div>
-          </div>
 
-          <!-- Ações Rápidas -->
-          <div class="bg-neutral-800 rounded-lg p-6">
-            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Ações</h2>
-            
-            <div class="space-y-2">
-              <button 
-                v-if="art.status !== 'completed'"
-                @click="markAsComplete"
-                type="button"
-                class="w-full px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors text-sm"
-              >
-                Marcar como Concluído
-              </button>
-              <button 
-                v-if="art.status !== 'rejected' && art.status !== 'completed'"
-                @click="rejectArt"
-                type="button"
-                class="w-full px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-sm"
-              >
-                Rejeitar
-              </button>
-            </div>
+            <p class="text-neutral-300 text-sm whitespace-pre-wrap">{{ art.description }}</p>
           </div>
         </div>
       </div>
@@ -231,51 +255,34 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Head, Link, router, usePage } from '@inertiajs/vue3'
+import { ref, computed } from 'vue'
+import { Head, Link, router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
-
-const page = usePage()
 
 const props = defineProps<{
   art: any
-  collaborators: any[]
 }>()
 
-const showAssignForm = ref(false)
-const selectedCollaborator = ref('')
-const assigningCollaborator = ref(false)
+const isActionMenuOpen = ref(false)
 
 const canEdit = computed(() => {
   return ['pending', 'waiting_payment', 'in_progress'].includes(props.art.status)
 })
 
-const canAssignCollaborator = computed(() => {
-  return !props.art.service?.collaborator && ['pending', 'waiting_payment'].includes(props.art.status)
-})
-
-const totalHoursWorked = computed(() => {
-  if (!props.art.total_hours_worked) return null
-  return props.art.total_hours_worked.toFixed(1)
-})
-
-const assignCollaborator = async () => {
-  if (!selectedCollaborator.value) return
-
-  assigningCollaborator.value = true
-
-  router.post(`/admin/arts/${props.art.service_id}/assign-collaborator`, {
-    collaborator_id: selectedCollaborator.value,
-  }, {
-    onSuccess: () => {
-      showAssignForm.value = false
-      selectedCollaborator.value = ''
-      assigningCollaborator.value = false
-    },
-    onError: () => {
-      assigningCollaborator.value = false
-    },
+const markAsComplete = () => {
+  isActionMenuOpen.value = false
+  router.patch(`/admin/arts/${props.art.service_id}`, {
+    status: 'completed',
   })
+}
+
+const rejectArt = () => {
+  isActionMenuOpen.value = false
+  if (confirm('Tem certeza que deseja rejeitar esta solicitação?')) {
+    router.patch(`/admin/arts/${props.art.service_id}`, {
+      status: 'rejected',
+    })
+  }
 }
 
 const removeRefFile = () => {
@@ -288,18 +295,24 @@ const removeRefFile = () => {
   }
 }
 
-const markAsComplete = () => {
-  router.patch(`/admin/arts/${props.art.service_id}`, {
-    status: 'completed',
-  })
+const copyToClipboard = (text: string, label: string) => {
+  navigator.clipboard.writeText(text)
+  alert(`${label} copiado para a área de transferência!`)
 }
 
-const rejectArt = () => {
-  if (confirm('Tem certeza que deseja rejeitar esta solicitação?')) {
-    router.patch(`/admin/arts/${props.art.service_id}`, {
-      status: 'rejected',
-    })
-  }
+const isImageFile = (path: string) => {
+  const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg']
+  const ext = path.split('.').pop()?.toLowerCase()
+  return imageExtensions.includes(ext || '')
+}
+
+const getFileName = (path: string) => {
+  return path.split('/').pop() || 'Arquivo'
+}
+
+const getInitials = (user: any) => {
+  if (!user) return '?'
+  return `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`.toUpperCase()
 }
 
 const getStatusLabel = (status: string) => {
@@ -310,7 +323,7 @@ const getStatusLabel = (status: string) => {
     rejected: 'Reprovado',
     completed: 'Concluído',
     canceled: 'Cancelado',
-    waiting_payment: 'Aguardando Pagamento',
+    waiting_payment: 'Pendente',
   }
   return labels[status as keyof typeof labels] || status
 }
@@ -353,7 +366,7 @@ const getTypeLabel = (type: string) => {
     feed: 'Feed',
     story: 'Story',
     feed_story: 'Feed e Story',
-    custom: 'Customizado',
+    custom: 'Personalizado',
   }
   return labels[type as keyof typeof labels] || type
 }
@@ -369,15 +382,6 @@ const getUnitLabel = (unit: string) => {
   return labels[unit as keyof typeof labels] || unit
 }
 
-const getFileName = (path: string) => {
-  return path.split('/').pop() || 'Arquivo'
-}
-
-const getInitials = (user: any) => {
-  if (!user) return '?'
-  return `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`.toUpperCase()
-}
-
 const formatDateTime = (date: string) => {
   if (!date) return '-'
   return new Date(date).toLocaleDateString('pt-BR', {
@@ -388,6 +392,4 @@ const formatDateTime = (date: string) => {
     minute: '2-digit',
   })
 }
-
-import { computed } from 'vue'
 </script>

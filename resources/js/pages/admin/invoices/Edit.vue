@@ -806,7 +806,7 @@ function getLinkedServiceStatus(): string {
 
 function getServiceStatusLabel(status: string): string {
   const labels: any = {
-    'waiting_payment': 'Aguardando Pagamento',
+    'waiting_payment': 'Pendente',
     'paid': 'Pago',
     'completed': 'Concluído',
     'cancelled': 'Cancelado'

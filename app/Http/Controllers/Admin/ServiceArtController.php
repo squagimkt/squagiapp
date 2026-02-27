@@ -181,19 +181,43 @@ class ServiceArtController extends Controller
     public function store(Request $request)
     {
         try {
-            $request->validate([
+            // Validação condicional baseada no tipo de arte
+            $validator = \Validator::make($request->all(), [
                 'company_id' => 'required|exists:companies,id',
                 'title' => 'required|string|max:255',
-                'unit' => 'required|in:pixels,inches,millimeters,centimeters,meters',
-                'width' => 'nullable|integer|min:1',
-                'height' => 'nullable|integer|min:1',
-                'description' => 'nullable|string|max:5000',
-                'description_type' => 'nullable|in:text,audio',
                 'type' => 'required|in:feed,story,feed_story,custom',
                 'priority' => 'nullable|in:low,medium,high,urgent',
-                'reference_file' => 'nullable|file|mimes:jpg,png,webp,jpeg,jpe,pdf,cdr,ai|max:512000',
+                'description' => 'nullable|string|max:5000',
+                'feed_description' => 'nullable|string|max:5000',
+                'description_type' => 'nullable|in:text,audio',
+                'reference_files' => 'nullable|array',
                 'status' => 'nullable|in:pending,waiting_payment',
             ]);
+
+            // Adicionar validações condicionais para 'custom'
+            $validator->sometimes('unit', 'required|in:pixels,inches,millimeters,centimeters,meters', function ($input) {
+                return $input->type === 'custom';
+            });
+
+            $validator->sometimes('width', 'required|numeric|min:1', function ($input) {
+                return $input->type === 'custom';
+            });
+
+            $validator->sometimes('height', 'required|numeric|min:1', function ($input) {
+                return $input->type === 'custom';
+            });
+
+            $validator->sometimes('art_quantity', 'required|integer|min:1', function ($input) {
+                return $input->type === 'custom';
+            });
+
+            $validator->sometimes('printing_type', 'required|string', function ($input) {
+                return $input->type === 'custom' && $input->for_graphic_printing;
+            });
+
+            if ($validator->fails()) {
+                return back()->withErrors($validator->errors())->withInput();
+            }
 
             // Determine service status from request (pending or waiting_payment)
             $serviceStatus = $request->input('status', 'pending');
@@ -218,37 +242,44 @@ class ServiceArtController extends Controller
                 $referenceFilePath = $file->store("arts/{$service->id}", 'public');
             }
 
+            // Process template file (gráfica)
+            $templateFilePath = null;
+            if ($request->hasFile('template_file')) {
+                $file = $request->file('template_file');
+                $templateFilePath = $file->store("arts/{$service->id}/templates", 'public');
+            }
+
             // Create art details
-            ServiceArt::create([
+            $artData = [
                 'service_id' => $service->id,
                 'title' => $request->title,
-                'unit' => $request->unit,
-                'width' => $request->width,
-                'height' => $request->height,
+                'type' => $request->type,
                 'description' => $request->description,
                 'description_type' => $request->description_type ?? 'text',
-                'type' => $request->type,
                 'status' => $serviceStatus,
                 'priority' => $request->priority ?? 'medium',
                 'reference_file' => $referenceFilePath,
-            ]);
+            ];
+
+            // Adicionar campos obrigatórios apenas para tipo 'custom'
+            if ($request->type === 'custom') {
+                $artData['unit'] = $request->unit;
+                $artData['width'] = $request->width;
+                $artData['height'] = $request->height;
+                $artData['art_quantity'] = $request->art_quantity;
+                $artData['for_graphic_printing'] = (bool) $request->for_graphic_printing;
+                $artData['printing_type'] = $request->printing_type;
+                $artData['template_file'] = $templateFilePath;
+            }
+
+            ServiceArt::create($artData);
 
             // Calculate and update term (prazo)
             $service->update([
                 'term' => $service->calculateTerm(),
             ]);
 
-            // Always return JSON for AJAX/axios requests
-            if ($request->expectsJson() || $request->isXmlHttpRequest()) {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Solicitação de arte criada com sucesso!',
-                    'service_id' => $service->id,
-                    'redirect_url' => '/admin/arts',
-                ]);
-            }
-
-            return redirect()->route('admin.arts.index')
+            return redirect('/admin/arts')
                 ->with('success', 'Solicitação de arte criada com sucesso!');
         } catch (\Throwable $exception) {
             \Log::error('ServiceArtController@store - Error', [
@@ -257,13 +288,6 @@ class ServiceArtController extends Controller
                 'line' => $exception->getLine(),
                 'trace' => $exception->getTraceAsString(),
             ]);
-
-            if ($request->expectsJson() || $request->isXmlHttpRequest()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Erro ao criar solicitação: ' . $exception->getMessage(),
-                ], 500);
-            }
 
             throw $exception;
         }
@@ -291,7 +315,16 @@ class ServiceArtController extends Controller
             ]);
 
             // Get art details from service_arts table
-            $artDetails = $service->artDetails;
+            $artDetails = $service->artDetails->first();
+
+            // Load relationships on artDetails
+            if ($artDetails) {
+                $artDetails->load([
+                    'service.company',
+                    'service.collaborator',
+                    'service.creator'
+                ]);
+            }
 
             // Merge art details into service
             if ($artDetails) {
@@ -316,6 +349,7 @@ class ServiceArtController extends Controller
             }
 
             return Inertia::render('admin/arts/Show', [
+                'art' => $artDetails,
                 'service' => $service,
                 'designers' => User::where('role', 'designer')
                     ->select('id', 'first_name', 'last_name', 'email')

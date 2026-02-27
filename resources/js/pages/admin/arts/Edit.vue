@@ -149,7 +149,7 @@
             required
           >
             <option value="pending">Pendente</option>
-            <option value="waiting_payment">Aguardando Pagamento</option>
+            <option value="waiting_payment">Pendente</option>
             <option value="in_progress">Em Andamento</option>
             <option value="awaiting_review">Aguardando Revisão</option>
             <option value="rejected">Rejeitado</option>
