@@ -370,16 +370,58 @@ class LogoController extends Controller
     public function edit(Service $service)
     {
         $service->load(['company', 'collaborator', 'logoDetails']);
+        
+        // Ensure logoDetails exists
+        if (!$service->logoDetails) {
+            $service->logoDetails = ServiceLogo::create([
+                'service_id' => $service->id,
+                'type' => 'development',
+                'status' => $service->status,
+                'priority' => $service->priority ?? 'medium',
+            ]);
+        }
+        
         $companies = Company::select('id', 'name')->orderBy('name')->get();
         $collaborators = User::whereIn('role', array_merge(['admin'], User::COLLABORATOR_ROLES))
-            ->select('id', 'name')
-            ->orderBy('name')
+            ->selectRaw("id, CONCAT(first_name, ' ', last_name) as name")
+            ->orderBy('first_name')
             ->get();
 
+        // Get reference files from logoDetails
+        $referenceFiles = [];
+        if ($service->logoDetails && $service->logoDetails->reference_file_path) {
+            $paths = is_array($service->logoDetails->reference_file_path) 
+                ? $service->logoDetails->reference_file_path 
+                : json_decode($service->logoDetails->reference_file_path, true);
+            
+            if (is_array($paths)) {
+                foreach ($paths as $path) {
+                    $referenceFiles[] = [
+                        'path' => $path,
+                        'name' => basename($path),
+                        'url' => '/storage/' . trim($path, '/'),
+                    ];
+                }
+            } elseif (is_string($paths)) {
+                $referenceFiles[] = [
+                    'path' => $paths,
+                    'name' => basename($paths),
+                    'url' => '/storage/' . trim($paths, '/'),
+                ];
+            }
+        }
+
+        // Convert to array to ensure relationships are included
+        $serviceData = $service->toArray();
+        if ($service->logoDetails) {
+            $serviceData['logoDetails'] = $service->logoDetails->toArray();
+        }
+
         return Inertia::render('admin/logos/Edit', [
-            'service' => $service,
+            'service' => $serviceData,
             'companies' => $companies,
             'collaborators' => $collaborators,
+            'referenceFiles' => $referenceFiles,
             'statuses' => [
                 'pending' => 'Pendente',
                 'in_progress' => 'Em Andamento',
@@ -430,15 +472,89 @@ class LogoController extends Controller
     {
         try {
             $request->validate([
-                'status' => 'required|in:pending,in_progress,completed,canceled',
+                'status' => 'nullable|in:pending,in_progress,completed,canceled',
                 'collaborator_id' => 'nullable|exists:users,id',
                 'replace_company_logos' => 'nullable|boolean',
+                // Briefing fields
+                'type' => 'nullable|in:development,vectorization',
+                'logo_elements' => 'nullable|string|max:1000',
+                'products_description' => 'nullable|string|max:1000',
+                'long_term_goals' => 'nullable|string|max:1000',
+                'logo_reason' => 'nullable|string|max:1000',
+                'desired_feelings' => 'nullable|string|max:1000',
+                'main_competitors' => 'nullable|string|max:1000',
+                'competitors_differentials' => 'nullable|string|max:1000',
+                'target_audience' => 'nullable|string|max:1000',
+                'preferred_style' => 'nullable|string|max:1000',
+                'preferred_colors' => 'nullable|string|max:500',
+                'colors_to_avoid' => 'nullable|string|max:500',
+                'inspiring_logos' => 'nullable|string|max:1000',
+                'inspiring_logos_observations' => 'nullable|string|max:1000',
+                'typography_style' => 'nullable|string|max:500',
+                'reference_file_path' => 'nullable|file|mimes:jpg,png,webp,jpeg,jpe,pdf,cdr,ai|max:512000',
             ]);
+
+            // Get or create logo details
+            $logoDetails = $service->logoDetails;
+            if (!$logoDetails) {
+                $logoDetails = ServiceLogo::create([
+                    'service_id' => $service->id,
+                    'type' => $request->input('type', 'development'),
+                    'status' => $service->status,
+                    'priority' => $service->priority ?? 'medium',
+                ]);
+            }
+
+            // Update briefing fields
+            $briefingData = [
+                'type' => $request->input('type') ?? $logoDetails->type,
+                'logo_elements' => $request->input('logo_elements') ?? $logoDetails->logo_elements,
+                'products_description' => $request->input('products_description') ?? $logoDetails->products_description,
+                'long_term_goals' => $request->input('long_term_goals') ?? $logoDetails->long_term_goals,
+                'logo_reason' => $request->input('logo_reason') ?? $logoDetails->logo_reason,
+                'desired_feelings' => $request->input('desired_feelings') ?? $logoDetails->desired_feelings,
+                'main_competitors' => $request->input('main_competitors') ?? $logoDetails->main_competitors,
+                'competitors_differentials' => $request->input('competitors_differentials') ?? $logoDetails->competitors_differentials,
+                'target_audience' => $request->input('target_audience') ?? $logoDetails->target_audience,
+                'preferred_style' => $request->input('preferred_style') ?? $logoDetails->preferred_style,
+                'preferred_colors' => $request->input('preferred_colors') ?? $logoDetails->preferred_colors,
+                'colors_to_avoid' => $request->input('colors_to_avoid') ?? $logoDetails->colors_to_avoid,
+                'inspiring_logos' => $request->input('inspiring_logos') ?? $logoDetails->inspiring_logos,
+                'inspiring_logos_observations' => $request->input('inspiring_logos_observations') ?? $logoDetails->inspiring_logos_observations,
+                'typography_style' => $request->input('typography_style') ?? $logoDetails->typography_style,
+            ];
+
+            // Handle reference file upload (for both vectorization and development)
+            if ($request->hasFile('reference_file_path')) {
+                // Get existing reference files
+                $existingFiles = [];
+                if ($logoDetails->reference_file_path) {
+                    $existing = is_array($logoDetails->reference_file_path) 
+                        ? $logoDetails->reference_file_path 
+                        : json_decode($logoDetails->reference_file_path, true);
+                    $existingFiles = is_array($existing) ? $existing : [];
+                }
+
+                // Process new files
+                $files = $request->file('reference_file_path');
+                $files = is_array($files) ? $files : [$files];
+
+                foreach ($files as $file) {
+                    $path = $file->store("logos/service_{$service->id}", 'public');
+                    $existingFiles[] = $path;
+                }
+
+                // Store as JSON array
+                $briefingData['reference_file_path'] = json_encode($existingFiles);
+            }
+
+            // Update logo details
+            $logoDetails->update($briefingData);
 
             // Handle cancellation
             if ($request->status === 'canceled') {
                 $service->update(['status' => 'canceled']);
-                $service->logoDetails()->update(['status' => 'canceled']);
+                $logoDetails->update(['status' => 'canceled']);
                 
                 return redirect('/admin/logos')
                     ->with('success', 'Solicitação cancelada com sucesso!');
@@ -570,6 +686,14 @@ class LogoController extends Controller
                 ]);
             }
 
+            // Return JSON for AJAX requests, redirect for normal requests
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Solicitação de logo atualizada com sucesso!',
+                ]);
+            }
+
             return redirect()->back()
                 ->with('success', 'Solicitação de logo atualizada com sucesso!');
         } catch (\Throwable $exception) {
@@ -580,8 +704,74 @@ class LogoController extends Controller
                 'trace' => $exception->getTraceAsString(),
             ]);
 
+            // Return JSON for AJAX requests, redirect for normal requests
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Erro ao atualizar solicitação: ' . $exception->getMessage(),
+                ], 422);
+            }
+
             return redirect()->back()
                 ->with('error', 'Erro ao atualizar solicitação: ' . $exception->getMessage());
+        }
+    }
+
+    /**
+     * Remove a specific reference file from a logo request
+     */
+    public function removeReferenceFile(Request $request, Service $service)
+    {
+        try {
+            $request->validate([
+                'file_path' => 'required|string',
+            ]);
+
+            $logoDetails = $service->logoDetails;
+            if (!$logoDetails) {
+                return response()->json(['error' => 'Logo details not found'], 404);
+            }
+
+            // Get existing reference files
+            $files = [];
+            if ($logoDetails->reference_file_path) {
+                $existing = is_array($logoDetails->reference_file_path) 
+                    ? $logoDetails->reference_file_path 
+                    : json_decode($logoDetails->reference_file_path, true);
+                $files = is_array($existing) ? $existing : [];
+            }
+
+            // Remove the file from array
+            $filePath = $request->file_path;
+            $files = array_filter($files, fn($f) => $f !== $filePath);
+            $files = array_values($files); // Re-index array
+
+            // Delete from storage
+            if (Storage::disk('public')->exists($filePath)) {
+                Storage::disk('public')->delete($filePath);
+            }
+
+            // Update or clear reference_file_path
+            if (count($files) > 0) {
+                $logoDetails->update(['reference_file_path' => json_encode($files)]);
+            } else {
+                $logoDetails->update(['reference_file_path' => null]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Arquivo removido com sucesso',
+            ]);
+        } catch (\Throwable $exception) {
+            \Log::error('LogoController@removeReferenceFile - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ]);
+
+            return response()->json([
+                'error' => 'Erro ao remover arquivo: ' . $exception->getMessage(),
+            ], 500);
         }
     }
 

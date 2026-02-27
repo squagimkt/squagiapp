@@ -582,6 +582,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::patch('/logos/{service}', [\App\Http\Controllers\Admin\LogoController::class, 'update'])->name('admin.logos.update');
     Route::post('/logos/{service}/assign-collaborator', [\App\Http\Controllers\Admin\LogoController::class, 'assignCollaborator'])->name('admin.logos.assign-collaborator');
     Route::post('/logos/{service}/reject', [\App\Http\Controllers\Admin\LogoController::class, 'reject'])->name('admin.logos.reject');
+    Route::delete('/logos/{service}/reference-file', [\App\Http\Controllers\Admin\LogoController::class, 'removeReferenceFile'])->name('admin.logos.remove-reference-file');
 });
 
 // Company Keys (Credentials) Management
