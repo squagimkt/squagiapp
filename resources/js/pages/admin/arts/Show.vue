@@ -21,36 +21,101 @@
               v-if="isActionMenuOpen"
               class="absolute left-0 mt-2 w-48 bg-neutral-800 border border-neutral-700 rounded-lg shadow-lg z-50"
             >
-              <Link
-                v-if="canEdit"
-                :href="`/admin/arts/${art.service_id}/edit`"
+              <button
+                @click="handleEditService"
                 class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors first:rounded-t-lg"
               >
                 Editar
-              </Link>
-              <button
-                @click="markAsComplete"
-                v-if="art.status !== 'completed'"
-                class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors"
-              >
-                Marcar como Concluído
               </button>
               <button
-                @click="rejectArt"
-                v-if="art.status !== 'rejected' && art.status !== 'completed'"
+                @click="openDesignerModal"
+                class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors"
+              >
+                Designar
+              </button>
+              <button
+                @click="cancelService"
                 class="w-full text-left px-4 py-2 text-neutral-200 hover:bg-neutral-700 transition-colors last:rounded-b-lg"
               >
-                Rejeitar
+                Cancelar
               </button>
             </div>
           </div>
-          <h1 class="text-2xl font-bold text-neutral-100">{{ art.title }}</h1>
+          <h1 class="text-2xl font-bold text-neutral-100">Arte Digital</h1>
         </div>
         <Link href="/admin/arts" class="text-neutral-400 hover:text-neutral-100 transition-colors">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" class="w-6 h-6">
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
           </svg>
         </Link>
+      </div>
+
+      <!-- Modal: Designar Designer -->
+      <div v-if="showDesignerModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 w-96">
+          <h3 class="font-semibold text-neutral-100 mb-4">Escolher Designer</h3>
+          
+          <div class="mb-6">
+            <label class="block text-neutral-400 text-sm font-medium mb-2">Designer</label>
+            <select
+              v-model="selectedDesigner"
+              class="w-full px-4 py-2 bg-neutral-700 border border-neutral-600 text-neutral-100 rounded focus:outline-none focus:border-blue-500"
+            >
+              <option :value="null">Selecione um designer...</option>
+              <option
+                v-for="designer in designers"
+                :key="designer.id"
+                :value="designer.id"
+              >
+                {{ designer.name }} ({{ designer.email }})
+              </option>
+            </select>
+          </div>
+
+          <div class="flex gap-3">
+            <button
+              @click="designateDesigner"
+              :disabled="!selectedDesigner || isProcessing"
+              class="flex-1 px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-100 font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {{ isProcessing ? 'Designando...' : 'Confirmar' }}
+            </button>
+            <button
+              @click="showDesignerModal = false; selectedDesigner = null"
+              :disabled="isProcessing"
+              class="flex-1 px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-100 font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal: Confirmar Cancelamento -->
+      <div v-if="showCancelModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 w-96">
+          <div class="mb-6">
+            <h3 class="text-lg font-semibold text-neutral-100 mb-2">Cancelar Solicitação</h3>
+            <p class="text-neutral-400 text-sm">Tem certeza que deseja cancelar esta solicitação? <strong>Essa ação não pode ser desfeita.</strong></p>
+          </div>
+
+          <div class="flex gap-3">
+            <button
+              @click="confirmCancel"
+              :disabled="isProcessing"
+              class="flex-1 px-4 py-2 bg-red-700 hover:bg-red-600 disabled:bg-red-800 disabled:cursor-not-allowed text-white font-medium rounded text-sm transition"
+            >
+              {{ isProcessing ? 'Cancelando...' : 'Sim, Cancelar' }}
+            </button>
+            <button
+              @click="showCancelModal = false"
+              :disabled="isProcessing"
+              class="flex-1 px-4 py-2 bg-neutral-700 hover:bg-neutral-600 disabled:bg-neutral-800 disabled:opacity-50 text-neutral-100 font-medium rounded text-sm transition"
+            >
+              Voltar
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Grid principal -->
@@ -289,10 +354,15 @@ const toast = useToast()
 
 const props = defineProps<{
   art: any
+  designers?: Array<{ id: number; name: string; email: string }>
 }>()
 
 const isActionMenuOpen = ref(false)
 const carouselIndex = ref(0)
+const showDesignerModal = ref(false)
+const selectedDesigner = ref<number | null>(null)
+const showCancelModal = ref(false)
+const isProcessing = ref(false)
 
 const canEdit = computed(() => {
   return ['pending', 'waiting_payment', 'in_progress'].includes(props.art.status)
@@ -316,12 +386,55 @@ const markAsComplete = () => {
   })
 }
 
-const rejectArt = () => {
+const handleEditService = () => {
   isActionMenuOpen.value = false
-  if (confirm('Tem certeza que deseja rejeitar esta solicitação?')) {
-    router.patch(`/admin/arts/${props.art.service_id}`, {
-      status: 'rejected',
+  router.visit(`/admin/arts/${props.art.service_id}/edit`)
+}
+
+const openDesignerModal = () => {
+  isActionMenuOpen.value = false
+  showDesignerModal.value = true
+}
+
+const cancelService = () => {
+  isActionMenuOpen.value = false
+  showCancelModal.value = true
+}
+
+const confirmCancel = async () => {
+  isProcessing.value = true
+  try {
+    await router.patch(`/admin/arts/${props.art.service_id}`, {
+      status: 'canceled',
+    }, {
+      preserveState: true,
+      preserveScroll: true,
     })
+  } catch (error) {
+    console.error('Error canceling service:', error)
+    isProcessing.value = false
+    showCancelModal.value = false
+  }
+}
+
+const designateDesigner = async () => {
+  if (!selectedDesigner.value) return
+  
+  isProcessing.value = true
+  try {
+    await router.patch(`/admin/arts/${props.art.service_id}`, {
+      collaborator_id: selectedDesigner.value,
+      status: 'in_progress',
+    }, {
+      preserveState: true,
+      preserveScroll: true,
+    })
+    showDesignerModal.value = false
+    selectedDesigner.value = null
+  } catch (error) {
+    console.error('Error designating designer:', error)
+  } finally {
+    isProcessing.value = false
   }
 }
 
