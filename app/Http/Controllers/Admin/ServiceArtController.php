@@ -508,7 +508,7 @@ class ServiceArtController extends Controller
             ]);
 
             // Get or create art details
-            $artDetails = $service->artDetails;
+            $artDetails = $service->artDetails()->first();
             if (!$artDetails) {
                 $artDetails = ServiceArt::create([
                     'service_id' => $service->id,
