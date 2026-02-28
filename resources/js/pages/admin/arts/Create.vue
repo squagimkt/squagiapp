@@ -492,11 +492,12 @@ const form = useForm({
   company_id: '',
   title: '',
   type: '',
-  unit: '',
+  unit: null as string | null,
   width: '',
   height: '',
   priority: 'low',
   description: '',
+  description_type: 'text',
   feed_description: '',
   reference_files: [] as File[],
   status: 'pending',
@@ -601,6 +602,11 @@ const startAudioRecording = async () => {
       audioFile.value = audioBlob
       audioFilePreview.value = URL.createObjectURL(audioBlob)
       form.description_audio = audioBlob
+      
+      // Deixar description vazio para áudio (será armazenado em audio_file)
+      form.description = ''
+      form.description_type = 'audio'
+      
       stream.getTracks().forEach(track => track.stop())
       if (recordingInterval) clearInterval(recordingInterval)
     }
@@ -630,6 +636,8 @@ const discardAudio = () => {
   audioFile.value = null
   audioFilePreview.value = ''
   form.description_audio = null
+  form.description = ''
+  form.description_type = 'text'
 }
 
 const formatNumber = (value: any): string => {
@@ -714,6 +722,15 @@ watch(() => form.type, (newType) => {
   if (newType !== 'custom') {
     selectedModel.value = ''
     showModelWarning.value = false
+    // Resetar campos de custom para null
+    form.unit = null
+    form.width = ''
+    form.height = ''
+    form.art_quantity = ''
+    form.for_graphic_printing = false
+    form.printing_type = ''
+    form.template_file = null
+    templateFileSelected.value = ''
   }
 })
 
@@ -750,6 +767,7 @@ watch(() => form.height, () => {
 
 const submit = () => {
   form.post('/admin/arts', {
+    forceFormData: true, // Força o uso de FormData para enviar arquivos
     onSuccess: () => {
       referenceFiles.value = []
       referenceFilePreviews.value = []

@@ -252,6 +252,23 @@ class ServiceArtController extends Controller
             // Serialize reference files as JSON
             $referenceFileJson = !empty($referenceFilePaths) ? json_encode($referenceFilePaths) : null;
 
+            // Process audio file for description
+            $audioFilePath = null;
+            if ($request->hasFile('description_audio')) {
+                try {
+                    $file = $request->file('description_audio');
+                    // Salvar áudio em pasta separada com nome específico
+                    $audioFilePath = $file->store("description_audio_art/{$service->id}", 'public');
+                    \Log::info('Audio file saved', ['path' => $audioFilePath]);
+                } catch (\Exception $e) {
+                    \Log::error('Error saving audio file', [
+                        'error' => $e->getMessage(),
+                        'file' => $e->getFile(),
+                        'line' => $e->getLine(),
+                    ]);
+                }
+            }
+
             // Process template file (gráfica)
             $templateFilePath = null;
             if ($request->hasFile('template_file')) {
@@ -270,6 +287,14 @@ class ServiceArtController extends Controller
                 'status' => $serviceStatus,
                 'priority' => $request->priority ?? 'medium',
                 'reference_file' => $referenceFileJson,
+                'audio_file' => $audioFilePath, // Caminho do arquivo de áudio
+                'unit' => null, // Padrão: null (apenas para custom)
+                'width' => null, // Padrão: null (apenas para custom)
+                'height' => null, // Padrão: null (apenas para custom)
+                'for_graphic_printing' => false, // Padrão: false
+                'art_quantity' => null, // Padrão: null (apenas para custom)
+                'printing_type' => null, // Padrão: null (apenas para custom e com_graphic_printing)
+                'template_file' => null, // Padrão: null (apenas para custom)
             ];
 
             // Adicionar campos obrigatórios apenas para tipo 'custom'
@@ -279,7 +304,9 @@ class ServiceArtController extends Controller
                 $artData['height'] = $request->height;
                 $artData['art_quantity'] = $request->art_quantity;
                 $artData['for_graphic_printing'] = (bool) $request->for_graphic_printing;
-                $artData['printing_type'] = $request->printing_type;
+                if ($request->for_graphic_printing) {
+                    $artData['printing_type'] = $request->printing_type;
+                }
                 $artData['template_file'] = $templateFilePath;
             }
 
@@ -522,14 +549,36 @@ class ServiceArtController extends Controller
             // Update art details
             $updateData = [
                 'title' => $request->input('title') ?? $artDetails->title,
-                'unit' => $request->input('unit') ?? $artDetails->unit,
-                'width' => $request->input('width') ?? $artDetails->width,
-                'height' => $request->input('height') ?? $artDetails->height,
                 'description' => $request->input('description') ?? $artDetails->description,
                 'description_feed' => $request->input('feed_description') ?? $artDetails->description_feed,
                 'description_type' => $request->input('description_type') ?? $artDetails->description_type,
                 'type' => $request->input('type') ?? $artDetails->type,
             ];
+
+            // Verificar se é tipo custom ou não
+            $currentType = $request->input('type') ?? $artDetails->type;
+            if ($currentType === 'custom') {
+                // Para custom, manter os campos de unidade e dimensões
+                $updateData['unit'] = $request->input('unit') ?? $artDetails->unit;
+                $updateData['width'] = $request->input('width') ?? $artDetails->width;
+                $updateData['height'] = $request->input('height') ?? $artDetails->height;
+                $updateData['art_quantity'] = $request->input('art_quantity') ?? $artDetails->art_quantity;
+                $updateData['for_graphic_printing'] = $request->has('for_graphic_printing') ? (bool) $request->for_graphic_printing : $artDetails->for_graphic_printing;
+                if ($updateData['for_graphic_printing']) {
+                    $updateData['printing_type'] = $request->input('printing_type') ?? $artDetails->printing_type;
+                } else {
+                    $updateData['printing_type'] = null;
+                }
+            } else {
+                // Para outros tipos, resetar para null/false
+                $updateData['unit'] = null;
+                $updateData['width'] = null;
+                $updateData['height'] = null;
+                $updateData['art_quantity'] = null;
+                $updateData['for_graphic_printing'] = false;
+                $updateData['printing_type'] = null;
+                $updateData['template_file'] = null;
+            }
 
             // Include status in update data if provided
             if ($request->input('status')) {

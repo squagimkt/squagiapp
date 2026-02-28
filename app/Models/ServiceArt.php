@@ -21,12 +21,17 @@ class ServiceArt extends Model
         'description_type',
         'description_feed',
         'reference_file',
+        'audio_file',
         'feed_file',
         'story_file',
         'custom_file',
         'type',
         'status',
         'priority',
+        'for_graphic_printing',
+        'art_quantity',
+        'printing_type',
+        'template_file',
     ];
 
     protected $casts = [

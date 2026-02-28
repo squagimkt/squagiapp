@@ -179,26 +179,7 @@
 
         <!-- Coluna Direita: Informações (1 coluna) -->
         <div class="space-y-6">
-          <!-- Card: Arquivo de Template -->
-          <div v-if="art.template_file" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Arquivo de Template</h3>
-            
-            <div class="flex items-center justify-between p-4 bg-neutral-700 rounded">
-              <div class="flex items-center gap-3">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 text-neutral-400">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0013.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12a3.375 3.375 0 013.375 3.375v1.5a3.375 3.375 0 01-3.375 3.375m-7.5-9l-1.573-3.573" />
-                </svg>
-                <span class="text-neutral-100">{{ getFileName(art.template_file) }}</span>
-              </div>
-              <a 
-                :href="`/storage/${art.template_file}`"
-                target="_blank"
-                class="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-sm"
-              >
-                Download
-              </a>
-            </div>
-          </div>
+
 
           <!-- Card: Informações Técnicas -->
           <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
@@ -212,6 +193,41 @@
               <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">Tipo</p>
                 <p class="text-neutral-100 font-medium">{{ getTypeLabel(art.type) }}</p>
+              </div>
+              <div v-if="art.for_graphic_printing" class="p-3 bg-blue-900/30 border border-blue-700/50 rounded">
+                <p class="text-blue-300 text-sm font-medium">Esta arte será impressa em gráfica.</p>
+              </div>
+              <div v-if="art.width || art.height">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Unidade</p>
+                <p class="text-neutral-100 font-medium">{{ getUnitLabel(art.unit) }}</p>
+              </div>
+              <div v-if="art.width || art.height">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Largura</p>
+                <p class="text-neutral-100 font-medium">{{ art.width }}</p>
+              </div>
+              <div v-if="art.width || art.height">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Altura</p>
+                <p class="text-neutral-100 font-medium">{{ art.height }}</p>
+              </div>
+              <div v-if="art.art_quantity">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Quantidade de Arte (Página)</p>
+                <p class="text-neutral-100 font-medium">{{ art.art_quantity }}</p>
+              </div>
+              <div v-if="art.printing_type">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Tipo de Impressão</p>
+                <p class="text-neutral-100 font-medium">{{ art.printing_type }}</p>
+              </div>
+              <div v-if="art.template_file">
+                <button
+                  @click="downloadTemplate"
+                  class="flex items-center gap-2 text-blue-400 hover:text-blue-300 transition-colors"
+                  title="Baixar Gabarito"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m9 13.5 3 3m0 0 3-3m-3 3v-6m1.06-4.19-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" />
+                  </svg>
+                  <span class="text-sm">Gabarito</span>
+                </button>
               </div>
               <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">Status</p>
@@ -264,33 +280,6 @@
             </div>
           </div>
 
-          <!-- Card: Dimensões -->
-          <div v-if="art.width || art.height" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Dimensões</h3>
-
-            <div class="space-y-3">
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Unidade</p>
-                <p class="text-neutral-100 font-medium">{{ getUnitLabel(art.unit) }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Largura</p>
-                <p class="text-neutral-100 font-medium">{{ art.width }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Altura</p>
-                <p class="text-neutral-100 font-medium">{{ art.height }}</p>
-              </div>
-              <div v-if="art.art_quantity">
-                <p class="text-neutral-400 text-xs font-medium uppercase">Quantidade</p>
-                <p class="text-neutral-100 font-medium">{{ art.art_quantity }}</p>
-              </div>
-              <div v-if="art.printing_type">
-                <p class="text-neutral-400 text-xs font-medium uppercase">Tipo de Impressão</p>
-                <p class="text-neutral-100 font-medium">{{ art.printing_type }}</p>
-              </div>
-            </div>
-          </div>
 
           <!-- Card: Designer -->
           <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
@@ -313,12 +302,24 @@
           </div>
 
           <!-- Card: Descrição -->
-          <div v-if="art.description || art.description_feed" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Briefing / Descrição</h3>
+          <div v-if="art.description || art.description_feed || art.audio_file" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Descrição</h3>
             
-            <div v-if="art.description" class="mb-4">
+            <!-- Descrição em Texto -->
+            <div v-if="art.description_type === 'text' && art.description" class="mb-4">
               <span class="text-xs text-neutral-400 font-medium uppercase">Descrição</span>
               <p class="text-neutral-300 text-sm whitespace-pre-wrap mt-1">{{ art.description }}</p>
+            </div>
+
+            <!-- Descrição em Áudio -->
+            <div v-if="art.description_type === 'audio' && art.audio_file" class="mb-4">
+              <span class="text-xs text-neutral-400 font-medium uppercase">Descrição (Áudio)</span>
+              <div class="mt-3">
+                <audio controls class="w-full h-10 mt-2">
+                  <source :src="`/storage/${art.audio_file}`" type="audio/webm" />
+                  Seu navegador não suporta a tag de áudio.
+                </audio>
+              </div>
             </div>
 
             <div v-if="art.description_feed">
@@ -485,6 +486,17 @@ const copyFeedCaption = () => {
 const copyToClipboard = (text: string, label: string) => {
   navigator.clipboard.writeText(text)
   alert(`${label} copiado para a área de transferência!`)
+}
+
+const downloadTemplate = () => {
+  if (props.art.template_file) {
+    const link = document.createElement('a')
+    link.href = `/storage/${props.art.template_file}`
+    link.download = 'gabarito.zip'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
 }
 
 const isImageFile = (path: string) => {
