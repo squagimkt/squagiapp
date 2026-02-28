@@ -158,7 +158,7 @@ class ServiceController extends Controller
             );
             $services->setPageName('page');
 
-            return Inertia::render('collaborator/services/Index', [
+            return Inertia::render('collaborator/designer/services/Index', [
                 'services' => $services,
                 'filters' => [
                     'perPage' => $perPage,
@@ -200,57 +200,88 @@ class ServiceController extends Controller
                 'comments.user'
             ]);
 
-            // Load the logo details separately using the relationship
-            $logoDetails = $service->logoDetails()->first();
-
             // Check if user can view this service
-            // Check if service has a logo (type = 'logo') and user has access
-            if ($service->type !== 'logo') {
-                abort(403, 'Este serviço não é um logotipo.');
-            }
+            if ($service->type === 'logo') {
+                // Load the logo details separately using the relationship
+                $logoDetails = $service->logoDetails()->first();
 
-            if ($logoDetails) {
-                // Check access based on logo details status
-                if ($logoDetails->status === 'pending' && $service->collaborator_id === null) {
-                    // Unassigned pending logo - collaborator can view
-                } elseif ($service->collaborator_id === $userId) {
-                    // Assigned to current user - can view
+                if ($logoDetails) {
+                    // Check access based on logo details status
+                    if ($logoDetails->status === 'pending' && $service->collaborator_id === null) {
+                        // Unassigned pending logo - collaborator can view
+                    } elseif ($service->collaborator_id === $userId) {
+                        // Assigned to current user - can view
+                    } else {
+                        abort(403, 'Acesso negado.');
+                    }
+
+                    // Merge logo details into service
+                    $service->logo_elements = $logoDetails->logo_elements;
+                    $service->products_description = $logoDetails->products_description;
+                    $service->long_term_goals = $logoDetails->long_term_goals;
+                    $service->logo_reason = $logoDetails->logo_reason;
+                    $service->desired_feelings = $logoDetails->desired_feelings;
+                    $service->main_competitors = $logoDetails->main_competitors;
+                    $service->competitors_differentials = $logoDetails->competitors_differentials;
+                    $service->target_audience = $logoDetails->target_audience;
+                    $service->preferred_style = $logoDetails->preferred_style;
+                    $service->preferred_colors = $logoDetails->preferred_colors;
+                    $service->colors_to_avoid = $logoDetails->colors_to_avoid;
+                    $service->inspiring_logos = $logoDetails->inspiring_logos;
+                    $service->inspiring_logos_observations = $logoDetails->inspiring_logos_observations;
+                    $service->typography_style = $logoDetails->typography_style;
+                    $service->reference_file_path = $logoDetails->reference_file_path;
+                    $service->logo_type = $logoDetails->type;
+                    $service->logo_status = $logoDetails->status;
+                    $service->priority = $logoDetails->priority;
+                    // Adicionar campos de entrega
+                    $service->colored = $logoDetails->colored;
+                    $service->white = $logoDetails->white;
+                    $service->black_white = $logoDetails->black_white;
+                    $service->favicon = $logoDetails->favicon;
+                    $service->brand_identity = $logoDetails->brand_identity;
+                    $service->vectorized = $logoDetails->vectorized;
+                    $service->logo_file = $logoDetails->logo_file;
                 } else {
-                    abort(403, 'Acesso negado.');
+                    abort(404, 'Detalhes do logotipo não encontrados.');
                 }
+            } elseif ($service->type === 'art') {
+                // Load the art details separately using the relationship
+                $artDetails = $service->artDetails()->first();
 
-                // Merge logo details into service
-                $service->logo_elements = $logoDetails->logo_elements;
-                $service->products_description = $logoDetails->products_description;
-                $service->long_term_goals = $logoDetails->long_term_goals;
-                $service->logo_reason = $logoDetails->logo_reason;
-                $service->desired_feelings = $logoDetails->desired_feelings;
-                $service->main_competitors = $logoDetails->main_competitors;
-                $service->competitors_differentials = $logoDetails->competitors_differentials;
-                $service->target_audience = $logoDetails->target_audience;
-                $service->preferred_style = $logoDetails->preferred_style;
-                $service->preferred_colors = $logoDetails->preferred_colors;
-                $service->colors_to_avoid = $logoDetails->colors_to_avoid;
-                $service->inspiring_logos = $logoDetails->inspiring_logos;
-                $service->inspiring_logos_observations = $logoDetails->inspiring_logos_observations;
-                $service->typography_style = $logoDetails->typography_style;
-                $service->reference_file_path = $logoDetails->reference_file_path;
-                $service->logo_type = $logoDetails->type;
-                $service->logo_status = $logoDetails->status;
-                $service->priority = $logoDetails->priority;
-                // Adicionar campos de entrega
-                $service->colored = $logoDetails->colored;
-                $service->white = $logoDetails->white;
-                $service->black_white = $logoDetails->black_white;
-                $service->favicon = $logoDetails->favicon;
-                $service->brand_identity = $logoDetails->brand_identity;
-                $service->vectorized = $logoDetails->vectorized;
-                $service->logo_file = $logoDetails->logo_file;
+                if ($artDetails) {
+                    // Check access based on art details status
+                    if ($artDetails->status === 'pending' && $service->collaborator_id === null) {
+                        // Unassigned pending art - collaborator can view
+                    } elseif ($service->collaborator_id === $userId) {
+                        // Assigned to current user - can view
+                    } else {
+                        abort(403, 'Acesso negado.');
+                    }
+
+                    // Merge art details into service
+                    $service->type = $artDetails->type;
+                    $service->briefing = $artDetails->briefing;
+                    $service->priority = $artDetails->priority;
+                    $service->reference_file_path = $artDetails->reference_file_path;
+                    // Adicionar campos de entrega
+                    $service->feed_file = $artDetails->feed_file;
+                    $service->story_file = $artDetails->story_file;
+                    $service->custom_file = $artDetails->custom_file;
+                    $service->template_file = $artDetails->template_file;
+                } else {
+                    abort(404, 'Detalhes da arte não encontrados.');
+                }
             } else {
-                abort(404, 'Detalhes do logotipo não encontrados.');
+                abort(400, 'Tipo de serviço inválido.');
             }
 
-            return Inertia::render('collaborator/services/Show', [
+            // Determine which show component to render based on service type
+            $componentPath = $service->type === 'logo' 
+                ? 'collaborator/designer/services/show/logo'
+                : 'collaborator/designer/services/show/art';
+
+            return Inertia::render($componentPath, [
                 'service' => $service,
                 'statusLabels' => [
                     'pending' => 'Pendente',
@@ -301,10 +332,16 @@ class ServiceController extends Controller
             'collaborator_id' => $userId,
         ]);
 
-        // Update logo details status to in_progress
-        $service->logoDetails()->update([
-            'status' => 'in_progress',
-        ]);
+        // Update service details status to in_progress based on type
+        if ($service->type === 'logo') {
+            $service->logoDetails()->update([
+                'status' => 'in_progress',
+            ]);
+        } elseif ($service->type === 'art') {
+            $service->artDetails()->update([
+                'status' => 'in_progress',
+            ]);
+        }
 
         return redirect()->back()
             ->with('success', 'Serviço atribuído com sucesso!');
@@ -318,27 +355,32 @@ class ServiceController extends Controller
         try {
             $userId = auth()->id();
 
-            // Check if user can start this service
-            if ($service->type !== 'logo') {
+            // Get details based on service type
+            if ($service->type === 'logo') {
+                $details = $service->logoDetails()->first();
+                $detailsLabel = 'Detalhes do logotipo';
+            } elseif ($service->type === 'art') {
+                $details = $service->artDetails()->first();
+                $detailsLabel = 'Detalhes da arte';
+            } else {
                 return redirect()->back()
-                    ->with('error', 'Este serviço não é um logotipo.');
+                    ->with('error', 'Tipo de serviço inválido.');
             }
 
-            $logoDetails = $service->logoDetails()->first();
-            if (!$logoDetails) {
+            if (!$details) {
                 return redirect()->back()
-                    ->with('error', 'Detalhes do logotipo não encontrados.');
+                    ->with('error', $detailsLabel . ' não encontrados.');
             }
 
             // Can only start if unassigned pending or assigned to current user
-            if ($logoDetails->status === 'pending' && $service->collaborator_id === null) {
+            if ($details->status === 'pending' && $service->collaborator_id === null) {
                 // Unassigned pending - can start and assign
                 $service->update(['collaborator_id' => $userId, 'status' => 'in_progress']);
-                $logoDetails->update(['status' => 'in_progress']);
-            } elseif ($service->collaborator_id === $userId && $logoDetails->status === 'pending') {
+                $details->update(['status' => 'in_progress']);
+            } elseif ($service->collaborator_id === $userId && $details->status === 'pending') {
                 // Already assigned to user - just update status
                 $service->update(['status' => 'in_progress']);
-                $logoDetails->update(['status' => 'in_progress']);
+                $details->update(['status' => 'in_progress']);
             } else {
                 return redirect()->back()
                     ->with('error', 'Este serviço não pode ser iniciado.');
@@ -371,31 +413,36 @@ class ServiceController extends Controller
         try {
             $userId = auth()->id();
 
-            // Check if user can adjust this service
-            if ($service->type !== 'logo') {
-                return redirect()->back()
-                    ->with('error', 'Este serviço não é um logotipo.');
-            }
-
             if ($service->collaborator_id !== $userId) {
                 return redirect()->back()
                     ->with('error', 'Você não tem permissão para ajustar este serviço.');
             }
 
-            $logoDetails = $service->logoDetails()->first();
-            if (!$logoDetails) {
+            // Get details based on service type
+            if ($service->type === 'logo') {
+                $details = $service->logoDetails()->first();
+                $detailsLabel = 'Detalhes do logotipo';
+            } elseif ($service->type === 'art') {
+                $details = $service->artDetails()->first();
+                $detailsLabel = 'Detalhes da arte';
+            } else {
                 return redirect()->back()
-                    ->with('error', 'Detalhes do logotipo não encontrados.');
+                    ->with('error', 'Tipo de serviço inválido.');
+            }
+
+            if (!$details) {
+                return redirect()->back()
+                    ->with('error', $detailsLabel . ' não encontrados.');
             }
 
             // Only allow adjust if service was rejected
-            if ($logoDetails->status !== 'rejected') {
+            if ($details->status !== 'rejected') {
                 return redirect()->back()
                     ->with('error', 'Este serviço não foi rejeitado.');
             }
 
-            // Update logo details status back to in_progress
-            $logoDetails->update([
+            // Update details status back to in_progress
+            $details->update([
                 'status' => 'in_progress',
             ]);
 
@@ -432,16 +479,24 @@ class ServiceController extends Controller
                     ->with('error', 'Você não tem permissão para editar este serviço.');
             }
 
-            // Get logo details
-            $logoDetails = $service->logoDetails()->first();
-            if (!$logoDetails) {
+            // Get details based on service type
+            if ($service->type === 'logo') {
+                $details = $service->logoDetails()->first();
+                $allowedFields = ['favicon', 'colored', 'white', 'black_white', 'brand_identity', 'vectorized', 'logo_file'];
+            } elseif ($service->type === 'art') {
+                $details = $service->artDetails()->first();
+                $allowedFields = ['feed_file', 'story_file', 'custom_file', 'template_file'];
+            } else {
                 return redirect()->back()
-                    ->with('error', 'Detalhes do logotipo não encontrados.');
+                    ->with('error', 'Tipo de serviço inválido.');
             }
 
-            // Allowed fields for upload
-            $allowedFields = ['favicon', 'colored', 'white', 'black_white', 'brand_identity', 'vectorized', 'logo_file'];
-            
+            if (!$details) {
+                return redirect()->back()
+                    ->with('error', 'Detalhes do serviço não encontrados.');
+            }
+
+            // Process allowed fields for upload
             foreach ($allowedFields as $field) {
                 if ($request->hasFile($field)) {
                     // Store the file
@@ -449,7 +504,7 @@ class ServiceController extends Controller
                     $path = $file->store("services/{$service->id}", 'public');
                     
                     // Update the database
-                    $logoDetails->update([
+                    $details->update([
                         $field => $path,
                     ]);
                 }
@@ -470,7 +525,7 @@ class ServiceController extends Controller
     }
 
     /**
-     * Submit delivery - Change service_logos status from in_progress to awaiting_review
+     * Submit delivery - Change service details status from in_progress to awaiting_review
      */
     public function submitDelivery(Request $request, Service $service)
     {
@@ -482,17 +537,28 @@ class ServiceController extends Controller
                 ], 403);
             }
 
-            // Get the service logo
-            $logoDetails = ServiceLogo::where('service_id', $service->id)->first();
-            
-            if (!$logoDetails) {
+            // Get the service details based on type
+            if ($service->type === 'logo') {
+                $details = ServiceLogo::where('service_id', $service->id)->first();
+                $allowedFields = ['favicon', 'colored', 'white', 'black_white', 'brand_identity', 'vectorized', 'logo_file'];
+                $detailsLabel = 'Detalhes da logo';
+            } elseif ($service->type === 'art') {
+                $details = ServiceArt::where('service_id', $service->id)->first();
+                $allowedFields = ['feed_file', 'story_file', 'custom_file', 'template_file'];
+                $detailsLabel = 'Detalhes da arte';
+            } else {
                 return response()->json([
-                    'error' => 'Detalhes da logo não encontrados.'
+                    'error' => 'Tipo de serviço inválido.'
+                ], 400);
+            }
+            
+            if (!$details) {
+                return response()->json([
+                    'error' => $detailsLabel . ' não encontrados.'
                 ], 404);
             }
 
             // Process uploaded files
-            $allowedFields = ['favicon', 'colored', 'white', 'black_white', 'brand_identity', 'vectorized', 'logo_file'];
             $updatedFields = [];
             
             foreach ($allowedFields as $field) {
@@ -504,19 +570,19 @@ class ServiceController extends Controller
                 }
             }
 
-            // Update logo details with uploaded files
+            // Update details with uploaded files
             if (!empty($updatedFields)) {
-                $logoDetails->update($updatedFields);
+                $details->update($updatedFields);
             }
 
             // Update status to awaiting_review
-            $logoDetails->update([
+            $details->update([
                 'status' => 'awaiting_review',
             ]);
 
             // Update service status
             $service->update([
-                'logo_status' => 'awaiting_review',
+                'status' => 'awaiting_review',
             ]);
 
             // Fill completed_at in service_work_sessions for this collaborator and service
@@ -556,29 +622,35 @@ class ServiceController extends Controller
         try {
             $userId = auth()->id();
 
-            // Load the current service data
-            $service->load('collaborator', 'logoDetails');
-
-            // Basic validation
-            if ($service->type !== 'logo') {
+            // Load the current service data based on type
+            if ($service->type === 'logo') {
+                $service->load('collaborator', 'logoDetails');
+            } elseif ($service->type === 'art') {
+                $service->load('collaborator', 'artDetails');
+            } else {
                 return response()->json([
                     'success' => false,
-                    'error' => 'Este serviço não é um logotipo.'
-                ], 403);
+                    'error' => 'Tipo de serviço inválido.'
+                ], 400);
             }
 
-            $logoDetails = $service->logoDetails()->first();
+            // Get details based on service type
+            if ($service->type === 'logo') {
+                $details = $service->logoDetails()->first();
+            } else {
+                $details = $service->artDetails()->first();
+            }
             
-            if (!$logoDetails) {
+            if (!$details) {
                 return response()->json([
                     'success' => false,
-                    'error' => 'Detalhes do logotipo não encontrados.'
+                    'error' => 'Detalhes do serviço não encontrados.'
                 ], 404);
             }
 
-            // For polling purposes, allow any authenticated designer to check status of logo services
+            // For polling purposes, allow any authenticated designer to check status
             // This enables real-time notifications when another designer picks up the service
-            // Security: Only non-canceled logo services, and only for authenticated users
+            // Security: Only non-canceled services, and only for authenticated users
             
             if ($service->status === 'canceled') {
                 return response()->json([
@@ -593,7 +665,7 @@ class ServiceController extends Controller
                 'service_id' => $service->id,
                 'collaborator_id' => $service->collaborator_id,
                 'collaborator_name' => $service->collaborator?->name,
-                'status' => $logoDetails->status,
+                'status' => $details->status,
                 'service_status' => $service->status,
             ]);
         } catch (\Throwable $exception) {

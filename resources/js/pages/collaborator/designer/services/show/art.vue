@@ -1,0 +1,736 @@
+<template>
+  <AppLayout>
+    <Head :title="`Solicitação de Arte - ${service?.id || 'Carregando...'}`" />
+
+    <section class="p-4 md:p-6">
+      <div class="mb-6 flex items-center justify-between">
+        <h1 class="text-2xl font-bold text-neutral-100">Solicitação</h1>
+        <Link href="/colab/services" class="text-neutral-400 hover:text-neutral-100 transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" class="w-6 h-6">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </Link>
+      </div>
+
+      <!-- Grid principal -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Coluna Esquerda: Preview e Informações Técnicas -->
+        <div class="lg:col-span-2 space-y-6">
+          <!-- Card: Arquivos de Referência - Carrosel -->
+          <div v-if="activeTab === 'reference' && carouselReferences.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
+            <!-- Abas dentro do card -->
+            <div v-if="hasDeliverables && carouselReferences.length > 0" class="flex gap-2 mb-4">
+              <button
+                @click="activeTab = 'reference'"
+                :class="[
+                  'px-3 py-1 text-xs font-medium rounded transition-colors',
+                  activeTab === 'reference'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
+                ]"
+              >
+                Referência
+              </button>
+              <button
+                v-if="hasDeliverables"
+                @click="activeTab = 'deliverable'"
+                :class="[
+                  'px-3 py-1 text-xs font-medium rounded transition-colors',
+                  activeTab === 'deliverable'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
+                ]"
+              >
+                Entrega
+              </button>
+            </div>
+            
+            <!-- Carrosel Container -->
+            <div class="relative group">
+              <!-- Imagem/Arquivo Atual -->
+              <div class="bg-neutral-700 rounded-lg overflow-hidden">
+                <div class="block">
+                  <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
+                    <div v-if="isImageFile(carouselReferences[carouselReferenceIndex])" class="flex items-center justify-center w-full h-full select-none">
+                      <img 
+                        :src="`/storage/${carouselReferences[carouselReferenceIndex]}`" 
+                        :alt="`Referência ${carouselReferenceIndex + 1}`" 
+                        class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
+                        @contextmenu.prevent
+                        @dragstart.prevent
+                      />
+                    </div>
+                    <div v-else class="text-center py-16">
+                      <p class="text-neutral-400 text-sm">📄 {{ getFileName(carouselReferences[carouselReferenceIndex]) }}</p>
+                      <p class="text-neutral-500 text-xs mt-1">Arquivo</p>
+                    </div>
+                    
+                    <!-- Indicador de slide -->
+                    <div class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
+                      {{ carouselReferenceIndex + 1 }} / {{ carouselReferences.length }}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Seta Anterior (Esquerda) -->
+                <button
+                  v-if="carouselReferences.length > 1 && carouselReferenceIndex > 0"
+                  @click="previousReferenceSlide"
+                  class="absolute left-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                  </svg>
+                </button>
+
+                <!-- Seta Próxima (Direita) -->
+                <button
+                  v-if="carouselReferences.length > 1 && carouselReferenceIndex < carouselReferences.length - 1"
+                  @click="nextReferenceSlide"
+                  class="absolute right-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5L15.75 12l-7.5 7.5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card: Entrega - Carrosel -->
+          <div v-if="activeTab === 'deliverable' && carouselDeliverables.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
+            <!-- Abas dentro do card -->
+            <div v-if="hasDeliverables && carouselReferences.length > 0" class="flex gap-2 mb-4">
+              <button
+                @click="activeTab = 'reference'"
+                :class="[
+                  'px-3 py-1 text-xs font-medium rounded transition-colors',
+                  activeTab === 'reference'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
+                ]"
+              >
+                Referência
+              </button>
+              <button
+                v-if="hasDeliverables"
+                @click="activeTab = 'deliverable'"
+                :class="[
+                  'px-3 py-1 text-xs font-medium rounded transition-colors',
+                  activeTab === 'deliverable'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
+                ]"
+              >
+                Entrega
+              </button>
+            </div>
+            
+            <!-- Carrosel Container -->
+            <div class="relative group">
+              <!-- Imagem/Arquivo Atual -->
+              <div class="bg-neutral-700 rounded-lg overflow-hidden">
+                <div class="block">
+                  <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
+                    <div v-if="isImageFile(carouselDeliverables[carouselDeliverableIndex]?.file)" class="flex items-center justify-center w-full h-full select-none">
+                      <img 
+                        :src="`/storage/${carouselDeliverables[carouselDeliverableIndex]?.file}`" 
+                        :alt="`Entrega ${carouselDeliverableIndex + 1}`" 
+                        class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
+                        @contextmenu.prevent
+                        @dragstart.prevent
+                      />
+                    </div>
+                    <div v-else class="text-center py-16">
+                      <p class="text-neutral-400 text-sm">📄 {{ getFileName(carouselDeliverables[carouselDeliverableIndex]?.file || '') }}</p>
+                      <p class="text-neutral-500 text-xs mt-1">{{ carouselDeliverables[carouselDeliverableIndex]?.label }}</p>
+                    </div>
+                    
+                    <!-- Indicador de slide -->
+                    <div class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
+                      {{ carouselDeliverableIndex + 1 }} / {{ carouselDeliverables.length }}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Seta Anterior (Esquerda) -->
+                <button
+                  v-if="carouselDeliverables.length > 1 && carouselDeliverableIndex > 0"
+                  @click="previousDeliverableSlide"
+                  class="absolute left-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                  </svg>
+                </button>
+
+                <!-- Seta Próxima (Direita) -->
+                <button
+                  v-if="carouselDeliverables.length > 1 && carouselDeliverableIndex < carouselDeliverables.length - 1"
+                  @click="nextDeliverableSlide"
+                  class="absolute right-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5L15.75 12l-7.5 7.5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Coluna Direita: Informações do Designer -->
+        <div class="space-y-6">
+          <!-- Card: Informações Técnicas -->
+          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Informações Técnicas</h3>
+
+            <div class="space-y-3">
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
+                <p class="text-neutral-100 font-medium">{{ service?.id }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Serviço</p>
+                <p class="text-neutral-100 font-medium">Arte</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Tipo</p>
+                <p class="text-neutral-100 font-medium">{{ typeLabels[service?.type] || service?.type }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Status</p>
+                <span :class="['mt-1 inline-block', getStatusClass(service?.status)]">
+                  {{ getStatusLabel(service?.status) }}
+                </span>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Prioridade</p>
+                <span :class="['mt-1 inline-block', getPriorityClass(service?.priority)]">
+                  {{ priorityLabels[service?.priority] || service?.priority }}
+                </span>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Solicitado em</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.created_at) }}</p>
+              </div>
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Prazo</p>
+                <p :class="['font-medium text-sm mt-1', getTermClass(service?.term)]">
+                  {{ formatTerm(service?.term) }}
+                </p>
+              </div>
+              <div class="pt-2 border-t border-neutral-700">
+                <button
+                  v-if="service?.collaborator_id === null"
+                  @click="startWork"
+                  :disabled="isStartingWork"
+                  class="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {{ isStartingWork ? 'Iniciando...' : 'Começar' }}
+                </button>
+                <button
+                  v-else-if="service?.status === 'rejected'"
+                  @click="adjustWork"
+                  :disabled="isAdjustingWork"
+                  class="w-full px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-black font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {{ isAdjustingWork ? 'Ajustando...' : 'Ajustar' }}
+                </button>
+                <div v-else class="text-neutral-400 text-sm italic">
+                  Trabalho iniciado
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card: Empresa Detalhado -->
+          <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Empresa</h3>
+
+            <div class="space-y-4">
+              <!-- Seção: Dados Básicos -->
+              <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase mb-2">Nome</p>
+                <p class="text-neutral-100 font-medium">{{ service?.company?.name || '-' }}</p>
+              </div>
+
+              <div v-if="(service?.company?.email || service?.company?.phone || service?.company?.website) && service?.status !== 'pending'">
+                <p class="text-neutral-400 text-xs font-medium uppercase mb-2">Contato</p>
+                <div class="space-y-1 text-sm">
+                  <p v-if="service?.company?.email" class="text-neutral-100 cursor-pointer hover:text-blue-400 transition-colors" @click="copyToClipboard(service.company.email, 'Email')" title="Clique para copiar">
+                    {{ service.company.email }}
+                  </p>
+                  <p v-if="service?.company?.phone" class="text-neutral-100 cursor-pointer hover:text-blue-400 transition-colors" @click="copyToClipboard(service.company.phone, 'Telefone')" title="Clique para copiar">
+                    {{ service.company.phone }}
+                  </p>
+                  <p v-if="service?.company?.website" class="text-neutral-100">
+                    <a :href="service.company.website" target="_blank" class="text-blue-400 hover:text-blue-300 underline">
+                      {{ service.company.website }}
+                    </a>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Nota de Contato -->
+              <div class="border-t border-neutral-700 pt-3">
+                <p v-if="service?.status === 'in_progress'" class="text-xs text-neutral-400">
+                  Contato exclusivamente pela plataforma durante o desenvolvimento
+                </p>
+                <p v-else class="text-xs text-neutral-500 italic">
+                  Mais informações disponíveis após começar o serviço.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card: Briefing da Arte -->
+          <div v-if="service?.briefing" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Briefing</h2>
+            <p class="text-neutral-100 text-sm leading-relaxed">{{ service.briefing }}</p>
+          </div>
+
+          <!-- Card: Histórico de Rejeição -->
+          <div v-if="service?.comments && service.comments.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Histórico de Rejeições</h3>
+            
+            <div v-if="service?.comments && service.comments.length > 0" class="space-y-4">
+              <div v-for="comment in service.comments" :key="comment.id" class="bg-neutral-700 rounded-lg p-4 border-l-4 border-red-500">
+                <!-- Header with user and date -->
+                <div class="flex items-start justify-between mb-2">
+                  <div>
+                    <p class="text-neutral-100 font-medium text-sm">{{ comment.user?.name || 'Admin' }}</p>
+                    <p class="text-neutral-400 text-xs">{{ formatCommentDate(comment.created_at) }}</p>
+                  </div>
+                </div>
+
+                <!-- Comment Text or Audio -->
+                <div v-if="comment.comment_text" class="text-neutral-100 text-sm leading-relaxed">
+                  {{ comment.comment_text }}
+                </div>
+                <div v-if="comment.audio_path" class="flex items-center gap-2 mt-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" class="w-5 h-5 text-red-400">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5h4V7h2v5h4l-5 5z" />
+                  </svg>
+                  <audio controls class="h-8 flex-1">
+                    <source :src="`/storage/${comment.audio_path}`" type="audio/webm" />
+                    Seu navegador não suporta reprodução de áudio.
+                  </audio>
+                </div>
+              </div>
+            </div>
+
+            <div v-else class="text-neutral-400 text-sm italic">
+              Nenhuma rejeição ainda
+            </div>
+          </div>
+
+          <!-- Card: Upload de Arquivos (Entrega) - Aparece quando Em Andamento -->
+          <div v-if="service?.status === 'in_progress'" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h2 class="text-lg font-semibold text-neutral-100 mb-4">Entrega - Arte</h2>
+
+            <div class="space-y-4">
+              <div>
+                <label class="text-neutral-400 text-sm font-medium block mb-2">Arquivo Feed (Principal) *</label>
+                <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp,.pdf" @change="handleFileUpload('feed_file', $event)" />
+                <p v-if="service?.feed_file || selectedFiles.feed_file" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.feed_file ? 'Selecionado' : 'Enviado' }}</p>
+              </div>
+
+              <div>
+                <label class="text-neutral-400 text-sm font-medium block mb-2">Arquivo Story (Stories)</label>
+                <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp,.pdf" @change="handleFileUpload('story_file', $event)" />
+                <p v-if="service?.story_file || selectedFiles.story_file" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.story_file ? 'Selecionado' : 'Enviado' }}</p>
+              </div>
+
+              <div>
+                <label class="text-neutral-400 text-sm font-medium block mb-2">Arquivo Customizado</label>
+                <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp,.pdf" @change="handleFileUpload('custom_file', $event)" />
+                <p v-if="service?.custom_file || selectedFiles.custom_file" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.custom_file ? 'Selecionado' : 'Enviado' }}</p>
+              </div>
+
+              <div>
+                <label class="text-neutral-400 text-sm font-medium block mb-2">Arquivo Template</label>
+                <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".cdr,.psd,.ai,.figma" @change="handleFileUpload('template_file', $event)" />
+                <p v-if="service?.template_file || selectedFiles.template_file" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.template_file ? 'Selecionado' : 'Enviado' }}</p>
+              </div>
+
+              <!-- Botão Enviar Entrega -->
+              <div class="pt-4 border-t border-neutral-700">
+                <button
+                  @click="submitDelivery"
+                  :disabled="isSubmittingDelivery"
+                  class="w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {{ isSubmittingDelivery ? 'Enviando...' : 'Enviar' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </AppLayout>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
+import { Head, Link, router, usePage } from '@inertiajs/vue3'
+import { useToast } from 'vue-toastification'
+import AppLayout from '@/Layouts/AppLayout.vue'
+
+const page = usePage()
+const toast = useToast()
+const currentUserId = computed(() => (page.props as any).auth?.user?.id)
+
+// Polling state
+const pollingInterval = ref<ReturnType<typeof setInterval> | null>(null)
+const isPolling = ref(false)
+
+const props = defineProps<{
+  service: any
+  statusLabels: Record<string, string>
+  priorityLabels: Record<string, string>
+}>()
+
+const carouselReferenceIndex = ref(0)
+const carouselDeliverableIndex = ref(0)
+const activeTab = ref('reference')
+const isStartingWork = ref(false)
+const isAdjustingWork = ref(false)
+const isSubmittingDelivery = ref(false)
+const selectedFiles = ref<Record<string, File>>({})
+
+const typeLabels = {
+  post: 'Post',
+  story: 'Story',
+  feed: 'Feed',
+  custom: 'Customizado',
+}
+
+const referenceFiles = computed(() => {
+  if (!props.service?.reference_file_path) return []
+  try {
+    const parsed = JSON.parse(props.service.reference_file_path)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+})
+
+// Carrosel Arquivos de Referência
+const carouselReferences = computed(() => {
+  return referenceFiles.value
+})
+
+// Carrosel Arquivos Entregues
+const carouselDeliverables = computed(() => {
+  const deliverables = []
+  
+  if (props.service?.feed_file) {
+    deliverables.push({ file: props.service.feed_file, label: 'Feed' })
+  }
+  if (props.service?.story_file) {
+    deliverables.push({ file: props.service.story_file, label: 'Story' })
+  }
+  if (props.service?.custom_file) {
+    deliverables.push({ file: props.service.custom_file, label: 'Customizado' })
+  }
+  
+  return deliverables
+})
+
+// Verifica se há arquivos entregues
+const hasDeliverables = computed(() => {
+  return !!(props.service?.feed_file || props.service?.story_file || props.service?.custom_file)
+})
+
+// Watch para atualizar activeTab quando hasDeliverables muda
+watch(
+  () => hasDeliverables.value,
+  (hasDeliv) => {
+    if (hasDeliv) {
+      activeTab.value = 'deliverable'
+    } else {
+      activeTab.value = 'reference'
+    }
+  },
+  { immediate: true }
+)
+
+const statusLabels = computed(() => props.statusLabels || {})
+const priorityLabels = computed(() => props.priorityLabels || {})
+
+const getStatusLabel = (status: string) => {
+  const labels: Record<string, string> = {
+    pending: 'Pendente',
+    waiting_payment: 'Pendente',
+    in_progress: 'Andamento',
+    awaiting_review: 'Aguardando Revisão',
+    rejected: 'Rejeitado',
+    completed: 'Concluído',
+    canceled: 'Cancelado',
+  }
+  return labels[status] || status
+}
+
+const formatDate = (date: string | null) => {
+  if (!date) return '-'
+  const dateObj = new Date(date)
+  return dateObj.toLocaleDateString('pt-BR', {
+    year: '2-digit',
+    month: '2-digit',
+    day: '2-digit',
+  })
+}
+
+const formatCommentDate = (date: string | null) => {
+  if (!date) return '-'
+  const dateObj = new Date(date)
+  return dateObj.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+const formatTerm = (term: string | null) => {
+  if (!term) return '-'
+  const termDate = new Date(term)
+  return termDate.toLocaleDateString('pt-BR', {
+    year: '2-digit',
+    month: '2-digit',
+    day: '2-digit',
+  })
+}
+
+const getTermClass = (term: string | null) => {
+  if (!term) return 'text-neutral-400'
+  const termDate = new Date(term)
+  const today = new Date()
+  const diffTime = termDate.getTime() - today.getTime()
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+  
+  if (diffDays < 0) {
+    return 'text-red-400'
+  }
+  if (diffDays <= 2) {
+    return 'text-orange-400'
+  }
+  if (diffDays <= 5) {
+    return 'text-yellow-400'
+  }
+  return 'text-green-400'
+}
+
+const isImageFile = (path: string) => {
+  const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg']
+  return imageExtensions.some(ext => path.toLowerCase().endsWith(ext))
+}
+
+const getFileName = (path: string) => {
+  return path.split('/').pop() || 'arquivo'
+}
+
+const getStatusClass = (status: string) => {
+  const classes: Record<string, string> = {
+    pending: 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    waiting_payment: 'px-2 py-1 rounded bg-orange-900/50 text-orange-400',
+    in_progress: 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    awaiting_review: 'px-2 py-1 rounded bg-purple-900/50 text-purple-400',
+    rejected: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    completed: 'px-2 py-1 rounded bg-green-900/50 text-green-400',
+    canceled: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+  }
+  return classes[status] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+}
+
+const getPriorityClass = (priority: string) => {
+  const classes: Record<string, string> = {
+    low: 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
+    medium: 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
+    high: 'px-2 py-1 rounded bg-orange-900/50 text-orange-400',
+    urgent: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+  }
+  return classes[priority] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+}
+
+// Funções do carrossel para Referências
+const nextReferenceSlide = () => {
+  if (carouselReferenceIndex.value < carouselReferences.value.length - 1) {
+    carouselReferenceIndex.value++
+  }
+}
+
+const previousReferenceSlide = () => {
+  if (carouselReferenceIndex.value > 0) {
+    carouselReferenceIndex.value--
+  }
+}
+
+// Funções do carrossel para Arquivos Entregues
+const nextDeliverableSlide = () => {
+  if (carouselDeliverableIndex.value < carouselDeliverables.value.length - 1) {
+    carouselDeliverableIndex.value++
+  }
+}
+
+const previousDeliverableSlide = () => {
+  if (carouselDeliverableIndex.value > 0) {
+    carouselDeliverableIndex.value--
+  }
+}
+
+// Iniciar trabalho
+const startWork = async () => {
+  isStartingWork.value = true
+  try {
+    await router.post(`/colab/services/${props.service.id}/start`, {}, {
+      preserveState: true,
+      preserveScroll: true,
+    })
+  } catch (error) {
+    console.error('Error starting work:', error)
+  } finally {
+    isStartingWork.value = false
+  }
+}
+
+// Ajustar trabalho rejeitado
+const adjustWork = async () => {
+  isAdjustingWork.value = true
+  try {
+    await router.post(`/colab/services/${props.service.id}/adjust`, {}, {
+      preserveState: true,
+      preserveScroll: true,
+    })
+  } catch (error) {
+    console.error('Error adjusting work:', error)
+  } finally {
+    isAdjustingWork.value = false
+  }
+}
+
+// Carregar arquivo em memória
+const handleFileUpload = (fieldName: string, event: Event) => {
+  const target = event.target as HTMLInputElement
+  const file = target.files?.[0]
+  
+  if (!file) return
+  
+  selectedFiles.value[fieldName] = file
+}
+
+// Submeter Entrega
+const submitDelivery = async () => {
+  isSubmittingDelivery.value = true
+  try {
+    const formData = new FormData()
+    
+    Object.entries(selectedFiles.value).forEach(([fieldName, file]) => {
+      formData.append(fieldName, file)
+    })
+    
+    const response = await fetch(`/colab/services/${props.service.id}/submit-delivery`, {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+      },
+    })
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`)
+    }
+
+    window.location.reload()
+    selectedFiles.value = {}
+  } catch (error) {
+    console.error('Error submitting delivery:', error)
+    alert('Erro ao enviar arquivos. Tente novamente.')
+  } finally {
+    isSubmittingDelivery.value = false
+  }
+}
+
+// Copiar para clipboard
+const copyToClipboard = async (text: string, fieldName: string = '') => {
+  if (!text) return
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.success(`${fieldName} copiado!`)
+  } catch (error) {
+    console.error('Erro ao copiar:', error)
+    toast.error('Erro ao copiar. Tente novamente.')
+  }
+}
+
+// Check service status via API polling
+async function checkServiceStatus() {
+  if (!props.service?.id || !isPolling.value) {
+    return
+  }
+
+  try {
+    const response = await fetch(`/api/services/${props.service.id}/status`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+    })
+
+    if (!response.ok) {
+      console.warn('⚠️ Status check failed:', response.status)
+      return
+    }
+
+    const data = await response.json()
+
+    if (!data.success) {
+      console.warn('⚠️ Status check failed:', data)
+      return
+    }
+
+    if (data.collaborator_id !== props.service.collaborator_id) {
+      if (data.collaborator_id !== null && data.collaborator_id !== currentUserId.value) {
+        toast.info('Ops! Serviço foi iniciado por outro colaborador', {
+          timeout: 3000,
+        })
+
+        if (pollingInterval.value) {
+          clearInterval(pollingInterval.value)
+        }
+        isPolling.value = false
+
+        setTimeout(() => {
+          router.visit('/colab/services')
+        }, 2000)
+      } else if (data.collaborator_id === currentUserId.value) {
+        window.location.reload()
+      }
+    }
+  } catch (error) {
+    console.error('❌ Error checking service status:', error)
+  }
+}
+
+// Lifecycle hooks
+onMounted(() => {
+  if (props.service?.id) {
+    isPolling.value = true
+    checkServiceStatus()
+    pollingInterval.value = setInterval(() => {
+      checkServiceStatus()
+    }, 10000)
+  }
+})
+
+onUnmounted(() => {
+  if (pollingInterval.value) {
+    clearInterval(pollingInterval.value)
+  }
+})
+</script>

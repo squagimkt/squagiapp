@@ -225,13 +225,17 @@ class ServiceArtController extends Controller
                 $serviceStatus = 'pending';
             }
 
-            // Create service with the specified status
+            // Calculate term as D+2 (2 days from now)
+            $termDate = now('America/Sao_Paulo')->addDays(2);
+
+            // Create service with the specified status and term
             $service = Service::create([
                 'company_id' => $request->company_id,
                 'user_id' => auth()->id(),
                 'collaborator_id' => null,
                 'type' => 'art',
                 'status' => $serviceStatus,
+                'term' => $termDate,
                 'credits_spent' => 0,
             ]);
 
