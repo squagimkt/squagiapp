@@ -264,6 +264,18 @@ class ServiceController extends Controller
                     $service->briefing = $artDetails->briefing;
                     $service->priority = $artDetails->priority;
                     $service->reference_file_path = $artDetails->reference_file_path;
+                    // Adicionar campos de descrição
+                    $service->description = $artDetails->description;
+                    $service->description_type = $artDetails->description_type;
+                    $service->description_feed = $artDetails->description_feed;
+                    $service->audio_file = $artDetails->audio_file;
+                    // Adicionar campos de configuração técnica
+                    $service->for_graphic_printing = $artDetails->for_graphic_printing;
+                    $service->width = $artDetails->width;
+                    $service->height = $artDetails->height;
+                    $service->unit = $artDetails->unit;
+                    $service->art_quantity = $artDetails->art_quantity;
+                    $service->printing_type = $artDetails->printing_type;
                     // Adicionar campos de entrega
                     $service->feed_file = $artDetails->feed_file;
                     $service->story_file = $artDetails->story_file;

@@ -189,15 +189,46 @@
             <div class="space-y-3">
               <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
-                <p class="text-neutral-100 font-medium">{{ service?.id }}</p>
-              </div>
-              <div>
-                <p class="text-neutral-400 text-xs font-medium uppercase">Serviço</p>
-                <p class="text-neutral-100 font-medium">Arte</p>
+                <p class="text-neutral-100 font-medium">#{{ service?.id }}</p>
               </div>
               <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">Tipo</p>
                 <p class="text-neutral-100 font-medium">{{ typeLabels[service?.type] || service?.type }}</p>
+              </div>
+              <div v-if="service?.for_graphic_printing" class="p-3 bg-blue-900/30 border border-blue-700/50 rounded">
+                <p class="text-blue-300 text-sm font-medium">Esta arte será impressa em gráfica.</p>
+              </div>
+              <div v-if="service?.width || service?.height">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Unidade</p>
+                <p class="text-neutral-100 font-medium">{{ getUnitLabel(service?.unit) }}</p>
+              </div>
+              <div v-if="service?.width || service?.height">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Largura</p>
+                <p class="text-neutral-100 font-medium">{{ service?.width }}</p>
+              </div>
+              <div v-if="service?.width || service?.height">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Altura</p>
+                <p class="text-neutral-100 font-medium">{{ service?.height }}</p>
+              </div>
+              <div v-if="service?.art_quantity">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Quantidade de Arte (Página)</p>
+                <p class="text-neutral-100 font-medium">{{ service?.art_quantity }}</p>
+              </div>
+              <div v-if="service?.printing_type">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Tipo de Impressão</p>
+                <p class="text-neutral-100 font-medium">{{ service?.printing_type }}</p>
+              </div>
+              <div v-if="service?.template_file">
+                <button
+                  @click="downloadTemplate"
+                  class="flex items-center gap-2 text-blue-400 hover:text-blue-300 transition-colors"
+                  title="Baixar Gabarito"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                  </svg>
+                  <span class="text-sm">Gabarito</span>
+                </button>
               </div>
               <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">Status</p>
@@ -216,10 +247,18 @@
                 <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.created_at) }}</p>
               </div>
               <div>
+                <p class="text-neutral-400 text-xs font-medium uppercase">Atualizado em</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.updated_at) }}</p>
+              </div>
+              <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">Prazo</p>
                 <p :class="['font-medium text-sm mt-1', getTermClass(service?.term)]">
                   {{ formatTerm(service?.term) }}
                 </p>
+              </div>
+              <div v-if="service?.completed_at">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Concluído em</p>
+                <p class="text-neutral-100 font-medium text-sm">{{ formatDate(service?.completed_at) }}</p>
               </div>
               <div class="pt-2 border-t border-neutral-700">
                 <button
@@ -291,6 +330,44 @@
             <p class="text-neutral-100 text-sm leading-relaxed">{{ service.briefing }}</p>
           </div>
 
+          <!-- Card: Descrição -->
+          <div v-if="service?.description || service?.description_feed || service?.audio_file" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Descrição</h3>
+            
+            <!-- Descrição em Texto -->
+            <div v-if="service?.description_type === 'text' && service?.description" class="mb-4">
+              <span class="text-xs text-neutral-400 font-medium uppercase">Descrição</span>
+              <p class="text-neutral-300 text-sm whitespace-pre-wrap mt-1">{{ service.description }}</p>
+            </div>
+
+            <!-- Descrição em Áudio -->
+            <div v-if="service?.description_type === 'audio' && service?.audio_file" class="mb-4">
+              <span class="text-xs text-neutral-400 font-medium uppercase">Descrição (Áudio)</span>
+              <div class="mt-3">
+                <audio controls class="w-full h-10 mt-2">
+                  <source :src="`/storage/${service.audio_file}`" type="audio/webm" />
+                  Seu navegador não suporta reprodução de áudio.
+                </audio>
+              </div>
+            </div>
+
+            <div v-if="service?.description_feed">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs text-neutral-400 font-medium uppercase">Legenda do post</span>
+                <button
+                  @click="copyFeedCaption"
+                  class="text-neutral-400 hover:text-blue-400 transition-colors"
+                  title="Copiar legenda do post"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3a2.25 2.25 0 0 0-2.236 2.606l.007.047a2.25 2.25 0 0 0 2.229 1.944h.005c.584 0 1.154.208 1.616.603l2.445 1.949c.47.375 1.033.583 1.616.583h.005a2.25 2.25 0 0 0 2.229-1.944l.007-.047a2.25 2.25 0 0 0-.496-2.252m-10 11a3.75 3.75 0 1 1 7.424-2.263c.519.278.982.762 1.311 1.405m-10.748 0h.008v.008h-.008Z" />
+                  </svg>
+                </button>
+              </div>
+              <p class="text-neutral-300 text-sm whitespace-pre-wrap mt-1">{{ service.description_feed }}</p>
+            </div>
+          </div>
+
           <!-- Card: Histórico de Rejeição -->
           <div v-if="service?.comments && service.comments.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h3 class="font-semibold text-neutral-100 mb-4">Histórico de Rejeições</h3>
@@ -344,7 +421,7 @@
               </div>
 
               <div>
-                <label class="text-neutral-400 text-sm font-medium block mb-2">Arquivo Customizado</label>
+                <label class="text-neutral-400 text-sm font-medium block mb-2">Arquivo Personalizado</label>
                 <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp,.pdf" @change="handleFileUpload('custom_file', $event)" />
                 <p v-if="service?.custom_file || selectedFiles.custom_file" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.custom_file ? 'Selecionado' : 'Enviado' }}</p>
               </div>
@@ -405,7 +482,7 @@ const typeLabels = {
   post: 'Post',
   story: 'Story',
   feed: 'Feed',
-  custom: 'Customizado',
+  custom: 'Personalizado',
 }
 
 const referenceFiles = computed(() => {
@@ -434,7 +511,7 @@ const carouselDeliverables = computed(() => {
     deliverables.push({ file: props.service.story_file, label: 'Story' })
   }
   if (props.service?.custom_file) {
-    deliverables.push({ file: props.service.custom_file, label: 'Customizado' })
+    deliverables.push({ file: props.service.custom_file, label: 'Personalizado' })
   }
   
   return deliverables
@@ -549,12 +626,34 @@ const getStatusClass = (status: string) => {
 
 const getPriorityClass = (priority: string) => {
   const classes: Record<string, string> = {
-    low: 'px-2 py-1 rounded bg-blue-900/50 text-blue-400',
-    medium: 'px-2 py-1 rounded bg-yellow-900/50 text-yellow-400',
-    high: 'px-2 py-1 rounded bg-orange-900/50 text-orange-400',
-    urgent: 'px-2 py-1 rounded bg-red-900/50 text-red-400',
+    low: 'px-3 py-1 bg-blue-900 text-blue-200 rounded',
+    medium: 'px-3 py-1 bg-green-900 text-green-200 rounded',
+    high: 'px-3 py-1 bg-orange-900 text-orange-200 rounded',
+    urgent: 'px-3 py-1 bg-red-900 text-red-200 rounded',
   }
-  return classes[priority] || 'px-2 py-1 rounded bg-neutral-700 text-neutral-300'
+  return classes[priority] || 'px-3 py-1 bg-neutral-700 text-neutral-200 rounded'
+}
+
+const getUnitLabel = (unit: string) => {
+  const labels: Record<string, string> = {
+    pixels: 'Pixels',
+    inches: 'Polegadas',
+    millimeters: 'Milímetros',
+    centimeters: 'Centímetros',
+    meters: 'Metros',
+  }
+  return labels[unit] || unit
+}
+
+const downloadTemplate = () => {
+  if (props.service?.template_file) {
+    const link = document.createElement('a')
+    link.href = `/storage/${props.service.template_file}`
+    link.download = 'gabarito.zip'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
 }
 
 // Funções do carrossel para Referências
@@ -664,6 +763,23 @@ const copyToClipboard = async (text: string, fieldName: string = '') => {
   } catch (error) {
     console.error('Erro ao copiar:', error)
     toast.error('Erro ao copiar. Tente novamente.')
+  }
+}
+
+// Copiar legenda do post
+const copyFeedCaption = () => {
+  if (props.service?.description_feed) {
+    navigator.clipboard.writeText(props.service.description_feed).then(() => {
+      toast.success('Legenda do post copiada!', {
+        position: 'top-right',
+        timeout: 2000,
+      })
+    }).catch(() => {
+      toast.error('Erro ao copiar!', {
+        position: 'top-right',
+        timeout: 2000,
+      })
+    })
   }
 }
 
