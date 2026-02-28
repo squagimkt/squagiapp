@@ -456,16 +456,13 @@ class ServiceArtController extends Controller
             ->orderBy('first_name')
             ->get();
 
-        // Convert to array to ensure relationships are included
-        $serviceData = $service->toArray();
-        if ($service->artDetails) {
-            $serviceData['artDetails'] = $service->artDetails->toArray();
-            // Include priority from artDetails
-            $serviceData['priority'] = $service->artDetails->priority ?? 'medium';
-        }
+        // Prepare art data
+        $artData = $service->artDetails ? $service->artDetails->toArray() : [];
+        $artData['service_id'] = $service->id;
+        $artData['service'] = $service->load(['company', 'collaborator', 'creator'])->toArray();
 
         return Inertia::render('admin/arts/Edit', [
-            'service' => $serviceData,
+            'art' => $artData,
             'companies' => $companies,
             'collaborators' => $collaborators,
             'statuses' => [
