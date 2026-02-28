@@ -357,14 +357,17 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
-import { Head, Link, useForm } from '@inertiajs/vue3'
+import { Head, Link, useForm, router } from '@inertiajs/vue3'
+import { useToast } from 'vue-toastification'
 import AppLayout from '@/Layouts/AppLayout.vue'
 
 const props = defineProps<{
   art: any
 }>()
 
+const toast = useToast()
 const referenceFiles = ref<any[]>([])
+const existingFilesToKeep = ref<string[]>([])
 const audioRecording = ref(false)
 const recordingTime = ref(0)
 const audioChunks = ref<Blob[]>([])
@@ -376,19 +379,27 @@ let recordingInterval: NodeJS.Timeout | null = null
 
 // Store initial state to track changes
 const initialState = {
-  title: props.art.title || '',
-  type: props.art.type || 'feed',
-  unit: props.art.unit || null,
-  width: props.art.width || '',
-  height: props.art.height || '',
-  priority: props.art.priority || 'medium',
-  description_type: props.art.description_type || 'text',
-  description: props.art.description || '',
-  status: props.art.status || 'pending',
-  feed_description: props.art.description_feed || '',
-  for_graphic_printing: props.art.for_graphic_printing ? Boolean(props.art.for_graphic_printing) : false,
-  art_quantity: props.art.art_quantity || '',
-  printing_type: props.art.printing_type || '',
+  title: props.art?.title || '',
+  type: props.art?.type || 'feed',
+  unit: props.art?.unit || null,
+  width: props.art?.width || '',
+  height: props.art?.height || '',
+  priority: props.art?.priority || 'medium',
+  description_type: props.art?.description_type || 'text',
+  description: props.art?.description || '',
+  status: props.art?.status || 'pending',
+  feed_description: props.art?.description_feed || '',
+  for_graphic_printing: props.art?.for_graphic_printing ? Boolean(props.art.for_graphic_printing) : false,
+  art_quantity: props.art?.art_quantity || '',
+  printing_type: props.art?.printing_type || '',
+  reference_files: props.art?.reference_file ? (() => {
+    try {
+      const parsed = JSON.parse(props.art.reference_file)
+      return Array.isArray(parsed) ? parsed : []
+    } catch {
+      return []
+    }
+  })() : [],
 }
 
 const form = useForm({
@@ -421,6 +432,8 @@ onMounted(() => {
           path: path,
           isExisting: true,
         }))
+        // Initialize the list of existing files to keep
+        existingFilesToKeep.value = parsed
       }
     } catch {
       // If parsing fails, ignore
@@ -493,14 +506,23 @@ const handleFileUpload = (event: any) => {
 }
 
 const removeReferenceFile = (index: number) => {
+  const file = referenceFiles.value[index]
+  
+  // If it's an existing file, remove from the keep list
+  if (file.isExisting && file.path) {
+    existingFilesToKeep.value = existingFilesToKeep.value.filter(path => path !== file.path)
+  }
+  
   referenceFiles.value.splice(index, 1)
-  // Update form with only new File objects
+  
+  // Update form with only new File objects (not existing paths)
   const newFiles = referenceFiles.value.filter(f => !f.isExisting && f instanceof File)
   form.reference_files = newFiles
 }
 
 const clearAllReferenceFiles = () => {
   referenceFiles.value = []
+  existingFilesToKeep.value = []
   form.reference_files = []
 }
 
@@ -597,8 +619,15 @@ const getChangedFields = () => {
   if (form.description_audio) changed.description_audio = form.description_audio
   if (form.clear_audio) changed.clear_audio = 1
   
-  // Add reference files if any new ones
-  if (form.reference_files.length > 0) changed.reference_files = form.reference_files
+  // Check if reference files changed (new files OR existing files were removed)
+  const hasNewFiles = form.reference_files.length > 0
+  const existingFilesChanged = JSON.stringify(existingFilesToKeep.value.sort()) !== JSON.stringify(initialState.reference_files.sort())
+  
+  // If any reference file change occurred, always send both arrays
+  if (hasNewFiles || existingFilesChanged) {
+    changed.reference_files = form.reference_files
+    changed.existing_reference_files = existingFilesToKeep.value
+  }
   
   return changed
 }
@@ -626,10 +655,16 @@ const submit = () => {
     // Add only changed fields from changedFields
     Object.entries(changedFields).forEach(([key, value]) => {
       if (key === 'reference_files') {
+        // Handle file array - add each file
         const files = value as File[]
-        files.forEach(file => {
-          transformed.append('reference_files[]', file)
+        files.forEach((file, index) => {
+          transformed.append(`reference_files[${index}]`, file)
         })
+      } else if (key === 'existing_reference_files') {
+        // Add existing files to keep - send as JSON array
+        const existingFiles = value as string[]
+        // Send as a JSON string to preserve array structure
+        transformed.append('existing_reference_files', JSON.stringify(existingFiles))
       } else if (key === 'description_audio') {
         const blob = value as Blob
         transformed.append('description_audio', blob, 'description.webm')
@@ -644,12 +679,14 @@ const submit = () => {
   }).patch(`/admin/arts/${props.art.service_id}`, {
     forceFormData: true,
     onSuccess: () => {
-      window.location.href = `/admin/arts/${props.art.service_id}`
+      // Mostrar notificação
+      toast.success('Solicitação de arte atualizada com sucesso!')
+      // Inertia vai seguir o redirect automaticamente
     },
     onError: (errors) => {
       console.error('Error:', errors)
       isSubmitting.value = false
-      alert('Erro ao salvar. Tente novamente.')
+      toast.error('Erro ao salvar. Tente novamente.')
     },
     onFinish: () => {
       isSubmitting.value = false

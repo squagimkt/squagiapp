@@ -608,31 +608,75 @@ class ServiceArtController extends Controller
                 $updateData['status'] = $request->input('status');
             }
 
-            // Handle reference file uploads (only if files are provided)
-            if ($request->hasFile('reference_files')) {
-                // Parse existing reference files to maintain them
+            // Handle reference file uploads (only if files are provided or existing files changed)
+            if ($request->hasFile('reference_files') || $request->has('existing_reference_files')) {
+                // Start with existing files that should be kept
                 $existingFiles = [];
-                try {
-                    $parsed = json_decode($artDetails->reference_file, true);
-                    $existingFiles = is_array($parsed) ? $parsed : [];
-                } catch (\Throwable $e) {
-                    $existingFiles = [];
+                
+                // If existing_reference_files is provided, it takes priority (from frontend)
+                if ($request->has('existing_reference_files')) {
+                    $existingFilesInput = $request->input('existing_reference_files');
+                    
+                    // Check if it's a JSON string (sent as string from Vue)
+                    if (is_string($existingFilesInput)) {
+                        try {
+                            $decoded = json_decode($existingFilesInput, true);
+                            if (is_array($decoded)) {
+                                $existingFiles = array_values(array_filter($decoded, function($f) {
+                                    return !empty($f) && is_string($f);
+                                }));
+                            }
+                        } catch (\Throwable $e) {
+                            $existingFiles = [];
+                        }
+                    } elseif (is_array($existingFilesInput)) {
+                        // If it's already an array (fallback for compatibility)
+                        $existingFiles = array_values(array_filter($existingFilesInput, function($f) {
+                            return !empty($f) && is_string($f);
+                        }));
+                    }
+                    
+                    \Log::info('Reference files from frontend', [
+                        'existing_files' => $existingFiles,
+                        'count' => count($existingFiles),
+                    ]);
+                } else {
+                    // Fallback: parse existing from database (backward compatibility)
+                    try {
+                        $parsed = json_decode($artDetails->reference_file, true);
+                        $existingFiles = is_array($parsed) ? $parsed : [];
+                    } catch (\Throwable $e) {
+                        $existingFiles = [];
+                    }
                 }
                 
                 // Add new files if provided
-                $files = $request->file('reference_files');
-                if (!is_array($files)) {
-                    $files = [$files];
-                }
-                
-                foreach ($files as $file) {
-                    $path = $file->store("arts/{$service->id}", 'public');
-                    $existingFiles[] = $path;
+                if ($request->hasFile('reference_files')) {
+                    $files = $request->file('reference_files');
+                    if (!is_array($files)) {
+                        $files = [$files];
+                    }
+                    
+                    \Log::info('New reference files being uploaded', [
+                        'count' => count($files),
+                    ]);
+                    
+                    foreach ($files as $file) {
+                        $path = $file->store("arts/{$service->id}", 'public');
+                        $existingFiles[] = $path;
+                    }
                 }
                 
                 // Limit to 10 files and serialize
-                $existingFiles = array_slice($existingFiles, 0, 10);
-                $updateData['reference_file'] = !empty($existingFiles) ? json_encode($existingFiles) : null;
+                $existingFiles = array_values(array_slice($existingFiles, 0, 10));
+                $finalJson = !empty($existingFiles) ? json_encode($existingFiles) : null;
+                
+                $updateData['reference_file'] = $finalJson;
+                
+                \Log::info('Reference files final state', [
+                    'final_count' => count($existingFiles),
+                    'final_files' => $existingFiles,
+                ]);
             }
 
             // Handle audio file (only if audio is provided or clear_audio is requested)
@@ -710,15 +754,8 @@ class ServiceArtController extends Controller
                 ]);
             }
 
-            // Return JSON for AJAX requests, redirect for normal requests
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Solicitação de arte atualizada com sucesso!',
-                ]);
-            }
-
-            return redirect()->back()
+            // Return redirect to show page with flash message
+            return redirect()->to("/admin/arts/{$service->id}")
                 ->with('success', 'Solicitação de arte atualizada com sucesso!');
         } catch (\Throwable $exception) {
             \Log::error('ServiceArtController@update - Error', [
