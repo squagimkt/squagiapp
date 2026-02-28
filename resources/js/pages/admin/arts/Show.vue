@@ -249,6 +249,12 @@
                 <p class="text-neutral-400 text-xs font-medium uppercase">Atualizado em</p>
                 <p class="text-neutral-100 font-medium text-sm">{{ formatDateTime(art.updated_at) }}</p>
               </div>
+              <div v-if="art.service?.term">
+                <p class="text-neutral-400 text-xs font-medium uppercase">Prazo</p>
+                <p :class="['font-medium text-sm mt-1', getTermClass(art.service.term)]">
+                  {{ formatDate(art.service.term) }}
+                </p>
+              </div>
               <div v-if="art.service?.completed_at">
                 <p class="text-neutral-400 text-xs font-medium uppercase">Concluído em</p>
                 <p class="text-neutral-100 font-medium text-sm">{{ formatDateTime(art.service.completed_at) }}</p>
@@ -718,6 +724,25 @@ const getPriorityClass = (priority: string) => {
   return classes[priority as keyof typeof classes] || 'px-3 py-1 bg-neutral-700 text-neutral-200 rounded'
 }
 
+const getTermClass = (term: string | null) => {
+  if (!term) return 'text-neutral-400'
+  const termDate = new Date(term)
+  const today = new Date()
+  const diffTime = termDate.getTime() - today.getTime()
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+  
+  if (diffDays < 0) {
+    return 'text-red-400'
+  }
+  if (diffDays <= 2) {
+    return 'text-orange-400'
+  }
+  if (diffDays <= 5) {
+    return 'text-yellow-400'
+  }
+  return 'text-green-400'
+}
+
 const getTypeLabel = (type: string) => {
   const labels = {
     feed: 'Feed',
@@ -753,16 +778,11 @@ const formatDateTime = (date: string) => {
 const formatDate = (date: string | null) => {
   if (!date) return '-'
   const dateObj = new Date(date)
-  const datePart = dateObj.toLocaleDateString('pt-BR', {
-    year: 'numeric',
+  return dateObj.toLocaleDateString('pt-BR', {
+    year: '2-digit',
     month: '2-digit',
     day: '2-digit',
   })
-  const timePart = dateObj.toLocaleTimeString('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-  return `${datePart} - ${timePart}`
 }
 
 const openLogoInNewTab = (path: string) => {
