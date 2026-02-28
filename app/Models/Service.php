@@ -100,7 +100,7 @@ class Service extends Model
      */
     public function artDetails()
     {
-        return $this->hasMany(ServiceArt::class, 'service_id');
+        return $this->hasOne(ServiceArt::class, 'service_id');
     }
 
     /**

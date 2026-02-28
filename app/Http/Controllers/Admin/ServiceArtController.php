@@ -443,7 +443,7 @@ class ServiceArtController extends Controller
         if (!$service->artDetails) {
             $service->artDetails = ServiceArt::create([
                 'service_id' => $service->id,
-                'title' => 'Sem Lei',
+                'title' => 'Sem Título',
                 'type' => 'feed',
                 'status' => $service->status,
                 'priority' => $service->priority ?? 'medium',
@@ -535,7 +535,7 @@ class ServiceArtController extends Controller
             ]);
 
             // Get or create art details
-            $artDetails = $service->artDetails()->first();
+            $artDetails = $service->artDetails;
             if (!$artDetails) {
                 $artDetails = ServiceArt::create([
                     'service_id' => $service->id,
