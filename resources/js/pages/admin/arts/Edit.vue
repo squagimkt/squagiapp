@@ -6,88 +6,34 @@
       <h1 class="text-2xl font-bold text-neutral-100 mb-6">Editar Solicitação de Arte</h1>
 
       <form @submit.prevent="submit" class="bg-neutral-800 rounded-lg p-6 md:p-8">
-        <!-- Título -->
+        <!-- Empresa -->
         <div class="mb-6">
           <label class="block text-sm font-medium text-neutral-300 mb-2">
-            Título <span class="text-red-500">*</span>
+            Empresa <span class="text-red-500">*</span>
           </label>
-          <input 
-            v-model="form.title"
-            type="text"
-            placeholder="Ex: Logo para Instagram"
-            class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
-            required
-          />
-          <span v-if="form.errors.title" class="text-red-500 text-sm mt-2">{{ form.errors.title }}</span>
+          <p class="text-neutral-100">{{ art.service?.company?.name }}</p>
+          <p class="text-neutral-400 text-xs mt-1">Não é possível alterar a empresa após criação</p>
         </div>
 
-        <!-- Tipo de Arte -->
+        <!-- Status Inicial -->
         <div class="mb-6">
           <label class="block text-sm font-medium text-neutral-300 mb-2">
-            Tipo <span class="text-red-500">*</span>
+            Status <span class="text-red-500">*</span>
           </label>
           <select 
-            v-model="form.type"
+            v-model="form.status"
             class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
             required
           >
-            <option value="feed">Feed</option>
-            <option value="story">Story</option>
-            <option value="feed_story">Feed e Story</option>
-            <option value="custom">Customizado</option>
+            <option value="pending">Pendente</option>
+            <option value="waiting_payment">Aguardando Pagamento</option>
+            <option value="in_progress">Em Andamento</option>
+            <option value="awaiting_review">Aguardando Revisão</option>
+            <option value="rejected">Rejeitado</option>
+            <option value="completed">Concluído</option>
+            <option value="canceled">Cancelado</option>
           </select>
-          <span v-if="form.errors.type" class="text-red-500 text-sm mt-2">{{ form.errors.type }}</span>
-        </div>
-
-        <!-- Dimensões -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">
-              Unidade <span class="text-red-500">*</span>
-            </label>
-            <select 
-              v-model="form.unit"
-              class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              required
-            >
-              <option value="pixels">Pixels</option>
-              <option value="inches">Polegadas</option>
-              <option value="millimeters">Milímetros</option>
-              <option value="centimeters">Centímetros</option>
-              <option value="meters">Metros</option>
-            </select>
-            <span v-if="form.errors.unit" class="text-red-500 text-sm mt-2">{{ form.errors.unit }}</span>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">
-              Largura <span class="text-red-500">*</span>
-            </label>
-            <input 
-              v-model="form.width"
-              type="number"
-              step="0.01"
-              placeholder="Ex: 1080"
-              class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              required
-            />
-            <span v-if="form.errors.width" class="text-red-500 text-sm mt-2">{{ form.errors.width }}</span>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-neutral-300 mb-2">
-              Altura <span class="text-red-500">*</span>
-            </label>
-            <input 
-              v-model="form.height"
-              type="number"
-              step="0.01"
-              placeholder="Ex: 1080"
-              class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              required
-            />
-            <span v-if="form.errors.height" class="text-red-500 text-sm mt-2">{{ form.errors.height }}</span>
-          </div>
+          <span v-if="form.errors.status" class="text-red-500 text-sm mt-2">{{ form.errors.status }}</span>
         </div>
 
         <!-- Prioridade -->
@@ -108,20 +54,136 @@
           <span v-if="form.errors.priority" class="text-red-500 text-sm mt-2">{{ form.errors.priority }}</span>
         </div>
 
-        <!-- Tipo de Descrição -->
+        <!-- Título -->
         <div class="mb-6">
           <label class="block text-sm font-medium text-neutral-300 mb-2">
-            Tipo de Descrição <span class="text-red-500">*</span>
+            Título <span class="text-red-500">*</span>
+          </label>
+          <input 
+            v-model="form.title"
+            type="text"
+            placeholder="Ex: Arte para Instagram"
+            class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            required
+          />
+          <span v-if="form.errors.title" class="text-red-500 text-sm mt-2">{{ form.errors.title }}</span>
+        </div>
+
+        <!-- Tipo de Arte -->
+        <div class="mb-6">
+          <label class="block text-sm font-medium text-neutral-300 mb-2">
+            Tipo <span class="text-red-500">*</span>
           </label>
           <select 
-            v-model="form.description_type"
+            v-model="form.type"
             class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
             required
           >
-            <option value="text">Texto</option>
-            <option value="audio">Áudio</option>
+            <option value="feed">Feed</option>
+            <option value="story">Story</option>
+            <option value="feed_story">Feed / Story</option>
+            <option value="custom">Personalizado</option>
           </select>
-          <span v-if="form.errors.description_type" class="text-red-500 text-sm mt-2">{{ form.errors.description_type }}</span>
+          <span v-if="form.errors.type" class="text-red-500 text-sm mt-2">{{ form.errors.type }}</span>
+        </div>
+
+        <!-- Dimensões (apenas para Personalizado) -->
+        <div v-if="form.type === 'custom'" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div>
+            <label class="block text-sm font-medium text-neutral-300 mb-2">
+              Unidade <span class="text-red-500">*</span>
+            </label>
+            <select 
+              v-model="form.unit"
+              class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              required
+            >
+              <option value="">Selecione...</option>
+              <option value="pixels">Pixels</option>
+              <option value="inches">Polegadas</option>
+              <option value="millimeters">Milímetros</option>
+              <option value="centimeters">Centímetros</option>
+              <option value="meters">Metros</option>
+            </select>
+            <span v-if="form.errors.unit" class="text-red-500 text-sm mt-2">{{ form.errors.unit }}</span>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-neutral-300 mb-2">
+              Largura <span class="text-red-500">*</span>
+            </label>
+            <input 
+              v-model="form.width"
+              type="number"
+              placeholder="Ex: 1080"
+              class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              required
+            />
+            <span v-if="form.errors.width" class="text-red-500 text-sm mt-2">{{ form.errors.width }}</span>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-neutral-300 mb-2">
+              Altura <span class="text-red-500">*</span>
+            </label>
+            <input 
+              v-model="form.height"
+              type="number"
+              placeholder="Ex: 1080"
+              class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              required
+            />
+            <span v-if="form.errors.height" class="text-red-500 text-sm mt-2">{{ form.errors.height }}</span>
+          </div>
+        </div>
+
+        <!-- Checkbox Impressão Gráfica (apenas para Personalizado) -->
+        <div v-if="form.type === 'custom'" class="mb-6">
+          <label class="flex items-start gap-3 cursor-pointer">
+            <input 
+              v-model="form.for_graphic_printing"
+              type="checkbox"
+              class="mt-1 w-4 h-4 rounded border-neutral-600 text-blue-600 focus:ring-blue-600 cursor-pointer"
+            />
+            <span class="text-sm text-neutral-300">
+              Esta arte será enviada para uma gráfica? Se sim, marque esta opção. Artes destinadas à impressão gráfica precisam ser desenvolvidas em <span class="font-medium text-blue-400">CMYK</span> — sem essa informação, as cores podem sair diferentes na impressão final.
+            </span>
+          </label>
+        </div>
+
+        <!-- Quantidade de artes (sempre aparece quando personalizado) -->
+        <div v-if="form.type === 'custom'" class="mb-6">
+          <label class="block text-sm font-medium text-neutral-300 mb-2">
+            Quantidade de artes <span class="text-red-500">*</span>
+          </label>
+          <input 
+            v-model="form.art_quantity"
+            type="number"
+            placeholder="Ex: 1"
+            min="1"
+            step="1"
+            class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            required
+          />
+          <span v-if="form.errors.art_quantity" class="text-red-500 text-sm mt-2">{{ form.errors.art_quantity }}</span>
+        </div>
+
+        <!-- Tipo de impressão (aparece quando checkbox está marcado) -->
+        <div v-if="form.type === 'custom' && form.for_graphic_printing" class="mb-6">
+          <label class="block text-sm font-medium text-neutral-300 mb-2">
+            Tipo de impressão <span class="text-red-500">*</span>
+          </label>
+          <select 
+            v-model="form.printing_type"
+            class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            required
+          >
+            <option value="">Selecione...</option>
+            <option v-for="option in printingTypeOptions" :key="option.value" :value="option.value">
+              {{ option.label }}
+            </option>
+          </select>
+          <span v-if="form.errors.printing_type" class="text-red-500 text-sm mt-2">{{ form.errors.printing_type }}</span>
         </div>
 
         <!-- Descrição -->
@@ -129,34 +191,58 @@
           <label class="block text-sm font-medium text-neutral-300 mb-2">
             Descrição
           </label>
-          <textarea 
-            v-model="form.description"
-            placeholder="Descreva os requisitos e detalhes da arte..."
-            rows="5"
-            class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
-          />
+          
+          <!-- Text Input (hidden when has audio) -->
+          <div v-if="!form.description_audio" class="mb-4">
+            <textarea
+              v-model="form.description"
+              placeholder="Descreva os requisitos e detalhes da arte..."
+              class="w-full px-4 py-3 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm placeholder-neutral-500 focus:outline-none focus:border-blue-500 resize-none"
+              rows="4"
+            ></textarea>
+            <p v-if="form.description" class="text-neutral-400 text-xs mt-1">
+              {{ form.description.length }} / 5000 caracteres
+            </p>
+          </div>
+
+          <!-- Audio Preview (if exists) -->
+          <div v-if="form.description_audio || art.audio_file">
+            <div class="flex items-center gap-3 bg-neutral-700 rounded-lg p-3">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" class="w-5 h-5 text-green-500">
+                <path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0-2a8 8 0 100-16 8 8 0 000 16zM9 9.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm6 0a1.5 1.5 0 110 3 1.5 1.5 0 010-3z" />
+              </svg>
+              <div class="flex-1 min-w-0">
+                <p class="text-neutral-100 text-sm">{{ audioFileName }}</p>
+                <p class="text-neutral-400 text-xs">Áudio pronto para envio</p>
+              </div>
+              <button
+                type="button"
+                @click="discardAudio"
+                class="p-2 text-neutral-400 hover:text-neutral-100 transition flex-shrink-0"
+                title="Remover áudio"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
           <span v-if="form.errors.description" class="text-red-500 text-sm mt-2">{{ form.errors.description }}</span>
         </div>
 
-        <!-- Status -->
-        <div class="mb-6">
+        <!-- Legenda de Postagem -->
+        <div v-if="form.type === 'feed' || form.type === 'feed_story'" class="mb-6">
           <label class="block text-sm font-medium text-neutral-300 mb-2">
-            Status <span class="text-red-500">*</span>
+            Legenda de Postagem
           </label>
-          <select 
-            v-model="form.status"
+          <textarea 
+            v-model="form.feed_description"
+            placeholder="Descreva a legenda que será usada na postagem..."
+            rows="3"
             class="w-full px-4 py-2 rounded bg-neutral-700 text-neutral-100 border border-neutral-600 focus:outline-none focus:ring-2 focus:ring-blue-600"
-            required
-          >
-            <option value="pending">Pendente</option>
-            <option value="waiting_payment">Pendente</option>
-            <option value="in_progress">Em Andamento</option>
-            <option value="awaiting_review">Aguardando Revisão</option>
-            <option value="rejected">Rejeitado</option>
-            <option value="completed">Concluído</option>
-            <option value="canceled">Cancelado</option>
-          </select>
-          <span v-if="form.errors.status" class="text-red-500 text-sm mt-2">{{ form.errors.status }}</span>
+          />
+          <span v-if="form.errors.feed_description" class="text-red-500 text-sm mt-2">{{ form.errors.feed_description }}</span>
         </div>
 
         <!-- Arquivo de Referência -->
@@ -245,7 +331,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 
@@ -255,39 +341,65 @@ const props = defineProps<{
 
 const referenceFiles = ref<File[]>([])
 
+const audioFileName = computed(() => {
+  if (props.art.audio_file) {
+    return props.art.audio_file.split('/').pop() || 'áudio.webm'
+  }
+  return 'áudio.webm'
+})
+
 const form = useForm({
   title: props.art.title,
   type: props.art.type,
-  unit: props.art.unit,
-  width: props.art.width,
-  height: props.art.height,
+  unit: props.art.unit || null,
+  width: props.art.width || '',
+  height: props.art.height || '',
   priority: props.art.priority,
-  description_type: props.art.description_type,
-  description: props.art.description,
+  description_type: props.art.description_type || 'text',
+  description: props.art.description || '',
   status: props.art.status,
   reference_files: [] as File[],
+  feed_description: props.art.description_feed || '',
+  for_graphic_printing: props.art.for_graphic_printing || false,
+  art_quantity: props.art.art_quantity || '',
+  printing_type: props.art.printing_type || '',
+  description_audio: null as Blob | null,
+})
+
+const printingTypeOptions = computed(() => {
+  const quantity = parseInt(form.art_quantity || '0')
+  
+  if (quantity === 2) {
+    return [
+      { value: '4x4', label: '4x4 — Frente e verso colorido' },
+      { value: '4x1', label: '4x1 — Frente colorida / Verso preto e branco' },
+      { value: '4x0', label: '4x0 — Frente colorida / Verso sem impressão' },
+      { value: '1x1', label: '1x1 — Frente e verso preto e branco' },
+    ]
+  } else {
+    return [
+      { value: '4', label: 'Colorido' },
+      { value: '1', label: 'Preto e branco' },
+    ]
+  }
 })
 
 const handleFileUpload = (event: any) => {
   const files = event.target.files
   if (files) {
-    // Verificar limite de 10 arquivos
     if (referenceFiles.value.length + files.length > 10) {
       alert('Máximo de 10 imagens permitidas.')
       return
     }
 
-    // Adicionar novos arquivos
     for (let i = 0; i < files.length; i++) {
       const file = files[i]
       
-      // Verificar se é imagem
       if (!file.type.startsWith('image/')) {
         alert(`${file.name} não é uma imagem válida.`)
         continue
       }
       
-      // Verificar tamanho (50MB por arquivo)
       const maxSize = 50 * 1024 * 1024
       if (file.size > maxSize) {
         alert(`${file.name} excede o tamanho máximo de 50MB.`)
@@ -311,12 +423,22 @@ const clearAllReferenceFiles = () => {
   form.reference_files = []
 }
 
-const getFileName = (path: string) => {
-  return path.split('/').pop() || 'Arquivo'
+const discardAudio = () => {
+  form.description_audio = null
+  if (form.description_type === 'audio') {
+    form.description_type = 'text'
+    form.description = ''
+  }
 }
+
+// Watch para resetar printing_type quando quantidade muda
+watch(() => form.art_quantity, () => {
+  form.printing_type = ''
+})
 
 const submit = () => {
   form.patch(`/admin/arts/${props.art.service_id}`, {
+    forceFormData: true,
     onSuccess: () => {
       referenceFiles.value = []
     },
