@@ -97,6 +97,17 @@
             <option value="high">Alta</option>
             <option value="urgent">Urgente</option>
           </select>
+
+          <select 
+            v-model="filters.type"
+            class="px-3 py-2 pr-8 rounded bg-neutral-800 text-neutral-100 border border-neutral-700 min-w-[140px] flex-1 sm:flex-none"
+            style="background: #262626; color: #818081; border-color: #3a3a3a;"
+            @change="search"
+          >
+            <option value="">Todos os serviços</option>
+            <option value="logo">Logotipo</option>
+            <option value="art">Arte</option>
+          </select>
         </div>
       </div>
 
@@ -249,6 +260,7 @@ const filters = ref({
   ...props.filters,
   status: props.filters?.status || '',
   priority: props.filters?.priority || '',
+  type: props.filters?.type || '',
 })
 
 // Watch for props changes
@@ -300,6 +312,10 @@ const search = () => {
       query.priority = String(f.priority).trim()
     }
 
+    if (f.type && String(f.type).trim() !== '') {
+      query.type = String(f.type).trim()
+    }
+
     router.get(`/colab/services`, { ...query, page: 1 }, {
       preserveState: false,
       preserveScroll: true,
@@ -327,6 +343,10 @@ const changePage = (pageNum: number) => {
     
     if (f.priority && String(f.priority).trim() !== '') {
       query.priority = String(f.priority).trim()
+    }
+
+    if (f.type && String(f.type).trim() !== '') {
+      query.type = String(f.type).trim()
     }
 
     router.get(`/colab/services`, { ...query, page: pageNum }, {

@@ -5,13 +5,14 @@ namespace App\Http\Controllers\Collaborator;
 use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Models\ServiceLogo;
+use App\Models\ServiceArt;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class ServiceController extends Controller
 {
     /**
-     * Display a listing of services for the collaborator
+     * Display a listing of services for the collaborator (logos + arts)
      */
     public function index(Request $request)
     {
@@ -21,12 +22,10 @@ class ServiceController extends Controller
             $search = $request->get('q', '');
             $statusFilter = $request->get('status', '');
             $priorityFilter = $request->get('priority', '');
+            $typeFilter = $request->get('type', ''); // logo, art, or empty for both
 
-            // Base query: Get services where:
-            // 1. The collaborator is assigned (collaborator_id matches user)
-            // OR
-            // 2. No collaborator is assigned (status doesn't matter)
-            $query = ServiceLogo::with([
+            // Build logos query
+            $logosQuery = ServiceLogo::with([
                 'service.company',
                 'service.collaborator',
                 'service.creator'
@@ -38,12 +37,42 @@ class ServiceController extends Controller
                             ->orWhereNull('collaborator_id');
                     });
             })
-            // Designers don't see waiting_payment or canceled statuses
             ->whereNotIn('status', ['waiting_payment', 'canceled']);
 
-            // Apply search filter
+            // Build arts query
+            $artsQuery = ServiceArt::with([
+                'service.company',
+                'service.collaborator',
+                'service.creator'
+            ])
+            ->whereHas('service', function ($subQuery) use ($userId) {
+                $subQuery->where('type', 'art')
+                    ->where(function ($query) use ($userId) {
+                        $query->where('collaborator_id', $userId)
+                            ->orWhereNull('collaborator_id');
+                    });
+            })
+            ->whereNotIn('status', ['waiting_payment', 'canceled']);
+
+            // Apply type filter
+            $shouldIncludeLogos = empty($typeFilter) || $typeFilter === 'logo';
+            $shouldIncludeArts = empty($typeFilter) || $typeFilter === 'art';
+
+            // Apply search filter to logos
             if ($search) {
-                $query->where(function ($q) use ($search) {
+                $logosQuery->where(function ($q) use ($search) {
+                    $q->whereHas('service.company', function ($sq) use ($search) {
+                        $sq->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('service.collaborator', function ($sq) use ($search) {
+                        $sq->where('name', 'like', "%{$search}%");
+                    });
+                });
+            }
+
+            // Apply search filter to arts
+            if ($search) {
+                $artsQuery->where(function ($q) use ($search) {
                     $q->whereHas('service.company', function ($sq) use ($search) {
                         $sq->where('name', 'like', "%{$search}%");
                     })
@@ -55,51 +84,79 @@ class ServiceController extends Controller
 
             // Apply status filter
             if ($statusFilter) {
-                $query->where('status', $statusFilter);
+                $logosQuery->where('status', $statusFilter);
+                $artsQuery->where('status', $statusFilter);
             }
 
             // Apply priority filter
             if ($priorityFilter) {
-                $query->whereHas('service', function ($q) use ($priorityFilter) {
+                $logosQuery->whereHas('service', function ($q) use ($priorityFilter) {
                     $q->where('priority', $priorityFilter);
                 });
+                $artsQuery->where('priority', $priorityFilter);
             }
 
-            // Calculate statistics before paginating
-            $allLogos = (clone $query)->get();
+            // Get all logos and arts for statistics
+            $allLogos = $shouldIncludeLogos ? (clone $logosQuery)->get() : collect();
+            $allArts = $shouldIncludeArts ? (clone $artsQuery)->get() : collect();
+            $allItems = $allLogos->merge($allArts);
+
             $statistics = [
-                'total' => $allLogos->count(),
-                'pending' => $allLogos->filter(fn($l) => $l->status == 'pending')->count(),
-                'in_progress' => $allLogos->filter(fn($l) => $l->status == 'in_progress')->count(),
-                'awaiting_review' => $allLogos->filter(fn($l) => $l->status == 'awaiting_review')->count(),
-                'rejected' => $allLogos->filter(fn($l) => $l->status == 'rejected')->count(),
-                'completed' => $allLogos->filter(fn($l) => $l->status == 'completed')->count(),
+                'total' => $allItems->count(),
+                'pending' => $allItems->filter(fn($l) => $l->status == 'pending')->count(),
+                'in_progress' => $allItems->filter(fn($l) => $l->status == 'in_progress')->count(),
+                'awaiting_review' => $allItems->filter(fn($l) => $l->status == 'awaiting_review')->count(),
+                'rejected' => $allItems->filter(fn($l) => $l->status == 'rejected')->count(),
+                'completed' => $allItems->filter(fn($l) => $l->status == 'completed')->count(),
             ];
 
-            // Ordenar por status (ordem customizada) e depois por prioridade
-            // Ordem de status: rejected → in_progress → pending → awaiting_review → completed
-            // (waiting_payment e canceled não são mostrados para designers)
-            $query->orderByRaw("
-                CASE 
-                    WHEN status = 'rejected' THEN 1
-                    WHEN status = 'in_progress' THEN 2
-                    WHEN status = 'pending' THEN 3
-                    WHEN status = 'awaiting_review' THEN 4
-                    WHEN status = 'completed' THEN 5
-                    ELSE 6
-                END ASC,
-                CASE
-                    WHEN priority = 'urgent' THEN 1
-                    WHEN priority = 'high' THEN 2
-                    WHEN priority = 'medium' THEN 3
-                    WHEN priority = 'low' THEN 4
-                    ELSE 5
-                END ASC,
-                service_logos.created_at DESC
-            ");
+            // Get paginated results
+            $logos = $shouldIncludeLogos ? $logosQuery->get() : collect();
+            $arts = $shouldIncludeArts ? $artsQuery->get() : collect();
+            
+            // Merge results
+            $merged = $logos->merge($arts);
 
-            // Paginate
-            $services = $query->paginate($perPage)->appends($request->all());
+            // Sort by status order, then priority, then created_at
+            $sorted = $merged->sort(function ($a, $b) {
+                $statusOrder = ['rejected' => 1, 'in_progress' => 2, 'pending' => 3, 'awaiting_review' => 4, 'completed' => 5];
+                $priorityOrder = ['urgent' => 1, 'high' => 2, 'medium' => 3, 'low' => 4];
+
+                $statusA = $statusOrder[$a->status] ?? 6;
+                $statusB = $statusOrder[$b->status] ?? 6;
+
+                if ($statusA !== $statusB) {
+                    return $statusA <=> $statusB;
+                }
+
+                $priorityA = $priorityOrder[$a->priority] ?? 5;
+                $priorityB = $priorityOrder[$b->priority] ?? 5;
+
+                if ($priorityA !== $priorityB) {
+                    return $priorityA <=> $priorityB;
+                }
+
+                return $b->created_at <=> $a->created_at;
+            });
+
+            // Manual pagination
+            $total = $sorted->count();
+            $page = $request->get('page', 1);
+            $offset = ($page - 1) * $perPage;
+            $items = $sorted->slice($offset, $perPage)->values();
+            $lastPage = ceil($total / $perPage);
+
+            // Create pagination object
+            $services = new \Illuminate\Pagination\Paginator(
+                $items,
+                $perPage,
+                $page,
+                [
+                    'path' => $request->url(),
+                    'query' => $request->query(),
+                ]
+            );
+            $services->setPageName('page');
 
             return Inertia::render('collaborator/services/Index', [
                 'services' => $services,
@@ -108,6 +165,7 @@ class ServiceController extends Controller
                     'q' => $search,
                     'status' => $statusFilter,
                     'priority' => $priorityFilter,
+                    'type' => $typeFilter,
                 ],
                 'statistics' => $statistics,
             ]);
