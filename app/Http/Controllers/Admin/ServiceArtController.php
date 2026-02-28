@@ -353,7 +353,7 @@ class ServiceArtController extends Controller
             ]);
 
             // Get art details from service_arts table
-            $artDetails = $service->artDetails->first();
+            $artDetails = $service->artDetails;
 
             // Load relationships on artDetails
             if ($artDetails) {
@@ -362,6 +362,8 @@ class ServiceArtController extends Controller
                     'service.collaborator',
                     'service.creator'
                 ]);
+                // Ensure service_id is included
+                $artDetails->service_id = $service->id;
             }
 
             // Merge art details into service
@@ -449,6 +451,9 @@ class ServiceArtController extends Controller
                 'priority' => $service->priority ?? 'medium',
             ]);
         }
+        
+        // Ensure service_id is set on artDetails
+        $service->artDetails->service_id = $service->id;
         
         $companies = Company::select('id', 'name')->orderBy('name')->get();
         $collaborators = User::whereIn('role', array_merge(['admin'], User::COLLABORATOR_ROLES))
@@ -543,48 +548,69 @@ class ServiceArtController extends Controller
                 ]);
             }
 
-            // Update art details
-            $updateData = [
-                'title' => $request->input('title') ?? $artDetails->title,
-                'description' => $request->input('description') ?? $artDetails->description,
-                'description_feed' => $request->input('feed_description') ?? $artDetails->description_feed,
-                'description_type' => $request->input('description_type') ?? $artDetails->description_type,
-                'type' => $request->input('type') ?? $artDetails->type,
-            ];
+            // Build update data with only the fields that were actually sent
+            $updateData = [];
+            
+            // Add fields if they were explicitly sent
+            if ($request->has('title')) $updateData['title'] = $request->input('title');
+            if ($request->has('description')) $updateData['description'] = $request->input('description');
+            if ($request->has('feed_description')) $updateData['description_feed'] = $request->input('feed_description');
+            if ($request->has('description_type')) $updateData['description_type'] = $request->input('description_type');
+            if ($request->has('priority')) $updateData['priority'] = $request->input('priority');
+            if ($request->has('type')) $updateData['type'] = $request->input('type');
 
-            // Verificar se é tipo custom ou não
-            $currentType = $request->input('type') ?? $artDetails->type;
-            if ($currentType === 'custom') {
-                // Para custom, manter os campos de unidade e dimensões
-                $updateData['unit'] = $request->input('unit') ?? $artDetails->unit;
-                $updateData['width'] = $request->input('width') ?? $artDetails->width;
-                $updateData['height'] = $request->input('height') ?? $artDetails->height;
-                $updateData['art_quantity'] = $request->input('art_quantity') ?? $artDetails->art_quantity;
-                $updateData['for_graphic_printing'] = $request->has('for_graphic_printing') ? (bool) $request->for_graphic_printing : $artDetails->for_graphic_printing;
-                if ($updateData['for_graphic_printing']) {
-                    $updateData['printing_type'] = $request->input('printing_type') ?? $artDetails->printing_type;
+            // Handle type-specific fields
+            if ($request->has('type')) {
+                $newType = $request->input('type');
+                if ($newType === 'custom') {
+                    // Add custom fields only if type changed to custom
+                    if ($request->has('unit')) $updateData['unit'] = $request->input('unit');
+                    if ($request->has('width')) $updateData['width'] = $request->input('width');
+                    if ($request->has('height')) $updateData['height'] = $request->input('height');
+                    if ($request->has('art_quantity')) $updateData['art_quantity'] = $request->input('art_quantity');
+                    if ($request->has('for_graphic_printing')) $updateData['for_graphic_printing'] = (bool) $request->input('for_graphic_printing');
+                    if ($request->has('printing_type') && $updateData['for_graphic_printing'] ?? $artDetails->for_graphic_printing) {
+                        $updateData['printing_type'] = $request->input('printing_type');
+                    } else {
+                        $updateData['printing_type'] = null;
+                    }
                 } else {
+                    // Reset custom fields if changing away from custom
+                    $updateData['unit'] = null;
+                    $updateData['width'] = null;
+                    $updateData['height'] = null;
+                    $updateData['art_quantity'] = null;
+                    $updateData['for_graphic_printing'] = false;
                     $updateData['printing_type'] = null;
                 }
-            } else {
-                // Para outros tipos, resetar para null/false
-                $updateData['unit'] = null;
-                $updateData['width'] = null;
-                $updateData['height'] = null;
-                $updateData['art_quantity'] = null;
-                $updateData['for_graphic_printing'] = false;
-                $updateData['printing_type'] = null;
-                $updateData['template_file'] = null;
+            } elseif ($request->has('unit') || $request->has('width') || $request->has('height') || 
+                      $request->has('art_quantity') || $request->has('for_graphic_printing') || $request->has('printing_type')) {
+                // Only update custom fields if current type is custom
+                if (($request->input('type') ?? $artDetails->type) === 'custom') {
+                    if ($request->has('unit')) $updateData['unit'] = $request->input('unit');
+                    if ($request->has('width')) $updateData['width'] = $request->input('width');
+                    if ($request->has('height')) $updateData['height'] = $request->input('height');
+                    if ($request->has('art_quantity')) $updateData['art_quantity'] = $request->input('art_quantity');
+                    if ($request->has('for_graphic_printing')) {
+                        $updateData['for_graphic_printing'] = (bool) $request->input('for_graphic_printing');
+                        if (!$updateData['for_graphic_printing']) {
+                            $updateData['printing_type'] = null;
+                        } elseif ($request->has('printing_type')) {
+                            $updateData['printing_type'] = $request->input('printing_type');
+                        }
+                    }
+                    if ($request->has('printing_type')) $updateData['printing_type'] = $request->input('printing_type');
+                }
             }
 
-            // Include status in update data if provided
+            // Handle status update
             if ($request->input('status')) {
                 $updateData['status'] = $request->input('status');
             }
 
-            // Handle reference file uploads (up to 10)
+            // Handle reference file uploads (only if files are provided)
             if ($request->hasFile('reference_files')) {
-                // Parse existing reference files
+                // Parse existing reference files to maintain them
                 $existingFiles = [];
                 try {
                     $parsed = json_decode($artDetails->reference_file, true);
@@ -593,7 +619,7 @@ class ServiceArtController extends Controller
                     $existingFiles = [];
                 }
                 
-                // Add new files
+                // Add new files if provided
                 $files = $request->file('reference_files');
                 if (!is_array($files)) {
                     $files = [$files];
@@ -604,21 +630,36 @@ class ServiceArtController extends Controller
                     $existingFiles[] = $path;
                 }
                 
-                // Limit to 10 files
+                // Limit to 10 files and serialize
                 $existingFiles = array_slice($existingFiles, 0, 10);
-                
-                // Serialize reference files to JSON
                 $updateData['reference_file'] = !empty($existingFiles) ? json_encode($existingFiles) : null;
             }
 
-            // Update art details
-            $artDetails->update($updateData);
-            \Log::info('ServiceArtController@update - Art details updated', [
-                'art_id' => $artDetails->id,
-                'service_id' => $artDetails->service_id,
-                'status' => $artDetails->fresh()->status,
-                'updated_fields' => array_keys($updateData),
-            ]);
+            // Handle audio file (only if audio is provided or clear_audio is requested)
+            if ($request->hasFile('description_audio')) {
+                try {
+                    $file = $request->file('description_audio');
+                    $audioFilePath = $file->store("description_audio_art/{$service->id}", 'public');
+                    $updateData['audio_file'] = $audioFilePath;
+                } catch (\Throwable $e) {
+                    \Log::error('Error saving audio file in update', [
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            } elseif ($request->input('clear_audio')) {
+                // Clear audio if explicitly requested
+                $updateData['audio_file'] = null;
+            }
+
+            // Only update if there are changes
+            if (!empty($updateData)) {
+                $artDetails->update($updateData);
+                \Log::info('ServiceArtController@update - Art details updated', [
+                    'art_id' => $artDetails->id,
+                    'service_id' => $artDetails->service_id,
+                    'updated_fields' => array_keys($updateData),
+                ]);
+            }
 
             // If collaborator is being assigned
             if ($request->collaborator_id) {
