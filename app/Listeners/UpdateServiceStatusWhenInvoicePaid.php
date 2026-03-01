@@ -59,6 +59,11 @@ class UpdateServiceStatusWhenInvoicePaid
                 $service->logoDetails()->update(['status' => 'pending']);
             }
 
+            // Atualizar status do service_art também, se existir
+            if ($service->artDetails) {
+                $service->artDetails()->update(['status' => 'pending']);
+            }
+
             // Log activity
             $service->logActivity('service_status_updated_by_invoice_payment', [
                 'invoice_id' => $invoice->id,
