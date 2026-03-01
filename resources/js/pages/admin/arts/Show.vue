@@ -267,8 +267,6 @@
 
           <!-- Card: Informações Técnicas -->
           <div class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Informações Técnicas</h3>
-
             <div class="space-y-3">
               <div>
                 <p class="text-neutral-400 text-xs font-medium uppercase">ID</p>
@@ -344,6 +342,20 @@
                 <p class="text-neutral-100 font-medium text-sm">{{ formatDateTime(art.service.completed_at) }}</p>
               </div>
             </div>
+          </div>
+
+          <!-- Card: Download do Projeto (se existir arquivo de design) -->
+          <div v-if="props.projectFile" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Arquivo do Projeto</h3>
+            <button
+              @click="downloadProjectFile"
+              class="w-full flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded text-sm transition"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+              Download Projeto
+            </button>
           </div>
 
           <!-- Card: Empresa -->
@@ -721,6 +733,12 @@ const props = defineProps<{
     paths: string[]
     created_at: string
   }>
+  projectFile?: {
+    id: number
+    path: string
+    created_at: string
+    filename: string
+  } | null
 }>()
 
 const isActionMenuOpen = ref(false)
@@ -957,6 +975,22 @@ const previousSubmittedSlide = () => {
   if (carouselSubmittedIndex.value > 0) {
     carouselSubmittedIndex.value--
   }
+}
+
+const downloadProjectFile = () => {
+  if (!props.projectFile) return
+  
+  const link = document.createElement('a')
+  link.href = `/storage/${props.projectFile.path}`
+  link.download = props.projectFile.filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  
+  toast.success('Download iniciado!', {
+    position: 'top-right',
+    timeout: 2000,
+  })
 }
 
 const copyFeedCaption = () => {
