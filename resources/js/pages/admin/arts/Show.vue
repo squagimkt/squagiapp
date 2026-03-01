@@ -333,7 +333,7 @@
                 <p class="text-neutral-400 text-xs font-medium uppercase">Atualizado em</p>
                 <p class="text-neutral-100 font-medium text-sm">{{ formatDateTime(art.updated_at) }}</p>
               </div>
-              <div v-if="art.service?.term">
+              <div v-if="art.service?.term && art.status !== 'completed'">
                 <p class="text-neutral-400 text-xs font-medium uppercase">Prazo</p>
                 <p :class="['font-medium text-sm mt-1', getTermClass(art.service.term)]">
                   {{ formatDate(art.service.term) }}
