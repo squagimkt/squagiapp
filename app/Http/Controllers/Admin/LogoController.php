@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\User;
 use App\Http\Requests\StoreServiceLogoRequest;
 use App\Services\StorageManager;
+use App\Services\ColabPaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -675,6 +676,34 @@ class LogoController extends Controller
                     'replace_company_logos' => $request->boolean('replace_company_logos'),
                     'completed_at' => $service->completed_at,
                 ]);
+
+                // Create collaborator payment if collaborator is assigned
+                if ($service->collaborator_id) {
+                    try {
+                        $paymentService = new ColabPaymentService();
+                        $serviceType = 'logo_' . ($logoDetails->type ?? 'development');
+                        $payment = $paymentService->createPayment(
+                            $service->collaborator_id,
+                            $service->id,
+                            $serviceType
+                        );
+                        
+                        if ($payment) {
+                            \Log::info('ColabPayment created for logo service', [
+                                'service_id' => $service->id,
+                                'user_id' => $service->collaborator_id,
+                                'payment_id' => $payment->id,
+                                'service_type' => $serviceType,
+                            ]);
+                        }
+                    } catch (\Throwable $e) {
+                        \Log::error('Error creating colab payment for logo', [
+                            'service_id' => $service->id,
+                            'user_id' => $service->collaborator_id,
+                            'error' => $e->getMessage(),
+                        ]);
+                    }
+                }
             }
 
             // Return JSON for AJAX requests, redirect for normal requests

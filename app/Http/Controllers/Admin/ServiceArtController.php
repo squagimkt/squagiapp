@@ -9,6 +9,7 @@ use App\Models\ServiceArtModel;
 use App\Models\Company;
 use App\Models\User;
 use App\Services\StorageManager;
+use App\Services\ColabPaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -796,6 +797,35 @@ class ServiceArtController extends Controller
                     'company_id' => $service->company_id,
                     'completed_at' => $service->completed_at,
                 ]);
+
+                // Create collaborator payment if collaborator is assigned
+                if ($service->collaborator_id) {
+                    try {
+                        $paymentService = new ColabPaymentService();
+                        $artDetails = $service->artDetails;
+                        $serviceType = 'art_' . ($artDetails->type ?? 'feed');
+                        $payment = $paymentService->createPayment(
+                            $service->collaborator_id,
+                            $service->id,
+                            $serviceType
+                        );
+                        
+                        if ($payment) {
+                            \Log::info('ColabPayment created for art service', [
+                                'service_id' => $service->id,
+                                'user_id' => $service->collaborator_id,
+                                'payment_id' => $payment->id,
+                                'service_type' => $serviceType,
+                            ]);
+                        }
+                    } catch (\Throwable $e) {
+                        \Log::error('Error creating colab payment for art', [
+                            'service_id' => $service->id,
+                            'user_id' => $service->collaborator_id,
+                            'error' => $e->getMessage(),
+                        ]);
+                    }
+                }
             }
 
             // Return redirect to show page with flash message
