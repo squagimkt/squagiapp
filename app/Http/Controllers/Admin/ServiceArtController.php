@@ -403,7 +403,10 @@ class ServiceArtController extends Controller
 
             // Load submitted art files (type_file = 'imag') for display
             $artFilesSubmitted = [];
+            $projectFile = null; // File for download (type_file = 'file')
+            
             if ($artDetails) {
+                // Get image files (type_file = 'imag')
                 $artFilesSubmitted = \App\Models\ServiceArtFile::where('service_art_id', $artDetails->id)
                     ->where('type_file', 'imag')
                     ->orderBy('created_at', 'desc')
@@ -430,6 +433,21 @@ class ServiceArtController extends Controller
                         ];
                     })
                     ->toArray();
+                
+                // Get project/design file (type_file = 'file') - most recent
+                $designFile = \App\Models\ServiceArtFile::where('service_art_id', $artDetails->id)
+                    ->where('type_file', 'file')
+                    ->orderBy('created_at', 'desc')
+                    ->first();
+                
+                if ($designFile) {
+                    $projectFile = [
+                        'id' => $designFile->id,
+                        'path' => $designFile->file,
+                        'created_at' => $designFile->created_at,
+                        'filename' => basename($designFile->file),
+                    ];
+                }
             }
 
             return Inertia::render('admin/arts/Show', [
@@ -461,6 +479,7 @@ class ServiceArtController extends Controller
                     'urgent' => 'Urgente',
                 ],
                 'artFilesSubmitted' => $artFilesSubmitted,
+                'projectFile' => $projectFile,
                 'artStatuses' => [
                     'pending' => 'Pendente',
                     'in_progress' => 'Em Andamento',

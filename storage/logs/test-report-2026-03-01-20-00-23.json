@@ -1,0 +1,232 @@
+{
+    "inicio": "2026-03-01 20:00:22",
+    "fim": "2026-03-01 20:00:23",
+    "total_testes": 20,
+    "passou": 0,
+    "falhou": 20,
+    "taxa_sucesso": 0,
+    "testes_executados": [
+        {
+            "nome": "Criar Admin",
+            "status": "FALHOU",
+            "erro": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'name' in 'field list' (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `users` (`first_name`, `last_name`, `email`, `phone`, `password`, `role`, `status`, `name`, `updated_at`, `created_at`) values (Constância, Rezende, admin-test-69a4c506d0688@test.com, +5568674320576, $2y$12$HnavGV0Qwh81T7xhR.nTsOF2uJY1gc1liC4LIHqswnFe18lJ6QLsq, admin, 1, Admin Teste, 2026-03-01 20:00:23, 2026-03-01 20:00:23))",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Criar Colaborador",
+            "status": "FALHOU",
+            "erro": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'name' in 'field list' (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `users` (`first_name`, `last_name`, `email`, `phone`, `password`, `role`, `status`, `name`, `updated_at`, `created_at`) values (Mirella, Furtado, collab-test-69a4c50726673@test.com, +5584835552107, $2y$12$HnavGV0Qwh81T7xhR.nTsOF2uJY1gc1liC4LIHqswnFe18lJ6QLsq, collaborator, 1, Colaborador Teste, 2026-03-01 20:00:23, 2026-03-01 20:00:23))",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Criar Empresa",
+            "status": "FALHOU",
+            "erro": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'cnpj' in 'field list' (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `companies` (`name`, `document`, `email`, `phone`, `website`, `niche`, `country`, `state`, `city`, `status`, `cnpj`, `updated_at`, `created_at`) values (Empresa Teste 69a4c507273f2, 75.662.223\/6362-52, empresa-test-69a4c507273f3@test.com, (68) 98341-9521, http:\/\/www.chaves.net\/, alias, BR, SP, Porto Joaquim, 1, 12345678000190, 2026-03-01 20:00:23, 2026-03-01 20:00:23))",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Editar Empresa",
+            "status": "FALHOU",
+            "erro": "Empresa não foi criada",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Visualizar Empresa",
+            "status": "FALHOU",
+            "erro": "Empresa não foi criada",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Criar Lead",
+            "status": "FALHOU",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Editar Lead",
+            "status": "FALHOU",
+            "erro": "Lead não foi criado",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Criar Serviço",
+            "status": "FALHOU",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Criar Arte do Serviço",
+            "status": "FALHOU",
+            "erro": "Serviço não foi criado",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Editar Arte",
+            "status": "FALHOU",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Visualizar Arte",
+            "status": "FALHOU",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Criar Orçamento",
+            "status": "FALHOU",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Editar Orçamento",
+            "status": "FALHOU",
+            "erro": "Orçamento não foi criado",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Criar Pagamento Colaborador",
+            "status": "FALHOU",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Editar Pagamento Colaborador",
+            "status": "FALHOU",
+            "erro": "SQLSTATE[01000]: Warning: 1265 Data truncated for column 'status' at row 1 (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: update `colab_payments` set `value` = 600, `status` = approved, `colab_payments`.`updated_at` = 2026-03-01 20:00:23 where `id` = 7)",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Deletar Arte",
+            "status": "FALHOU",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Deletar Serviço",
+            "status": "FALHOU",
+            "erro": "Serviço não foi criado",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Deletar Orçamento",
+            "status": "FALHOU",
+            "erro": "Orçamento não foi criado",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Deletar Lead",
+            "status": "FALHOU",
+            "erro": "Lead não foi criado",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "nome": "Deletar Empresa",
+            "status": "FALHOU",
+            "erro": "Empresa não foi criada",
+            "timestamp": "2026-03-01 20:00:23"
+        }
+    ],
+    "erros": [
+        {
+            "teste": "Criar Admin",
+            "erro": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'name' in 'field list' (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `users` (`first_name`, `last_name`, `email`, `phone`, `password`, `role`, `status`, `name`, `updated_at`, `created_at`) values (Constância, Rezende, admin-test-69a4c506d0688@test.com, +5568674320576, $2y$12$HnavGV0Qwh81T7xhR.nTsOF2uJY1gc1liC4LIHqswnFe18lJ6QLsq, admin, 1, Admin Teste, 2026-03-01 20:00:23, 2026-03-01 20:00:23))",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Criar Colaborador",
+            "erro": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'name' in 'field list' (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `users` (`first_name`, `last_name`, `email`, `phone`, `password`, `role`, `status`, `name`, `updated_at`, `created_at`) values (Mirella, Furtado, collab-test-69a4c50726673@test.com, +5584835552107, $2y$12$HnavGV0Qwh81T7xhR.nTsOF2uJY1gc1liC4LIHqswnFe18lJ6QLsq, collaborator, 1, Colaborador Teste, 2026-03-01 20:00:23, 2026-03-01 20:00:23))",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Criar Empresa",
+            "erro": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'cnpj' in 'field list' (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `companies` (`name`, `document`, `email`, `phone`, `website`, `niche`, `country`, `state`, `city`, `status`, `cnpj`, `updated_at`, `created_at`) values (Empresa Teste 69a4c507273f2, 75.662.223\/6362-52, empresa-test-69a4c507273f3@test.com, (68) 98341-9521, http:\/\/www.chaves.net\/, alias, BR, SP, Porto Joaquim, 1, 12345678000190, 2026-03-01 20:00:23, 2026-03-01 20:00:23))",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Editar Empresa",
+            "erro": "Empresa não foi criada",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Visualizar Empresa",
+            "erro": "Empresa não foi criada",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Criar Lead",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Editar Lead",
+            "erro": "Lead não foi criado",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Criar Serviço",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Criar Arte do Serviço",
+            "erro": "Serviço não foi criado",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Editar Arte",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Visualizar Arte",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Criar Orçamento",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Editar Orçamento",
+            "erro": "Orçamento não foi criado",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Criar Pagamento Colaborador",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Editar Pagamento Colaborador",
+            "erro": "SQLSTATE[01000]: Warning: 1265 Data truncated for column 'status' at row 1 (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: update `colab_payments` set `value` = 600, `status` = approved, `colab_payments`.`updated_at` = 2026-03-01 20:00:23 where `id` = 7)",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Deletar Arte",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Deletar Serviço",
+            "erro": "Serviço não foi criado",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Deletar Orçamento",
+            "erro": "Orçamento não foi criado",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Deletar Lead",
+            "erro": "Lead não foi criado",
+            "timestamp": "2026-03-01 20:00:23"
+        },
+        {
+            "teste": "Deletar Empresa",
+            "erro": "Empresa não foi criada",
+            "timestamp": "2026-03-01 20:00:23"
+        }
+    ]
+}
