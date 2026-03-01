@@ -1329,3 +1329,128 @@ Did you mean one of these?
 [2026-03-01 14:58:59] production.INFO: Files copied to company logo directory {"service_id":3,"company_id":1,"files_copied":{"HhrvBJtUgirnFx65Gz8dErEpiOtvU4JrIcS0evwF.png":"logotipo/1/HhrvBJtUgirnFx65Gz8dErEpiOtvU4JrIcS0evwF.png","aEg0dLFRRHCaDGP69irolvuuC4Tlhrqx9PmsFJcG.png":"logotipo/1/aEg0dLFRRHCaDGP69irolvuuC4Tlhrqx9PmsFJcG.png","9I1asrlFert9Do5LjjEVqx9G4xRZSrWiYDJocyAv.png":"logotipo/1/9I1asrlFert9Do5LjjEVqx9G4xRZSrWiYDJocyAv.png","5bgJYyO14suI6kK07WQvKv2JGPFdktggAlvT505x.png":"logotipo/1/5bgJYyO14suI6kK07WQvKv2JGPFdktggAlvT505x.png","SR7MBSTb72FBtAzzfIs8by2quK7AvM1Se9V6Wm41.pdf":"logotipo/1/SR7MBSTb72FBtAzzfIs8by2quK7AvM1Se9V6Wm41.pdf","XqzdTJsFbGWaEDKTZxt5e8H9rIMCmrS5JO7WFjBh.pdf":"logotipo/1/XqzdTJsFbGWaEDKTZxt5e8H9rIMCmrS5JO7WFjBh.pdf","PmkodSqlCbpJ2oWRgO6BnRHFNnizN0527XJkxhU7.psd":"logotipo/1/PmkodSqlCbpJ2oWRgO6BnRHFNnizN0527XJkxhU7.psd"}} 
 [2026-03-01 14:58:59] production.INFO: Company logo files copied and company_logotipos updated {"service_id":3,"company_id":1,"files_copied":7,"company_logo_updates":{"favicon":"logotipo/1/HhrvBJtUgirnFx65Gz8dErEpiOtvU4JrIcS0evwF.png","colored":"logotipo/1/aEg0dLFRRHCaDGP69irolvuuC4Tlhrqx9PmsFJcG.png","white":"logotipo/1/9I1asrlFert9Do5LjjEVqx9G4xRZSrWiYDJocyAv.png","black_white":"logotipo/1/5bgJYyO14suI6kK07WQvKv2JGPFdktggAlvT505x.png","brand_identity":"logotipo/1/SR7MBSTb72FBtAzzfIs8by2quK7AvM1Se9V6Wm41.pdf","vectorized":"logotipo/1/XqzdTJsFbGWaEDKTZxt5e8H9rIMCmrS5JO7WFjBh.pdf","logo_file":"logotipo/1/PmkodSqlCbpJ2oWRgO6BnRHFNnizN0527XJkxhU7.psd"}} 
 [2026-03-01 14:58:59] production.INFO: Logo service approved {"service_id":3,"company_id":1,"replace_company_logos":true,"completed_at":"2026-03-01 14:58:59"} 
+[2026-03-01 15:00:20] production.INFO: LogoController@index {"q":"","status":"","priority":"","perPage":25} 
+[2026-03-01 15:00:24] production.INFO: ServiceArtController@index {"q":"","status":"","priority":"","perPage":25} 
+[2026-03-01 15:00:33] production.INFO: ServiceArtController@update - Start {"service_id":1,"request_data":{"status":"completed","completed_at":"2026-03-01T18:00:33.172Z"},"status_requested":"completed"} 
+[2026-03-01 15:00:33] production.INFO: ServiceArtController@update - Validation passed {"service_id":1,"status":"completed"} 
+[2026-03-01 15:00:33] production.INFO: ServiceArtController@update - Art details updated {"art_id":1,"service_id":1,"updated_fields":["status"]} 
+[2026-03-01 15:00:33] production.INFO: ServiceArtController@update - Updating status {"service_id":1,"new_status":"completed","old_status":"awaiting_review"} 
+[2026-03-01 15:00:33] production.INFO: ServiceArtController@update - Status updated on Service {"service_id":1,"status_after_update":"completed"} 
+[2026-03-01 15:00:33] production.INFO: Art service approved {"service_id":1,"company_id":1,"completed_at":"2026-03-01 15:00:33"} 
+[2026-03-01 15:01:22] production.INFO: ServiceArtController@index {"q":"","status":"","priority":"","perPage":25} 
+[2026-03-01 15:01:35] production.INFO: Service directories ensured {"service_id":4,"base_path":"service/4","reference_path":"service/4/reference"} 
+[2026-03-01 15:01:35] production.INFO: Service directories auto-created on service creation {"service_id":4,"type":"art"} 
+[2026-03-01 15:01:35] production.INFO: Service directories ensured {"service_id":4,"base_path":"service/4","reference_path":"service/4/reference"} 
+[2026-03-01 15:01:35] production.INFO: Reference file stored {"service_id":4,"path":"service/4/reference/a0komHgKMs0HYtxb0pYv2ZMZ02bjkIjHy0mGDLmH.jpg"} 
+[2026-03-01 15:01:35] production.INFO: ServiceArtController@index {"q":"","status":"","priority":"","perPage":25} 
+[2026-03-01 15:01:38] production.INFO: ServiceController@index - Request params: {"userId":2,"typeFilter":"","statusFilter":"","priorityFilter":"","search":""} 
+[2026-03-01 15:01:38] production.INFO: ServiceController@index - Include filters: {"shouldIncludeLogos":true,"shouldIncludeArts":true} 
+[2026-03-01 15:01:38] production.INFO: ServiceController@index - Statistics collection: {"shouldIncludeLogos":true,"shouldIncludeArts":true,"allLogosCount":2,"allArtsCount":2,"allItemsCount":2} 
+[2026-03-01 15:01:38] production.INFO: ServiceController@index - Results count: {"logosCount":2,"artsCount":2} 
+[2026-03-01 15:01:38] production.INFO: ServiceController@index - After merge: {"mergedCount":4,"mergedItems":[{"id":1,"status":"completed","priority":"low","service_company_name":"Squagi Ltda."},{"id":2,"status":"completed","priority":"low","service_company_name":"Squagi Ltda."},{"id":1,"status":"completed","priority":"low","service_company_name":"Squagi Ltda."},{"id":2,"status":"pending","priority":"low","service_company_name":"Squagi Ltda."}]} 
+[2026-03-01 15:01:38] production.INFO: ServiceController@index - After pagination: {"totalAfterSort":4,"page":1,"itemsInCurrentPage":4,"itemInfo":[{"id":2,"status":"pending","service_type":"art"},{"id":2,"status":"completed","service_type":"logo"},{"id":1,"status":"completed","service_type":"logo"},{"id":1,"status":"completed","service_type":"art"}]} 
+[2026-03-01 15:01:38] production.INFO: ServiceController@index - Final Inertia props: {"servicesCount":4,"servicesFirstItem":{"id":2,"status":"pending","service_type":"art"}} 
+[2026-03-01 15:01:44] production.INFO: ServiceController@index - Request params: {"userId":2,"typeFilter":"","statusFilter":"","priorityFilter":"","search":""} 
+[2026-03-01 15:01:44] production.INFO: ServiceController@index - Include filters: {"shouldIncludeLogos":true,"shouldIncludeArts":true} 
+[2026-03-01 15:01:44] production.INFO: ServiceController@index - Statistics collection: {"shouldIncludeLogos":true,"shouldIncludeArts":true,"allLogosCount":2,"allArtsCount":2,"allItemsCount":2} 
+[2026-03-01 15:01:44] production.INFO: ServiceController@index - Results count: {"logosCount":2,"artsCount":2} 
+[2026-03-01 15:01:44] production.INFO: ServiceController@index - After merge: {"mergedCount":4,"mergedItems":[{"id":1,"status":"completed","priority":"low","service_company_name":"Squagi Ltda."},{"id":2,"status":"completed","priority":"low","service_company_name":"Squagi Ltda."},{"id":1,"status":"completed","priority":"low","service_company_name":"Squagi Ltda."},{"id":2,"status":"pending","priority":"low","service_company_name":"Squagi Ltda."}]} 
+[2026-03-01 15:01:44] production.INFO: ServiceController@index - After pagination: {"totalAfterSort":4,"page":1,"itemsInCurrentPage":4,"itemInfo":[{"id":2,"status":"pending","service_type":"art"},{"id":2,"status":"completed","service_type":"logo"},{"id":1,"status":"completed","service_type":"logo"},{"id":1,"status":"completed","service_type":"art"}]} 
+[2026-03-01 15:01:44] production.INFO: ServiceController@index - Final Inertia props: {"servicesCount":4,"servicesFirstItem":{"id":2,"status":"pending","service_type":"art"}} 
+[2026-03-01 15:01:50] production.INFO: LogoController@index {"q":"","status":"","priority":"","perPage":25} 
+[2026-03-01 15:01:54] production.INFO: ServiceArtController@index {"q":"","status":"","priority":"","perPage":25} 
+[2026-03-01 15:02:11] production.INFO: 🗑️ Deleted 0 service_art_file records from database  
+[2026-03-01 15:02:11] production.INFO: 📁 Total storage files deleted: 0  
+[2026-03-01 15:02:11] production.INFO: === SUBMIT ART EVENT START === {"service_id":4,"service_art_id":2,"service_type":"story","for_graphic_printing":0,"has_files":true} 
+[2026-03-01 15:02:11] production.INFO: Received files details: [{"index":0,"name":"2.jpg","original_extension":"jpg","extension_lower":"jpg","size":642331,"mime_type":"image/jpeg"}] 
+[2026-03-01 15:02:11] production.INFO: Service directories ensured {"service_id":4,"base_path":"service/4","reference_path":"service/4/reference"} 
+[2026-03-01 15:02:11] production.INFO: Regular file stored {"service_id":4,"path":"service/4/6KWcskGN7Wsy43f1skX10WpGvfhceNRhMqRjJRio.jpg"} 
+[2026-03-01 15:02:22] production.INFO: ServiceArtController@update - Start {"service_id":4,"request_data":{"status":"completed","completed_at":"2026-03-01T18:02:22.563Z"},"status_requested":"completed"} 
+[2026-03-01 15:02:22] production.INFO: ServiceArtController@update - Validation passed {"service_id":4,"status":"completed"} 
+[2026-03-01 15:02:22] production.INFO: ServiceArtController@update - Art details updated {"art_id":2,"service_id":4,"updated_fields":["status"]} 
+[2026-03-01 15:02:22] production.INFO: ServiceArtController@update - Updating status {"service_id":4,"new_status":"completed","old_status":"awaiting_review"} 
+[2026-03-01 15:02:22] production.INFO: ServiceArtController@update - Status updated on Service {"service_id":4,"status_after_update":"completed"} 
+[2026-03-01 15:02:22] production.INFO: Art service approved {"service_id":4,"company_id":1,"completed_at":"2026-03-01 15:02:22"} 
+[2026-03-01 15:02:27] production.INFO: ServiceArtController@index {"q":"","status":"","priority":"","perPage":25} 
+[2026-03-01 15:02:53] production.INFO: Service directories ensured {"service_id":5,"base_path":"service/5","reference_path":"service/5/reference"} 
+[2026-03-01 15:02:53] production.INFO: Service directories auto-created on service creation {"service_id":5,"type":"art"} 
+[2026-03-01 15:02:53] production.INFO: Service directories ensured {"service_id":5,"base_path":"service/5","reference_path":"service/5/reference"} 
+[2026-03-01 15:02:53] production.INFO: Reference file stored {"service_id":5,"path":"service/5/reference/1SE9fcmS0QbUASU7JqZYOob1iImkzWqP10qh7zOg.jpg"} 
+[2026-03-01 15:02:53] production.INFO: Audio file saved {"path":"description_audio_art/5/YHe0GCD31XSyyPNDEBFlElLuPJE16w0H2V4Mc9RL.webm"} 
+[2026-03-01 15:02:53] production.INFO: ServiceArtController@index {"q":"","status":"","priority":"","perPage":25} 
+[2026-03-01 15:02:56] production.INFO: ServiceController@index - Request params: {"userId":2,"typeFilter":"","statusFilter":"","priorityFilter":"","search":""} 
+[2026-03-01 15:02:56] production.INFO: ServiceController@index - Include filters: {"shouldIncludeLogos":true,"shouldIncludeArts":true} 
+[2026-03-01 15:02:56] production.INFO: ServiceController@index - Statistics collection: {"shouldIncludeLogos":true,"shouldIncludeArts":true,"allLogosCount":2,"allArtsCount":3,"allItemsCount":3} 
+[2026-03-01 15:02:56] production.INFO: ServiceController@index - Results count: {"logosCount":2,"artsCount":3} 
+[2026-03-01 15:02:56] production.INFO: ServiceController@index - After merge: {"mergedCount":5,"mergedItems":[{"id":1,"status":"completed","priority":"low","service_company_name":"Squagi Ltda."},{"id":2,"status":"completed","priority":"low","service_company_name":"Squagi Ltda."},{"id":1,"status":"completed","priority":"low","service_company_name":"Squagi Ltda."},{"id":2,"status":"completed","priority":"low","service_company_name":"Squagi Ltda."},{"id":3,"status":"pending","priority":"low","service_company_name":"Squagi Ltda."}]} 
+[2026-03-01 15:02:56] production.INFO: ServiceController@index - After pagination: {"totalAfterSort":5,"page":1,"itemsInCurrentPage":5,"itemInfo":[{"id":3,"status":"pending","service_type":"art"},{"id":2,"status":"completed","service_type":"art"},{"id":2,"status":"completed","service_type":"logo"},{"id":1,"status":"completed","service_type":"logo"},{"id":1,"status":"completed","service_type":"art"}]} 
+[2026-03-01 15:02:56] production.INFO: ServiceController@index - Final Inertia props: {"servicesCount":5,"servicesFirstItem":{"id":3,"status":"pending","service_type":"art"}} 
+[2026-03-01 15:04:19] production.INFO: LogoController@index {"q":"","status":"","priority":"","perPage":25} 
+[2026-03-01 15:04:30] production.INFO: Service directories ensured {"service_id":6,"base_path":"service/6","reference_path":"service/6/reference"} 
+[2026-03-01 15:04:30] production.INFO: Service directories auto-created on service creation {"service_id":6,"type":"logo"} 
+[2026-03-01 15:04:30] production.INFO: Service directories ensured {"service_id":6,"base_path":"service/6","reference_path":"service/6/reference"} 
+[2026-03-01 15:04:30] production.INFO: Reference file stored {"service_id":6,"path":"service/6/reference/2wjm0tIKSJOr1uhRCw5AAJ9lz8aFUCA3ZgeWCGoI.jpg"} 
+[2026-03-01 15:04:31] production.INFO: LogoController@index {"q":"","status":"","priority":"","perPage":25} 
+[2026-03-01 15:04:33] production.INFO: ServiceController@index - Request params: {"userId":2,"typeFilter":"","statusFilter":"","priorityFilter":"","search":""} 
+[2026-03-01 15:04:33] production.INFO: ServiceController@index - Include filters: {"shouldIncludeLogos":true,"shouldIncludeArts":true} 
+[2026-03-01 15:04:33] production.INFO: ServiceController@index - Statistics collection: {"shouldIncludeLogos":true,"shouldIncludeArts":true,"allLogosCount":3,"allArtsCount":3,"allItemsCount":3} 
+[2026-03-01 15:04:33] production.INFO: ServiceController@index - Results count: {"logosCount":3,"artsCount":3} 
+[2026-03-01 15:04:33] production.INFO: ServiceController@index - After merge: {"mergedCount":6,"mergedItems":[{"id":1,"status":"completed","priority":"low","service_company_name":"Squagi Ltda."},{"id":2,"status":"completed","priority":"low","service_company_name":"Squagi Ltda."},{"id":3,"status":"pending","priority":"low","service_company_name":"Squagi Ltda."},{"id":1,"status":"completed","priority":"low","service_company_name":"Squagi Ltda."},{"id":2,"status":"completed","priority":"low","service_company_name":"Squagi Ltda."},{"id":3,"status":"pending","priority":"low","service_company_name":"Squagi Ltda."}]} 
+[2026-03-01 15:04:33] production.INFO: ServiceController@index - After pagination: {"totalAfterSort":6,"page":1,"itemsInCurrentPage":6,"itemInfo":[{"id":3,"status":"pending","service_type":"logo"},{"id":3,"status":"pending","service_type":"art"},{"id":2,"status":"completed","service_type":"art"},{"id":2,"status":"completed","service_type":"logo"},{"id":1,"status":"completed","service_type":"logo"},{"id":1,"status":"completed","service_type":"art"}]} 
+[2026-03-01 15:04:33] production.INFO: ServiceController@index - Final Inertia props: {"servicesCount":6,"servicesFirstItem":{"id":3,"status":"pending","service_type":"logo"}} 
+[2026-03-01 15:04:36] production.INFO: ServiceObserver: Status sincronizado com sucesso {"service_id":6,"service_status":"in_progress","logo_status":"in_progress"} 
+[2026-03-01 15:05:02] production.INFO: Service directories ensured {"service_id":6,"base_path":"service/6","reference_path":"service/6/reference"} 
+[2026-03-01 15:05:02] production.INFO: Regular file stored {"service_id":6,"path":"service/6/NLj4KysF3bQQdDD6yWX76KSXxv4FFn0wKHiWKufc.jpg"} 
+[2026-03-01 15:05:02] production.INFO: Service directories ensured {"service_id":6,"base_path":"service/6","reference_path":"service/6/reference"} 
+[2026-03-01 15:05:02] production.INFO: Regular file stored {"service_id":6,"path":"service/6/TpBkcC9J9RESX8MPxFIexf1YgAYfheLQn2B9OoaO.jpg"} 
+[2026-03-01 15:05:02] production.INFO: Service directories ensured {"service_id":6,"base_path":"service/6","reference_path":"service/6/reference"} 
+[2026-03-01 15:05:02] production.INFO: Regular file stored {"service_id":6,"path":"service/6/BoefSLbTrcVVlonZsccsWw0iEVx6OAchxCHn6QiW.jpg"} 
+[2026-03-01 15:05:02] production.INFO: Service directories ensured {"service_id":6,"base_path":"service/6","reference_path":"service/6/reference"} 
+[2026-03-01 15:05:02] production.INFO: Design file stored with original name {"service_id":6,"original_name":"TABELA ATACADO 2026.pdf","path":"service/6/TABELA ATACADO 2026.pdf","extension":"pdf"} 
+[2026-03-01 15:05:02] production.INFO: Service directories ensured {"service_id":6,"base_path":"service/6","reference_path":"service/6/reference"} 
+[2026-03-01 15:05:02] production.INFO: Design file stored with original name {"service_id":6,"original_name":"B9dpCUogrWkmCLHAALMQATTpJViOyUAdFcR6aY55.psd","path":"service/6/B9dpCUogrWkmCLHAALMQATTpJViOyUAdFcR6aY55.psd","extension":"psd"} 
+[2026-03-01 15:05:02] production.INFO: ServiceObserver: Status sincronizado com sucesso {"service_id":6,"service_status":"awaiting_review","logo_status":"awaiting_review"} 
+[2026-03-01 15:05:05] production.INFO: LogoController@index {"q":"","status":"","priority":"","perPage":25} 
+[2026-03-01 15:05:15] production.INFO: ServiceObserver: Status sincronizado com sucesso {"service_id":6,"service_status":"rejected","logo_status":"rejected"} 
+[2026-03-01 15:07:02] production.ERROR: mkdir(): File exists {"exception":"[object] (ErrorException(code: 0): mkdir(): File exists at P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php:662)
+[stacktrace]
+#0 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/HandleExceptions.php(258): Illuminate/Foundation/Bootstrap/HandleExceptions->handleError(2, 'mkdir(): File e...', 'P://Estudo//squag...', 662)
+#1 [internal function]: Illuminate/Foundation/Bootstrap/HandleExceptions->{closure:Illuminate/Foundation/Bootstrap/HandleExceptions::forwardsTo():257}(2, 'mkdir(): File e...', 'P://Estudo//squag...', 662)
+#2 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(662): mkdir('P://Estudo//squag...', 493, true)
+#3 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(643): Illuminate/Filesystem/Filesystem->makeDirectory('P://Estudo//squag...', 493, true)
+#4 P:/Estudo/squagi-app/vendor/laravel/wayfinder/src/GenerateCommand.php(127): Illuminate/Filesystem/Filesystem->ensureDirectoryExists('P://Estudo//squag...')
+#5 P:/Estudo/squagi-app/vendor/laravel/wayfinder/src/GenerateCommand.php(82): Laravel/Wayfinder/GenerateCommand->writeContent()
+#6 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): Laravel/Wayfinder/GenerateCommand->handle()
+#7 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate/Container/BoundMethod::{closure:Illuminate/Container/BoundMethod::call():35}()
+#8 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate/Container/Util::unwrapIfClosure(Object(Closure))
+#9 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate/Container/BoundMethod::callBoundMethod(Object(Illuminate/Foundation/Application), Array, Object(Closure))
+#10 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate/Container/BoundMethod::call(Object(Illuminate/Foundation/Application), Array, Array, NULL)
+#11 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Console/Command.php(211): Illuminate/Container/Container->call(Array)
+#12 P:/Estudo/squagi-app/vendor/symfony/console/Command/Command.php(341): Illuminate/Console/Command->execute(Object(Symfony/Component/Console/Input/ArgvInput), Object(Illuminate/Console/OutputStyle))
+#13 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Console/Command.php(180): Symfony/Component/Console/Command/Command->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Illuminate/Console/OutputStyle))
+#14 P:/Estudo/squagi-app/vendor/symfony/console/Application.php(1102): Illuminate/Console/Command->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#15 P:/Estudo/squagi-app/vendor/symfony/console/Application.php(356): Symfony/Component/Console/Application->doRunCommand(Object(Laravel/Wayfinder/GenerateCommand), Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#16 P:/Estudo/squagi-app/vendor/symfony/console/Application.php(195): Symfony/Component/Console/Application->doRun(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#17 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony/Component/Console/Application->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#18 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate/Foundation/Console/Kernel->handle(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#19 P:/Estudo/squagi-app/artisan(16): Illuminate/Foundation/Application->handleCommand(Object(Symfony/Component/Console/Input/ArgvInput))
+#20 {main}
+"} 
+[2026-03-01 15:07:59] production.INFO: ServiceObserver: Status sincronizado com sucesso {"service_id":6,"service_status":"in_progress","logo_status":"in_progress"} 
+[2026-03-01 15:08:24] production.INFO: Old file deleted for colored {"service_id":6,"old_path":"service/6/NLj4KysF3bQQdDD6yWX76KSXxv4FFn0wKHiWKufc.jpg"} 
+[2026-03-01 15:08:24] production.INFO: Service directories ensured {"service_id":6,"base_path":"service/6","reference_path":"service/6/reference"} 
+[2026-03-01 15:08:24] production.INFO: Regular file stored {"service_id":6,"path":"service/6/RRQ40UxfUHoNFCmC1MukUpSBlpow2P75fn3zb3fH.png"} 
+[2026-03-01 15:08:24] production.INFO: Old file deleted for white {"service_id":6,"old_path":"service/6/TpBkcC9J9RESX8MPxFIexf1YgAYfheLQn2B9OoaO.jpg"} 
+[2026-03-01 15:08:24] production.INFO: Service directories ensured {"service_id":6,"base_path":"service/6","reference_path":"service/6/reference"} 
+[2026-03-01 15:08:24] production.INFO: Regular file stored {"service_id":6,"path":"service/6/8aZCOP0DKCTeUM5hSBXkqZKQeUpbcsIzjoYO95pK.webp"} 
+[2026-03-01 15:08:24] production.INFO: Old file deleted for black_white {"service_id":6,"old_path":"service/6/BoefSLbTrcVVlonZsccsWw0iEVx6OAchxCHn6QiW.jpg"} 
+[2026-03-01 15:08:24] production.INFO: Service directories ensured {"service_id":6,"base_path":"service/6","reference_path":"service/6/reference"} 
+[2026-03-01 15:08:24] production.INFO: Regular file stored {"service_id":6,"path":"service/6/lLTzKSv8UUAmrwGbViKXdBrefBXmlFdMNQpDryxA.jpg"} 
+[2026-03-01 15:08:24] production.INFO: Old file deleted for vectorized {"service_id":6,"old_path":"service/6/TABELA ATACADO 2026.pdf"} 
+[2026-03-01 15:08:24] production.INFO: Service directories ensured {"service_id":6,"base_path":"service/6","reference_path":"service/6/reference"} 
+[2026-03-01 15:08:24] production.INFO: Design file stored with original name {"service_id":6,"original_name":"TABELA VAREJO 2026.pdf","path":"service/6/TABELA VAREJO 2026.pdf","extension":"pdf"} 
+[2026-03-01 15:08:24] production.INFO: Old file deleted for logo_file {"service_id":6,"old_path":"service/6/B9dpCUogrWkmCLHAALMQATTpJViOyUAdFcR6aY55.psd"} 
+[2026-03-01 15:08:24] production.INFO: Service directories ensured {"service_id":6,"base_path":"service/6","reference_path":"service/6/reference"} 
+[2026-03-01 15:08:24] production.INFO: Design file stored with original name {"service_id":6,"original_name":"B9dpCUogrWkmCLHAALMQATTpJViOyUAdFcR6aY55.psd","path":"service/6/B9dpCUogrWkmCLHAALMQATTpJViOyUAdFcR6aY55.psd","extension":"psd"} 
+[2026-03-01 15:08:24] production.INFO: ServiceObserver: Status sincronizado com sucesso {"service_id":6,"service_status":"awaiting_review","logo_status":"awaiting_review"} 
+[2026-03-01 15:08:37] production.INFO: ServiceObserver: Status sincronizado com sucesso {"service_id":6,"service_status":"rejected","logo_status":"rejected"} 
