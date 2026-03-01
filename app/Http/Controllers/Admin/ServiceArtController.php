@@ -930,7 +930,7 @@ class ServiceArtController extends Controller
             // Handle audio upload
             if ($request->file('audio_file')) {
                 $audioFile = $request->file('audio_file');
-                $audioPath = $audioFile->store("service/{$service->id}/comments", 'public');
+                $audioPath = $audioFile->store("service/{$service->id}/rejected", 'public');
             }
 
             // Create comment
