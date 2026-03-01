@@ -267,7 +267,7 @@ class ServiceArtController extends Controller
                 try {
                     $file = $request->file('description_audio');
                     // Salvar áudio em pasta separada com nome específico
-                    $audioFilePath = $file->store("service/{$service->id}/comments", 'public');
+                    $audioFilePath = $file->store("service/{$service->id}/descriptions", 'public');
                     \Log::info('Audio file saved', ['path' => $audioFilePath]);
                 } catch (\Exception $e) {
                     \Log::error('Error saving audio file', [
@@ -727,7 +727,7 @@ class ServiceArtController extends Controller
             if ($request->hasFile('description_audio')) {
                 try {
                     $file = $request->file('description_audio');
-                    $audioFilePath = $file->store("service/{$service->id}/comments", 'public');
+                    $audioFilePath = $file->store("service/{$service->id}/descriptions", 'public');
                     $updateData['audio_file'] = $audioFilePath;
                 } catch (\Throwable $e) {
                     \Log::error('Error saving audio file in update', [
