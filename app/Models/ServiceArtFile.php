@@ -15,6 +15,7 @@ class ServiceArtFile extends Model
         'service_art_id',
         'file',
         'type_file',
+        'type',
     ];
 
     protected $casts = [
