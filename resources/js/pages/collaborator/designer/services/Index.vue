@@ -365,6 +365,7 @@ const goToView = (serviceId: number) => {
 
 const getServiceTypeLabel = (type: string) => {
   const labels: Record<string, string> = {
+    art: 'Arte',
     logo: 'Logotipo',
     development: 'Desenvolvimento',
     vectorization: 'Vetorização',
