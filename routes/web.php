@@ -286,6 +286,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::delete('/collaborators/{user}/earnings/{payment}', [\App\Http\Controllers\Admin\ColabPaymentController::class, 'destroy'])->name('collaborators.earnings.destroy');
     Route::post('/collaborators/{user}/earnings/request-payment', [\App\Http\Controllers\Admin\ColabPaymentController::class, 'requestPayment'])->name('collaborators.earnings.request');
 
+    // Collaborator Payment Settings (Configuração de Pagamento)
+    Route::get('/collaborators/{user}/payment-settings', [\App\Http\Controllers\Admin\ColabUserPaymentSettingsController::class, 'index'])->name('collaborators.payment-settings');
+    Route::post('/collaborators/{user}/payment-settings', [\App\Http\Controllers\Admin\ColabUserPaymentSettingsController::class, 'update'])->name('collaborators.payment-settings.update');
+
     // Companies listing page
     Route::get('/companies', [AdminCompanyController::class, 'index'])->name('companies.index');
     // (optional) create company page
