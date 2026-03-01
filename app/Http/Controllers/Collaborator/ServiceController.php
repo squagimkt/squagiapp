@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Models\ServiceLogo;
 use App\Models\ServiceArt;
+use App\Services\StorageManager;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
@@ -629,6 +630,8 @@ class ServiceController extends Controller
             }
 
             // Process allowed fields for upload
+            $storageManager = new StorageManager();
+            
             foreach ($allowedFields as $field) {
                 if ($request->hasFile($field)) {
                     // Delete old file if it exists
@@ -640,11 +643,9 @@ class ServiceController extends Controller
                         ]);
                     }
 
-                    // Store the file with original extension preserved
+                    // Store the file
                     $file = $request->file($field);
-                    $originalExtension = $file->getClientOriginalExtension();
-                    $filename = uniqid() . '.' . $originalExtension;
-                    $path = $file->storeAs("services/{$service->id}", $filename, 'public');
+                    $path = $storageManager->storeFinalFile($file, $service->id);
                     
                     // Update the database
                     $details->update([
@@ -702,6 +703,7 @@ class ServiceController extends Controller
             }
 
             // Process uploaded files
+            $storageManager = new StorageManager();
             $updatedFields = [];
             
             foreach ($allowedFields as $field) {
@@ -716,10 +718,8 @@ class ServiceController extends Controller
                     }
 
                     $file = $request->file($field);
-                    // Store the file preserving original extension
-                    $originalExtension = $file->getClientOriginalExtension();
-                    $filename = uniqid() . '.' . $originalExtension;
-                    $path = $file->storeAs("services/{$service->id}", $filename, 'public');
+                    // Store the file in service/{$service->id}/
+                    $path = $storageManager->storeFinalFile($file, $service->id);
                     $updatedFields[$field] = $path;
                 }
             }
@@ -953,10 +953,12 @@ class ServiceController extends Controller
             $type = $serviceArt->type;
 
             // Store files based on service type
+            $storageManager = new StorageManager();
+            
             if ($type === 'feed') {
                 // Feed: 1 line with 1 image (type_file = imag)
                 $file = $files[0];
-                $path = $file->store("services/arts/{$service->id}", 'public');
+                $path = $storageManager->storeFinalFile($file, $service->id);
 
                 \App\Models\ServiceArtFile::create([
                     'service_art_id' => $serviceArt->id,
@@ -968,7 +970,7 @@ class ServiceController extends Controller
             } elseif ($type === 'story') {
                 // Story: 1 line with 1 image (type_file = imag)
                 $file = $files[0];
-                $path = $file->store("services/arts/{$service->id}", 'public');
+                $path = $storageManager->storeFinalFile($file, $service->id);
 
                 \App\Models\ServiceArtFile::create([
                     'service_art_id' => $serviceArt->id,
@@ -983,7 +985,7 @@ class ServiceController extends Controller
                 $storyFile = $files[1] ?? null;
 
                 // Feed file
-                $feedPath = $feedFile->store("services/arts/{$service->id}", 'public');
+                $feedPath = $storageManager->storeFinalFile($feedFile, $service->id);
 
                 \App\Models\ServiceArtFile::create([
                     'service_art_id' => $serviceArt->id,
@@ -995,7 +997,7 @@ class ServiceController extends Controller
 
                 // Story file
                 if ($storyFile) {
-                    $storyPath = $storyFile->store("services/arts/{$service->id}", 'public');
+                    $storyPath = $storageManager->storeFinalFile($storyFile, $service->id);
 
                     \App\Models\ServiceArtFile::create([
                         'service_art_id' => $serviceArt->id,
@@ -1131,9 +1133,7 @@ class ServiceController extends Controller
                     if (!empty($designFiles)) {
                         $designFile = $designFiles[0];
                         // Preserve original extension for design files (CDR, PSD, AI, PDF)
-                        $extension = $designFile->getClientOriginalExtension();
-                        $filename = uniqid() . '.' . $extension;
-                        $designPath = $designFile->storeAs("services/arts/{$service->id}", $filename, 'public');
+                        $designPath = $storageManager->storeFinalFile($designFile, $service->id);
 
                         \Log::info('📁 Storing design file...', [
                             'filename' => $designFile->getClientOriginalName(),
@@ -1192,7 +1192,7 @@ class ServiceController extends Controller
                             // Preserve original extension for preview images (PNG, JPG, JPEG, WEBP)
                             $extension = $previewFile->getClientOriginalExtension();
                             $filename = uniqid() . '.' . $extension;
-                            $previewPath = $previewFile->storeAs("services/arts/{$service->id}", $filename, 'public');
+                            $previewPath = $storageManager->storeFinalFile($previewFile, $service->id);
                             
                             \Log::info("  ✅ File #$loop_index stored:", [
                                 'path' => $previewPath,
@@ -1249,9 +1249,7 @@ class ServiceController extends Controller
 
                     foreach ($files as $file) {
                         // Preserve original extension for custom images (PNG, JPG, JPEG, WEBP)
-                        $extension = $file->getClientOriginalExtension();
-                        $filename = uniqid() . '.' . $extension;
-                        $path = $file->storeAs("services/arts/{$service->id}", $filename, 'public');
+                        $path = $storageManager->storeFinalFile($file, $service->id);
                         $imagePaths[] = $path;
                     }
 

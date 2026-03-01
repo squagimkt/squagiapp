@@ -3,17 +3,35 @@
 namespace App\Observers;
 
 use App\Models\Service;
+use App\Services\StorageManager;
 
 class ServiceObserver
 {
     /**
      * Handle the Service "created" event.
      * Sincroniza o status inicial com ServiceLogo se necessário
+     * Cria diretórios de armazenamento
      */
     public function created(Service $service): void
     {
         // Não sincronizar na criação - deixar ServiceLogo ser criado com seu próprio status
         // A sincronização acontece no método updated() apenas
+        
+        // Auto-create service storage directories
+        try {
+            $storageManager = new StorageManager();
+            $storageManager->ensureServiceDirectories($service->id);
+            
+            \Log::info('Service directories auto-created on service creation', [
+                'service_id' => $service->id,
+                'type' => $service->type,
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('Error auto-creating service directories', [
+                'service_id' => $service->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
@@ -80,6 +98,27 @@ class ServiceObserver
     public function deleted(Service $service): void
     {
         //
+    }
+
+    /**
+     * Handle the Service "deleting" event.
+     * Clean up service storage directories when service is deleted
+     */
+    public function deleting(Service $service): void
+    {
+        try {
+            $storageManager = new StorageManager();
+            $storageManager->deleteServiceDirectory($service->id);
+            
+            \Log::info('Service directory auto-deleted on service deletion', [
+                'service_id' => $service->id,
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('Error auto-deleting service directory', [
+                'service_id' => $service->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Models\ServiceArt;
 use App\Models\ServiceArtModel;
 use App\Models\Company;
 use App\Models\User;
+use App\Services\StorageManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -181,6 +182,8 @@ class ServiceArtController extends Controller
     public function store(Request $request)
     {
         try {
+            $storageManager = new StorageManager();
+
             // Validação condicional baseada no tipo de arte
             $validator = \Validator::make($request->all(), [
                 'company_id' => 'required|exists:companies,id',
@@ -239,7 +242,7 @@ class ServiceArtController extends Controller
                 'credits_spent' => 0,
             ]);
 
-            // Process and store uploaded reference files (up to 10)
+            // Process and store uploaded reference files in service/[ID]/reference/
             $referenceFilePaths = [];
             if ($request->hasFile('reference_files')) {
                 $files = $request->file('reference_files');
@@ -248,8 +251,10 @@ class ServiceArtController extends Controller
                 }
                 
                 foreach ($files as $file) {
-                    $path = $file->store("arts/{$service->id}", 'public');
-                    $referenceFilePaths[] = $path;
+                    $path = $storageManager->storeReferenceFile($file, $service->id);
+                    if ($path) {
+                        $referenceFilePaths[] = $path;
+                    }
                 }
             }
             

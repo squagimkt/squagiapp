@@ -615,7 +615,7 @@
           </div>
 
           <!-- Card: Briefing do Logo -->
-          <div v-if="hasBriefingData" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-6 z-10">
+          <div v-if="hasBriefingData" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h2 class="text-lg font-semibold text-neutral-100 mb-4">Briefing do Logo</h2>
 
             <div class="space-y-4">
@@ -739,7 +739,7 @@
           </div>
 
           <!-- Card: Ações de Revisão -->
-          <div v-if="!showApprovalForm && !showApprovalConfirmation && service?.logo_status === 'awaiting_review'" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+          <div v-if="!showApprovalForm && !showApprovalConfirmation && (service?.logo_status === 'awaiting_review' || service?.status === 'awaiting_review')" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
             <h3 class="font-semibold text-neutral-100 mb-4">Revisão do Serviço</h3>
             <div class="flex gap-3">
               <button

@@ -9,6 +9,7 @@ use App\Models\CompanyLogo;
 use App\Models\Company;
 use App\Models\User;
 use App\Http\Requests\StoreServiceLogoRequest;
+use App\Services\StorageManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -172,6 +173,8 @@ class LogoController extends Controller
     public function store(StoreServiceLogoRequest $request)
     {
         try {
+            $storageManager = new StorageManager();
+
             // Determine service status from request (pending or waiting_payment)
             $serviceStatus = $request->input('service_status', 'pending');
             if (!in_array($serviceStatus, ['pending', 'waiting_payment'])) {
@@ -188,13 +191,14 @@ class LogoController extends Controller
                 'credits_spent' => 0,
             ]);
 
-            // Process and store uploaded files
+            // Process and store uploaded files in service/[ID]/reference/
             $filePaths = [];
             if ($request->hasFile('reference_files')) {
                 foreach ($request->file('reference_files') as $file) {
-                    // Store file in public/storage/logos/{service_id}/
-                    $path = $file->store("logos/{$service->id}", 'public');
-                    $filePaths[] = $path;
+                    $path = $storageManager->storeReferenceFile($file, $service->id);
+                    if ($path) {
+                        $filePaths[] = $path;
+                    }
                 }
             }
 
@@ -256,7 +260,6 @@ class LogoController extends Controller
             throw $exception;
         }
     }
-
     /**
      * Display the specified logo request
      */
@@ -527,6 +530,7 @@ class LogoController extends Controller
             ];
 
             // Handle reference file upload (for both vectorization and development)
+            $storageManager = new StorageManager();
             if ($request->hasFile('reference_file_path')) {
                 // Get existing reference files
                 $existingFiles = [];
@@ -542,8 +546,10 @@ class LogoController extends Controller
                 $files = is_array($files) ? $files : [$files];
 
                 foreach ($files as $file) {
-                    $path = $file->store("logos/service_{$service->id}", 'public');
-                    $existingFiles[] = $path;
+                    $path = $storageManager->storeReferenceFile($file, $service->id);
+                    if ($path) {
+                        $existingFiles[] = $path;
+                    }
                 }
 
                 // Store as JSON array
@@ -600,7 +606,7 @@ class LogoController extends Controller
                     }
                 }
 
-                // If replace_company_logos is true, delete old files and copy new ones to company_logotipos
+                // If replace_company_logos is true, move files to company_logotipos with symlink
                 if ($request->boolean('replace_company_logos')) {
                     $logoDetails = $service->logoDetails;
                     
@@ -610,14 +616,6 @@ class LogoController extends Controller
                             ['company_id' => $service->company_id],
                             ['company_id' => $service->company_id]
                         );
-
-                        // Base path for company logos in storage
-                        $companyLogoPath = "logos/company_{$service->company_id}";
-                        
-                        // Ensure the directory exists
-                        if (!Storage::disk('public')->exists($companyLogoPath)) {
-                            Storage::disk('public')->makeDirectory($companyLogoPath);
-                        }
 
                         // Map of service_logos fields to company_logotipos fields
                         $fileFields = [
@@ -630,67 +628,41 @@ class LogoController extends Controller
                             'logo_file' => 'logo_file',
                         ];
 
-                        // First, delete old company logo files before replacing
-                        $totalFilesDeleted = 0;
-                        foreach ($fileFields as $serviceField => $companyField) {
-                            if (!empty($companyLogo->{$companyField})) {
-                                $oldPath = $companyLogo->{$companyField};
-                                if (Storage::disk('public')->exists($oldPath)) {
-                                    Storage::disk('public')->delete($oldPath);
-                                    $totalFilesDeleted++;
-                                    \Log::info("Old company logo file deleted for {$companyField}", [
-                                        'company_id' => $service->company_id,
-                                        'deleted_path' => $oldPath,
-                                    ]);
-                                }
-                            }
-                        }
-
-                        // Copy files and update paths
-                        $updateData = [];
-                        $copiedFiles = [];
-
+                        // Copy files to company logo directory
+                        $filesForCopy = [];
+                        $companyLogoUpdates = [];
+                        
                         foreach ($fileFields as $serviceField => $companyField) {
                             if (!empty($logoDetails->{$serviceField})) {
-                                $sourcePath = $logoDetails->{$serviceField};
+                                $filesForCopy[$logoDetails->{$serviceField}] = $companyField;
                                 
-                                // Check if source file exists
-                                if (Storage::disk('public')->exists($sourcePath)) {
-                                    // Get filename from source path
-                                    $fileName = basename($sourcePath);
-                                    $destPath = "{$companyLogoPath}/{$fileName}";
-                                    
-                                    // Copy file to company logos directory
-                                    Storage::disk('public')->copy($sourcePath, $destPath);
-                                    
-                                    // Update with new path
-                                    $updateData[$companyField] = $destPath;
-                                    $copiedFiles[$serviceField] = $destPath;
-                                    
-                                    \Log::info("File copied for {$serviceField}", [
-                                        'from' => $sourcePath,
-                                        'to' => $destPath,
-                                        'exists' => true,
-                                    ]);
-                                } else {
-                                    // File doesn't exist, just use the path as is
-                                    $updateData[$companyField] = $logoDetails->{$serviceField};
-                                    \Log::warning("Source file not found", [
-                                        'field' => $serviceField,
-                                        'path' => $sourcePath,
-                                    ]);
-                                }
+                                // Build the destination path for company_logotipos
+                                $fileName = basename($logoDetails->{$serviceField});
+                                $companyLogoPath = "logotipo/{$service->company_id}/{$fileName}";
+                                $companyLogoUpdates[$companyField] = $companyLogoPath;
                             }
                         }
 
-                        // Update company logo with new file paths
-                        if (!empty($updateData)) {
-                            $companyLogo->update($updateData);
-                            \Log::info('Company logo files replaced successfully', [
+                        if (!empty($filesForCopy)) {
+                            $storageManager->moveToCompanyLogoWithSymlink(
+                                $service->id,
+                                $service->company_id,
+                                $filesForCopy
+                            );
+
+                            // Update company_logotipos table with the copied file paths
+                            $companyLogo->update($companyLogoUpdates);
+
+                            // Clear reference_file_path since reference is no longer needed
+                            $logoDetails->update([
+                                'reference_file_path' => null,
+                            ]);
+
+                            \Log::info('Company logo files copied and company_logotipos updated', [
                                 'service_id' => $service->id,
                                 'company_id' => $service->company_id,
-                                'files_deleted' => $totalFilesDeleted,
-                                'files_copied' => $copiedFiles,
+                                'files_copied' => count($filesForCopy),
+                                'company_logo_updates' => $companyLogoUpdates,
                             ]);
                         }
                     }
@@ -836,10 +808,13 @@ class LogoController extends Controller
 
             // Update service status to rejected
             $service->update(['logo_status' => 'rejected']);
+            $service->update(['status' => 'rejected']);
             $service->logoDetails()->update(['status' => 'rejected']);
 
-            return redirect()->back()
-                ->with('success', 'Serviço rejeitado com novo comentário enviado!');
+            return response()->json([
+                'success' => true,
+                'message' => 'Serviço rejeitado com novo comentário enviado!',
+            ]);
         } catch (\Throwable $exception) {
             \Log::error('LogoController@reject - Error', [
                 'message' => $exception->getMessage(),

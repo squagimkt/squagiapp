@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ServiceArt;
 use App\Models\ServiceArtFile;
+use App\Services\StorageManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -21,15 +22,19 @@ class ServiceArtFileController extends Controller
         ]);
 
         try {
-            // Create directory if not exists
-            if (!Storage::disk('public')->exists('service-art-files')) {
-                Storage::disk('public')->makeDirectory('service-art-files');
-            }
+            $storageManager = new StorageManager();
+            
+            // Get service ID from the service art
+            $serviceId = $serviceArt->service_id;
 
-            // Store file
+            // Store file in service/[serviceId]/ (root, not in reference/)
             $file = $request->file('file');
             $filename = time() . '_' . $file->getClientOriginalName();
-            $path = $file->storeAs('service-art-files', $filename, 'public');
+            
+            // Store final file directly in service directory
+            $storageManager->ensureServiceDirectories($serviceId);
+            $finalPath = $storageManager->getFinalPath($serviceId);
+            $path = $file->storeAs($finalPath, $filename, 'public');
 
             // Create database record
             $serviceArtFile = ServiceArtFile::create([
@@ -45,6 +50,11 @@ class ServiceArtFileController extends Controller
             ], 201);
 
         } catch (\Exception $e) {
+            \Log::error('Error storing service art file', [
+                'error' => $e->getMessage(),
+                'service_art_id' => $serviceArt->id,
+            ]);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Erro ao enviar arquivo: ' . $e->getMessage(),

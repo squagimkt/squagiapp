@@ -89,7 +89,6 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { router } from '@inertiajs/vue3'
 
 const props = defineProps<{
   service: any
@@ -200,16 +199,24 @@ const submitRejection = async () => {
   try {
     // Use provided rejectRoute or default to logos endpoint
     const endpoint = props.rejectRoute ?? `/admin/logos/${props.service.id}/reject`
-    await router.post(endpoint, formData as any, {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      body: formData,
       headers: {
-        'Content-Type': 'multipart/form-data',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
       },
-      preserveState: true,
-      preserveScroll: true,
     })
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`)
+    }
+
+    // Reload page after successful rejection to reflect status change
+    window.location.reload()
     emit('close')
   } catch (error) {
     console.error('Error submitting rejection:', error)
+    alert('Erro ao rejeitar serviço. Tente novamente.')
   } finally {
     isSubmitting.value = false
   }
