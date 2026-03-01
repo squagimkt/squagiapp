@@ -733,44 +733,41 @@ class ServiceController extends Controller
 
             // Store files based on service type
             if ($type === 'feed') {
-                // Feed: 1 line with 1 image
+                // Feed: 1 line with 1 image (type_file = imag)
                 $file = $files[0];
                 $path = $file->store("services/arts/{$service->id}", 'public');
-                $extension = strtoupper($file->getClientOriginalExtension());
 
                 \App\Models\ServiceArtFile::create([
                     'service_art_id' => $serviceArt->id,
                     'file' => $path,
-                    'type_file' => $extension,
+                    'type_file' => 'imag',
                     'type' => 'feed',
                     'privacy' => false,
                 ]);
             } elseif ($type === 'story') {
-                // Story: 1 line with 1 image
+                // Story: 1 line with 1 image (type_file = imag)
                 $file = $files[0];
                 $path = $file->store("services/arts/{$service->id}", 'public');
-                $extension = strtoupper($file->getClientOriginalExtension());
 
                 \App\Models\ServiceArtFile::create([
                     'service_art_id' => $serviceArt->id,
                     'file' => $path,
-                    'type_file' => $extension,
+                    'type_file' => 'imag',
                     'type' => 'story',
                     'privacy' => false,
                 ]);
             } elseif ($type === 'feed_story') {
-                // Feed + Story: 2 lines (1st file = feed, 2nd file = story)
+                // Feed + Story: 2 lines (both type_file = imag)
                 $feedFile = $files[0];
                 $storyFile = $files[1] ?? null;
 
                 // Feed file
                 $feedPath = $feedFile->store("services/arts/{$service->id}", 'public');
-                $feedExtension = strtoupper($feedFile->getClientOriginalExtension());
 
                 \App\Models\ServiceArtFile::create([
                     'service_art_id' => $serviceArt->id,
                     'file' => $feedPath,
-                    'type_file' => $feedExtension,
+                    'type_file' => 'imag',
                     'type' => 'feed',
                     'privacy' => false,
                 ]);
@@ -778,12 +775,11 @@ class ServiceController extends Controller
                 // Story file
                 if ($storyFile) {
                     $storyPath = $storyFile->store("services/arts/{$service->id}", 'public');
-                    $storyExtension = strtoupper($storyFile->getClientOriginalExtension());
 
                     \App\Models\ServiceArtFile::create([
                         'service_art_id' => $serviceArt->id,
                         'file' => $storyPath,
-                        'type_file' => $storyExtension,
+                        'type_file' => 'imag',
                         'type' => 'story',
                         'privacy' => false,
                     ]);
@@ -812,19 +808,17 @@ class ServiceController extends Controller
                         'total_files' => count($files),
                         'design_files' => count($designFiles),
                         'preview_files' => count($previewFiles),
-                        'for_graphic_printing' => $serviceArt->for_graphic_printing,
                     ]);
 
-                    // 1st line: design file (must have CDR, PSD, AI, or PDF)
+                    // Line 1: design file (type_file = file)
                     if (!empty($designFiles)) {
                         $designFile = $designFiles[0];
                         $designPath = $designFile->store("services/arts/{$service->id}", 'public');
-                        $designExtension = strtoupper($designFile->getClientOriginalExtension());
 
                         \App\Models\ServiceArtFile::create([
                             'service_art_id' => $serviceArt->id,
                             'file' => $designPath,
-                            'type_file' => $designExtension,
+                            'type_file' => 'file',
                             'type' => 'custom',
                             'privacy' => false,
                         ]);
@@ -832,7 +826,7 @@ class ServiceController extends Controller
                         \Log::info('Design file saved', [
                             'filename' => $designFile->getClientOriginalName(),
                             'path' => $designPath,
-                            'type_file' => $designExtension,
+                            'type_file' => 'file',
                         ]);
                     } else {
                         \Log::warning('No design file detected for graphic printing', [
@@ -841,7 +835,7 @@ class ServiceController extends Controller
                         ]);
                     }
 
-                    // 2nd line: preview files array (PNG, JPG, etc)
+                    // Line 2: preview files array (type_file = imag)
                     if (!empty($previewFiles)) {
                         $previewPaths = [];
 
@@ -854,7 +848,7 @@ class ServiceController extends Controller
                         \App\Models\ServiceArtFile::create([
                             'service_art_id' => $serviceArt->id,
                             'file' => json_encode($previewPaths),
-                            'type_file' => 'PREVIEW',
+                            'type_file' => 'imag',
                             'type' => 'custom',
                             'privacy' => false,
                         ]);
@@ -862,6 +856,7 @@ class ServiceController extends Controller
                         \Log::info('Preview files saved', [
                             'count' => count($previewPaths),
                             'paths' => $previewPaths,
+                            'type_file' => 'imag',
                         ]);
                     } else {
                         \Log::warning('No preview files found for graphic printing', [
@@ -869,7 +864,7 @@ class ServiceController extends Controller
                         ]);
                     }
                 } else {
-                    // Custom without graphic: 1 line with array of images
+                    // Custom without graphic: 1 line with array of images (type_file = imag)
                     $imagePaths = [];
 
                     foreach ($files as $file) {
@@ -881,7 +876,7 @@ class ServiceController extends Controller
                     \App\Models\ServiceArtFile::create([
                         'service_art_id' => $serviceArt->id,
                         'file' => json_encode($imagePaths),
-                        'type_file' => 'IMAGE_ARRAY',
+                        'type_file' => 'imag',
                         'type' => 'custom',
                         'privacy' => false,
                     ]);
