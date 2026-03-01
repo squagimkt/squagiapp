@@ -168,12 +168,19 @@ class Service extends Model
     }
 
     /**
-     * Calculate the deadline term based on logo service type
-     * development = D+7 days
-     * vectorization = D+2 days
+     * Calculate the deadline term based on service type
+     * For art services: D+2 days
+     * For logo development: D+7 days
+     * For logo vectorization: D+2 days
      */
     public function calculateTerm()
     {
+        // For art services, always D+2
+        if ($this->type === 'art') {
+            return now()->addDays(2);
+        }
+
+        // For logo services, check the logo type
         $logoType = strtolower($this->logoDetails?->type);
         
         $days = match($logoType) {
