@@ -577,6 +577,7 @@ const typeLabels = {
   post: 'Post',
   story: 'Story',
   feed: 'Feed',
+  feed_story: 'Feed / Story',
   custom: 'Personalizado',
 }
 
@@ -607,18 +608,39 @@ const latestSubmittedImage = computed(() => {
     return null
   }
   
-  // Os arquivos já vêm ordenados DESC (mais recentes primeiro) do controller
-  // Pega o primeiro registro (mais recente)
-  const latest = props.artFilesSubmitted[0]
+  // Ordena por created_at DESC
+  const sorted = [...props.artFilesSubmitted].sort((a, b) => {
+    const dateA = new Date(a.created_at).getTime()
+    const dateB = new Date(b.created_at).getTime()
+    return dateB - dateA  // DESC order
+  })
   
-  if (!latest || !latest.paths || latest.paths.length === 0) {
+  // Agregar todos os paths de TODOS os registros
+  const allPaths: string[] = []
+  let latestDate = null
+  let latestType = null
+  
+  sorted.forEach((record) => {
+    // Pega todos os paths deste registro
+    if (record.paths && Array.isArray(record.paths)) {
+      allPaths.push(...record.paths)
+    }
+    
+    // Pega a data mais recente e o tipo mais recente
+    if (!latestDate || new Date(record.created_at).getTime() > new Date(latestDate).getTime()) {
+      latestDate = record.created_at
+      latestType = record.type
+    }
+  })
+  
+  if (allPaths.length === 0) {
     return null
   }
   
   return {
-    paths: latest.paths,
-    type: latest.type,
-    created_at: latest.created_at,
+    paths: allPaths,
+    type: latestType,
+    created_at: latestDate,
   }
 })
 
@@ -990,12 +1012,12 @@ const submitArtDelivery = async () => {
     } else if (props.service.type === 'feed_story') {
       if (artFiles.value.feed?.length > 0) {
         console.log('📦 [FEED_STORY - FEED] Adding file:', artFiles.value.feed[0].name)
-        formData.append('files', artFiles.value.feed[0])
+        formData.append('files[]', artFiles.value.feed[0])
         filesAddedCount++
       }
       if (artFiles.value.story?.length > 0) {
         console.log('📦 [FEED_STORY - STORY] Adding file:', artFiles.value.story[0].name)
-        formData.append('files', artFiles.value.story[0])
+        formData.append('files[]', artFiles.value.story[0])
         filesAddedCount++
       }
     } else if (props.service.type === 'custom') {

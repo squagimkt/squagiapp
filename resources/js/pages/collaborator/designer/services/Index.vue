@@ -374,6 +374,10 @@ const getServiceTypeLabel = (type: string) => {
 
 const getWorkTypeLabel = (type: string) => {
   const labels: Record<string, string> = {
+    feed: 'Feed',
+    story: 'Story',
+    feed_story: 'Feed / Story',
+    custom: 'Personalizado',
     development: 'Desenvolvimento',
     vectorization: 'Vetorização',
   }
