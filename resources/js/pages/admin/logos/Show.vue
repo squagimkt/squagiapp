@@ -811,7 +811,7 @@
                 :disabled="isProcessing"
                 class="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {{ isProcessing ? 'Processando...' : 'Aprovar' }}
+                {{ isProcessing ? 'Processando...' : 'Confirmar Aprovação' }}
               </button>
               <button
                 @click="showApprovalConfirmation = false"

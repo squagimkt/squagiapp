@@ -308,6 +308,7 @@
                 v-if="!currentLogos.logo_file"
                 type="file"
                 @change="handleFileChange('logo_file', $event)"
+                accept=".cdr,.psd,.ai"
                 class="w-full px-3 py-2 bg-neutral-800 border border-neutral-700 rounded text-neutral-400 text-sm file:mr-3 file:py-1 file:px-2 file:rounded file:border file:border-neutral-600 file:text-xs file:font-medium file:bg-neutral-700 file:text-neutral-300 hover:file:bg-neutral-600 transition-colors"
               />
             </div>

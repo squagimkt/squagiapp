@@ -24,6 +24,14 @@ class ServiceController extends Controller
             $priorityFilter = $request->get('priority', '');
             $typeFilter = $request->get('type', ''); // logo, art, or empty for both
 
+            \Log::info('ServiceController@index - Request params:', [
+                'userId' => $userId,
+                'typeFilter' => $typeFilter,
+                'statusFilter' => $statusFilter,
+                'priorityFilter' => $priorityFilter,
+                'search' => $search,
+            ]);
+
             // Build logos query
             $logosQuery = ServiceLogo::with([
                 'service.company',
@@ -57,6 +65,11 @@ class ServiceController extends Controller
             // Apply type filter
             $shouldIncludeLogos = empty($typeFilter) || $typeFilter === 'logo';
             $shouldIncludeArts = empty($typeFilter) || $typeFilter === 'art';
+
+            \Log::info('ServiceController@index - Include filters:', [
+                'shouldIncludeLogos' => $shouldIncludeLogos,
+                'shouldIncludeArts' => $shouldIncludeArts,
+            ]);
 
             // Apply search filter to logos
             if ($search) {
@@ -101,6 +114,14 @@ class ServiceController extends Controller
             $allArts = $shouldIncludeArts ? (clone $artsQuery)->get() : collect();
             $allItems = $allLogos->merge($allArts);
 
+            \Log::info('ServiceController@index - Statistics collection:', [
+                'shouldIncludeLogos' => $shouldIncludeLogos,
+                'shouldIncludeArts' => $shouldIncludeArts,
+                'allLogosCount' => $allLogos->count(),
+                'allArtsCount' => $allArts->count(),
+                'allItemsCount' => $allItems->count(),
+            ]);
+
             $statistics = [
                 'total' => $allItems->count(),
                 'pending' => $allItems->filter(fn($l) => $l->status == 'pending')->count(),
@@ -114,8 +135,24 @@ class ServiceController extends Controller
             $logos = $shouldIncludeLogos ? $logosQuery->get() : collect();
             $arts = $shouldIncludeArts ? $artsQuery->get() : collect();
             
-            // Merge results
-            $merged = $logos->merge($arts);
+            \Log::info('ServiceController@index - Results count:', [
+                'logosCount' => $logos->count(),
+                'artsCount' => $arts->count(),
+            ]);
+
+            // Combine results - use concat() instead of merge() to preserve all items
+            // merge() treats items with same ID as duplicates, concat() preserves all
+            $merged = $logos->concat($arts);
+
+            \Log::info('ServiceController@index - After merge:', [
+                'mergedCount' => $merged->count(),
+                'mergedItems' => $merged->map(fn($item) => [
+                    'id' => $item->id,
+                    'status' => $item->status,
+                    'priority' => $item->priority ?? $item->service?->priority,
+                    'service_company_name' => $item->service?->company?->name,
+                ])->toArray(),
+            ]);
 
             // Sort by status order, then priority, then created_at
             $sorted = $merged->sort(function ($a, $b) {
@@ -146,6 +183,17 @@ class ServiceController extends Controller
             $items = $sorted->slice($offset, $perPage)->values();
             $lastPage = ceil($total / $perPage);
 
+            \Log::info('ServiceController@index - After pagination:', [
+                'totalAfterSort' => $total,
+                'page' => $page,
+                'itemsInCurrentPage' => $items->count(),
+                'itemInfo' => $items->map(fn($item) => [
+                    'id' => $item->id,
+                    'status' => $item->status,
+                    'service_type' => $item->service?->type,
+                ])->toArray(),
+            ]);
+
             // Create pagination object
             $services = new \Illuminate\Pagination\Paginator(
                 $items,
@@ -157,6 +205,15 @@ class ServiceController extends Controller
                 ]
             );
             $services->setPageName('page');
+
+            \Log::info('ServiceController@index - Final Inertia props:', [
+                'servicesCount' => $services->count(),
+                'servicesFirstItem' => $services->count() > 0 ? [
+                    'id' => $services->items()[0]->id ?? null,
+                    'status' => $services->items()[0]->status ?? null,
+                    'service_type' => $services->items()[0]->service?->type ?? null,
+                ] : 'EMPTY',
+            ]);
 
             return Inertia::render('collaborator/designer/services/Index', [
                 'services' => $services,
@@ -638,8 +695,10 @@ class ServiceController extends Controller
             foreach ($allowedFields as $field) {
                 if ($request->hasFile($field)) {
                     $file = $request->file($field);
-                    // Store the file
-                    $path = $file->store("services/{$service->id}", 'public');
+                    // Store the file preserving original extension
+                    $originalExtension = $file->getClientOriginalExtension();
+                    $filename = uniqid() . '.' . $originalExtension;
+                    $path = $file->storeAs("services/{$service->id}", $filename, 'public');
                     $updatedFields[$field] = $path;
                 }
             }
