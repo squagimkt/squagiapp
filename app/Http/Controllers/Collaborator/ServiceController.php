@@ -778,27 +778,50 @@ class ServiceController extends Controller
                 ], 404);
             }
 
-            // DELETE ALL existing service_art_files AND their files from storage before saving new ones
+            // DELETE ALL existing service_art_files AND their storage files before saving new ones
             $existingFiles = \App\Models\ServiceArtFile::where('service_art_id', $serviceArt->id)
                 ->get();
 
+            $totalFilesDeleted = 0;
+
             foreach ($existingFiles as $existingFile) {
-                // Delete file from storage - try multiple path formats
                 if ($existingFile->file) {
-                    $filePath = $existingFile->file;
+                    // Check if file field is JSON array (multiple files) or single string
+                    $filePaths = [];
                     
-                    // Try to delete as-is (relative path)
-                    if (\Storage::disk('public')->exists($filePath)) {
-                        \Storage::disk('public')->delete($filePath);
-                        \Log::info("✅ Deleted file from storage: {$filePath}");
-                    } else {
-                        // Try with storage/ prefix if it doesn't exist
-                        $altPath = 'storage/' . $filePath;
-                        if (\Storage::disk('public')->exists($altPath)) {
-                            \Storage::disk('public')->delete($altPath);
-                            \Log::info("✅ Deleted file from storage with prefix: {$altPath}");
+                    try {
+                        // Try to decode as JSON
+                        $decoded = json_decode($existingFile->file, true);
+                        if (is_array($decoded)) {
+                            $filePaths = $decoded;
                         } else {
-                            \Log::warning("⚠️ File not found in storage: {$filePath}");
+                            // If decode returns non-array, treat original as single path
+                            $filePaths = [$existingFile->file];
+                        }
+                    } catch (\Exception $e) {
+                        // If JSON decode fails, treat as single path string
+                        $filePaths = [$existingFile->file];
+                    }
+
+                    // Delete each file from storage
+                    foreach ($filePaths as $filePath) {
+                        if (!$filePath) continue;
+
+                        // Try to delete as-is (relative path)
+                        if (\Storage::disk('public')->exists($filePath)) {
+                            \Storage::disk('public')->delete($filePath);
+                            \Log::info("✅ Deleted file from storage: {$filePath}");
+                            $totalFilesDeleted++;
+                        } else {
+                            // Try with storage/ prefix if it doesn't exist
+                            $altPath = 'storage/' . $filePath;
+                            if (\Storage::disk('public')->exists($altPath)) {
+                                \Storage::disk('public')->delete($altPath);
+                                \Log::info("✅ Deleted file from storage with prefix: {$altPath}");
+                                $totalFilesDeleted++;
+                            } else {
+                                \Log::warning("⚠️ File not found in storage: {$filePath}");
+                            }
                         }
                     }
                 }
@@ -809,6 +832,7 @@ class ServiceController extends Controller
                 ->delete();
             
             \Log::info("🗑️ Deleted {$deletedCount} service_art_file records from database");
+            \Log::info("📁 Total storage files deleted: {$totalFilesDeleted}");
 
             // DEBUG: Log incoming request
             \Log::info('=== SUBMIT ART EVENT START ===', [
