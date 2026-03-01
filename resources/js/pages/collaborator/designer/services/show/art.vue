@@ -904,52 +904,77 @@ const submitArtDelivery = async () => {
     formData.append('service_art_id', props.service.id)
     formData.append('type', props.service.type)
 
+    // DEBUG: Track files added to formData
+    let filesAddedCount = 0
+
     // Adiciona arquivos baseado no tipo
     if (props.service.type === 'feed' && artFiles.value.feed?.length > 0) {
+      console.log('📦 [FEED] Adding file:', artFiles.value.feed[0].name)
       formData.append('files', artFiles.value.feed[0])
+      filesAddedCount++
     } else if (props.service.type === 'story' && artFiles.value.story?.length > 0) {
+      console.log('📦 [STORY] Adding file:', artFiles.value.story[0].name)
       formData.append('files', artFiles.value.story[0])
+      filesAddedCount++
     } else if (props.service.type === 'feed_story') {
-      if (artFiles.value.feed?.length > 0) formData.append('files', artFiles.value.feed[0])
-      if (artFiles.value.story?.length > 0) formData.append('files', artFiles.value.story[0])
+      if (artFiles.value.feed?.length > 0) {
+        console.log('📦 [FEED_STORY - FEED] Adding file:', artFiles.value.feed[0].name)
+        formData.append('files', artFiles.value.feed[0])
+        filesAddedCount++
+      }
+      if (artFiles.value.story?.length > 0) {
+        console.log('📦 [FEED_STORY - STORY] Adding file:', artFiles.value.story[0].name)
+        formData.append('files', artFiles.value.story[0])
+        filesAddedCount++
+      }
     } else if (props.service.type === 'custom') {
       if (props.service.for_graphic_printing) {
+        // Debug state before adding
+        console.log('📊 [GRAPHIC DEBUG] State before adding files:', {
+          customLength: artFiles.value.custom?.length,
+          customFiles: artFiles.value.custom?.map((f: File) => ({ name: f.name, size: f.size })) || [],
+          previewLength: artFiles.value.preview?.length,
+          previewFiles: artFiles.value.preview?.map((f: File) => ({ name: f.name, size: f.size })) || [],
+        })
+
         // Design file FIRST
-        if (artFiles.value.custom?.length > 0) {
-          console.log('📦 [1/2] Uploading design file:', {
-            name: artFiles.value.custom[0].name,
-            size: artFiles.value.custom[0].size,
-            type: artFiles.value.custom[0].type,
+        if (artFiles.value.custom?.length > 0 && artFiles.value.custom[0]) {
+          const designFile = artFiles.value.custom[0]
+          console.log('✅ [DESIGN] Adding design file:', {
+            name: designFile.name,
+            size: designFile.size,
+            type: designFile.type,
           })
-          formData.append('files', artFiles.value.custom[0])
+          formData.append('files', designFile)
+          filesAddedCount++
         } else {
-          console.warn('⚠️ No design file found in artFiles.custom')
+          console.error('❌ [DESIGN] NO DESIGN FILE FOUND in artFiles.custom[0]')
         }
         
         // Preview files after
         if (artFiles.value.preview?.length > 0) {
-          console.log(`📦 [2/2] Uploading ${artFiles.value.preview.length} preview file(s):`, 
-            artFiles.value.preview.map(f => ({
-              name: f.name,
-              size: f.size,
-              type: f.type,
-            }))
-          )
-          artFiles.value.preview.forEach((file) => {
+          console.log(`✅ [PREVIEWS] Adding ${artFiles.value.preview.length} preview file(s)`)
+          artFiles.value.preview.forEach((file: File, idx: number) => {
+            console.log(`  [PREVIEW ${idx + 1}]`, { name: file.name, size: file.size })
             formData.append('files', file)
+            filesAddedCount++
           })
         } else {
-          console.warn('⚠️ No preview files found in artFiles.preview')
+          console.error('❌ [PREVIEWS] NO PREVIEW FILES FOUND in artFiles.preview')
         }
       } else {
         // Regular custom files
         if (artFiles.value.custom?.length > 0) {
-          artFiles.value.custom.forEach((file) => {
+          artFiles.value.custom.forEach((file: File) => {
+            console.log('📦 [CUSTOM] Adding file:', file.name)
             formData.append('files', file)
+            filesAddedCount++
           })
         }
       }
     }
+
+    console.log(`📤 Total files added to FormData: ${filesAddedCount}`)
 
     const response = await fetch(`/colab/services/${props.service.id}/submit-art`, {
       method: 'POST',

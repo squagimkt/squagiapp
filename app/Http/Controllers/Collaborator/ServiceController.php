@@ -716,6 +716,15 @@ class ServiceController extends Controller
                 ], 404);
             }
 
+            // DEBUG: Log incoming request
+            \Log::info('=== SUBMIT ART EVENT START ===', [
+                'service_id' => $service->id,
+                'service_art_id' => $serviceArt->id,
+                'service_type' => $serviceArt->type,
+                'for_graphic_printing' => $serviceArt->for_graphic_printing,
+                'has_files' => $request->hasFile('files'),
+            ]);
+
             // Validate files are present
             if (!$request->hasFile('files')) {
                 return response()->json([
@@ -728,6 +737,20 @@ class ServiceController extends Controller
             if (!is_array($files)) {
                 $files = [$files];
             }
+
+            // DETAILED DEBUG: List all received files
+            $fileDetails = array_map(function($file, $index) {
+                return [
+                    'index' => $index,
+                    'name' => $file->getClientOriginalName(),
+                    'original_extension' => $file->getClientOriginalExtension(),
+                    'extension_lower' => strtolower($file->getClientOriginalExtension()),
+                    'size' => $file->getSize(),
+                    'mime_type' => $file->getMimeType(),
+                ];
+            }, $files, array_keys($files));
+
+            \Log::info('Received files details:', $fileDetails);
 
             $type = $serviceArt->type;
 
@@ -788,42 +811,42 @@ class ServiceController extends Controller
                 if ($serviceArt->for_graphic_printing) {
                     // Graphic: 2 lines
                     // Separate design files from preview files based on extensions
-                    $designExtensions = ['.cdr', '.psd', '.ai', '.pdf'];
+                    $designExtensions = ['cdr', 'psd', 'ai', 'pdf'];
                     $designFiles = [];
                     $previewFiles = [];
 
-                    \Log::info('=== GRAPHIC PRINTING DEBUG ===', [
-                        'total_files_received' => count($files),
-                        'file_list' => array_map(fn($f) => [
-                            'name' => $f->getClientOriginalName(),
-                            'extension' => strtolower($f->getClientOriginalExtension()),
-                            'mime' => $f->getMimeType(),
-                        ], $files),
+                    \Log::info('🔍 Starting file separation for graphic printing', [
+                        'total_files' => count($files),
+                        'design_extensions' => $designExtensions,
                     ]);
 
-                    foreach ($files as $file) {
+                    foreach ($files as $index => $file) {
                         $ext = strtolower($file->getClientOriginalExtension());
-                        $dotExt = '.' . $ext;
+                        $filename = $file->getClientOriginalName();
                         
-                        \Log::info('Processing file', [
-                            'filename' => $file->getClientOriginalName(),
-                            'ext' => $ext,
-                            'dotExt' => $dotExt,
-                            'is_design' => in_array($dotExt, $designExtensions),
+                        $isDesign = in_array($ext, $designExtensions);
+
+                        \Log::info("Processing file [{$index}]", [
+                            'filename' => $filename,
+                            'extension' => $ext,
+                            'is_design' => $isDesign,
+                            'mime_type' => $file->getMimeType(),
                         ]);
                         
-                        if (in_array($dotExt, $designExtensions)) {
+                        if ($isDesign) {
                             $designFiles[] = $file;
+                            \Log::info("✅ File [{$index}] classified as DESIGN", ['filename' => $filename]);
                         } else {
                             $previewFiles[] = $file;
+                            \Log::info("🖼️ File [{$index}] classified as PREVIEW", ['filename' => $filename]);
                         }
                     }
 
-                    \Log::info('Separation complete', [
-                        'design_files' => count($designFiles),
-                        'preview_files' => count($previewFiles),
-                        'design_names' => array_map(fn($f) => $f->getClientOriginalName(), $designFiles),
-                        'preview_names' => array_map(fn($f) => $f->getClientOriginalName(), $previewFiles),
+                    \Log::info('✂️ File separation complete', [
+                        'design_count' => count($designFiles),
+                        'preview_count' => count($previewFiles),
+                        'design_files' => array_map(fn($f) => $f->getClientOriginalName(), $designFiles),
+                        'preview_files' => array_map(fn($f) => $f->getClientOriginalName(), $previewFiles),
                     ]);
 
                     // Line 1: design file (type_file = file)
@@ -831,10 +854,9 @@ class ServiceController extends Controller
                         $designFile = $designFiles[0];
                         $designPath = $designFile->store("services/arts/{$service->id}", 'public');
 
-                        \Log::info('✅ Creating design file record', [
-                            'service_art_id' => $serviceArt->id,
+                        \Log::info('📁 Storing design file...', [
                             'filename' => $designFile->getClientOriginalName(),
-                            'path' => $designPath,
+                            'stored_path' => $designPath,
                             'type_file' => 'file',
                         ]);
 
@@ -846,14 +868,16 @@ class ServiceController extends Controller
                             'privacy' => false,
                         ]);
 
-                        \Log::info('✅ Design file record created', [
+                        \Log::info('✅ Design file record CREATED', [
                             'id' => $designRecord->id,
-                            'saved_data' => $designRecord->toArray(),
+                            'service_art_id' => $designRecord->service_art_id,
+                            'file' => $designRecord->file,
+                            'type_file' => $designRecord->type_file,
                         ]);
                     } else {
-                        \Log::warning('❌ No design file detected', [
+                        \Log::warning('⚠️ NO DESIGN FILE FOUND', [
                             'service_id' => $service->id,
-                            'uploaded_files' => array_map(fn($f) => $f->getClientOriginalName(), $files),
+                            'file_count' => count($files),
                         ]);
                     }
 
@@ -866,8 +890,9 @@ class ServiceController extends Controller
                             $previewPaths[] = $previewPath;
                         }
 
-                        \Log::info('✅ Creating preview files record', [
+                        \Log::info('📁 Storing preview files...', [
                             'count' => count($previewPaths),
+                            'paths' => $previewPaths,
                             'type_file' => 'imag',
                         ]);
 
@@ -880,13 +905,15 @@ class ServiceController extends Controller
                             'privacy' => false,
                         ]);
 
-                        \Log::info('✅ Preview files record created', [
+                        \Log::info('✅ Preview files record CREATED', [
                             'id' => $previewRecord->id,
+                            'service_art_id' => $previewRecord->service_art_id,
+                            'file_json' => $previewRecord->file,
+                            'type_file' => $previewRecord->type_file,
                             'preview_count' => count($previewPaths),
-                            'paths' => $previewPaths,
                         ]);
                     } else {
-                        \Log::warning('⚠️ No preview files found', [
+                        \Log::warning('⚠️ NO PREVIEW FILES FOUND', [
                             'service_id' => $service->id,
                         ]);
                     }
