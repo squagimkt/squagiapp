@@ -495,23 +495,29 @@
                   </div>
                 </template>
 
-                <!-- Se não for gráfica: múltiplos arquivos de imagem -->
+                <!-- Se não for gráfica: múltiplos arquivos de imagem em um único input -->
                 <template v-else>
-                  <div class="text-neutral-400 text-sm mb-4">
-                    <p>Quantidade de arquivos a enviar: <span class="font-medium text-neutral-100">{{ service?.art_quantity || 1 }}</span></p>
-                  </div>
-                  <div v-for="index in (service?.art_quantity || 1)" :key="index" class="mb-4">
+                  <div>
                     <label class="text-neutral-400 text-sm font-medium block mb-2">
-                      Arquivo #{{ index }} *
-                      <span class="text-neutral-500 text-xs">(PNG, JPEG, JPG, WEBP)</span>
+                      Arquivos de Arte (Imagens) *
+                      <span class="text-neutral-500 text-xs">(PNG, JPEG, JPG, WEBP - máx: {{ service?.art_quantity || 1 }} arquivo(s))</span>
                     </label>
                     <input 
                       type="file" 
+                      multiple
                       class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" 
                       accept=".png,.jpg,.jpeg,.webp" 
-                      @change="handleArtFileUpload('custom', index - 1, $event)" 
+                      @change="handleMultipleArtFileUpload('custom', $event)" 
                     />
-                    <p v-if="artFiles.custom?.[index - 1]" class="text-green-400 text-xs mt-1">✓ {{ artFiles.custom[index - 1].name }}</p>
+                    <div v-if="artFiles.custom?.length > 0" class="mt-3 space-y-1">
+                      <p class="text-neutral-300 text-xs font-medium">{{ artFiles.custom.length }} arquivo(s) selecionado(s):</p>
+                      <div v-for="(file, index) in artFiles.custom" :key="index" class="text-green-400 text-xs ml-2">
+                        ✓ {{ file.name }}
+                      </div>
+                    </div>
+                    <p v-if="artFiles.custom?.length > (service?.art_quantity || 1)" class="text-red-400 text-xs mt-2">
+                      ⚠ Máximo de {{ service?.art_quantity || 1 }} arquivo(s) permitido(s)
+                    </p>
                   </div>
                 </template>
               </template>
@@ -685,9 +691,9 @@ const isArtDeliveryValid = computed(() => {
       
       return hasDesignFile && hasValidPreviews
     } else {
-      // REGULAR: Must have exact quantity of images
-      const expectedQuantity = props.service?.art_quantity || 1
-      return artFiles.value.custom?.length === expectedQuantity
+      // REGULAR CUSTOM: Must have at least 1 image, max = art_quantity
+      const maxQuantity = props.service?.art_quantity || 1
+      return artFiles.value.custom?.length > 0 && artFiles.value.custom?.length <= maxQuantity
     }
   }
 
@@ -936,7 +942,7 @@ const handleArtFileUpload = (type: 'feed' | 'story' | 'custom' | 'preview', inde
 }
 
 // Carregar múltiplos arquivos
-const handleMultipleArtFileUpload = (type: 'preview', event: Event) => {
+const handleMultipleArtFileUpload = (type: 'preview' | 'custom', event: Event) => {
   const target = event.target as HTMLInputElement
   const files = target.files
 
@@ -961,9 +967,9 @@ const handleMultipleArtFileUpload = (type: 'preview', event: Event) => {
   console.log(`✅ Total files in artFiles.${type} after selection: ${artFiles.value[type].length}`)
   
   // CRITICAL: Verify immediately after assignment
-  console.log(`🔴 VERIFY: artFiles.preview right after assignment:`, {
-    length: artFiles.value.preview?.length,
-    files: artFiles.value.preview?.map((f: File) => ({ name: f.name, size: f.size })),
+  console.log(`🔴 VERIFY: artFiles.${type} right after assignment:`, {
+    length: artFiles.value[type]?.length,
+    files: artFiles.value[type]?.map((f: File) => ({ name: f.name, size: f.size })),
   })
 }
 
@@ -992,83 +998,45 @@ const submitArtDelivery = async () => {
     formData.append('service_art_id', props.service.id)
     formData.append('type', props.service.type)
 
-    // DEBUG: Track files added to formData
     let filesAddedCount = 0
-
-    // DEBUG - Log the state of artFiles.preview right NOW, before any processing
-    console.log('🔴 CRITICAL - artFiles.preview AT SUBMIT TIME:', {
-      length: artFiles.value.preview?.length,
-      files: artFiles.value.preview?.map((f: File) => ({ name: f.name, size: f.size })),
-    })
 
     // Adiciona arquivos baseado no tipo
     if (props.service.type === 'feed' && artFiles.value.feed?.length > 0) {
-      console.log('📦 [FEED] Adding file:', artFiles.value.feed[0].name)
       formData.append('files', artFiles.value.feed[0])
       filesAddedCount++
     } else if (props.service.type === 'story' && artFiles.value.story?.length > 0) {
-      console.log('📦 [STORY] Adding file:', artFiles.value.story[0].name)
       formData.append('files', artFiles.value.story[0])
       filesAddedCount++
     } else if (props.service.type === 'feed_story') {
       if (artFiles.value.feed?.length > 0) {
-        console.log('📦 [FEED_STORY - FEED] Adding file:', artFiles.value.feed[0].name)
         formData.append('files[]', artFiles.value.feed[0])
         filesAddedCount++
       }
       if (artFiles.value.story?.length > 0) {
-        console.log('📦 [FEED_STORY - STORY] Adding file:', artFiles.value.story[0].name)
         formData.append('files[]', artFiles.value.story[0])
         filesAddedCount++
       }
     } else if (props.service.type === 'custom') {
       if (props.service.for_graphic_printing) {
-        // Debug state before adding
-        console.log('📊 [GRAPHIC DEBUG] State before adding files:', {
-          customLength: artFiles.value.custom?.length,
-          customFiles: artFiles.value.custom?.map((f: File) => ({ name: f.name, size: f.size })) || [],
-          previewLength: artFiles.value.preview?.length,
-          previewFiles: artFiles.value.preview?.map((f: File) => ({ name: f.name, size: f.size })) || [],
-        })
-
         // Design file - use separate field 'design_file'
         if (artFiles.value.custom?.length > 0 && artFiles.value.custom[0]) {
           const designFile = artFiles.value.custom[0]
-          console.log('✅ [DESIGN] Adding design file to "design_file" field:', {
-            name: designFile.name,
-            size: designFile.size,
-            type: designFile.type,
-          })
           formData.append('design_file', designFile)
           filesAddedCount++
-        } else {
-          console.error('❌ [DESIGN] NO DESIGN FILE FOUND in artFiles.custom[0]')
         }
         
         // Preview files - use 'files[]' field (array notation so Laravel receives array)
         if (artFiles.value.preview?.length > 0) {
-          console.log(`✅ [PREVIEWS] Adding ${artFiles.value.preview.length} preview file(s) to FormData with "files[]" field`)
-          artFiles.value.preview.forEach((file: File, idx: number) => {
-            console.log(`  [PREVIEW ${idx + 1}/${artFiles.value.preview.length}]`, { 
-              name: file.name, 
-              size: file.size,
-              type: file.type 
-            })
+          artFiles.value.preview.forEach((file: File) => {
             formData.append('files[]', file)
             filesAddedCount++
           })
-          console.log(`✅ All ${artFiles.value.preview.length} preview files added to FormData`)
-        } else {
-          console.error('❌ [PREVIEWS] NO PREVIEW FILES FOUND in artFiles.preview array!')
-          console.error('  artFiles.preview:', artFiles.value.preview)
-          console.error('  artFiles.preview?.length:', artFiles.value.preview?.length)
         }
       } else {
-        // Regular custom files
+        // Regular custom files - send all files in 'files[]' array
         if (artFiles.value.custom?.length > 0) {
           artFiles.value.custom.forEach((file: File) => {
-            console.log('📦 [CUSTOM] Adding file:', file.name)
-            formData.append('files', file)
+            formData.append('files[]', file)
             filesAddedCount++
           })
         }
@@ -1076,35 +1044,6 @@ const submitArtDelivery = async () => {
     }
 
     console.log(`📤 Total files added to FormData: ${filesAddedCount}`)
-
-    // CRITICAL: Log FormData contents
-    console.log('🔴 CRITICAL - FormData inspection:')
-    let formDataFilesCount = 0
-    const formDataLog: any = []
-    // @ts-ignore
-    for (let pair of formData.entries()) {
-      if (pair[0] === 'files[]') {
-        console.log(`  [files[] entry #${formDataFilesCount + 1}]`, {
-          name: pair[1].name,
-          size: pair[1].size,
-          type: pair[1].type,
-        })
-        formDataLog.push({
-          name: pair[1].name,
-          size: pair[1].size,
-          type: pair[1].type,
-        })
-        formDataFilesCount++
-      }
-    }
-    console.log(`  Total 'files[]' entries in FormData: ${formDataFilesCount}`)
-    
-    // SAVE TO LOCALSTORAGE BEFORE PAGE RELOAD (so we don't lose the log)
-    localStorage.setItem('lastFormDataLog', JSON.stringify({
-      timestamp: new Date().toISOString(),
-      filesCount: formDataFilesCount,
-      files: formDataLog,
-    }))
 
     const response = await fetch(`/colab/services/${props.service.id}/submit-art`, {
       method: 'POST',
