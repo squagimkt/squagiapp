@@ -36,7 +36,7 @@ class ColabPaymentController extends Controller
     {
         $user = User::whereIn('role', array_merge(['admin'], User::COLLABORATOR_ROLES))->findOrFail($userId);
 
-        $query = ColabPayment::with(['task'])->where('user_id', $userId);
+        $query = ColabPayment::where('user_id', $userId);
 
         // Filters
         $status = request('status');
@@ -131,14 +131,12 @@ class ColabPaymentController extends Controller
         $user = User::whereIn('role', array_merge(['admin'], User::COLLABORATOR_ROLES))->findOrFail($userId);
 
         $validated = $request->validate([
-            'task_id' => 'nullable|exists:tasks,id',
             'value' => 'required|numeric|min:0.01',
             'description' => 'nullable|string|max:500',
         ]);
 
         $payment = ColabPayment::create([
             'user_id' => $userId,
-            'task_id' => $validated['task_id'] ?? null,
             'value' => $validated['value'],
             'status' => 'pending',
         ]);

@@ -279,7 +279,7 @@ async function requestPayment() {
   submitRequestPayment()
 }
 
-function submitRequestPayment() {
+async function submitRequestPayment() {
   if (selectedPayments.value.length === 0) {
     toast.error('Selecione pelo menos um ganho')
     return
@@ -292,21 +292,32 @@ function submitRequestPayment() {
     payload.company_id = requestForm.value.company_id
   }
 
-  router.post(`/colab/payments/request`, payload, {
-    onSuccess: () => {
-      showRequestModal.value = false
-      selectedPayments.value = []
-      requestForm.value.company_id = ''
-      toast.success('Ganhos solicitados com sucesso!')
-      router.reload({
-        only: ['paymentsData', 'paymentsMeta', 'analytics'],
-      })
-    },
-    onError: (errors: any) => {
-      const errorMessage = errors.message || 'Erro ao solicitar ganhos'
-      toast.error(errorMessage)
+  try {
+    const response = await fetch(`/colab/payments/request`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') as any)?.content || '',
+      },
+      body: JSON.stringify(payload),
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json()
+      throw new Error(errorData.message || 'Erro ao solicitar ganhos')
     }
-  })
+
+    const data = await response.json()
+    showRequestModal.value = false
+    selectedPayments.value = []
+    requestForm.value.company_id = ''
+    toast.success(data.message || 'Ganhos solicitados com sucesso!')
+    router.reload({
+      only: ['paymentsData', 'paymentsMeta', 'analytics'],
+    })
+  } catch (error: any) {
+    toast.error(error.message || 'Erro ao solicitar ganhos')
+  }
 }
 
 function buildQuery() {
