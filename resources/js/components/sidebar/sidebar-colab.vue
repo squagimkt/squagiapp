@@ -1,24 +1,13 @@
 <template>
   <ul class="space-y-1">
-    <!-- Dashboard -->
-    <li>
-      <Link 
-        href="/dashboard" 
-        class="nav-btn"
-        :class="{ 'nav-btn--active': currentPath === '/dashboard', 'nav-btn--compact': collapsed }"
-      >
-        <span class="nav-text-sm">Dashboard</span>
-      </Link>
-    </li>
-
-    <!-- Serviços -->
+    <!-- Dashboard (aponta para /colab/services - nova página principal) -->
     <li>
       <Link 
         href="/colab/services" 
         class="nav-btn"
         :class="{ 'nav-btn--active': currentPath === '/colab/services', 'nav-btn--compact': collapsed }"
       >
-        <span class="nav-text-sm">Serviços</span>
+        <span class="nav-text-sm">Dashboard</span>
       </Link>
     </li>
 
