@@ -200,6 +200,10 @@ class ServiceController extends Controller
                 'comments.user'
             ]);
 
+            // Initialize variables
+            $logoDetails = null;
+            $artDetails = null;
+
             // Check if user can view this service
             if ($service->type === 'logo') {
                 // Load the logo details separately using the relationship
