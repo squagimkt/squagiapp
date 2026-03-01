@@ -693,4 +693,192 @@ class ServiceController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Submit art files for service_art_files table
+     */
+    public function submitArt(Request $request, Service $service)
+    {
+        try {
+            // Check if user is the collaborator assigned to this service
+            if ($service->collaborator_id !== auth()->id()) {
+                return response()->json([
+                    'error' => 'Você não tem permissão para submeter esta entrega.'
+                ], 403);
+            }
+
+            // Get the service art details
+            $serviceArt = ServiceArt::where('service_id', $service->id)->first();
+
+            if (!$serviceArt) {
+                return response()->json([
+                    'error' => 'Serviço de arte não encontrado.'
+                ], 404);
+            }
+
+            // Validate files are present
+            if (!$request->hasFile('files')) {
+                return response()->json([
+                    'error' => 'Nenhum arquivo foi enviado.'
+                ], 400);
+            }
+
+            // Get all files
+            $files = $request->file('files');
+            if (!is_array($files)) {
+                $files = [$files];
+            }
+
+            $type = $serviceArt->type;
+
+            // Store files based on service type
+            if ($type === 'feed') {
+                // Feed: 1 line with 1 image
+                $file = $files[0];
+                $path = $file->store("services/arts/{$service->id}", 'public');
+                $extension = strtoupper($file->getClientOriginalExtension());
+
+                \App\Models\ServiceArtFile::create([
+                    'service_art_id' => $serviceArt->id,
+                    'file' => $path,
+                    'type_file' => $extension,
+                    'type' => 'feed',
+                    'privacy' => false,
+                ]);
+            } elseif ($type === 'story') {
+                // Story: 1 line with 1 image
+                $file = $files[0];
+                $path = $file->store("services/arts/{$service->id}", 'public');
+                $extension = strtoupper($file->getClientOriginalExtension());
+
+                \App\Models\ServiceArtFile::create([
+                    'service_art_id' => $serviceArt->id,
+                    'file' => $path,
+                    'type_file' => $extension,
+                    'type' => 'story',
+                    'privacy' => false,
+                ]);
+            } elseif ($type === 'feed_story') {
+                // Feed + Story: 2 lines (1st file = feed, 2nd file = story)
+                $feedFile = $files[0];
+                $storyFile = $files[1] ?? null;
+
+                // Feed file
+                $feedPath = $feedFile->store("services/arts/{$service->id}", 'public');
+                $feedExtension = strtoupper($feedFile->getClientOriginalExtension());
+
+                \App\Models\ServiceArtFile::create([
+                    'service_art_id' => $serviceArt->id,
+                    'file' => $feedPath,
+                    'type_file' => $feedExtension,
+                    'type' => 'feed',
+                    'privacy' => false,
+                ]);
+
+                // Story file
+                if ($storyFile) {
+                    $storyPath = $storyFile->store("services/arts/{$service->id}", 'public');
+                    $storyExtension = strtoupper($storyFile->getClientOriginalExtension());
+
+                    \App\Models\ServiceArtFile::create([
+                        'service_art_id' => $serviceArt->id,
+                        'file' => $storyPath,
+                        'type_file' => $storyExtension,
+                        'type' => 'story',
+                        'privacy' => false,
+                    ]);
+                }
+            } elseif ($type === 'custom') {
+                if ($serviceArt->for_graphic_printing) {
+                    // Graphic: 2 lines
+                    // 1st line: design file (CDR, PSD, AI, PDF)
+                    $designFile = $files[0];
+                    $designPath = $designFile->store("services/arts/{$service->id}", 'public');
+                    $designExtension = strtoupper($designFile->getClientOriginalExtension());
+
+                    \App\Models\ServiceArtFile::create([
+                        'service_art_id' => $serviceArt->id,
+                        'file' => $designPath,
+                        'type_file' => $designExtension,
+                        'type' => 'custom',
+                        'privacy' => false,
+                    ]);
+
+                    // 2nd line: preview files array (PNG, JPG, etc)
+                    $previewFiles = array_slice($files, 1);
+                    if (!empty($previewFiles)) {
+                        $previewPaths = [];
+
+                        foreach ($previewFiles as $previewFile) {
+                            $previewPath = $previewFile->store("services/arts/{$service->id}", 'public');
+                            $previewPaths[] = $previewPath;
+                        }
+
+                        // Store as JSON array in file column
+                        \App\Models\ServiceArtFile::create([
+                            'service_art_id' => $serviceArt->id,
+                            'file' => json_encode($previewPaths),
+                            'type_file' => 'PREVIEW',
+                            'type' => 'custom',
+                            'privacy' => false,
+                        ]);
+                    }
+                } else {
+                    // Custom without graphic: 1 line with array of images
+                    $imagePaths = [];
+
+                    foreach ($files as $file) {
+                        $path = $file->store("services/arts/{$service->id}", 'public');
+                        $imagePaths[] = $path;
+                    }
+
+                    // Store as JSON array in file column
+                    \App\Models\ServiceArtFile::create([
+                        'service_art_id' => $serviceArt->id,
+                        'file' => json_encode($imagePaths),
+                        'type_file' => 'IMAGE_ARRAY',
+                        'type' => 'custom',
+                        'privacy' => false,
+                    ]);
+                }
+            }
+
+            // Update service art status to awaiting_review
+            $serviceArt->update([
+                'status' => 'awaiting_review',
+            ]);
+
+            // Update service status
+            $service->update([
+                'status' => 'awaiting_review',
+            ]);
+
+            // Fill completed_at in service_work_sessions for this collaborator and service
+            $workSession = \DB::table('service_work_sessions')
+                ->where('service_id', $service->id)
+                ->where('collaborator_id', auth()->id())
+                ->whereNull('completed_at')
+                ->first();
+
+            if ($workSession) {
+                \DB::table('service_work_sessions')
+                    ->where('id', $workSession->id)
+                    ->update(['completed_at' => now()]);
+            }
+
+            return response()->json([
+                'success' => 'Arquivos enviados com sucesso! Aguardando revisão do cliente.'
+            ], 200);
+        } catch (\Throwable $exception) {
+            \Log::error('CollaboratorServiceController@submitArt - Error', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+                'trace' => $exception->getTraceAsString(),
+            ]);
+            return response()->json([
+                'error' => 'Erro ao submeter entrega. Tente novamente.'
+            ], 500);
+        }
+    }
 }

@@ -384,36 +384,142 @@
             <h2 class="text-lg font-semibold text-neutral-100 mb-4">Entrega - Arte</h2>
 
             <div class="space-y-4">
-              <div>
-                <label class="text-neutral-400 text-sm font-medium block mb-2">Arquivo Feed (Principal) *</label>
-                <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp,.pdf" @change="handleFileUpload('feed_file', $event)" />
-                <p v-if="service?.feed_file || selectedFiles.feed_file" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.feed_file ? 'Selecionado' : 'Enviado' }}</p>
-              </div>
+              <!-- Feed: 1 arquivo de imagem -->
+              <template v-if="service?.type === 'feed'">
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">
+                    Arquivo Feed (Imagem) *
+                    <span class="text-neutral-500 text-xs">(PNG, JPEG, JPG, WEBP)</span>
+                  </label>
+                  <input 
+                    type="file" 
+                    class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" 
+                    accept=".png,.jpg,.jpeg,.webp" 
+                    @change="handleArtFileUpload('feed', 0, $event)" 
+                  />
+                  <p v-if="artFiles.feed?.[0]" class="text-green-400 text-xs mt-1">✓ {{ artFiles.feed[0].name }}</p>
+                </div>
+              </template>
 
-              <div>
-                <label class="text-neutral-400 text-sm font-medium block mb-2">Arquivo Story (Stories)</label>
-                <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp,.pdf" @change="handleFileUpload('story_file', $event)" />
-                <p v-if="service?.story_file || selectedFiles.story_file" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.story_file ? 'Selecionado' : 'Enviado' }}</p>
-              </div>
+              <!-- Story: 1 arquivo de imagem -->
+              <template v-else-if="service?.type === 'story'">
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">
+                    Arquivo Story (Imagem) *
+                    <span class="text-neutral-500 text-xs">(PNG, JPEG, JPG, WEBP)</span>
+                  </label>
+                  <input 
+                    type="file" 
+                    class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" 
+                    accept=".png,.jpg,.jpeg,.webp" 
+                    @change="handleArtFileUpload('story', 0, $event)" 
+                  />
+                  <p v-if="artFiles.story?.[0]" class="text-green-400 text-xs mt-1">✓ {{ artFiles.story[0].name }}</p>
+                </div>
+              </template>
 
-              <div>
-                <label class="text-neutral-400 text-sm font-medium block mb-2">Arquivo Personalizado</label>
-                <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp,.pdf" @change="handleFileUpload('custom_file', $event)" />
-                <p v-if="service?.custom_file || selectedFiles.custom_file" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.custom_file ? 'Selecionado' : 'Enviado' }}</p>
-              </div>
+              <!-- Feed + Story: 2 arquivos de imagem -->
+              <template v-else-if="service?.type === 'feed_story'">
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">
+                    Arquivo Feed (Imagem) *
+                    <span class="text-neutral-500 text-xs">(PNG, JPEG, JPG, WEBP)</span>
+                  </label>
+                  <input 
+                    type="file" 
+                    class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" 
+                    accept=".png,.jpg,.jpeg,.webp" 
+                    @change="handleArtFileUpload('feed', 0, $event)" 
+                  />
+                  <p v-if="artFiles.feed?.[0]" class="text-green-400 text-xs mt-1">✓ {{ artFiles.feed[0].name }}</p>
+                </div>
 
-              <div>
-                <label class="text-neutral-400 text-sm font-medium block mb-2">Arquivo Template</label>
-                <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".cdr,.psd,.ai,.figma" @change="handleFileUpload('template_file', $event)" />
-                <p v-if="service?.template_file || selectedFiles.template_file" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.template_file ? 'Selecionado' : 'Enviado' }}</p>
-              </div>
+                <div>
+                  <label class="text-neutral-400 text-sm font-medium block mb-2">
+                    Arquivo Story (Imagem) *
+                    <span class="text-neutral-500 text-xs">(PNG, JPEG, JPG, WEBP)</span>
+                  </label>
+                  <input 
+                    type="file" 
+                    class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" 
+                    accept=".png,.jpg,.jpeg,.webp" 
+                    @change="handleArtFileUpload('story', 0, $event)" 
+                  />
+                  <p v-if="artFiles.story?.[0]" class="text-green-400 text-xs mt-1">✓ {{ artFiles.story[0].name }}</p>
+                </div>
+              </template>
+
+              <!-- Custom: Quantidade dinâmica ou arquivo gráfico -->
+              <template v-else-if="service?.type === 'custom'">
+                <!-- Se for impressão gráfica: 1 arquivo de design + múltiplos previews -->
+                <template v-if="service?.for_graphic_printing">
+                  <div>
+                    <label class="text-neutral-400 text-sm font-medium block mb-2">
+                      Arquivo Design (Gráfica) *
+                      <span class="text-neutral-500 text-xs">(CDR, PSD, AI, PDF)</span>
+                    </label>
+                    <input 
+                      type="file" 
+                      class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" 
+                      accept=".cdr,.psd,.ai,.pdf" 
+                      @change="handleArtFileUpload('custom', 0, $event)" 
+                    />
+                    <p v-if="artFiles.custom?.[0]" class="text-green-400 text-xs mt-1">✓ {{ artFiles.custom[0].name }}</p>
+                  </div>
+
+                  <!-- Previews para gráfica -->
+                  <div class="border-t border-neutral-700 pt-4">
+                    <label class="text-neutral-400 text-sm font-medium block mb-2">
+                      Previews (Imagens) *
+                      <span class="text-neutral-500 text-xs">(PNG, JPEG, JPG, WEBP - máx: {{ service?.art_quantity || 1 }} arquivo(s))</span>
+                    </label>
+                    <input 
+                      type="file" 
+                      multiple
+                      class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" 
+                      accept=".png,.jpg,.jpeg,.webp" 
+                      @change="handleMultipleArtFileUpload('preview', $event)" 
+                    />
+                    <div v-if="artFiles.preview?.length > 0" class="mt-3 space-y-1">
+                      <p class="text-neutral-300 text-xs font-medium">{{ artFiles.preview.length }} arquivo(s) selecionado(s):</p>
+                      <div v-for="(file, index) in artFiles.preview" :key="index" class="text-green-400 text-xs ml-2">
+                        ✓ {{ file.name }}
+                      </div>
+                    </div>
+                    <p v-if="artFiles.preview?.length > (service?.art_quantity || 1)" class="text-red-400 text-xs mt-2">
+                      ⚠ Máximo de {{ service?.art_quantity || 1 }} arquivo(s) permitido(s)
+                    </p>
+                  </div>
+                </template>
+
+                <!-- Se não for gráfica: múltiplos arquivos de imagem -->
+                <template v-else>
+                  <div class="text-neutral-400 text-sm mb-4">
+                    <p>Quantidade de arquivos a enviar: <span class="font-medium text-neutral-100">{{ service?.art_quantity || 1 }}</span></p>
+                  </div>
+                  <div v-for="index in (service?.art_quantity || 1)" :key="index" class="mb-4">
+                    <label class="text-neutral-400 text-sm font-medium block mb-2">
+                      Arquivo #{{ index }} *
+                      <span class="text-neutral-500 text-xs">(PNG, JPEG, JPG, WEBP)</span>
+                    </label>
+                    <input 
+                      type="file" 
+                      class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" 
+                      accept=".png,.jpg,.jpeg,.webp" 
+                      @change="handleArtFileUpload('custom', index - 1, $event)" 
+                    />
+                    <p v-if="artFiles.custom?.[index - 1]" class="text-green-400 text-xs mt-1">✓ {{ artFiles.custom[index - 1].name }}</p>
+                  </div>
+                </template>
+              </template>
 
               <!-- Botão Enviar Entrega -->
               <div class="pt-4 border-t border-neutral-700">
                 <button
-                  @click="submitDelivery"
-                  :disabled="isSubmittingDelivery"
+                  @click="submitArtDelivery"
+                  :disabled="isSubmittingDelivery || !isArtDeliveryValid"
                   class="w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  :title="isArtDeliveryValid ? '' : 'Preencha todos os campos obrigatórios'"
                 >
                   {{ isSubmittingDelivery ? 'Enviando...' : 'Enviar' }}
                 </button>
@@ -452,7 +558,12 @@ const activeTab = ref('reference')
 const isStartingWork = ref(false)
 const isAdjustingWork = ref(false)
 const isSubmittingDelivery = ref(false)
-const selectedFiles = ref<Record<string, File>>({})
+const artFiles = ref<Record<string, File[]>>({
+  feed: [],
+  story: [],
+  custom: [],
+  preview: [],
+})
 
 const typeLabels = {
   post: 'Post',
@@ -502,6 +613,37 @@ const carouselDeliverables = computed(() => {
 // Verifica se há arquivos entregues
 const hasDeliverables = computed(() => {
   return !!(props.service?.feed_file || props.service?.story_file || props.service?.custom_file)
+})
+
+// Validação da entrega de arte
+const isArtDeliveryValid = computed(() => {
+  const type = props.service?.type
+
+  if (type === 'feed') {
+    return artFiles.value.feed?.length > 0
+  }
+  if (type === 'story') {
+    return artFiles.value.story?.length > 0
+  }
+  if (type === 'feed_story') {
+    return artFiles.value.feed?.length > 0 && artFiles.value.story?.length > 0
+  }
+  if (type === 'custom') {
+    if (props.service?.for_graphic_printing) {
+      // Deve ter arquivo de design + pelo menos 1 preview (máximo = art_quantity)
+      const maxQuantity = props.service?.art_quantity || 1
+      return (
+        artFiles.value.custom?.length > 0 &&
+        artFiles.value.preview?.length > 0 &&
+        artFiles.value.preview?.length <= maxQuantity
+      )
+    } else {
+      const expectedQuantity = props.service?.art_quantity || 1
+      return artFiles.value.custom?.length === expectedQuantity
+    }
+  }
+
+  return false
 })
 
 // Watch para atualizar activeTab quando hasDeliverables muda
@@ -711,26 +853,74 @@ const adjustWork = async () => {
 }
 
 // Carregar arquivo em memória
-const handleFileUpload = (fieldName: string, event: Event) => {
+const handleArtFileUpload = (type: 'feed' | 'story' | 'custom' | 'preview', index: number, event: Event) => {
   const target = event.target as HTMLInputElement
   const file = target.files?.[0]
-  
+
   if (!file) return
-  
-  selectedFiles.value[fieldName] = file
+
+  if (!artFiles.value[type]) {
+    artFiles.value[type] = []
+  }
+
+  artFiles.value[type][index] = file
 }
 
-// Submeter Entrega
-const submitDelivery = async () => {
+// Carregar múltiplos arquivos
+const handleMultipleArtFileUpload = (type: 'preview', event: Event) => {
+  const target = event.target as HTMLInputElement
+  const files = target.files
+
+  if (!files || files.length === 0) return
+
+  const maxQuantity = props.service?.art_quantity || 1
+  
+  // Converter FileList para Array e respeitar o limite
+  artFiles.value[type] = Array.from(files).slice(0, maxQuantity)
+}
+
+// Submeter Entrega de Arte
+const submitArtDelivery = async () => {
+  if (!isArtDeliveryValid.value) {
+    toast.error('Preencha todos os campos obrigatórios')
+    return
+  }
+
   isSubmittingDelivery.value = true
   try {
     const formData = new FormData()
-    
-    Object.entries(selectedFiles.value).forEach(([fieldName, file]) => {
-      formData.append(fieldName, file)
-    })
-    
-    const response = await fetch(`/colab/services/${props.service.id}/submit-delivery`, {
+    formData.append('service_art_id', props.service.id)
+    formData.append('type', props.service.type)
+
+    // Adiciona arquivos baseado no tipo
+    if (props.service.type === 'feed' && artFiles.value.feed?.length > 0) {
+      formData.append('files', artFiles.value.feed[0])
+    } else if (props.service.type === 'story' && artFiles.value.story?.length > 0) {
+      formData.append('files', artFiles.value.story[0])
+    } else if (props.service.type === 'feed_story') {
+      if (artFiles.value.feed?.length > 0) formData.append('files', artFiles.value.feed[0])
+      if (artFiles.value.story?.length > 0) formData.append('files', artFiles.value.story[0])
+    } else if (props.service.type === 'custom') {
+      if (props.service.for_graphic_printing) {
+        // Design file
+        if (artFiles.value.custom?.length > 0) formData.append('files', artFiles.value.custom[0])
+        // Preview files (múltiplos)
+        if (artFiles.value.preview?.length > 0) {
+          artFiles.value.preview.forEach((file) => {
+            formData.append('files', file)
+          })
+        }
+      } else {
+        // Regular custom files
+        if (artFiles.value.custom?.length > 0) {
+          artFiles.value.custom.forEach((file) => {
+            formData.append('files', file)
+          })
+        }
+      }
+    }
+
+    const response = await fetch(`/colab/services/${props.service.id}/submit-art`, {
       method: 'POST',
       body: formData,
       headers: {
@@ -742,11 +932,13 @@ const submitDelivery = async () => {
       throw new Error(`HTTP error! status: ${response.status}`)
     }
 
-    window.location.reload()
-    selectedFiles.value = {}
+    toast.success('Arquivos enviados com sucesso!')
+    setTimeout(() => {
+      window.location.reload()
+    }, 1500)
   } catch (error) {
-    console.error('Error submitting delivery:', error)
-    alert('Erro ao enviar arquivos. Tente novamente.')
+    console.error('Error submitting art delivery:', error)
+    toast.error('Erro ao enviar arquivos. Tente novamente.')
   } finally {
     isSubmittingDelivery.value = false
   }

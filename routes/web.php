@@ -206,6 +206,7 @@ Route::prefix('colab')->name('colab.')->middleware(['auth', 'admin_or_colab'])->
     Route::post('/services/{service}/adjust', [CollaboratorServiceController::class, 'adjust'])->name('services.adjust');
     Route::post('/services/{service}/upload-file', [CollaboratorServiceController::class, 'uploadFile'])->name('services.upload-file');
     Route::post('/services/{service}/submit-delivery', [CollaboratorServiceController::class, 'submitDelivery'])->name('services.submit-delivery');
+    Route::post('/services/{service}/submit-art', [CollaboratorServiceController::class, 'submitArt'])->name('services.submit-art');
 });
 
 // API routes for status checking (services)
