@@ -5582,3 +5582,27 @@ Did you mean one of these?
 #17 P:/Estudo/squagi-app/artisan(16): Illuminate/Foundation/Application->handleCommand(Object(Symfony/Component/Console/Input/ArgvInput))
 #18 {main}
 "} 
+[2026-03-01 18:46:01] production.ERROR: FilesystemIterator::__construct(P:\Estudo\squagi-app\resources\js\routes\admin\admin\invoices\mercadopago): Acesso nega (code: 5) {"exception":"[object] (UnexpectedValueException(code: 0): FilesystemIterator::__construct(P:\\Estudo\\squagi-app\\resources\\js\\routes\\admin\\admin\\invoices\\mercadopago): Acesso nega (code: 5) at P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php:745)
+[stacktrace]
+#0 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(745): FilesystemIterator->__construct('P://Estudo//squag...')
+#1 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(752): Illuminate/Filesystem/Filesystem->deleteDirectory('P://Estudo//squag...')
+#2 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(752): Illuminate/Filesystem/Filesystem->deleteDirectory('P://Estudo//squag...')
+#3 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(752): Illuminate/Filesystem/Filesystem->deleteDirectory('P://Estudo//squag...')
+#4 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Filesystem/Filesystem.php(752): Illuminate/Filesystem/Filesystem->deleteDirectory('P://Estudo//squag...')
+#5 P:/Estudo/squagi-app/vendor/laravel/wayfinder/src/GenerateCommand.php(90): Illuminate/Filesystem/Filesystem->deleteDirectory('P://Estudo//squag...')
+#6 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): Laravel/Wayfinder/GenerateCommand->handle()
+#7 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate/Container/BoundMethod::{closure:Illuminate/Container/BoundMethod::call():35}()
+#8 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate/Container/Util::unwrapIfClosure(Object(Closure))
+#9 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate/Container/BoundMethod::callBoundMethod(Object(Illuminate/Foundation/Application), Array, Object(Closure))
+#10 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate/Container/BoundMethod::call(Object(Illuminate/Foundation/Application), Array, Array, NULL)
+#11 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Console/Command.php(211): Illuminate/Container/Container->call(Array)
+#12 P:/Estudo/squagi-app/vendor/symfony/console/Command/Command.php(341): Illuminate/Console/Command->execute(Object(Symfony/Component/Console/Input/ArgvInput), Object(Illuminate/Console/OutputStyle))
+#13 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Console/Command.php(180): Symfony/Component/Console/Command/Command->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Illuminate/Console/OutputStyle))
+#14 P:/Estudo/squagi-app/vendor/symfony/console/Application.php(1102): Illuminate/Console/Command->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#15 P:/Estudo/squagi-app/vendor/symfony/console/Application.php(356): Symfony/Component/Console/Application->doRunCommand(Object(Laravel/Wayfinder/GenerateCommand), Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#16 P:/Estudo/squagi-app/vendor/symfony/console/Application.php(195): Symfony/Component/Console/Application->doRun(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#17 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony/Component/Console/Application->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#18 P:/Estudo/squagi-app/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate/Foundation/Console/Kernel->handle(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#19 P:/Estudo/squagi-app/artisan(16): Illuminate/Foundation/Application->handleCommand(Object(Symfony/Component/Console/Input/ArgvInput))
+#20 {main}
+"} 

@@ -44,6 +44,17 @@
             >
               Asaas
             </button>
+
+            <!-- Divider -->
+            <div class="border-t border-neutral-700 my-2"></div>
+
+            <!-- Collaborators Payments Settings -->
+            <Link
+              href="/admin/settings/collaborators-payments"
+              class="block w-full px-4 py-3 text-left rounded transition-colors bg-neutral-700 text-neutral-300 hover:bg-neutral-600"
+            >
+              Ganhos de Colaboradores
+            </Link>
           </nav>
         </aside>
 
@@ -308,7 +319,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { Head, usePage } from '@inertiajs/vue3'
+import { Head, usePage, Link } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/AppLayout.vue'
 
 const page = usePage()

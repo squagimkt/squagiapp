@@ -586,6 +586,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         ]);
     })->name('admin.settings.payment-methods');
 
+    // Collaborators Payment Settings (Ganhos por Serviço)
+    Route::get('/settings/collaborators-payments', [\App\Http\Controllers\Admin\ExpenseColabSettingsController::class, 'index'])->name('admin.settings.collaborators-payments');
+    Route::post('/settings/collaborators-payments', [\App\Http\Controllers\Admin\ExpenseColabSettingsController::class, 'update'])->name('admin.settings.collaborators-payments.update');
+
     // Logos Management
     Route::get('/logos', [\App\Http\Controllers\Admin\LogoController::class, 'index'])->name('admin.logos.index');
     Route::get('/logos/create', [\App\Http\Controllers\Admin\LogoController::class, 'create'])->name('admin.logos.create');
