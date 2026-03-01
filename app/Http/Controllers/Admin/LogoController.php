@@ -600,7 +600,7 @@ class LogoController extends Controller
                     }
                 }
 
-                // If replace_company_logos is true, copy files to company_logotipos
+                // If replace_company_logos is true, delete old files and copy new ones to company_logotipos
                 if ($request->boolean('replace_company_logos')) {
                     $logoDetails = $service->logoDetails;
                     
@@ -629,6 +629,22 @@ class LogoController extends Controller
                             'vectorized' => 'vectorized',
                             'logo_file' => 'logo_file',
                         ];
+
+                        // First, delete old company logo files before replacing
+                        $totalFilesDeleted = 0;
+                        foreach ($fileFields as $serviceField => $companyField) {
+                            if (!empty($companyLogo->{$companyField})) {
+                                $oldPath = $companyLogo->{$companyField};
+                                if (Storage::disk('public')->exists($oldPath)) {
+                                    Storage::disk('public')->delete($oldPath);
+                                    $totalFilesDeleted++;
+                                    \Log::info("Old company logo file deleted for {$companyField}", [
+                                        'company_id' => $service->company_id,
+                                        'deleted_path' => $oldPath,
+                                    ]);
+                                }
+                            }
+                        }
 
                         // Copy files and update paths
                         $updateData = [];
@@ -670,9 +686,10 @@ class LogoController extends Controller
                         // Update company logo with new file paths
                         if (!empty($updateData)) {
                             $companyLogo->update($updateData);
-                            \Log::info('Company logo files copied and saved', [
+                            \Log::info('Company logo files replaced successfully', [
                                 'service_id' => $service->id,
                                 'company_id' => $service->company_id,
+                                'files_deleted' => $totalFilesDeleted,
                                 'files_copied' => $copiedFiles,
                             ]);
                         }
