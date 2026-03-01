@@ -294,11 +294,6 @@ class ExpenseController extends Controller
             'tax_amount' => 'nullable|numeric|min:0',
         ]);
 
-        // Upload de arquivo
-        if ($request->hasFile('file')) {
-            $validated['file'] = $request->file('file')->store('expenses', 'public');
-        }
-
         // Se for parcelamento e não tiver parent_expense_id, é a despesa mestre
         // Garante que a mestre sempre tenha parcel_number = 1
         if (!empty($validated['total_parcels']) && empty($validated['parent_expense_id'])) {
@@ -306,7 +301,14 @@ class ExpenseController extends Controller
             $validated['is_parcel'] = true;
         }
 
+        // Create expense first without file to get the ID
         $expense = Expense::create($validated);
+
+        // Upload de arquivo with expense ID
+        if ($request->hasFile('file')) {
+            $filePath = $request->file('file')->store("expenses/{$expense->id}", 'public');
+            $expense->update(['file' => $filePath]);
+        }
 
         return redirect()->route('admin.expenses.index')
             ->with('success', 'Despesa cadastrada com sucesso!');
@@ -436,13 +438,13 @@ class ExpenseController extends Controller
             }
         }
 
-        // Upload de arquivo
+        // Upload de arquivo with expense ID
         if ($request->hasFile('file')) {
             // Remove arquivo antigo
             if ($expense->file) {
                 Storage::disk('public')->delete($expense->file);
             }
-            $validated['file'] = $request->file('file')->store('expenses', 'public');
+            $validated['file'] = $request->file('file')->store("expenses/{$expense->id}", 'public');
         }
 
         $expense->update($validated);

@@ -1454,3 +1454,16 @@ Did you mean one of these?
 [2026-03-01 15:08:24] production.INFO: Design file stored with original name {"service_id":6,"original_name":"B9dpCUogrWkmCLHAALMQATTpJViOyUAdFcR6aY55.psd","path":"service/6/B9dpCUogrWkmCLHAALMQATTpJViOyUAdFcR6aY55.psd","extension":"psd"} 
 [2026-03-01 15:08:24] production.INFO: ServiceObserver: Status sincronizado com sucesso {"service_id":6,"service_status":"awaiting_review","logo_status":"awaiting_review"} 
 [2026-03-01 15:08:37] production.INFO: ServiceObserver: Status sincronizado com sucesso {"service_id":6,"service_status":"rejected","logo_status":"rejected"} 
+[2026-03-01 15:15:59] production.INFO: InvoiceController@store - Payload received {"payload":{"company_id":1,"type":"Avulso","invoice_date":"2026-03-01","due_date":"2026-03-20","is_recurring":0,"recurrence_period":"none","infinite_recurrence":0,"total_cycles":2,"discount_type":"none","discount_value":null,"coupon_id":null,"agent_id":null,"admin_note":null,"client_note":null,"service_id":null,"register_payment":0,"idempotency_key":"ebf07375-bf7f-4d1c-87e9-a9c9432dd542","items":[{"item_id":null,"name":"teste","description":null,"unit":1,"value":"30,00","tax_id":[],"tax":null,"tax2":null}]}} 
+[2026-03-01 15:15:59] production.INFO: InvoiceController@store - Validation passed {"data":{"company_id":1,"type":"Avulso","invoice_date":"2026-03-01","due_date":"2026-03-20","agent_id":null,"service_id":null,"coupon_id":null,"discount_type":"none","discount_value":null,"client_note":null,"admin_note":null,"infinite_recurrence":0,"recurrence_period":"none","total_cycles":2,"items":[{"name":"teste","unit":1,"value":"30,00","tax_id":[]}]}} 
+[2026-03-01 15:15:59] production.INFO: InvoiceController@store - Create payload prepared {"payload":{"company_id":1,"lead_id":null,"user_company_id":null,"type":"Avulso","date":"2026-03-01","duedate":"2026-03-20","coupon_id":null,"discount_type":"none","discount":0,"clientnote":null,"adminnote":null,"service_id":null,"hash":"290f09f691eb90b82946ebef2768819e","subtotal":0,"total":0,"addedfrom":1,"collaborator_id":null,"infinite_recurrence":0,"recurrence_period":null,"total_cycles":2,"is_recurring":false,"cycle_number":null}} 
+[2026-03-01 15:16:02] production.INFO: Loading company users for company 1  
+[2026-03-01 15:16:02] production.INFO: Found 2 company users  
+[2026-03-01 15:16:02] production.INFO: Mapping user: cesar@squagi.com.br  
+[2026-03-01 15:16:02] production.INFO: Mapping user: desinger@squagi.com.br  
+[2026-03-01 15:16:57] production.INFO: === LOGO STORE REQUEST === {"company_id":1,"is_json":true,"expect_json":true,"content_type":"multipart/form-data; boundary=----WebKitFormBoundaryAAD6LpEOz50BnV5p","files":["favicon"]} 
+[2026-03-01 15:16:57] production.INFO: Submitted files: {"favicon":"favicon.png"} 
+[2026-03-01 15:16:57] production.INFO: File validation for favicon: png {"allowed":["png","jpg","jpeg","webp","svg"]} 
+[2026-03-01 15:16:57] production.INFO: Processing file upload for favicon {"original_name":"favicon.png","original_extension":"png","mime_type":"image/png","size":23829} 
+[2026-03-01 15:16:57] production.INFO: File stored successfully for favicon {"stored_path":"logotipo/1/1772389017_69a4829974f29.png","stored_filename":"1772389017_69a4829974f29.png","stored_extension":"png"} 
+[2026-03-01 15:16:57] production.INFO: Logo saved successfully {"logo_id":1} 

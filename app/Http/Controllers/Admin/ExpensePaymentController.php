@@ -38,9 +38,9 @@ class ExpensePaymentController extends Controller
             return back()->withErrors(['value' => 'Pagamento excede o valor em aberto da despesa.']);
         }
 
-        // Upload de comprovante
+        // Upload de comprovante with expense ID
         if ($request->hasFile('file')) {
-            $validated['file'] = $request->file('file')->store('expense-payments', 'public');
+            $validated['file'] = $request->file('file')->store("expenses/{$expense->id}/payments", 'public');
         }
 
         $payment = ExpensePayment::create($validated);
@@ -81,13 +81,13 @@ class ExpensePaymentController extends Controller
             return back()->withErrors(['value' => 'Pagamento excede o valor em aberto da despesa.']);
         }
 
-        // Upload de comprovante
+        // Upload de comprovante with expense ID
         if ($request->hasFile('file')) {
             // Remove arquivo antigo
             if ($payment->file) {
                 Storage::disk('public')->delete($payment->file);
             }
-            $validated['file'] = $request->file('file')->store('expense-payments', 'public');
+            $validated['file'] = $request->file('file')->store("expenses/{$expense->id}/payments", 'public');
         }
 
         $payment->update($validated);
