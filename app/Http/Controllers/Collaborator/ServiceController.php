@@ -288,6 +288,37 @@ class ServiceController extends Controller
                 abort(400, 'Tipo de serviço inválido.');
             }
 
+            // Load submitted art files (type_file = 'imag') for display
+            $artFilesSubmitted = [];
+            if ($artDetails) {
+                $artFilesSubmitted = \App\Models\ServiceArtFile::where('service_art_id', $artDetails->id)
+                    ->where('type_file', 'imag')
+                    ->orderBy('created_at', 'asc')
+                    ->get()
+                    ->map(function($file) {
+                        // Handle JSON array or single path
+                        $filePaths = [];
+                        try {
+                            $decoded = json_decode($file->file, true);
+                            if (is_array($decoded)) {
+                                $filePaths = $decoded;
+                            } else {
+                                $filePaths = [$file->file];
+                            }
+                        } catch (\Exception $e) {
+                            $filePaths = [$file->file];
+                        }
+                        
+                        return [
+                            'id' => $file->id,
+                            'type' => $file->type,
+                            'paths' => $filePaths,
+                            'created_at' => $file->created_at,
+                        ];
+                    })
+                    ->toArray();
+            }
+
             // Determine which show component to render based on service type
             $componentPath = $service->type === 'logo' 
                 ? 'collaborator/designer/services/show/logo'
@@ -295,6 +326,7 @@ class ServiceController extends Controller
 
             return Inertia::render($componentPath, [
                 'service' => $service,
+                'artFilesSubmitted' => $artFilesSubmitted,
                 'statusLabels' => [
                     'pending' => 'Pendente',
                     'in_progress' => 'Em Andamento',
@@ -810,44 +842,124 @@ class ServiceController extends Controller
             } elseif ($type === 'custom') {
                 if ($serviceArt->for_graphic_printing) {
                     // Graphic: 2 lines
-                    // Separate design files from preview files based on extensions
-                    $designExtensions = ['cdr', 'psd', 'ai', 'pdf'];
+                    // Frontend sends files in separate FormData fields:
+                    // - design_file: single design file (PSD/AI/CDR/PDF)
+                    // - files: array of preview images (PNG/JPG/JPEG/WEBP)
+
                     $designFiles = [];
                     $previewFiles = [];
 
-                    \Log::info('🔍 Starting file separation for graphic printing', [
-                        'total_files' => count($files),
-                        'design_extensions' => $designExtensions,
-                    ]);
-
-                    foreach ($files as $index => $file) {
-                        $ext = strtolower($file->getClientOriginalExtension());
-                        $filename = $file->getClientOriginalName();
-                        
-                        $isDesign = in_array($ext, $designExtensions);
-
-                        \Log::info("Processing file [{$index}]", [
-                            'filename' => $filename,
-                            'extension' => $ext,
-                            'is_design' => $isDesign,
-                            'mime_type' => $file->getMimeType(),
-                        ]);
-                        
-                        if ($isDesign) {
-                            $designFiles[] = $file;
-                            \Log::info("✅ File [{$index}] classified as DESIGN", ['filename' => $filename]);
-                        } else {
-                            $previewFiles[] = $file;
-                            \Log::info("🖼️ File [{$index}] classified as PREVIEW", ['filename' => $filename]);
+                    // Get design file from separate FormData field
+                    if ($request->hasFile('design_file')) {
+                        $designFile = $request->file('design_file');
+                        if ($designFile) {
+                            $designFiles[] = $designFile;
                         }
                     }
 
-                    \Log::info('✂️ File separation complete', [
-                        'design_count' => count($designFiles),
-                        'preview_count' => count($previewFiles),
-                        'design_files' => array_map(fn($f) => $f->getClientOriginalName(), $designFiles),
-                        'preview_files' => array_map(fn($f) => $f->getClientOriginalName(), $previewFiles),
+                    // Get preview files from 'files' FormData field
+                    // CRITICAL: Log ALL available files BEFORE accessing 'files' key
+                    $allRequestFiles = $request->allFiles();
+                    \Log::info('🟠 ALL FILES IN REQUEST (allFiles):', [
+                        'count' => count($allRequestFiles),
+                        'keys' => array_keys($allRequestFiles),
+                        'files_details' => array_map(function($key) use ($allRequestFiles) {
+                            $fileData = $allRequestFiles[$key];
+                            if (is_array($fileData)) {
+                                return [
+                                    'key' => $key,
+                                    'count' => count($fileData),
+                                    'items' => array_map(fn($f) => [
+                                        'name' => $f->getClientOriginalName() ?? 'N/A',
+                                        'size' => $f->getSize() ?? 0,
+                                    ], $fileData),
+                                ];
+                            } else {
+                                return [
+                                    'key' => $key,
+                                    'is_single' => true,
+                                    'name' => $fileData->getClientOriginalName() ?? 'N/A',
+                                    'size' => $fileData->getSize() ?? 0,
+                                ];
+                            }
+                        }, array_keys($allRequestFiles)),
                     ]);
+
+                    if ($request->hasFile('files') || $request->hasFile('files[]')) {
+                        // Try 'files[]' first (array notation), then fall back to 'files'
+                        $previewFilesInput = $request->file('files[]') ?? $request->file('files');
+                        
+                        // CRITICAL: Log raw request data FIRST  
+                        \Log::info('🔵 RAW REQUEST DATA:', [
+                            'request_has_files' => $request->hasFile('files'),
+                            'request_has_files_array' => $request->hasFile('files[]'),
+                            'request_all_keys' => array_keys($request->all()),
+                            'request_file_keys' => array_keys($request->allFiles()),
+                        ]);
+                        
+                        // Log the raw input before any processing
+                        \Log::info('🟣 RAW PREVIEW FILES INPUT (before processing):', [
+                            'is_null' => is_null($previewFilesInput),
+                            'is_array' => is_array($previewFilesInput),
+                            'type' => gettype($previewFilesInput),
+                            'class' => is_object($previewFilesInput) ? get_class($previewFilesInput) : 'not_object',
+                        ]);
+                        
+                        // EXTENSIVE DEBUG: Log the exact type and structure
+                        \Log::info('🔍 EXTENSIVE DEBUG - Raw files input:', [
+                            'is_array' => is_array($previewFilesInput),
+                            'type' => gettype($previewFilesInput),
+                            'class' => is_object($previewFilesInput) ? get_class($previewFilesInput) : 'not_object',
+                            'count_if_array' => is_array($previewFilesInput) ? count($previewFilesInput) : 'N/A',
+                        ]);
+                        
+                        // Ensure it's an array
+                        if (!is_array($previewFilesInput)) {
+                            $previewFilesInput = [$previewFilesInput];
+                        }
+                        $previewFiles = $previewFilesInput;
+                        
+                        // CRITICAL: Log how many files were actually retrieved
+                        \Log::info('📥 PREVIEW FILES RETRIEVED FROM REQUEST:', [
+                            'count' => count($previewFiles),
+                            'files' => array_map(function($f) {
+                                return [
+                                    'name' => $f->getClientOriginalName(),
+                                    'size' => $f->getSize(),
+                                    'extension' => $f->getClientOriginalExtension(),
+                                ];
+                            }, $previewFiles),
+                        ]);
+                    } else {
+                        \Log::warning('⚠️ NO FILES FIELD IN REQUEST', [
+                            'has_files' => $request->hasFile('files'),
+                        ]);
+                    }
+
+                    \Log::info('🔍 LOOP PROCESSING START - Processing preview files:', [
+                        'count_to_process' => count($previewFiles),
+                        'preview_files_array' => array_map(fn($f) => [
+                            'name' => $f->getClientOriginalName(),
+                            'size' => $f->getSize(),
+                        ], $previewFiles),
+                    ]);
+
+                    // Log file details
+                    if (!empty($previewFiles)) {
+                        \Log::info('Preview files before loop:', array_map(fn($f) => [
+                            'name' => $f->getClientOriginalName(),
+                            'ext' => $f->getClientOriginalExtension(),
+                            'size' => $f->getSize(),
+                        ], $designFiles));
+                    }
+
+                    if (!empty($previewFiles)) {
+                        \Log::info('Preview files:', array_map(fn($f) => [
+                            'name' => $f->getClientOriginalName(),
+                            'ext' => $f->getClientOriginalExtension(),
+                            'size' => $f->getSize(),
+                        ], $previewFiles));
+                    }
 
                     // Line 1: design file (type_file = file)
                     if (!empty($designFiles)) {
@@ -877,7 +989,6 @@ class ServiceController extends Controller
                     } else {
                         \Log::warning('⚠️ NO DESIGN FILE FOUND', [
                             'service_id' => $service->id,
-                            'file_count' => count($files),
                         ]);
                     }
 
@@ -885,21 +996,63 @@ class ServiceController extends Controller
                     if (!empty($previewFiles)) {
                         $previewPaths = [];
 
-                        foreach ($previewFiles as $previewFile) {
+                        // CRITICAL: Log what we're about to iterate
+                        \Log::info('🔴 CRITICAL BEFORE LOOP:', [
+                            'is_array' => is_array($previewFiles),
+                            'count' => count($previewFiles),
+                            'type' => gettype($previewFiles),
+                            'class' => is_object($previewFiles) ? get_class($previewFiles) : 'not_object',
+                        ]);
+
+                        \Log::info('🚀 START STORING PREVIEW FILES:', [
+                            'total_files_in_array' => count($previewFiles),
+                        ]);
+
+                        // DETAILED LOOP LOGGING
+                        $loop_index = 0;
+                        foreach ($previewFiles as $idx => $previewFile) {
+                            $loop_index++;
+                            
+                            \Log::info("  📝 LOOP ITERATION #$loop_index (idx=$idx):", [
+                                'is_uploaded_file' => $previewFile instanceof \Illuminate\Http\UploadedFile,
+                                'class' => get_class($previewFile),
+                                'name' => $previewFile instanceof \Illuminate\Http\UploadedFile ? $previewFile->getClientOriginalName() : 'unknown',
+                                'size' => $previewFile instanceof \Illuminate\Http\UploadedFile ? $previewFile->getSize() : 'unknown',
+                            ]);
+
                             $previewPath = $previewFile->store("services/arts/{$service->id}", 'public');
+                            
+                            \Log::info("  ✅ File #$loop_index stored:", [
+                                'path' => $previewPath,
+                            ]);
+                            
                             $previewPaths[] = $previewPath;
                         }
+                        
+                        \Log::info('🔴 CRITICAL AFTER LOOP:', [
+                            'total_loop_iterations' => $loop_index,
+                            'total_paths_collected' => count($previewPaths),
+                            'previewPaths_array' => $previewPaths,
+                        ]);
 
-                        \Log::info('📁 Storing preview files...', [
-                            'count' => count($previewPaths),
+                        \Log::info('📁 FINISHED STORING ALL PREVIEW FILES:', [
+                            'total_files_processed' => count($previewFiles),
+                            'total_paths_collected' => count($previewPaths),
                             'paths' => $previewPaths,
-                            'type_file' => 'imag',
                         ]);
 
                         // Store as JSON array in file column
+                        $jsonEncoded = json_encode($previewPaths);
+                        
+                        \Log::info('💾 BEFORE SAVING TO DATABASE:', [
+                            'json_string' => $jsonEncoded,
+                            'json_length' => strlen($jsonEncoded),
+                            'decoded_count' => count(json_decode($jsonEncoded, true)),
+                        ]);
+
                         $previewRecord = \App\Models\ServiceArtFile::create([
                             'service_art_id' => $serviceArt->id,
-                            'file' => json_encode($previewPaths),
+                            'file' => $jsonEncoded,
                             'type_file' => 'imag',
                             'type' => 'custom',
                             'privacy' => false,
@@ -908,7 +1061,8 @@ class ServiceController extends Controller
                         \Log::info('✅ Preview files record CREATED', [
                             'id' => $previewRecord->id,
                             'service_art_id' => $previewRecord->service_art_id,
-                            'file_json' => $previewRecord->file,
+                            'file_from_db' => $previewRecord->file,
+                            'file_from_db_decoded' => json_decode($previewRecord->file, true),
                             'type_file' => $previewRecord->type_file,
                             'preview_count' => count($previewPaths),
                         ]);

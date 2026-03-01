@@ -17,9 +17,9 @@
         <!-- Coluna Esquerda: Preview e Informações Técnicas -->
         <div class="lg:col-span-2 space-y-6">
           <!-- Card: Arquivo de Referência - Carrossel -->
-          <div v-if="carouselReferences.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
-            <!-- Abas dentro do card (aparecem apenas se houver entregas) -->
-            <div v-if="hasDeliverables && (carouselReferences.length > 0 || carouselDeliverables.length > 0)" class="flex gap-2 mb-4">
+          <div v-if="carouselReferences.length > 0 || carouselSubmittedImages.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
+            <!-- Abas dentro do card (aparecem apenas se houver referência E imagem final) -->
+            <div v-if="carouselReferences.length > 0 && carouselSubmittedImages.length > 0" class="flex gap-2 mb-4 flex-wrap">
               <button
                 @click="activeTab = 'reference'"
                 :class="[
@@ -32,21 +32,21 @@
                 Referência
               </button>
               <button
-                v-if="carouselDeliverables.length > 0"
-                @click="activeTab = 'deliverable'"
+                v-if="carouselSubmittedImages.length > 0"
+                @click="activeTab = 'submitted'"
                 :class="[
                   'px-3 py-1 text-xs font-medium rounded transition-colors',
-                  activeTab === 'deliverable'
-                    ? 'bg-blue-600 text-white'
+                  activeTab === 'submitted'
+                    ? 'bg-green-600 text-white'
                     : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
                 ]"
               >
-                Entrega
+                ✅ Imagem Final
               </button>
             </div>
             
             <!-- Carrosel Container - Referências -->
-            <div v-if="activeTab === 'reference' || !hasDeliverables" class="relative group">
+            <div v-if="activeTab === 'reference' || carouselSubmittedImages.length === 0" class="relative group">
               <div class="bg-neutral-700 rounded-lg overflow-hidden">
                 <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
                   <!-- Imagem detectada -->
@@ -99,15 +99,17 @@
               </div>
             </div>
 
-            <!-- Carrosel Container - Entregas -->
-            <div v-if="activeTab === 'deliverable' && carouselDeliverables.length > 0" class="relative group">
+
+
+            <!-- Carrosel Container - Imagens Enviadas -->
+            <div v-if="activeTab === 'submitted' && carouselSubmittedImages.length > 0" class="relative group mt-6">
               <div class="bg-neutral-700 rounded-lg overflow-hidden">
                 <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
                   <!-- Imagem detectada -->
-                  <div v-if="carouselDeliverables[carouselDeliverableIndex] && isImageFile(carouselDeliverables[carouselDeliverableIndex]?.file)" class="flex items-center justify-center w-full h-full select-none">
+                  <div v-if="carouselSubmittedImages[carouselSubmittedIndex] && isImageFile(carouselSubmittedImages[carouselSubmittedIndex]?.path)" class="flex items-center justify-center w-full h-full select-none">
                     <img 
-                      :src="getImagePath(carouselDeliverables[carouselDeliverableIndex]?.file)" 
-                      :alt="`Entrega ${carouselDeliverableIndex + 1}`" 
+                      :src="getImagePath(carouselSubmittedImages[carouselSubmittedIndex]?.path)" 
+                      :alt="`Imagem Enviada ${carouselSubmittedIndex + 1}`" 
                       class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
                       @contextmenu.prevent
                       @dragstart.prevent
@@ -119,20 +121,20 @@
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-12 h-12 text-neutral-400 mx-auto mb-3">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h4.875a2.625 2.625 0 0 0 2.625-2.625V4.5m0 0H5.25A2.25 2.25 0 0 0 3 6.75V15m0 0a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 15" />
                     </svg>
-                    <p class="text-neutral-400 text-sm font-medium">{{ getFileName(carouselDeliverables[carouselDeliverableIndex]?.file || '') }}</p>
-                    <p class="text-neutral-500 text-xs mt-1">{{ carouselDeliverables[carouselDeliverableIndex]?.label }}</p>
+                    <p class="text-neutral-400 text-sm font-medium">{{ getFileName(carouselSubmittedImages[carouselSubmittedIndex]?.path || '') }}</p>
+                    <p class="text-neutral-500 text-xs mt-1">{{ carouselSubmittedImages[carouselSubmittedIndex]?.type }}</p>
                   </div>
                   
                   <!-- Indicador de slide -->
-                  <div v-if="carouselDeliverables.length > 1" class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
-                    {{ carouselDeliverableIndex + 1 }} / {{ carouselDeliverables.length }}
+                  <div v-if="carouselSubmittedImages.length > 1" class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
+                    {{ carouselSubmittedIndex + 1 }} / {{ carouselSubmittedImages.length }}
                   </div>
                 </div>
 
                 <!-- Seta Anterior (Esquerda) -->
                 <button
-                  v-if="carouselDeliverables.length > 1 && carouselDeliverableIndex > 0"
-                  @click="previousDeliverableSlide"
+                  v-if="carouselSubmittedImages.length > 1 && carouselSubmittedIndex > 0"
+                  @click="previousSubmittedSlide"
                   class="absolute left-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
@@ -142,8 +144,8 @@
 
                 <!-- Seta Próxima (Direita) -->
                 <button
-                  v-if="carouselDeliverables.length > 1 && carouselDeliverableIndex < carouselDeliverables.length - 1"
-                  @click="nextDeliverableSlide"
+                  v-if="carouselSubmittedImages.length > 1 && carouselSubmittedIndex < carouselSubmittedImages.length - 1"
+                  @click="nextSubmittedSlide"
                   class="absolute right-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
@@ -550,10 +552,16 @@ const props = defineProps<{
   service: any
   statusLabels: Record<string, string>
   priorityLabels: Record<string, string>
+  artFilesSubmitted?: Array<{
+    id: number
+    type: string
+    paths: string[]
+    created_at: string
+  }>
 }>()
 
 const carouselReferenceIndex = ref(0)
-const carouselDeliverableIndex = ref(0)
+const carouselSubmittedIndex = ref(0)
 const activeTab = ref('reference')
 const isStartingWork = ref(false)
 const isAdjustingWork = ref(false)
@@ -593,26 +601,64 @@ const carouselReferences = computed(() => {
   return referenceFiles.value
 })
 
-// Carrosel Arquivos Entregues
-const carouselDeliverables = computed(() => {
-  const deliverables = []
-  
-  if (props.service?.feed_file) {
-    deliverables.push({ file: props.service.feed_file, label: 'Feed' })
-  }
-  if (props.service?.story_file) {
-    deliverables.push({ file: props.service.story_file, label: 'Story' })
-  }
-  if (props.service?.custom_file) {
-    deliverables.push({ file: props.service.custom_file, label: 'Personalizado' })
+// Carrosel Arquivos Enviados (salvo no banco) - Agrega TODAS as imagens enviadas
+const latestSubmittedImage = computed(() => {
+  if (!props.artFilesSubmitted || props.artFilesSubmitted.length === 0) {
+    return null
   }
   
-  return deliverables
+  // Ordena por created_at DESC
+  const sorted = [...props.artFilesSubmitted].sort((a, b) => {
+    const dateA = new Date(a.created_at).getTime()
+    const dateB = new Date(b.created_at).getTime()
+    return dateB - dateA  // DESC order
+  })
+  
+  // Agregar todos os paths de TODOS os registros
+  const allPaths: string[] = []
+  let latestDate = null
+  let latestType = null
+  
+  sorted.forEach((record) => {
+    // Pega todos os paths deste registro
+    if (record.paths && Array.isArray(record.paths)) {
+      allPaths.push(...record.paths)
+    }
+    
+    // Pega a data mais recente e o tipo mais recente
+    if (!latestDate || new Date(record.created_at).getTime() > new Date(latestDate).getTime()) {
+      latestDate = record.created_at
+      latestType = record.type
+    }
+  })
+  
+  if (allPaths.length === 0) {
+    return null
+  }
+  
+  return {
+    paths: allPaths,
+    type: latestType,
+    created_at: latestDate,
+  }
 })
 
-// Verifica se há arquivos entregues
+// Carrosel Arquivos Enviados (para navegação entre imagens do arquivo final)
+const carouselSubmittedImages = computed(() => {
+  if (!latestSubmittedImage.value || !latestSubmittedImage.value.paths) {
+    return []
+  }
+  
+  return latestSubmittedImage.value.paths.map((path) => ({
+    path,
+    type: latestSubmittedImage.value!.type,
+    created_at: latestSubmittedImage.value!.created_at,
+  }))
+})
+
+// Verifica se há arquivos entregues ou imagens enviadas
 const hasDeliverables = computed(() => {
-  return !!(props.service?.feed_file || props.service?.story_file || props.service?.custom_file)
+  return carouselReferences.value.length > 0 || carouselSubmittedImages.value.length > 0
 })
 
 // Validação da entrega de arte
@@ -646,12 +692,12 @@ const isArtDeliveryValid = computed(() => {
   return false
 })
 
-// Watch para atualizar activeTab quando hasDeliverables muda
+// Watch para atualizar activeTab quando carouselSubmittedImages muda
 watch(
-  () => hasDeliverables.value,
-  (hasDeliv) => {
-    if (hasDeliv) {
-      activeTab.value = 'deliverable'
+  () => carouselSubmittedImages.value.length,
+  (length) => {
+    if (length > 0) {
+      activeTab.value = 'submitted'
     } else {
       activeTab.value = 'reference'
     }
@@ -809,16 +855,16 @@ const previousReferenceSlide = () => {
   }
 }
 
-// Funções do carrossel para Arquivos Entregues
-const nextDeliverableSlide = () => {
-  if (carouselDeliverableIndex.value < carouselDeliverables.value.length - 1) {
-    carouselDeliverableIndex.value++
+// Funções do carrossel para Arquivos Enviados
+const nextSubmittedSlide = () => {
+  if (carouselSubmittedIndex.value < carouselSubmittedImages.value.length - 1) {
+    carouselSubmittedIndex.value++
   }
 }
 
-const previousDeliverableSlide = () => {
-  if (carouselDeliverableIndex.value > 0) {
-    carouselDeliverableIndex.value--
+const previousSubmittedSlide = () => {
+  if (carouselSubmittedIndex.value > 0) {
+    carouselSubmittedIndex.value--
   }
 }
 
@@ -874,9 +920,28 @@ const handleMultipleArtFileUpload = (type: 'preview', event: Event) => {
   if (!files || files.length === 0) return
 
   const maxQuantity = props.service?.art_quantity || 1
+  const newFiles = Array.from(files)
   
-  // Converter FileList para Array e respeitar o limite
-  artFiles.value[type] = Array.from(files).slice(0, maxQuantity)
+  // Debug: Log what's being added
+  console.log(`📁 [${type.toUpperCase()}] Selecting ${newFiles.length} file(s), max allowed: ${maxQuantity}`)
+  newFiles.forEach((f, idx) => {
+    console.log(`  [${idx + 1}]`, { name: f.name, size: f.size })
+  })
+  
+  // Resetar e pegar apenas os arquivos selecionados (respeitando limite)
+  console.log(`🔧 Creating new array with ${maxQuantity === 1 ? 'up to' : ''} ${maxQuantity} file(s)...`)
+  const slicedFiles = newFiles.slice(0, maxQuantity)
+  console.log(`🔧 Sliced array length: ${slicedFiles.length}`)
+  
+  artFiles.value[type] = slicedFiles
+  
+  console.log(`✅ Total files in artFiles.${type} after selection: ${artFiles.value[type].length}`)
+  
+  // CRITICAL: Verify immediately after assignment
+  console.log(`🔴 VERIFY: artFiles.preview right after assignment:`, {
+    length: artFiles.value.preview?.length,
+    files: artFiles.value.preview?.map((f: File) => ({ name: f.name, size: f.size })),
+  })
 }
 
 // Submeter Entrega de Arte
@@ -906,6 +971,12 @@ const submitArtDelivery = async () => {
 
     // DEBUG: Track files added to formData
     let filesAddedCount = 0
+
+    // DEBUG - Log the state of artFiles.preview right NOW, before any processing
+    console.log('🔴 CRITICAL - artFiles.preview AT SUBMIT TIME:', {
+      length: artFiles.value.preview?.length,
+      files: artFiles.value.preview?.map((f: File) => ({ name: f.name, size: f.size })),
+    })
 
     // Adiciona arquivos baseado no tipo
     if (props.service.type === 'feed' && artFiles.value.feed?.length > 0) {
@@ -937,30 +1008,37 @@ const submitArtDelivery = async () => {
           previewFiles: artFiles.value.preview?.map((f: File) => ({ name: f.name, size: f.size })) || [],
         })
 
-        // Design file FIRST
+        // Design file - use separate field 'design_file'
         if (artFiles.value.custom?.length > 0 && artFiles.value.custom[0]) {
           const designFile = artFiles.value.custom[0]
-          console.log('✅ [DESIGN] Adding design file:', {
+          console.log('✅ [DESIGN] Adding design file to "design_file" field:', {
             name: designFile.name,
             size: designFile.size,
             type: designFile.type,
           })
-          formData.append('files', designFile)
+          formData.append('design_file', designFile)
           filesAddedCount++
         } else {
           console.error('❌ [DESIGN] NO DESIGN FILE FOUND in artFiles.custom[0]')
         }
         
-        // Preview files after
+        // Preview files - use 'files[]' field (array notation so Laravel receives array)
         if (artFiles.value.preview?.length > 0) {
-          console.log(`✅ [PREVIEWS] Adding ${artFiles.value.preview.length} preview file(s)`)
+          console.log(`✅ [PREVIEWS] Adding ${artFiles.value.preview.length} preview file(s) to FormData with "files[]" field`)
           artFiles.value.preview.forEach((file: File, idx: number) => {
-            console.log(`  [PREVIEW ${idx + 1}]`, { name: file.name, size: file.size })
-            formData.append('files', file)
+            console.log(`  [PREVIEW ${idx + 1}/${artFiles.value.preview.length}]`, { 
+              name: file.name, 
+              size: file.size,
+              type: file.type 
+            })
+            formData.append('files[]', file)
             filesAddedCount++
           })
+          console.log(`✅ All ${artFiles.value.preview.length} preview files added to FormData`)
         } else {
-          console.error('❌ [PREVIEWS] NO PREVIEW FILES FOUND in artFiles.preview')
+          console.error('❌ [PREVIEWS] NO PREVIEW FILES FOUND in artFiles.preview array!')
+          console.error('  artFiles.preview:', artFiles.value.preview)
+          console.error('  artFiles.preview?.length:', artFiles.value.preview?.length)
         }
       } else {
         // Regular custom files
@@ -975,6 +1053,35 @@ const submitArtDelivery = async () => {
     }
 
     console.log(`📤 Total files added to FormData: ${filesAddedCount}`)
+
+    // CRITICAL: Log FormData contents
+    console.log('🔴 CRITICAL - FormData inspection:')
+    let formDataFilesCount = 0
+    const formDataLog: any = []
+    // @ts-ignore
+    for (let pair of formData.entries()) {
+      if (pair[0] === 'files[]') {
+        console.log(`  [files[] entry #${formDataFilesCount + 1}]`, {
+          name: pair[1].name,
+          size: pair[1].size,
+          type: pair[1].type,
+        })
+        formDataLog.push({
+          name: pair[1].name,
+          size: pair[1].size,
+          type: pair[1].type,
+        })
+        formDataFilesCount++
+      }
+    }
+    console.log(`  Total 'files[]' entries in FormData: ${formDataFilesCount}`)
+    
+    // SAVE TO LOCALSTORAGE BEFORE PAGE RELOAD (so we don't lose the log)
+    localStorage.setItem('lastFormDataLog', JSON.stringify({
+      timestamp: new Date().toISOString(),
+      filesCount: formDataFilesCount,
+      files: formDataLog,
+    }))
 
     const response = await fetch(`/colab/services/${props.service.id}/submit-art`, {
       method: 'POST',
