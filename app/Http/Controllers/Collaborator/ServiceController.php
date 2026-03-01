@@ -791,21 +791,57 @@ class ServiceController extends Controller
             } elseif ($type === 'custom') {
                 if ($serviceArt->for_graphic_printing) {
                     // Graphic: 2 lines
-                    // 1st line: design file (CDR, PSD, AI, PDF)
-                    $designFile = $files[0];
-                    $designPath = $designFile->store("services/arts/{$service->id}", 'public');
-                    $designExtension = strtoupper($designFile->getClientOriginalExtension());
+                    // Separate design files from preview files based on extensions
+                    $designExtensions = ['.cdr', '.psd', '.ai', '.pdf'];
+                    $designFiles = [];
+                    $previewFiles = [];
 
-                    \App\Models\ServiceArtFile::create([
-                        'service_art_id' => $serviceArt->id,
-                        'file' => $designPath,
-                        'type_file' => $designExtension,
-                        'type' => 'custom',
-                        'privacy' => false,
+                    foreach ($files as $file) {
+                        $ext = strtolower($file->getClientOriginalExtension());
+                        $dotExt = '.' . $ext;
+                        
+                        if (in_array($dotExt, $designExtensions)) {
+                            $designFiles[] = $file;
+                        } else {
+                            $previewFiles[] = $file;
+                        }
+                    }
+
+                    \Log::info('SubmitArt Graphic Processing', [
+                        'service_id' => $service->id,
+                        'total_files' => count($files),
+                        'design_files' => count($designFiles),
+                        'preview_files' => count($previewFiles),
+                        'for_graphic_printing' => $serviceArt->for_graphic_printing,
                     ]);
 
+                    // 1st line: design file (must have CDR, PSD, AI, or PDF)
+                    if (!empty($designFiles)) {
+                        $designFile = $designFiles[0];
+                        $designPath = $designFile->store("services/arts/{$service->id}", 'public');
+                        $designExtension = strtoupper($designFile->getClientOriginalExtension());
+
+                        \App\Models\ServiceArtFile::create([
+                            'service_art_id' => $serviceArt->id,
+                            'file' => $designPath,
+                            'type_file' => $designExtension,
+                            'type' => 'custom',
+                            'privacy' => false,
+                        ]);
+
+                        \Log::info('Design file saved', [
+                            'filename' => $designFile->getClientOriginalName(),
+                            'path' => $designPath,
+                            'type_file' => $designExtension,
+                        ]);
+                    } else {
+                        \Log::warning('No design file detected for graphic printing', [
+                            'service_id' => $service->id,
+                            'uploaded_files' => array_map(fn($f) => $f->getClientOriginalName(), $files),
+                        ]);
+                    }
+
                     // 2nd line: preview files array (PNG, JPG, etc)
-                    $previewFiles = array_slice($files, 1);
                     if (!empty($previewFiles)) {
                         $previewPaths = [];
 
@@ -821,6 +857,15 @@ class ServiceController extends Controller
                             'type_file' => 'PREVIEW',
                             'type' => 'custom',
                             'privacy' => false,
+                        ]);
+
+                        \Log::info('Preview files saved', [
+                            'count' => count($previewPaths),
+                            'paths' => $previewPaths,
+                        ]);
+                    } else {
+                        \Log::warning('No preview files found for graphic printing', [
+                            'service_id' => $service->id,
                         ]);
                     }
                 } else {

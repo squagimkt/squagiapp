@@ -630,14 +630,14 @@ const isArtDeliveryValid = computed(() => {
   }
   if (type === 'custom') {
     if (props.service?.for_graphic_printing) {
-      // Deve ter arquivo de design + pelo menos 1 preview (máximo = art_quantity)
+      // GRAPHIC: Must have design file AND at least 1 preview (max = art_quantity)
       const maxQuantity = props.service?.art_quantity || 1
-      return (
-        artFiles.value.custom?.length > 0 &&
-        artFiles.value.preview?.length > 0 &&
-        artFiles.value.preview?.length <= maxQuantity
-      )
+      const hasDesignFile = artFiles.value.custom?.length > 0 && artFiles.value.custom[0] instanceof File
+      const hasValidPreviews = artFiles.value.preview?.length > 0 && artFiles.value.preview?.length <= maxQuantity
+      
+      return hasDesignFile && hasValidPreviews
     } else {
+      // REGULAR: Must have exact quantity of images
       const expectedQuantity = props.service?.art_quantity || 1
       return artFiles.value.custom?.length === expectedQuantity
     }
@@ -886,6 +886,18 @@ const submitArtDelivery = async () => {
     return
   }
 
+  // Extra validation for graphic printing
+  if (props.service?.type === 'custom' && props.service?.for_graphic_printing) {
+    if (!artFiles.value.custom?.[0]) {
+      toast.error('Arquivo de design (PSD, AI, CDR, PDF) é obrigatório')
+      return
+    }
+    if (!artFiles.value.preview?.length || artFiles.value.preview.length === 0) {
+      toast.error('Pelo menos uma imagem de preview é obrigatória')
+      return
+    }
+  }
+
   isSubmittingDelivery.value = true
   try {
     const formData = new FormData()
@@ -902,10 +914,14 @@ const submitArtDelivery = async () => {
       if (artFiles.value.story?.length > 0) formData.append('files', artFiles.value.story[0])
     } else if (props.service.type === 'custom') {
       if (props.service.for_graphic_printing) {
-        // Design file
-        if (artFiles.value.custom?.length > 0) formData.append('files', artFiles.value.custom[0])
-        // Preview files (múltiplos)
+        // Design file FIRST
+        if (artFiles.value.custom?.length > 0) {
+          console.log('📦 Uploading design file:', artFiles.value.custom[0].name)
+          formData.append('files', artFiles.value.custom[0])
+        }
+        // Preview files after
         if (artFiles.value.preview?.length > 0) {
+          console.log('📦 Uploading', artFiles.value.preview.length, 'preview files')
           artFiles.value.preview.forEach((file) => {
             formData.append('files', file)
           })
@@ -929,7 +945,8 @@ const submitArtDelivery = async () => {
     })
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
+      const errorData = await response.json()
+      throw new Error(errorData?.error || `HTTP error! status: ${response.status}`)
     }
 
     toast.success('Arquivos enviados com sucesso!')
@@ -938,7 +955,7 @@ const submitArtDelivery = async () => {
     }, 1500)
   } catch (error) {
     console.error('Error submitting art delivery:', error)
-    toast.error('Erro ao enviar arquivos. Tente novamente.')
+    toast.error(`Erro ao enviar arquivos: ${error instanceof Error ? error.message : 'Tente novamente.'}`)
   } finally {
     isSubmittingDelivery.value = false
   }
