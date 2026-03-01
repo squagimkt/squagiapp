@@ -392,6 +392,37 @@ class ServiceArtController extends Controller
                 $service->hours_worked = null;
             }
 
+            // Load submitted art files (type_file = 'imag') for display
+            $artFilesSubmitted = [];
+            if ($artDetails) {
+                $artFilesSubmitted = \App\Models\ServiceArtFile::where('service_art_id', $artDetails->id)
+                    ->where('type_file', 'imag')
+                    ->orderBy('created_at', 'asc')
+                    ->get()
+                    ->map(function($file) {
+                        // Handle JSON array or single path
+                        $filePaths = [];
+                        try {
+                            $decoded = json_decode($file->file, true);
+                            if (is_array($decoded)) {
+                                $filePaths = $decoded;
+                            } else {
+                                $filePaths = [$file->file];
+                            }
+                        } catch (\Exception $e) {
+                            $filePaths = [$file->file];
+                        }
+                        
+                        return [
+                            'id' => $file->id,
+                            'type' => $file->type,
+                            'paths' => $filePaths,
+                            'created_at' => $file->created_at,
+                        ];
+                    })
+                    ->toArray();
+            }
+
             return Inertia::render('admin/arts/Show', [
                 'art' => $artDetails,
                 'service' => $service,
@@ -420,6 +451,7 @@ class ServiceArtController extends Controller
                     'high' => 'Alta',
                     'urgent' => 'Urgente',
                 ],
+                'artFilesSubmitted' => $artFilesSubmitted,
                 'artStatuses' => [
                     'pending' => 'Pendente',
                     'in_progress' => 'Em Andamento',

@@ -123,31 +123,61 @@
         <!-- Coluna Esquerda: Preview de Arquivo (2 colunas) -->
         <div class="lg:col-span-2">
           <!-- Card: Arquivo de Referência - Carrossel -->
-          <div v-if="referenceFiles.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
-            <!-- Carrosel Container -->
-            <div class="relative group">
-              <!-- Imagem/Arquivo Atual -->
+          <div v-if="referenceFiles.length > 0 || carouselSubmittedImages.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
+            <!-- Abas dentro do card (aparecem apenas se houver referência E imagem final) -->
+            <div v-if="referenceFiles.length > 0 && carouselSubmittedImages.length > 0" class="flex gap-2 mb-4 flex-wrap">
+              <button
+                @click="activeTab = 'reference'"
+                :class="[
+                  'px-3 py-1 text-xs font-medium rounded transition-colors',
+                  activeTab === 'reference'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
+                ]"
+              >
+                Referência
+              </button>
+              <button
+                v-if="carouselSubmittedImages.length > 0"
+                @click="activeTab = 'submitted'"
+                :class="[
+                  'px-3 py-1 text-xs font-medium rounded transition-colors',
+                  activeTab === 'submitted'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
+                ]"
+              >
+                Arte
+              </button>
+            </div>
+            
+            <!-- Carrosel Container - Referências -->
+            <div v-if="activeTab === 'reference' || carouselSubmittedImages.length === 0" class="relative group">
               <div class="bg-neutral-700 rounded-lg overflow-hidden">
-                <div class="block">
-                  <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
-                    <div v-if="isImageFile(referenceFiles[carouselIndex])" class="flex items-center justify-center w-full h-full select-none">
-                      <img 
-                        :src="`/storage/${referenceFiles[carouselIndex]}`" 
-                        :alt="`Referência ${carouselIndex + 1}`" 
-                        class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
-                        @contextmenu.prevent
-                        @dragstart.prevent
-                      />
-                    </div>
-                    <div v-else class="text-center py-16">
-                      <p class="text-neutral-400 text-sm">📄 {{ getFileName(referenceFiles[carouselIndex]) }}</p>
-                      <p class="text-neutral-500 text-xs mt-1">Arquivo</p>
-                    </div>
-                    
-                    <!-- Indicador de slide -->
-                    <div class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
-                      {{ carouselIndex + 1 }} / {{ referenceFiles.length }}
-                    </div>
+                <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
+                  <!-- Imagem detectada -->
+                  <div v-if="referenceFiles[carouselIndex] && isImageFile(referenceFiles[carouselIndex])" class="flex items-center justify-center w-full h-full select-none">
+                    <img 
+                      :src="getImagePath(referenceFiles[carouselIndex])" 
+                      :alt="`Referência ${carouselIndex + 1}`" 
+                      class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
+                      @contextmenu.prevent
+                      @dragstart.prevent
+                      @error="handleImageError"
+                    />
+                  </div>
+                  <!-- Arquivo não é imagem -->
+                  <div v-else class="text-center py-16">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-12 h-12 text-neutral-400 mx-auto mb-3">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h4.875a2.625 2.625 0 0 0 2.625-2.625V4.5m0 0H5.25A2.25 2.25 0 0 0 3 6.75V15m0 0a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 15" />
+                    </svg>
+                    <p class="text-neutral-400 text-sm font-medium">{{ getFileName(referenceFiles[carouselIndex]) }}</p>
+                    <p class="text-neutral-500 text-xs mt-1">Arquivo</p>
+                  </div>
+                  
+                  <!-- Indicador de slide -->
+                  <div v-if="referenceFiles.length > 1" class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
+                    {{ carouselIndex + 1 }} / {{ referenceFiles.length }}
                   </div>
                 </div>
 
@@ -166,6 +196,60 @@
                 <button
                   v-if="referenceFiles.length > 1 && carouselIndex < referenceFiles.length - 1"
                   @click="nextSlide"
+                  class="absolute right-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5L15.75 12l-7.5 7.5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Carrosel Container - Imagens Enviadas -->
+            <div v-if="activeTab === 'submitted' && carouselSubmittedImages.length > 0" class="relative group mt-6">
+              <div class="bg-neutral-700 rounded-lg overflow-hidden">
+                <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
+                  <!-- Imagem detectada -->
+                  <div v-if="carouselSubmittedImages[carouselSubmittedIndex] && isImageFile(carouselSubmittedImages[carouselSubmittedIndex]?.path)" class="flex items-center justify-center w-full h-full select-none">
+                    <img 
+                      :src="getImagePath(carouselSubmittedImages[carouselSubmittedIndex]?.path)" 
+                      :alt="`Imagem Enviada ${carouselSubmittedIndex + 1}`" 
+                      class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
+                      @contextmenu.prevent
+                      @dragstart.prevent
+                      @error="handleImageError"
+                    />
+                  </div>
+                  <!-- Arquivo não é imagem -->
+                  <div v-else class="text-center py-16">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-12 h-12 text-neutral-400 mx-auto mb-3">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h4.875a2.625 2.625 0 0 0 2.625-2.625V4.5m0 0H5.25A2.25 2.25 0 0 0 3 6.75V15m0 0a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 15" />
+                    </svg>
+                    <p class="text-neutral-400 text-sm font-medium">{{ getFileName(carouselSubmittedImages[carouselSubmittedIndex]?.path || '') }}</p>
+                    <p class="text-neutral-500 text-xs mt-1">{{ carouselSubmittedImages[carouselSubmittedIndex]?.type }}</p>
+                  </div>
+                  
+                  <!-- Indicador de slide -->
+                  <div v-if="carouselSubmittedImages.length > 1" class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
+                    {{ carouselSubmittedIndex + 1 }} / {{ carouselSubmittedImages.length }}
+                  </div>
+                </div>
+
+                <!-- Seta Anterior (Esquerda) -->
+                <button
+                  v-if="carouselSubmittedImages.length > 1 && carouselSubmittedIndex > 0"
+                  @click="previousSubmittedSlide"
+                  class="absolute left-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                  </svg>
+                </button>
+
+                <!-- Seta Próxima (Direita) -->
+                <button
+                  v-if="carouselSubmittedImages.length > 1 && carouselSubmittedIndex < carouselSubmittedImages.length - 1"
+                  @click="nextSubmittedSlide"
                   class="absolute right-4 top-1/2 -translate-y-1/2 bg-neutral-900 bg-opacity-0 hover:bg-opacity-60 text-white rounded-full p-2 transition duration-300 opacity-0 group-hover:opacity-100"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
@@ -494,7 +578,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import { useToast } from 'vue-toastification'
 import AppLayout from '@/Layouts/AppLayout.vue'
@@ -504,10 +588,18 @@ const toast = useToast()
 const props = defineProps<{
   art: any
   designers?: Array<{ id: number; name: string; email: string }>
+  artFilesSubmitted?: Array<{
+    id: number
+    type: string
+    paths: string[]
+    created_at: string
+  }>
 }>()
 
 const isActionMenuOpen = ref(false)
 const carouselIndex = ref(0)
+const carouselSubmittedIndex = ref(0)
+const activeTab = ref('reference')
 const showDesignerModal = ref(false)
 const selectedDesigner = ref<number | null>(null)
 const showCancelModal = ref(false)
@@ -527,6 +619,79 @@ const referenceFiles = computed(() => {
     return []
   }
 })
+
+// Carrosel Arquivos de Referência
+const carouselReferences = computed(() => {
+  return referenceFiles.value
+})
+
+// Carrosel Arquivos Enviados (salvo no banco) - Agrega TODAS as imagens enviadas
+const latestSubmittedImage = computed(() => {
+  if (!props.artFilesSubmitted || props.artFilesSubmitted.length === 0) {
+    return null
+  }
+  
+  // Ordena por created_at DESC
+  const sorted = [...props.artFilesSubmitted].sort((a, b) => {
+    const dateA = new Date(a.created_at).getTime()
+    const dateB = new Date(b.created_at).getTime()
+    return dateB - dateA  // DESC order
+  })
+  
+  // Agregar todos os paths de TODOS os registros
+  const allPaths: string[] = []
+  let latestDate = null
+  let latestType = null
+  
+  sorted.forEach((record) => {
+    // Pega todos os paths deste registro
+    if (record.paths && Array.isArray(record.paths)) {
+      allPaths.push(...record.paths)
+    }
+    
+    // Pega a data mais recente e o tipo mais recente
+    if (!latestDate || new Date(record.created_at).getTime() > new Date(latestDate).getTime()) {
+      latestDate = record.created_at
+      latestType = record.type
+    }
+  })
+  
+  if (allPaths.length === 0) {
+    return null
+  }
+  
+  return {
+    paths: allPaths,
+    type: latestType,
+    created_at: latestDate,
+  }
+})
+
+// Carrosel Arquivos Enviados (para navegação entre imagens do arquivo final)
+const carouselSubmittedImages = computed(() => {
+  if (!latestSubmittedImage.value || !latestSubmittedImage.value.paths) {
+    return []
+  }
+  
+  return latestSubmittedImage.value.paths.map((path) => ({
+    path,
+    type: latestSubmittedImage.value!.type,
+    created_at: latestSubmittedImage.value!.created_at,
+  }))
+})
+
+// Watch para atualizar activeTab quando carouselSubmittedImages muda
+watch(
+  () => carouselSubmittedImages.value.length,
+  (length) => {
+    if (length > 0) {
+      activeTab.value = 'submitted'
+    } else {
+      activeTab.value = 'reference'
+    }
+  },
+  { immediate: true }
+)
 
 const markAsComplete = () => {
   isActionMenuOpen.value = false
@@ -615,6 +780,19 @@ const previousSlide = () => {
   }
 }
 
+// Funções do carrossel para Imagens Enviadas
+const nextSubmittedSlide = () => {
+  if (carouselSubmittedIndex.value < carouselSubmittedImages.value.length - 1) {
+    carouselSubmittedIndex.value++
+  }
+}
+
+const previousSubmittedSlide = () => {
+  if (carouselSubmittedIndex.value > 0) {
+    carouselSubmittedIndex.value--
+  }
+}
+
 const copyFeedCaption = () => {
   if (props.art.description_feed) {
     navigator.clipboard.writeText(props.art.description_feed).then(() => {
@@ -663,6 +841,11 @@ const downloadTemplate = () => {
   }
 }
 
+const handleImageError = (event: Event) => {
+  const img = event.target as HTMLImageElement
+  console.error('Erro ao carregar imagem:', img.src)
+}
+
 const isImageFile = (path: string) => {
   const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg']
   const ext = path.split('.').pop()?.toLowerCase()
@@ -671,6 +854,16 @@ const isImageFile = (path: string) => {
 
 const getFileName = (path: string) => {
   return path.split('/').pop() || 'Arquivo'
+}
+
+const getImagePath = (path: string) => {
+  if (!path) return ''
+  // Se já começa com / ou http, retorna como está
+  if (path.startsWith('/') || path.startsWith('http')) {
+    return path
+  }
+  // Caso contrário, adiciona /storage/
+  return `/storage/${path}`
 }
 
 const getInitials = (user: any) => {
