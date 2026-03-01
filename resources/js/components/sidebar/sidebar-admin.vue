@@ -363,6 +363,16 @@
               <span class="nav-text-sm">Meio de Pagamentos</span>
             </Link>
           </li>
+          <li>
+            <Link
+              href="/admin/settings/collaborators-payments"
+              class="nav-btn"
+              :class="{ 'nav-btn--active': currentPath.startsWith('/admin/settings/collaborators-payments'), 'nav-btn--compact': collapsed }"
+              @click="closeConfigMenu"
+            >
+              <span class="nav-text-sm">Ganhos de Colaboradores</span>
+            </Link>
+          </li>
         </ul>
       </li>
 
@@ -620,7 +630,8 @@ const isConfigRoute = computed(() => {
     path.startsWith('/admin/webhooks') ||
     path.startsWith('/admin/cron') ||
     path.startsWith('/admin/integration') ||
-    path.startsWith('/admin/settings/payment-methods')
+    path.startsWith('/admin/settings/payment-methods') ||
+    path.startsWith('/admin/settings/collaborators-payments')
   )
 })
 
@@ -681,7 +692,8 @@ const isFinanceiroConfigRoute = computed(() => {
     path.startsWith('/admin/items_categories') ||
     path.startsWith('/admin/items') ||
     path.startsWith('/admin/expenses/categories') ||
-    path.startsWith('/admin/settings/payment-methods')
+    path.startsWith('/admin/settings/payment-methods') ||
+    path.startsWith('/admin/settings/collaborators-payments')
   )
 })
 
