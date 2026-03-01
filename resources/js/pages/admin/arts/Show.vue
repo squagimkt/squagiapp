@@ -125,29 +125,44 @@
           <!-- Card: Arquivo de Referência - Carrossel -->
           <div v-if="referenceFiles.length > 0 || carouselSubmittedImages.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
             <!-- Abas dentro do card (aparecem apenas se houver referência E imagem final) -->
-            <div v-if="referenceFiles.length > 0 && carouselSubmittedImages.length > 0" class="flex gap-2 mb-4 flex-wrap">
+            <div class="flex gap-2 mb-4 flex-wrap justify-between items-center">
+              <div class="flex gap-2">
+                <button
+                  v-if="referenceFiles.length > 0"
+                  @click="activeTab = 'reference'"
+                  :class="[
+                    'px-3 py-1 text-xs font-medium rounded transition-colors',
+                    activeTab === 'reference'
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
+                  ]"
+                >
+                  Referência
+                </button>
+                <button
+                  v-if="carouselSubmittedImages.length > 0"
+                  @click="activeTab = 'submitted'"
+                  :class="[
+                    'px-3 py-1 text-xs font-medium rounded transition-colors',
+                    activeTab === 'submitted'
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
+                  ]"
+                >
+                  Arte
+                </button>
+              </div>
+              <!-- Download Project Button -->
               <button
-                @click="activeTab = 'reference'"
-                :class="[
-                  'px-3 py-1 text-xs font-medium rounded transition-colors',
-                  activeTab === 'reference'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
-                ]"
+                v-if="props.projectFile"
+                @click="downloadProjectFile"
+                class="flex items-center gap-1 px-2 py-1 text-xs bg-blue-600 hover:bg-blue-700 text-white font-medium rounded transition"
+                title="Download do Projeto"
               >
-                Referência
-              </button>
-              <button
-                v-if="carouselSubmittedImages.length > 0"
-                @click="activeTab = 'submitted'"
-                :class="[
-                  'px-3 py-1 text-xs font-medium rounded transition-colors',
-                  activeTab === 'submitted'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
-                ]"
-              >
-                Arte
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                Download
               </button>
             </div>
             
@@ -342,20 +357,6 @@
                 <p class="text-neutral-100 font-medium text-sm">{{ formatDateTime(art.service.completed_at) }}</p>
               </div>
             </div>
-          </div>
-
-          <!-- Card: Download do Projeto (se existir arquivo de design) -->
-          <div v-if="props.projectFile" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
-            <h3 class="font-semibold text-neutral-100 mb-4">Arquivo do Projeto</h3>
-            <button
-              @click="downloadProjectFile"
-              class="w-full flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded text-sm transition"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-              </svg>
-              Download Projeto
-            </button>
           </div>
 
           <!-- Card: Empresa -->
