@@ -129,6 +129,9 @@ Route::prefix('service-art-files')->middleware(['web', 'auth', 'admin'])->group(
     
     Route::get('/{serviceArtFile}/download', [ServiceArtFileController::class, 'download'])
         ->name('api.service-art-files.download');
+    
+    Route::patch('/{serviceArtFile}/privacy', [ServiceArtFileController::class, 'updatePrivacy'])
+        ->name('api.service-art-files.update-privacy');
 });
 
 // ========== INTEGRATION ROUTES ==========

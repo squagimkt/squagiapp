@@ -122,4 +122,32 @@ class ServiceArtFileController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Update privacy setting for a specific file
+     */
+    public function updatePrivacy(Request $request, ServiceArtFile $serviceArtFile)
+    {
+        try {
+            $request->validate([
+                'privacy' => 'required|boolean',
+            ]);
+
+            $serviceArtFile->update([
+                'privacy' => $request->input('privacy'),
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Privacidade atualizada com sucesso!',
+                'file' => $serviceArtFile,
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erro ao atualizar privacidade: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
 }

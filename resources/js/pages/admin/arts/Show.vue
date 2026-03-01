@@ -652,6 +652,32 @@
               </p>
             </div>
 
+            <!-- Switch: Publicar Arte -->
+            <div class="mb-6 p-4 bg-neutral-700 bg-opacity-30 rounded-lg border border-neutral-600">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-neutral-100 text-sm font-semibold">Autorizar Publicação</p>
+                </div>
+                <button
+                  @click="makeArtPublic = !makeArtPublic"
+                  :class="[
+                    'relative inline-flex h-6 w-12 items-center rounded-full transition-colors',
+                    makeArtPublic ? 'bg-green-600' : 'bg-neutral-600'
+                  ]"
+                >
+                  <span
+                    :class="[
+                      'inline-block h-5 w-5 transform rounded-full bg-white transition-transform',
+                      makeArtPublic ? 'translate-x-6' : 'translate-x-0.5'
+                    ]"
+                  />
+                </button>
+              </div>
+              <p class="text-neutral-400 text-xs mt-2">
+                Ao tornar pública, você autoriza seu uso em nossas redes e site com possibilidade de divulgar sua marca gratuitamente. A publicação fica a critério da nossa equipe.
+              </p>
+            </div>
+
             <!-- Botões -->
             <div class="flex gap-3">
               <button
@@ -707,6 +733,7 @@ const showCancelModal = ref(false)
 const isProcessing = ref(false)
 const showApprovalForm = ref(false)
 const showApprovalConfirmation = ref(false)
+const makeArtPublic = ref(false)
 
 const canEdit = computed(() => {
   return ['pending', 'waiting_payment', 'in_progress'].includes(props.art.status)
@@ -874,6 +901,22 @@ const designateDesigner = async () => {
 const approveService = async () => {
   isProcessing.value = true
   try {
+    // If art is being made public, update privacy of all service art files
+    if (makeArtPublic.value && props.artFilesSubmitted && props.artFilesSubmitted.length > 0) {
+      // Update privacy for all service art files
+      for (const artFile of props.artFilesSubmitted) {
+        await fetch(`/api/service-art-files/${artFile.id}/privacy`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+          },
+          body: JSON.stringify({ privacy: false }),
+        })
+      }
+    }
+
+    // Approve the service
     await router.patch(`/admin/arts/${props.art.service_id}`, {
       status: 'completed',
       completed_at: new Date().toISOString(),
@@ -882,8 +925,10 @@ const approveService = async () => {
       preserveScroll: true,
     })
     showApprovalConfirmation.value = false
+    makeArtPublic.value = false
   } catch (error) {
     console.error('Error approving service:', error)
+    toast.error('Erro ao aprovar a arte')
   } finally {
     isProcessing.value = false
   }

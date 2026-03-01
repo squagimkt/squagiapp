@@ -883,7 +883,7 @@ class ServiceController extends Controller
                     'file' => $path,
                     'type_file' => 'imag',
                     'type' => 'feed',
-                    'privacy' => false,
+                    'privacy' => true,
                 ]);
             } elseif ($type === 'story') {
                 // Story: 1 line with 1 image (type_file = imag)
@@ -895,7 +895,7 @@ class ServiceController extends Controller
                     'file' => $path,
                     'type_file' => 'imag',
                     'type' => 'story',
-                    'privacy' => false,
+                    'privacy' => true,
                 ]);
             } elseif ($type === 'feed_story') {
                 // Feed + Story: 2 lines (both type_file = imag)
@@ -910,7 +910,7 @@ class ServiceController extends Controller
                     'file' => $feedPath,
                     'type_file' => 'imag',
                     'type' => 'feed',
-                    'privacy' => false,
+                    'privacy' => true,
                 ]);
 
                 // Story file
@@ -922,7 +922,7 @@ class ServiceController extends Controller
                         'file' => $storyPath,
                         'type_file' => 'imag',
                         'type' => 'story',
-                        'privacy' => false,
+                        'privacy' => true,
                     ]);
                 }
             } elseif ($type === 'custom') {
@@ -1063,7 +1063,7 @@ class ServiceController extends Controller
                             'file' => $designPath,
                             'type_file' => 'file',
                             'type' => 'custom',
-                            'privacy' => false,
+                            'privacy' => true,
                         ]);
 
                         \Log::info('✅ Design file record CREATED', [
@@ -1141,7 +1141,7 @@ class ServiceController extends Controller
                             'file' => $jsonEncoded,
                             'type_file' => 'imag',
                             'type' => 'custom',
-                            'privacy' => false,
+                            'privacy' => true,
                         ]);
 
                         \Log::info('✅ Preview files record CREATED', [
@@ -1172,7 +1172,7 @@ class ServiceController extends Controller
                         'file' => json_encode($imagePaths),
                         'type_file' => 'imag',
                         'type' => 'custom',
-                        'privacy' => false,
+                        'privacy' => true,
                     ]);
                 }
             }
