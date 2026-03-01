@@ -792,9 +792,25 @@ class ServiceController extends Controller
                     $designFiles = [];
                     $previewFiles = [];
 
+                    \Log::info('=== GRAPHIC PRINTING DEBUG ===', [
+                        'total_files_received' => count($files),
+                        'file_list' => array_map(fn($f) => [
+                            'name' => $f->getClientOriginalName(),
+                            'extension' => strtolower($f->getClientOriginalExtension()),
+                            'mime' => $f->getMimeType(),
+                        ], $files),
+                    ]);
+
                     foreach ($files as $file) {
                         $ext = strtolower($file->getClientOriginalExtension());
                         $dotExt = '.' . $ext;
+                        
+                        \Log::info('Processing file', [
+                            'filename' => $file->getClientOriginalName(),
+                            'ext' => $ext,
+                            'dotExt' => $dotExt,
+                            'is_design' => in_array($dotExt, $designExtensions),
+                        ]);
                         
                         if (in_array($dotExt, $designExtensions)) {
                             $designFiles[] = $file;
@@ -803,11 +819,11 @@ class ServiceController extends Controller
                         }
                     }
 
-                    \Log::info('SubmitArt Graphic Processing', [
-                        'service_id' => $service->id,
-                        'total_files' => count($files),
+                    \Log::info('Separation complete', [
                         'design_files' => count($designFiles),
                         'preview_files' => count($previewFiles),
+                        'design_names' => array_map(fn($f) => $f->getClientOriginalName(), $designFiles),
+                        'preview_names' => array_map(fn($f) => $f->getClientOriginalName(), $previewFiles),
                     ]);
 
                     // Line 1: design file (type_file = file)
@@ -815,7 +831,14 @@ class ServiceController extends Controller
                         $designFile = $designFiles[0];
                         $designPath = $designFile->store("services/arts/{$service->id}", 'public');
 
-                        \App\Models\ServiceArtFile::create([
+                        \Log::info('✅ Creating design file record', [
+                            'service_art_id' => $serviceArt->id,
+                            'filename' => $designFile->getClientOriginalName(),
+                            'path' => $designPath,
+                            'type_file' => 'file',
+                        ]);
+
+                        $designRecord = \App\Models\ServiceArtFile::create([
                             'service_art_id' => $serviceArt->id,
                             'file' => $designPath,
                             'type_file' => 'file',
@@ -823,13 +846,12 @@ class ServiceController extends Controller
                             'privacy' => false,
                         ]);
 
-                        \Log::info('Design file saved', [
-                            'filename' => $designFile->getClientOriginalName(),
-                            'path' => $designPath,
-                            'type_file' => 'file',
+                        \Log::info('✅ Design file record created', [
+                            'id' => $designRecord->id,
+                            'saved_data' => $designRecord->toArray(),
                         ]);
                     } else {
-                        \Log::warning('No design file detected for graphic printing', [
+                        \Log::warning('❌ No design file detected', [
                             'service_id' => $service->id,
                             'uploaded_files' => array_map(fn($f) => $f->getClientOriginalName(), $files),
                         ]);
@@ -844,8 +866,13 @@ class ServiceController extends Controller
                             $previewPaths[] = $previewPath;
                         }
 
+                        \Log::info('✅ Creating preview files record', [
+                            'count' => count($previewPaths),
+                            'type_file' => 'imag',
+                        ]);
+
                         // Store as JSON array in file column
-                        \App\Models\ServiceArtFile::create([
+                        $previewRecord = \App\Models\ServiceArtFile::create([
                             'service_art_id' => $serviceArt->id,
                             'file' => json_encode($previewPaths),
                             'type_file' => 'imag',
@@ -853,13 +880,13 @@ class ServiceController extends Controller
                             'privacy' => false,
                         ]);
 
-                        \Log::info('Preview files saved', [
-                            'count' => count($previewPaths),
+                        \Log::info('✅ Preview files record created', [
+                            'id' => $previewRecord->id,
+                            'preview_count' => count($previewPaths),
                             'paths' => $previewPaths,
-                            'type_file' => 'imag',
                         ]);
                     } else {
-                        \Log::warning('No preview files found for graphic printing', [
+                        \Log::warning('⚠️ No preview files found', [
                             'service_id' => $service->id,
                         ]);
                     }

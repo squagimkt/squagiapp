@@ -916,15 +916,30 @@ const submitArtDelivery = async () => {
       if (props.service.for_graphic_printing) {
         // Design file FIRST
         if (artFiles.value.custom?.length > 0) {
-          console.log('📦 Uploading design file:', artFiles.value.custom[0].name)
+          console.log('📦 [1/2] Uploading design file:', {
+            name: artFiles.value.custom[0].name,
+            size: artFiles.value.custom[0].size,
+            type: artFiles.value.custom[0].type,
+          })
           formData.append('files', artFiles.value.custom[0])
+        } else {
+          console.warn('⚠️ No design file found in artFiles.custom')
         }
+        
         // Preview files after
         if (artFiles.value.preview?.length > 0) {
-          console.log('📦 Uploading', artFiles.value.preview.length, 'preview files')
+          console.log(`📦 [2/2] Uploading ${artFiles.value.preview.length} preview file(s):`, 
+            artFiles.value.preview.map(f => ({
+              name: f.name,
+              size: f.size,
+              type: f.type,
+            }))
+          )
           artFiles.value.preview.forEach((file) => {
             formData.append('files', file)
           })
+        } else {
+          console.warn('⚠️ No preview files found in artFiles.preview')
         }
       } else {
         // Regular custom files
