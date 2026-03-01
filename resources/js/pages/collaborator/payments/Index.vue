@@ -23,12 +23,7 @@
       </div>
 
       <!-- Analytics (hidden by default, shown when clicking the blue icon) -->
-      <div v-if="showAnalytics" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div class="bg-neutral-900 p-4 rounded">
-          <div class="text-sm text-neutral-400">Total</div>
-          <div class="text-2xl font-bold text-neutral-100">{{ analytics.total }}</div>
-          <div class="text-sm text-neutral-400 mt-1">R$ {{ formatMoney(analytics.totalValue) }}</div>
-        </div>
+      <div v-if="showAnalytics" class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
         <div class="bg-neutral-900 p-4 rounded">
           <div class="text-sm text-neutral-400">Pendentes</div>
           <div class="text-2xl font-bold text-yellow-500">{{ analytics.pending }}</div>
