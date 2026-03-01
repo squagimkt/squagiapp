@@ -292,11 +292,11 @@
 
               <!-- Nota de Contato -->
               <div class="border-t border-neutral-700 pt-3">
-                <p v-if="service?.status === 'in_progress'" class="text-xs text-neutral-400">
-                  Contato exclusivamente pela plataforma durante o desenvolvimento
-                </p>
-                <p v-else class="text-xs text-neutral-500 italic">
+                <p v-if="service?.status === 'pending'" class="text-xs text-neutral-500 italic">
                   Mais informações disponíveis após começar o serviço.
+                </p>
+                <p v-else class="text-xs text-neutral-400">
+                  Contato exclusivamente pela plataforma durante o desenvolvimento
                 </p>
               </div>
             </div>
