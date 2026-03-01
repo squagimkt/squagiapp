@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Event;
 use App\Models\Expense;
+use App\Models\ExpensePayment;
 use App\Models\Note;
 use App\Models\Lead;
 use App\Models\Company;
@@ -14,6 +15,11 @@ use App\Models\Reminder;
 use App\Models\Estimate;
 use App\Models\Invoice;
 use App\Models\Service;
+use App\Models\ServiceLogo;
+use App\Models\CompanyLogo;
+use App\Models\ServiceArtFile;
+use App\Models\ServiceComment;
+use App\Models\ServiceArt;
 use App\Policies\ExpensePolicy;
 use App\Policies\NotePolicy;
 use App\Policies\LeadPolicy;
@@ -25,6 +31,13 @@ use App\Observers\ReminderObserver;
 use App\Observers\EstimateObserver;
 use App\Observers\InvoiceObserver;
 use App\Observers\ServiceObserver;
+use App\Observers\ServiceLogoObserver;
+use App\Observers\CompanyLogoObserver;
+use App\Observers\ServiceArtFileObserver;
+use App\Observers\ServiceCommentObserver;
+use App\Observers\ServiceArtObserver;
+use App\Observers\ExpenseObserver;
+use App\Observers\ExpensePaymentObserver;
 use App\Events\Webhooks\InvoiceCreated;
 use App\Events\Webhooks\InvoiceUpdated;
 use App\Events\Webhooks\InvoiceDeleted;
@@ -60,6 +73,13 @@ class AppServiceProvider extends ServiceProvider
         Estimate::observe(EstimateObserver::class);
         Invoice::observe(InvoiceObserver::class);
         Service::observe(ServiceObserver::class);
+        ServiceLogo::observe(ServiceLogoObserver::class);
+        CompanyLogo::observe(CompanyLogoObserver::class);
+        ServiceArtFile::observe(ServiceArtFileObserver::class);
+        ServiceComment::observe(ServiceCommentObserver::class);
+        ServiceArt::observe(ServiceArtObserver::class);
+        Expense::observe(ExpenseObserver::class);
+        ExpensePayment::observe(ExpensePaymentObserver::class);
 
         // Register webhook event listeners using closures
         // This ensures proper handler resolution in all contexts
