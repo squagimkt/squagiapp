@@ -571,6 +571,105 @@
               <p class="text-neutral-300 text-sm whitespace-pre-wrap mt-1">{{ art.description_feed }}</p>
             </div>
           </div>
+
+          <!-- Card: Histórico de Rejeições -->
+          <div v-if="service?.comments && service.comments.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Histórico de Rejeições</h3>
+
+            <!-- Comments List -->
+            <div v-if="service?.comments && service.comments.length > 0" class="space-y-4 mb-4 max-h-96 overflow-y-auto">
+              <div
+                v-for="comment in service.comments"
+                :key="comment.id"
+                class="bg-neutral-700 rounded-lg p-4 border-l-4 border-red-500"
+              >
+                <!-- Header with user and date -->
+                <div class="flex items-start justify-between mb-2">
+                  <div>
+                    <p class="text-neutral-100 font-medium text-sm">{{ comment.user?.name || 'Admin' }}</p>
+                    <p class="text-neutral-400 text-xs">{{ formatCommentDate(comment.created_at) }}</p>
+                  </div>
+                </div>
+
+                <!-- Comment Text or Audio -->
+                <div v-if="comment.comment_text" class="text-neutral-100 text-sm leading-relaxed">
+                  {{ comment.comment_text }}
+                </div>
+                <div v-if="comment.audio_path" class="flex items-center gap-2 mt-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" class="w-5 h-5 text-red-400">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5h4V7h2v5h4l-5 5z" />
+                  </svg>
+                  <audio controls class="flex-1 h-8">
+                    <source :src="`/storage/${comment.audio_path}`" type="audio/webm" />
+                  </audio>
+                </div>
+              </div>
+            </div>
+
+            <div v-else class="text-neutral-400 text-sm italic">
+              Nenhuma rejeição ainda
+            </div>
+          </div>
+
+          <!-- Card: Ações de Revisão -->
+          <div v-if="!showApprovalForm && !showApprovalConfirmation && service.status === 'awaiting_review'" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h3 class="font-semibold text-neutral-100 mb-4">Revisão do Serviço</h3>
+            <div class="flex gap-3">
+              <button
+                @click="showApprovalConfirmation = true"
+                :disabled="isProcessing"
+                class="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {{ isProcessing ? 'Processando...' : 'Aprovar' }}
+              </button>
+              <button
+                @click="showApprovalForm = true"
+                :disabled="isProcessing"
+                class="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {{ isProcessing ? 'Processando...' : 'Rejeitar' }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Card: Chat de Rejeição -->
+          <ServiceCommentSection 
+            v-show="showApprovalForm"
+            :service="service" 
+            :comments="service?.comments || []"
+            :reject-route="`/admin/arts/${service.id}/reject`"
+            @close="showApprovalForm = false"
+          />
+
+          <!-- Card: Confirmação de Aprovação -->
+          <div v-if="showApprovalConfirmation" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6">
+            <h4 class="font-medium text-neutral-100 mb-4">Confirmar Aprovação</h4>
+            
+            <!-- Aviso Importante -->
+            <div class="mb-4 p-4 bg-yellow-500 bg-opacity-20 border border-yellow-500 rounded-lg">
+              <p class="text-black text-sm font-semibold">
+                Após aprovar, a arte será marcada como concluída e não poderá ser alterada.
+              </p>
+            </div>
+
+            <!-- Botões -->
+            <div class="flex gap-3">
+              <button
+                @click="approveService"
+                :disabled="isProcessing"
+                class="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {{ isProcessing ? 'Aprovando...' : 'Confirmar Aprovação' }}
+              </button>
+              <button
+                @click="showApprovalConfirmation = false"
+                :disabled="isProcessing"
+                class="flex-1 px-4 py-2 bg-neutral-700 hover:bg-neutral-600 text-neutral-100 font-medium rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Voltar
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -582,11 +681,13 @@ import { ref, computed, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import { useToast } from 'vue-toastification'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import ServiceCommentSection from '@/components/ServiceCommentSection.vue'
 
 const toast = useToast()
 
 const props = defineProps<{
   art: any
+  service: any
   designers?: Array<{ id: number; name: string; email: string }>
   artFilesSubmitted?: Array<{
     id: number
@@ -604,6 +705,8 @@ const showDesignerModal = ref(false)
 const selectedDesigner = ref<number | null>(null)
 const showCancelModal = ref(false)
 const isProcessing = ref(false)
+const showApprovalForm = ref(false)
+const showApprovalConfirmation = ref(false)
 
 const canEdit = computed(() => {
   return ['pending', 'waiting_payment', 'in_progress'].includes(props.art.status)
@@ -763,6 +866,24 @@ const designateDesigner = async () => {
       position: 'top-right',
       timeout: 2000,
     })
+  } finally {
+    isProcessing.value = false
+  }
+}
+
+const approveService = async () => {
+  isProcessing.value = true
+  try {
+    await router.patch(`/admin/arts/${props.art.service_id}`, {
+      status: 'completed',
+      completed_at: new Date().toISOString(),
+    }, {
+      preserveState: true,
+      preserveScroll: true,
+    })
+    showApprovalConfirmation.value = false
+  } catch (error) {
+    console.error('Error approving service:', error)
   } finally {
     isProcessing.value = false
   }
@@ -976,6 +1097,21 @@ const formatDate = (date: string | null) => {
     month: '2-digit',
     day: '2-digit',
   })
+}
+
+const formatCommentDate = (date: string | null) => {
+  if (!date) return '-'
+  const dateObj = new Date(date)
+  const datePart = dateObj.toLocaleDateString('pt-BR', {
+    year: '2-digit',
+    month: '2-digit',
+    day: '2-digit',
+  })
+  const timePart = dateObj.toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return `${datePart} - ${timePart}`
 }
 
 const openLogoInNewTab = (path: string) => {

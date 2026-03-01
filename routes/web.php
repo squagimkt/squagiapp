@@ -600,6 +600,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::get('/arts/{service}/edit', [\App\Http\Controllers\Admin\ServiceArtController::class, 'edit'])->name('admin.arts.edit');
     Route::patch('/arts/{service}', [\App\Http\Controllers\Admin\ServiceArtController::class, 'update'])->name('admin.arts.update');
     Route::post('/arts/{service}/assign-collaborator', [\App\Http\Controllers\Admin\ServiceArtController::class, 'assignCollaborator'])->name('admin.arts.assign-collaborator');
+    Route::post('/arts/{service}/reject', [\App\Http\Controllers\Admin\ServiceArtController::class, 'reject'])->name('admin.arts.reject');
     Route::delete('/arts/{service}/reference-file', [\App\Http\Controllers\Admin\ServiceArtController::class, 'removeReferenceFile'])->name('admin.arts.remove-reference-file');
 });
 

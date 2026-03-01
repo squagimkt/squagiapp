@@ -94,6 +94,7 @@ import { router } from '@inertiajs/vue3'
 const props = defineProps<{
   service: any
   comments: any[]
+  rejectRoute?: string
 }>()
 
 const emit = defineEmits<{
@@ -197,7 +198,9 @@ const submitRejection = async () => {
   }
 
   try {
-    await router.post(`/admin/logos/${props.service.id}/reject`, formData as any, {
+    // Use provided rejectRoute or default to logos endpoint
+    const endpoint = props.rejectRoute ?? `/admin/logos/${props.service.id}/reject`
+    await router.post(endpoint, formData as any, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
