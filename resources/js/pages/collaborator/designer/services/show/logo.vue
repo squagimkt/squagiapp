@@ -592,31 +592,26 @@
                 <div>
                   <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Colorida *</label>
                   <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp" @change="handleFileUpload('colored', $event)" />
-                  <p v-if="service?.colored || selectedFiles.colored" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.colored ? 'Selecionado' : 'Enviado' }}</p>
                 </div>
 
                 <div>
                   <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Branca *</label>
                   <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp" @change="handleFileUpload('white', $event)" />
-                  <p v-if="service?.white || selectedFiles.white" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.white ? 'Selecionado' : 'Enviado' }}</p>
                 </div>
 
                 <div>
                   <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Preto e Branco *</label>
                   <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp" @change="handleFileUpload('black_white', $event)" />
-                  <p v-if="service?.black_white || selectedFiles.black_white" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.black_white ? 'Selecionado' : 'Enviado' }}</p>
                 </div>
 
                 <div>
                   <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Vetorizada (PDF) *</label>
                   <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".pdf" @change="handleFileUpload('vectorized', $event)" />
-                  <p v-if="service?.vectorized || selectedFiles.vectorized" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.vectorized ? 'Selecionado' : 'Enviado' }}</p>
                 </div>
 
                 <div>
                   <label class="text-neutral-400 text-sm font-medium block mb-2">Arquivo de Trabalho (CDR, PSD, AI)</label>
                   <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".cdr,.psd,.ai" @change="handleFileUpload('logo_file', $event)" />
-                  <p v-if="service?.logo_file || selectedFiles.logo_file" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.logo_file ? 'Selecionado' : 'Enviado' }}</p>
                 </div>
               </template>
 
@@ -625,43 +620,36 @@
                 <div>
                   <label class="text-neutral-400 text-sm font-medium block mb-2">Favicon *</label>
                   <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp,.svg" @change="handleFileUpload('favicon', $event)" />
-                  <p v-if="service?.favicon || selectedFiles.favicon" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.favicon ? 'Selecionado' : 'Enviado' }}</p>
                 </div>
 
                 <div>
                   <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Colorida *</label>
                   <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp" @change="handleFileUpload('colored', $event)" />
-                  <p v-if="service?.colored || selectedFiles.colored" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.colored ? 'Selecionado' : 'Enviado' }}</p>
                 </div>
 
                 <div>
                   <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Branca *</label>
                   <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp" @change="handleFileUpload('white', $event)" />
-                  <p v-if="service?.white || selectedFiles.white" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.white ? 'Selecionado' : 'Enviado' }}</p>
                 </div>
 
                 <div>
                   <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Preto e Branco *</label>
                   <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".png,.jpg,.jpeg,.webp" @change="handleFileUpload('black_white', $event)" />
-                  <p v-if="service?.black_white || selectedFiles.black_white" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.black_white ? 'Selecionado' : 'Enviado' }}</p>
                 </div>
 
                 <div>
                   <label class="text-neutral-400 text-sm font-medium block mb-2">Identidade de Logo</label>
                   <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".pdf,.png,.jpg,.jpeg,.webp" @change="handleFileUpload('brand_identity', $event)" />
-                  <p v-if="service?.brand_identity || selectedFiles.brand_identity" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.brand_identity ? 'Selecionado' : 'Enviado' }}</p>
                 </div>
 
                 <div>
                   <label class="text-neutral-400 text-sm font-medium block mb-2">Logo Vetorizada (PDF)</label>
                   <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".pdf" @change="handleFileUpload('vectorized', $event)" />
-                  <p v-if="service?.vectorized || selectedFiles.vectorized" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.vectorized ? 'Selecionado' : 'Enviado' }}</p>
                 </div>
 
                 <div>
                   <label class="text-neutral-400 text-sm font-medium block mb-2">Arquivo de Trabalho (CDR, PSD, AI)</label>
                   <input type="file" class="w-full px-3 py-2 bg-neutral-700 border border-neutral-600 rounded text-neutral-100 text-sm" accept=".cdr,.psd,.ai" @change="handleFileUpload('logo_file', $event)" />
-                  <p v-if="service?.logo_file || selectedFiles.logo_file" class="text-green-400 text-xs mt-1">✓ {{ selectedFiles.logo_file ? 'Selecionado' : 'Enviado' }}</p>
                 </div>
               </template>
 

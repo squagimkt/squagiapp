@@ -8,6 +8,7 @@ use App\Models\ServiceLogo;
 use App\Models\ServiceArt;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\Storage;
 
 class ServiceController extends Controller
 {
@@ -630,9 +631,20 @@ class ServiceController extends Controller
             // Process allowed fields for upload
             foreach ($allowedFields as $field) {
                 if ($request->hasFile($field)) {
-                    // Store the file
+                    // Delete old file if it exists
+                    if (!empty($details->$field) && Storage::disk('public')->exists($details->$field)) {
+                        Storage::disk('public')->delete($details->$field);
+                        \Log::info("Old file deleted for {$field}", [
+                            'service_id' => $service->id,
+                            'old_path' => $details->$field,
+                        ]);
+                    }
+
+                    // Store the file with original extension preserved
                     $file = $request->file($field);
-                    $path = $file->store("services/{$service->id}", 'public');
+                    $originalExtension = $file->getClientOriginalExtension();
+                    $filename = uniqid() . '.' . $originalExtension;
+                    $path = $file->storeAs("services/{$service->id}", $filename, 'public');
                     
                     // Update the database
                     $details->update([
@@ -694,6 +706,15 @@ class ServiceController extends Controller
             
             foreach ($allowedFields as $field) {
                 if ($request->hasFile($field)) {
+                    // Delete old file if it exists
+                    if (!empty($details->$field) && Storage::disk('public')->exists($details->$field)) {
+                        Storage::disk('public')->delete($details->$field);
+                        \Log::info("Old file deleted for {$field}", [
+                            'service_id' => $service->id,
+                            'old_path' => $details->$field,
+                        ]);
+                    }
+
                     $file = $request->file($field);
                     // Store the file preserving original extension
                     $originalExtension = $file->getClientOriginalExtension();
@@ -1109,7 +1130,10 @@ class ServiceController extends Controller
                     // Line 1: design file (type_file = file)
                     if (!empty($designFiles)) {
                         $designFile = $designFiles[0];
-                        $designPath = $designFile->store("services/arts/{$service->id}", 'public');
+                        // Preserve original extension for design files (CDR, PSD, AI, PDF)
+                        $extension = $designFile->getClientOriginalExtension();
+                        $filename = uniqid() . '.' . $extension;
+                        $designPath = $designFile->storeAs("services/arts/{$service->id}", $filename, 'public');
 
                         \Log::info('📁 Storing design file...', [
                             'filename' => $designFile->getClientOriginalName(),
@@ -1165,7 +1189,10 @@ class ServiceController extends Controller
                                 'size' => $previewFile instanceof \Illuminate\Http\UploadedFile ? $previewFile->getSize() : 'unknown',
                             ]);
 
-                            $previewPath = $previewFile->store("services/arts/{$service->id}", 'public');
+                            // Preserve original extension for preview images (PNG, JPG, JPEG, WEBP)
+                            $extension = $previewFile->getClientOriginalExtension();
+                            $filename = uniqid() . '.' . $extension;
+                            $previewPath = $previewFile->storeAs("services/arts/{$service->id}", $filename, 'public');
                             
                             \Log::info("  ✅ File #$loop_index stored:", [
                                 'path' => $previewPath,
@@ -1221,7 +1248,10 @@ class ServiceController extends Controller
                     $imagePaths = [];
 
                     foreach ($files as $file) {
-                        $path = $file->store("services/arts/{$service->id}", 'public');
+                        // Preserve original extension for custom images (PNG, JPG, JPEG, WEBP)
+                        $extension = $file->getClientOriginalExtension();
+                        $filename = uniqid() . '.' . $extension;
+                        $path = $file->storeAs("services/arts/{$service->id}", $filename, 'public');
                         $imagePaths[] = $path;
                     }
 
