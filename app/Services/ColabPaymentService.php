@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ColabPayment;
 use App\Models\ColabUserPaymentSetting;
 use App\Models\ExpenseColabSetting;
+use App\Models\Service;
 use Illuminate\Support\Facades\Log;
 
 class ColabPaymentService
@@ -38,8 +39,17 @@ class ColabPaymentService
                 return null;
             }
 
-            // Calcular o valor da comissão
-            $value = $this->calculateCommission($userId, $serviceType);
+            // Buscar o serviço para obter detalhes adicionais
+            $service = Service::find($serviceId);
+            if (!$service) {
+                Log::error('ColabPaymentService: Service not found', [
+                    'service_id' => $serviceId,
+                ]);
+                throw new \Exception("Service with ID {$serviceId} not found");
+            }
+
+            // Calcular o valor da comissão (passando o serviço completo para acesso aos detalhes)
+            $value = $this->calculateCommission($userId, $serviceType, $service);
 
             // Criar o novo pagamento
             $payment = ColabPayment::create([
@@ -77,11 +87,15 @@ class ColabPaymentService
      * 1. Check for individual ColabUserPaymentSetting
      * 2. If not found, use global ExpenseColabSetting
      * 
+     * Special handling for 'custom' type:
+     * - Multiplies the commission value by service_arts.art_quantity (defaults to 1)
+     * 
      * @param int $userId - ID do designer/colaborador
      * @param string $serviceType - Tipo de serviço (e.g., 'logo_development', 'feed', etc)
+     * @param Service $service - O serviço completo para obter detalhes adicionais
      * @return float|int - Valor da comissão
      */
-    private function calculateCommission($userId, $serviceType)
+    private function calculateCommission($userId, $serviceType, Service $service)
     {
         // Mapear serviceType para o campo correspondente na tabela
         $fieldMap = [
@@ -116,34 +130,54 @@ class ColabPaymentService
         $userSettings = ColabUserPaymentSetting::where('user_id', $userId)->first();
 
         if ($userSettings && $userSettings->{$fieldName} > 0) {
+            $baseValue = (float) $userSettings->{$fieldName};
             Log::info('ColabPaymentService: Using individual user settings', [
                 'user_id' => $userId,
                 'service_type' => $serviceType,
                 'field' => $fieldName,
-                'value' => $userSettings->{$fieldName},
+                'base_value' => $baseValue,
             ]);
-            return (float) $userSettings->{$fieldName};
+        } else {
+            // Fall back to global settings
+            $globalSettings = ExpenseColabSetting::first();
+
+            if ($globalSettings && $globalSettings->{$fieldName} > 0) {
+                $baseValue = (float) $globalSettings->{$fieldName};
+                Log::info('ColabPaymentService: Using global settings', [
+                    'user_id' => $userId,
+                    'service_type' => $serviceType,
+                    'field' => $fieldName,
+                    'base_value' => $baseValue,
+                ]);
+            } else {
+                Log::warning('ColabPaymentService: No commission value found', [
+                    'user_id' => $userId,
+                    'service_type' => $serviceType,
+                    'field' => $fieldName,
+                ]);
+                return 0;
+            }
         }
 
-        // Fall back to global settings
-        $globalSettings = ExpenseColabSetting::first();
-
-        if ($globalSettings && $globalSettings->{$fieldName} > 0) {
-            Log::info('ColabPaymentService: Using global settings', [
-                'user_id' => $userId,
-                'service_type' => $serviceType,
-                'field' => $fieldName,
-                'value' => $globalSettings->{$fieldName},
-            ]);
-            return (float) $globalSettings->{$fieldName};
+        // Special handling for custom arts: multiply by art_quantity
+        if (in_array($serviceType, ['custom', 'art_custom'])) {
+            $artDetails = $service->artDetails;
+            if ($artDetails) {
+                $quantity = $artDetails->art_quantity ?? 1;
+                $finalValue = $baseValue * $quantity;
+                
+                Log::info('ColabPaymentService: Custom art calculation', [
+                    'user_id' => $userId,
+                    'service_id' => $service->id,
+                    'base_value' => $baseValue,
+                    'quantity' => $quantity,
+                    'final_value' => $finalValue,
+                ]);
+                
+                return $finalValue;
+            }
         }
 
-        Log::warning('ColabPaymentService: No commission value found', [
-            'user_id' => $userId,
-            'service_type' => $serviceType,
-            'field' => $fieldName,
-        ]);
-
-        return 0;
+        return $baseValue;
     }
 }
