@@ -607,39 +607,18 @@ const latestSubmittedImage = computed(() => {
     return null
   }
   
-  // Ordena por created_at DESC
-  const sorted = [...props.artFilesSubmitted].sort((a, b) => {
-    const dateA = new Date(a.created_at).getTime()
-    const dateB = new Date(b.created_at).getTime()
-    return dateB - dateA  // DESC order
-  })
+  // Os arquivos já vêm ordenados DESC (mais recentes primeiro) do controller
+  // Pega o primeiro registro (mais recente)
+  const latest = props.artFilesSubmitted[0]
   
-  // Agregar todos os paths de TODOS os registros
-  const allPaths: string[] = []
-  let latestDate = null
-  let latestType = null
-  
-  sorted.forEach((record) => {
-    // Pega todos os paths deste registro
-    if (record.paths && Array.isArray(record.paths)) {
-      allPaths.push(...record.paths)
-    }
-    
-    // Pega a data mais recente e o tipo mais recente
-    if (!latestDate || new Date(record.created_at).getTime() > new Date(latestDate).getTime()) {
-      latestDate = record.created_at
-      latestType = record.type
-    }
-  })
-  
-  if (allPaths.length === 0) {
+  if (!latest || !latest.paths || latest.paths.length === 0) {
     return null
   }
   
   return {
-    paths: allPaths,
-    type: latestType,
-    created_at: latestDate,
+    paths: latest.paths,
+    type: latest.type,
+    created_at: latest.created_at,
   }
 })
 
@@ -887,12 +866,33 @@ const startWork = async () => {
 const adjustWork = async () => {
   isAdjustingWork.value = true
   try {
-    await router.post(`/colab/services/${props.service.id}/adjust`, {}, {
-      preserveState: true,
-      preserveScroll: true,
+    const response = await fetch(`/colab/services/${props.service.id}/adjust`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
     })
+
+    if (!response.ok) {
+      const errorData = await response.json()
+      throw new Error(errorData?.error || `HTTP error! status: ${response.status}`)
+    }
+
+    const data = await response.json()
+    
+    if (data.success) {
+      toast.success(data.message || 'Ajustes liberados com sucesso!')
+      setTimeout(() => {
+        window.location.reload()
+      }, 1500)
+    } else {
+      throw new Error(data.error || 'Erro ao ajustar trabalho')
+    }
   } catch (error) {
     console.error('Error adjusting work:', error)
+    toast.error(`Erro: ${error instanceof Error ? error.message : 'Tente novamente.'}`)
   } finally {
     isAdjustingWork.value = false
   }

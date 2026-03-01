@@ -400,7 +400,7 @@ class ServiceArtController extends Controller
             if ($artDetails) {
                 $artFilesSubmitted = \App\Models\ServiceArtFile::where('service_art_id', $artDetails->id)
                     ->where('type_file', 'imag')
-                    ->orderBy('created_at', 'asc')
+                    ->orderBy('created_at', 'desc')
                     ->get()
                     ->map(function($file) {
                         // Handle JSON array or single path

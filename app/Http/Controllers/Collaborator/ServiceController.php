@@ -292,12 +292,12 @@ class ServiceController extends Controller
                 abort(400, 'Tipo de serviço inválido.');
             }
 
-            // Load submitted art files (type_file = 'imag') for display
+            // Load submitted art files (type_file = 'imag') for display - ordered by latest first
             $artFilesSubmitted = [];
             if ($artDetails) {
                 $artFilesSubmitted = \App\Models\ServiceArtFile::where('service_art_id', $artDetails->id)
                     ->where('type_file', 'imag')
-                    ->orderBy('created_at', 'asc')
+                    ->orderBy('created_at', 'desc')
                     ->get()
                     ->map(function($file) {
                         // Handle JSON array or single path
@@ -462,6 +462,9 @@ class ServiceController extends Controller
             $userId = auth()->id();
 
             if ($service->collaborator_id !== $userId) {
+                if (request()->expectsJson() || request()->wantsJson()) {
+                    return response()->json(['error' => 'Você não tem permissão para ajustar este serviço.'], 403);
+                }
                 return redirect()->back()
                     ->with('error', 'Você não tem permissão para ajustar este serviço.');
             }
@@ -474,17 +477,26 @@ class ServiceController extends Controller
                 $details = $service->artDetails()->first();
                 $detailsLabel = 'Detalhes da arte';
             } else {
+                if (request()->expectsJson() || request()->wantsJson()) {
+                    return response()->json(['error' => 'Tipo de serviço inválido.'], 400);
+                }
                 return redirect()->back()
                     ->with('error', 'Tipo de serviço inválido.');
             }
 
             if (!$details) {
+                if (request()->expectsJson() || request()->wantsJson()) {
+                    return response()->json(['error' => $detailsLabel . ' não encontrados.'], 404);
+                }
                 return redirect()->back()
                     ->with('error', $detailsLabel . ' não encontrados.');
             }
 
-            // Only allow adjust if service was rejected
-            if ($details->status !== 'rejected') {
+            // Only allow adjust if service was rejected (check both service and details status)
+            if ($service->status !== 'rejected' && $details->status !== 'rejected') {
+                if (request()->expectsJson() || request()->wantsJson()) {
+                    return response()->json(['error' => 'Este serviço não foi rejeitado.'], 400);
+                }
                 return redirect()->back()
                     ->with('error', 'Este serviço não foi rejeitado.');
             }
@@ -494,10 +506,21 @@ class ServiceController extends Controller
                 'status' => 'in_progress',
             ]);
 
+            // Also update service status if not already in_progress
+            if ($service->status !== 'in_progress') {
+                $service->update([
+                    'status' => 'in_progress',
+                ]);
+            }
+
             // Create new work session for this adjustment
             $workSession = $service->workSessions()->create([
                 'collaborator_id' => $userId,
             ]);
+
+            if (request()->expectsJson() || request()->wantsJson()) {
+                return response()->json(['success' => true, 'message' => 'Ajustes liberados! Você pode reenviar os arquivos.']);
+            }
 
             return redirect()->back()
                 ->with('success', 'Ajustes liberados! Você pode reenviar os arquivos.');
@@ -508,6 +531,9 @@ class ServiceController extends Controller
                 'line' => $exception->getLine(),
                 'trace' => $exception->getTraceAsString(),
             ]);
+            if (request()->expectsJson() || request()->wantsJson()) {
+                return response()->json(['error' => 'Erro ao liberar ajustes. Tente novamente.'], 500);
+            }
             return redirect()->back()
                 ->with('error', 'Erro ao liberar ajustes. Tente novamente.');
         }
@@ -751,6 +777,38 @@ class ServiceController extends Controller
                     'error' => 'Serviço de arte não encontrado.'
                 ], 404);
             }
+
+            // DELETE ALL existing service_art_files AND their files from storage before saving new ones
+            $existingFiles = \App\Models\ServiceArtFile::where('service_art_id', $serviceArt->id)
+                ->get();
+
+            foreach ($existingFiles as $existingFile) {
+                // Delete file from storage - try multiple path formats
+                if ($existingFile->file) {
+                    $filePath = $existingFile->file;
+                    
+                    // Try to delete as-is (relative path)
+                    if (\Storage::disk('public')->exists($filePath)) {
+                        \Storage::disk('public')->delete($filePath);
+                        \Log::info("✅ Deleted file from storage: {$filePath}");
+                    } else {
+                        // Try with storage/ prefix if it doesn't exist
+                        $altPath = 'storage/' . $filePath;
+                        if (\Storage::disk('public')->exists($altPath)) {
+                            \Storage::disk('public')->delete($altPath);
+                            \Log::info("✅ Deleted file from storage with prefix: {$altPath}");
+                        } else {
+                            \Log::warning("⚠️ File not found in storage: {$filePath}");
+                        }
+                    }
+                }
+            }
+
+            // Delete ALL records from database for this service_art
+            $deletedCount = \App\Models\ServiceArtFile::where('service_art_id', $serviceArt->id)
+                ->delete();
+            
+            \Log::info("🗑️ Deleted {$deletedCount} service_art_file records from database");
 
             // DEBUG: Log incoming request
             \Log::info('=== SUBMIT ART EVENT START ===', [
