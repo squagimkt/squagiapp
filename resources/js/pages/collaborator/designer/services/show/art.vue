@@ -37,11 +37,11 @@
                 :class="[
                   'px-3 py-1 text-xs font-medium rounded transition-colors',
                   activeTab === 'submitted'
-                    ? 'bg-green-600 text-white'
+                    ? 'bg-blue-600 text-white'
                     : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
                 ]"
               >
-                ✅ Imagem Final
+                Arte
               </button>
             </div>
             
