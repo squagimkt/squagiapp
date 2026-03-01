@@ -269,27 +269,14 @@ watch(() => props.services, (newVal) => {
 }, { deep: true })
 
 const statistics = computed(() => {
-  // Use statistics from props if available, otherwise calculate from current page data
-  if (props.statistics) {
-    return {
-      total: props.statistics.total || 0,
-      pending: props.statistics.pending || 0,
-      in_progress: props.statistics.in_progress || 0,
-      awaiting_review: props.statistics.awaiting_review || 0,
-      rejected: props.statistics.rejected || 0,
-      completed: props.statistics.completed || 0,
-    }
-  }
-
-  // Fallback to calculating from current page
-  const data = servicesData.value.data || []
+  // Always use statistics from props (backend computed with logo + art combined)
   return {
-    total: servicesData.value.meta.total || 0,
-    pending: data.filter((s: any) => s.status === 'pending').length,
-    in_progress: data.filter((s: any) => s.status === 'in_progress').length,
-    awaiting_review: data.filter((s: any) => s.status === 'awaiting_review').length,
-    rejected: data.filter((s: any) => s.status === 'rejected').length,
-    completed: data.filter((s: any) => s.status === 'completed').length,
+    total: props.statistics?.total || 0,
+    pending: props.statistics?.pending || 0,
+    in_progress: props.statistics?.in_progress || 0,
+    awaiting_review: props.statistics?.awaiting_review || 0,
+    rejected: props.statistics?.rejected || 0,
+    completed: props.statistics?.completed || 0,
   }
 })
 

@@ -111,7 +111,27 @@ class ServiceController extends Controller
                 $artsQuery->where('priority', $priorityFilter);
             }
 
-            // Get all logos and arts for statistics
+            // Get all logos and arts for statistics (ALWAYS include both, regardless of filter)
+            $allLogosForStats = (clone $logosQuery)->get();
+            $allArtsForStats = (clone $artsQuery)->get();
+            
+            \Log::info('ServiceController@index - Stats Query Results:', [
+                'logosRaw' => $allLogosForStats->map(fn($item) => [
+                    'id' => $item->id,
+                    'status' => $item->status,
+                    'service_id' => $item->service_id,
+                ])->toArray(),
+                'artsRaw' => $allArtsForStats->map(fn($item) => [
+                    'id' => $item->id,
+                    'status' => $item->status,
+                    'service_id' => $item->service_id,
+                ])->toArray(),
+            ]);
+            
+            // Use concat() instead of merge() to preserve all items (merge deduplicates by ID)
+            $allItemsForStats = $allLogosForStats->concat($allArtsForStats);
+
+            // Get filtered items for display (respects type filter)
             $allLogos = $shouldIncludeLogos ? (clone $logosQuery)->get() : collect();
             $allArts = $shouldIncludeArts ? (clone $artsQuery)->get() : collect();
             $allItems = $allLogos->merge($allArts);
@@ -122,16 +142,28 @@ class ServiceController extends Controller
                 'allLogosCount' => $allLogos->count(),
                 'allArtsCount' => $allArts->count(),
                 'allItemsCount' => $allItems->count(),
+                'statsLogosCount' => $allLogosForStats->count(),
+                'statsArtsCount' => $allArtsForStats->count(),
+                'statsAllItemsCount' => $allItemsForStats->count(),
             ]);
 
             $statistics = [
-                'total' => $allItems->count(),
-                'pending' => $allItems->filter(fn($l) => $l->status == 'pending')->count(),
-                'in_progress' => $allItems->filter(fn($l) => $l->status == 'in_progress')->count(),
-                'awaiting_review' => $allItems->filter(fn($l) => $l->status == 'awaiting_review')->count(),
-                'rejected' => $allItems->filter(fn($l) => $l->status == 'rejected')->count(),
-                'completed' => $allItems->filter(fn($l) => $l->status == 'completed')->count(),
+                'total' => $allItemsForStats->count(),
+                'pending' => $allItemsForStats->filter(fn($l) => $l->status == 'pending')->count(),
+                'in_progress' => $allItemsForStats->filter(fn($l) => $l->status == 'in_progress')->count(),
+                'awaiting_review' => $allItemsForStats->filter(fn($l) => $l->status == 'awaiting_review')->count(),
+                'rejected' => $allItemsForStats->filter(fn($l) => $l->status == 'rejected')->count(),
+                'completed' => $allItemsForStats->filter(fn($l) => $l->status == 'completed')->count(),
             ];
+
+            \Log::info('ServiceController@index - Statistics breakdown:', [
+                'allItemsForStats' => $allItemsForStats->map(fn($item) => [
+                    'id' => $item->id,
+                    'status' => $item->status,
+                    'type' => class_basename($item),
+                ])->toArray(),
+                'statistics' => $statistics,
+            ]);
 
             // Get paginated results
             $logos = $shouldIncludeLogos ? $logosQuery->get() : collect();
