@@ -22,25 +22,14 @@
       </Link>
     </li>
 
-    <!-- Projetos -->
+    <!-- Ganhos -->
     <li>
       <Link 
-        href="/projetos" 
+        href="/colab/payments" 
         class="nav-btn"
-        :class="{ 'nav-btn--active': currentPath === '/projetos', 'nav-btn--compact': collapsed }"
+        :class="{ 'nav-btn--active': currentPath === '/colab/payments', 'nav-btn--compact': collapsed }"
       >
-        <span class="nav-text-sm">Projetos</span>
-      </Link>
-    </li>
-
-    <!-- Relatórios -->
-    <li>
-      <Link 
-        href="/relatorios" 
-        class="nav-btn"
-        :class="{ 'nav-btn--active': currentPath === '/relatorios', 'nav-btn--compact': collapsed }"
-      >
-        <span class="nav-text-sm">Relatórios</span>
+        <span class="nav-text-sm">Ganhos</span>
       </Link>
     </li>
   </ul>

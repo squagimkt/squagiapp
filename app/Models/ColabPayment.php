@@ -11,7 +11,7 @@ class ColabPayment extends Model
 
     protected $fillable = [
         'user_id',
-        'task_id',
+        'service_id',
         'expense_id',
         'value',
         'status',
@@ -26,9 +26,9 @@ class ColabPayment extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function task()
+    public function service()
     {
-        return $this->belongsTo(Task::class);
+        return $this->belongsTo(Service::class);
     }
 
     public function expense()

@@ -196,6 +196,7 @@ Route::middleware('auth')->group(function () {
 
 // Collaborator area: services and work pages
 use App\Http\Controllers\Collaborator\ServiceController as CollaboratorServiceController;
+use App\Http\Controllers\Collaborator\PaymentController as CollaboratorPaymentController;
 
 Route::prefix('colab')->name('colab.')->middleware(['auth', 'admin_or_colab'])->group(function () {
     // Services listing
@@ -207,6 +208,10 @@ Route::prefix('colab')->name('colab.')->middleware(['auth', 'admin_or_colab'])->
     Route::post('/services/{service}/upload-file', [CollaboratorServiceController::class, 'uploadFile'])->name('services.upload-file');
     Route::post('/services/{service}/submit-delivery', [CollaboratorServiceController::class, 'submitDelivery'])->name('services.submit-delivery');
     Route::post('/services/{service}/submit-art', [CollaboratorServiceController::class, 'submitArt'])->name('services.submit-art');
+
+    // Payments
+    Route::get('/payments', [CollaboratorPaymentController::class, 'index'])->name('payments.index');
+    Route::post('/payments/request', [CollaboratorPaymentController::class, 'requestPayment'])->name('payments.request');
 });
 
 // API routes for status checking (services)
