@@ -97,6 +97,7 @@
                 <input type="checkbox" @change="toggleSelectAll" :checked="allSelected" class="cursor-pointer" />
               </th>
               <th class="px-4 py-3 text-left">ID</th>
+              <th class="px-4 py-3 text-left">Serviço</th>
               <th class="px-4 py-3 text-left">Valor</th>
               <th class="px-4 py-3 text-left">Status</th>
               <th class="px-4 py-3 text-left">Data</th>
@@ -109,6 +110,11 @@
                   :disabled="payment.status !== 'pending'" class="cursor-pointer disabled:opacity-50" />
               </td>
               <td class="px-4 py-3">{{ payment.id }}</td>
+              <td class="px-4 py-3">
+                <span class="bg-neutral-700 px-2 py-1 rounded text-xs font-semibold">
+                  #{{ payment.service_id }}
+                </span>
+              </td>
               <td class="px-4 py-3">R$ {{ formatMoney(payment.value) }}</td>
               <td class="px-4 py-3">
                 <!-- Se for 'Solicitado' e tiver expense_id, torna clicável para abrir a despesa -->
