@@ -5,14 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\ColabUserPaymentSetting;
-use App\Models\ColabPayment;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class ColabUserPaymentSettingsController extends Controller
 {
     /**
-     * Display the payment settings and earnings table for a specific user
+     * Display the payment settings for a specific user
      */
     public function index($userId)
     {
@@ -22,16 +21,9 @@ class ColabUserPaymentSettingsController extends Controller
         // Get or create the user's payment settings
         $settings = ColabUserPaymentSetting::getOrCreate($userId);
 
-        // Get all payments for this user (earnings table)
-        $payments = ColabPayment::where('user_id', $userId)
-            ->with(['service', 'expense', 'expenseColabPayment'])
-            ->orderBy('created_at', 'desc')
-            ->get();
-
         return Inertia::render('admin/collaborators/payment-settings', [
             'user' => $user,
             'settings' => $settings,
-            'payments' => $payments,
         ]);
     }
 

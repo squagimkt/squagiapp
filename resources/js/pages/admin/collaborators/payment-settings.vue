@@ -132,58 +132,6 @@
             </div>
           </div>
         </form>
-
-        <!-- Earnings Table -->
-        <div class="bg-neutral-900 p-4 rounded">
-          <h2 class="text-lg font-semibold text-white mb-4">Ganhos Registrados</h2>
-
-          <div v-if="payments.length === 0" class="text-neutral-400 text-center py-8">
-            Nenhum ganho registrado para este colaborador.
-          </div>
-
-          <div v-else class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead class="border-b border-neutral-700">
-                <tr>
-                  <th class="text-left py-3 px-4 text-neutral-300 font-semibold">Data</th>
-                  <th class="text-left py-3 px-4 text-neutral-300 font-semibold">Serviço</th>
-                  <th class="text-left py-3 px-4 text-neutral-300 font-semibold">Tipo</th>
-                  <th class="text-right py-3 px-4 text-neutral-300 font-semibold">Valor</th>
-                  <th class="text-left py-3 px-4 text-neutral-300 font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-neutral-800">
-                <tr v-for="payment in payments" :key="payment.id" class="hover:bg-neutral-800 transition-colors">
-                  <td class="py-3 px-4 text-neutral-300">{{ formatDate(payment.created_at) }}</td>
-                  <td class="py-3 px-4 text-neutral-300">
-                    <span v-if="payment.service">{{ payment.service.name }}</span>
-                    <span v-else class="text-neutral-500">—</span>
-                  </td>
-                  <td class="py-3 px-4 text-neutral-300">
-                    <span v-if="payment.service" class="bg-neutral-700 px-2 py-1 rounded text-xs">
-                      {{ payment.service.type }}
-                    </span>
-                    <span v-else class="text-neutral-500">—</span>
-                  </td>
-                  <td class="py-3 px-4 text-right text-neutral-100 font-semibold">
-                    R$ {{ formatCurrency(payment.value) }}
-                  </td>
-                  <td class="py-3 px-4">
-                    <span v-if="payment.status === 'paid'" class="bg-green-900/40 text-green-300 px-2 py-1 rounded text-xs">
-                      Pago
-                    </span>
-                    <span v-else-if="payment.status === 'pending'" class="bg-yellow-900/40 text-yellow-300 px-2 py-1 rounded text-xs">
-                      Pendente
-                    </span>
-                    <span v-else class="bg-neutral-700 text-neutral-300 px-2 py-1 rounded text-xs">
-                      {{ payment.status }}
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
       </section>
     </CollaboratorLayout>
   </AppLayout>
@@ -199,7 +147,6 @@ import { useToast } from 'vue-toastification'
 const page = usePage()
 const user = (page.props as any).user || null
 const settings = (page.props as any).settings || {}
-const payments = (page.props as any).payments || []
 const toast = useToast()
 
 const form = reactive({
@@ -213,18 +160,7 @@ const form = reactive({
 
 const isSubmitting = ref(false)
 
-function formatDate(dateString: string): string {
-  if (!dateString) return '—'
-  const date = new Date(dateString)
-  return date.toLocaleDateString('pt-BR')
-}
-
-function formatCurrency(value: string | number): string {
-  const num = typeof value === 'string' ? parseFloat(value) : value
-  return num.toFixed(2).replace('.', ',')
-}
-
-function resetForm() {
+async function submit() {
   form.logo_development = settings?.logo_development || 0
   form.logo_vectorization = settings?.logo_vectorization || 0
   form.art_feed = settings?.art_feed || 0
