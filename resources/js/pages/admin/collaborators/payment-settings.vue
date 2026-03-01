@@ -161,15 +161,6 @@ const form = reactive({
 const isSubmitting = ref(false)
 
 async function submit() {
-  form.logo_development = settings?.logo_development || 0
-  form.logo_vectorization = settings?.logo_vectorization || 0
-  form.art_feed = settings?.art_feed || 0
-  form.art_story = settings?.art_story || 0
-  form.art_feed_story = settings?.art_feed_story || 0
-  form.art_custom = settings?.art_custom || 0
-}
-
-async function submit() {
   if (!user) return
 
   try {
@@ -195,6 +186,15 @@ async function submit() {
   } finally {
     isSubmitting.value = false
   }
+}
+
+function resetForm() {
+  form.logo_development = settings?.logo_development || 0
+  form.logo_vectorization = settings?.logo_vectorization || 0
+  form.art_feed = settings?.art_feed || 0
+  form.art_story = settings?.art_story || 0
+  form.art_feed_story = settings?.art_feed_story || 0
+  form.art_custom = settings?.art_custom || 0
 }
 </script>
 
