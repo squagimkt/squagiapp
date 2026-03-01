@@ -15,12 +15,16 @@ class EstimateFactory extends Factory
     public function definition(): array
     {
         return [
-            'lead_id' => Lead::factory(),
+            'type' => 'normal',
             'company_id' => Company::factory(),
-            'status' => StatusEnum::ESTIMATE_PENDING,
+            'lead_id' => Lead::factory(),
+            'user_id' => \App\Models\User::factory(),
+            'status' => 'draft',
             'total' => $this->faker->randomFloat(2, 100, 10000),
             'date' => now(),
             'duedate' => now()->addDays(30),
+            'discount' => 0,
+            'total_tax' => 0,
             'admin_note' => $this->faker->optional()->sentence(),
         ];
     }

@@ -105,7 +105,6 @@ class SystemLoadTest extends Command
             $this->adminUser = \App\Models\User::factory()->create([
                 'role' => 'admin',
                 'email' => 'admin-test-' . uniqid() . '@test.com',
-                'name' => 'Admin Teste',
             ]);
 
             $this->registrarTeste('Criar Admin', true);
@@ -120,9 +119,8 @@ class SystemLoadTest extends Command
     {
         try {
             $this->collaboratorUser = \App\Models\User::factory()->create([
-                'role' => 'collaborator',
+                'role' => 'designer',
                 'email' => 'collab-test-' . uniqid() . '@test.com',
-                'name' => 'Colaborador Teste',
             ]);
 
             $this->registrarTeste('Criar Colaborador', true);
@@ -136,11 +134,7 @@ class SystemLoadTest extends Command
     private function criarEmpresa()
     {
         try {
-            $this->company = \App\Models\Company::factory()->create([
-                'name' => 'Empresa Teste ' . uniqid(),
-                'email' => 'empresa-test-' . uniqid() . '@test.com',
-                'cnpj' => '12345678000190',
-            ]);
+            $this->company = \App\Models\Company::factory()->create();
 
             $this->registrarTeste('Criar Empresa', true);
             $this->line("   ✅ ID: {$this->company->id}, Nome: {$this->company->name}");
@@ -199,8 +193,7 @@ class SystemLoadTest extends Command
 
             $this->lead = \App\Models\Lead::factory()->create([
                 'company_id' => $this->company->id,
-                'created_by' => $this->adminUser->id,
-                'name' => 'Lead Teste ' . uniqid(),
+                'first_name' => 'Lead Teste ' . uniqid(),
                 'email' => 'lead-test-' . uniqid() . '@test.com',
             ]);
 
@@ -234,16 +227,15 @@ class SystemLoadTest extends Command
     private function criarServico()
     {
         try {
-            if (!$this->company || !$this->lead || !$this->adminUser) {
+            if (!$this->company || !$this->adminUser) {
                 throw new \Exception('Dependências não foram criadas');
             }
 
             $this->service = \App\Models\Service::factory()->create([
                 'company_id' => $this->company->id,
-                'lead_id' => $this->lead->id,
-                'created_by' => $this->adminUser->id,
+                'collaborator_id' => $this->adminUser->id,
+                'user_id' => $this->adminUser->id,
                 'status' => 'pending',
-                'title' => 'Serviço Teste ' . uniqid(),
             ]);
 
             $this->registrarTeste('Criar Serviço', true);
@@ -264,10 +256,10 @@ class SystemLoadTest extends Command
             $this->serviceArt = $this->service->arts()->create([
                 'type' => 'custom',
                 'status' => 'pending',
-                'priority' => 'normal',
+                'priority' => 'medium',
                 'width' => 100,
                 'height' => 100,
-                'unit' => 'mm',
+                'unit' => 'millimeters',
                 'art_quantity' => 2,
             ]);
 
@@ -334,7 +326,7 @@ class SystemLoadTest extends Command
             $this->estimate = \App\Models\Estimate::factory()->create([
                 'company_id' => $this->company->id,
                 'lead_id' => $this->lead->id,
-                'created_by' => $this->adminUser->id,
+                'user_id' => $this->adminUser->id,
                 'status' => 'draft',
                 'total' => 1500.00,
             ]);
@@ -355,7 +347,7 @@ class SystemLoadTest extends Command
             }
 
             $this->estimate->update([
-                'status' => 'sent',
+                'status' => 'draft',
                 'total' => 2000.00,
             ]);
 
@@ -400,7 +392,7 @@ class SystemLoadTest extends Command
             if ($payment) {
                 $payment->update([
                     'value' => 600.00,
-                    'status' => 'approved',
+                    'status' => 'received',
                 ]);
 
                 $payment->refresh();

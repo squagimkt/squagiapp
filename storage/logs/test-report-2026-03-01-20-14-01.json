@@ -1,0 +1,148 @@
+{
+    "inicio": "2026-03-01 20:14:01",
+    "fim": "2026-03-01 20:14:01",
+    "total_testes": 20,
+    "passou": 14,
+    "falhou": 6,
+    "taxa_sucesso": 70,
+    "testes_executados": [
+        {
+            "nome": "Criar Admin",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Criar Colaborador",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Criar Empresa",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Editar Empresa",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Visualizar Empresa",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Criar Lead",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Editar Lead",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Criar Serviço",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Criar Arte do Serviço",
+            "status": "FALHOU",
+            "erro": "SQLSTATE[01000]: Warning: 1265 Data truncated for column 'priority' at row 1 (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `service_arts` (`type`, `status`, `priority`, `width`, `height`, `unit`, `art_quantity`, `service_id`, `updated_at`, `created_at`) values (custom, pending, normal, 100, 100, mm, 2, 16, 2026-03-01 20:14:01, 2026-03-01 20:14:01))",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Editar Arte",
+            "status": "FALHOU",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Visualizar Arte",
+            "status": "FALHOU",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Criar Orçamento",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Editar Orçamento",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Criar Pagamento Colaborador",
+            "status": "FALHOU",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Editar Pagamento Colaborador",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Deletar Arte",
+            "status": "FALHOU",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Deletar Serviço",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Deletar Orçamento",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Deletar Lead",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "nome": "Deletar Empresa",
+            "status": "FALHOU",
+            "erro": "Undefined variable $leadId",
+            "timestamp": "2026-03-01 20:14:01"
+        }
+    ],
+    "erros": [
+        {
+            "teste": "Criar Arte do Serviço",
+            "erro": "SQLSTATE[01000]: Warning: 1265 Data truncated for column 'priority' at row 1 (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `service_arts` (`type`, `status`, `priority`, `width`, `height`, `unit`, `art_quantity`, `service_id`, `updated_at`, `created_at`) values (custom, pending, normal, 100, 100, mm, 2, 16, 2026-03-01 20:14:01, 2026-03-01 20:14:01))",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "teste": "Editar Arte",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "teste": "Visualizar Arte",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "teste": "Criar Pagamento Colaborador",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "teste": "Deletar Arte",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:14:01"
+        },
+        {
+            "teste": "Deletar Empresa",
+            "erro": "Undefined variable $leadId",
+            "timestamp": "2026-03-01 20:14:01"
+        }
+    ]
+}

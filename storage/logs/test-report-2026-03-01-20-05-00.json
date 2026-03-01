@@ -1,0 +1,208 @@
+{
+    "inicio": "2026-03-01 20:04:59",
+    "fim": "2026-03-01 20:05:00",
+    "total_testes": 20,
+    "passou": 4,
+    "falhou": 16,
+    "taxa_sucesso": 20,
+    "testes_executados": [
+        {
+            "nome": "Criar Admin",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:04:59"
+        },
+        {
+            "nome": "Criar Colaborador",
+            "status": "FALHOU",
+            "erro": "SQLSTATE[01000]: Warning: 1265 Data truncated for column 'role' at row 1 (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `users` (`first_name`, `last_name`, `email`, `phone`, `password`, `role`, `status`, `updated_at`, `created_at`) values (Letícia, Alcantara, collab-test-69a4c61becc0a@test.com, +5562051543687, $2y$12$w7hZL4MkTIjPFfRL\/xKs4OLJty76797Bv9TYC.PoMKaxbdH2ev2kC, collaborator, 1, 2026-03-01 20:04:59, 2026-03-01 20:04:59))",
+            "timestamp": "2026-03-01 20:04:59"
+        },
+        {
+            "nome": "Criar Empresa",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:04:59"
+        },
+        {
+            "nome": "Editar Empresa",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:04:59"
+        },
+        {
+            "nome": "Visualizar Empresa",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:04:59"
+        },
+        {
+            "nome": "Criar Lead",
+            "status": "FALHOU",
+            "erro": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'created_by' in 'field list' (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `leads` (`first_name`, `last_name`, `email`, `phone`, `stage_id`, `company_name`, `company_document`, `company_email`, `company_phone`, `company_niche`, `company_state`, `company_city`, `company_id`, `created_by`, `name`, `updated_at`, `created_at`) values (Jefferson, Rezende, lead-test-69a4c61bf3e66@test.com, (34) 93054-4055, 1, Chaves Comercial Ltda., 82940175347912, cristian71@example.net, (84) 3200-6120, consequuntur, MG, Vila Josefina d'Oeste, 2, 5, Lead Teste 69a4c61bf3e64, 2026-03-01 20:05:00, 2026-03-01 20:05:00))",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "nome": "Editar Lead",
+            "status": "FALHOU",
+            "erro": "Lead não foi criado",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "nome": "Criar Serviço",
+            "status": "FALHOU",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "nome": "Criar Arte do Serviço",
+            "status": "FALHOU",
+            "erro": "Serviço não foi criado",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "nome": "Editar Arte",
+            "status": "FALHOU",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "nome": "Visualizar Arte",
+            "status": "FALHOU",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "nome": "Criar Orçamento",
+            "status": "FALHOU",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "nome": "Editar Orçamento",
+            "status": "FALHOU",
+            "erro": "Orçamento não foi criado",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "nome": "Criar Pagamento Colaborador",
+            "status": "FALHOU",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "nome": "Editar Pagamento Colaborador",
+            "status": "FALHOU",
+            "erro": "SQLSTATE[01000]: Warning: 1265 Data truncated for column 'status' at row 1 (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: update `colab_payments` set `value` = 600, `status` = paid, `colab_payments`.`updated_at` = 2026-03-01 20:05:00 where `id` = 7)",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "nome": "Deletar Arte",
+            "status": "FALHOU",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "nome": "Deletar Serviço",
+            "status": "FALHOU",
+            "erro": "Serviço não foi criado",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "nome": "Deletar Orçamento",
+            "status": "FALHOU",
+            "erro": "Orçamento não foi criado",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "nome": "Deletar Lead",
+            "status": "FALHOU",
+            "erro": "Lead não foi criado",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "nome": "Deletar Empresa",
+            "status": "FALHOU",
+            "erro": "Undefined variable $leadId",
+            "timestamp": "2026-03-01 20:05:00"
+        }
+    ],
+    "erros": [
+        {
+            "teste": "Criar Colaborador",
+            "erro": "SQLSTATE[01000]: Warning: 1265 Data truncated for column 'role' at row 1 (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `users` (`first_name`, `last_name`, `email`, `phone`, `password`, `role`, `status`, `updated_at`, `created_at`) values (Letícia, Alcantara, collab-test-69a4c61becc0a@test.com, +5562051543687, $2y$12$w7hZL4MkTIjPFfRL\/xKs4OLJty76797Bv9TYC.PoMKaxbdH2ev2kC, collaborator, 1, 2026-03-01 20:04:59, 2026-03-01 20:04:59))",
+            "timestamp": "2026-03-01 20:04:59"
+        },
+        {
+            "teste": "Criar Lead",
+            "erro": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'created_by' in 'field list' (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `leads` (`first_name`, `last_name`, `email`, `phone`, `stage_id`, `company_name`, `company_document`, `company_email`, `company_phone`, `company_niche`, `company_state`, `company_city`, `company_id`, `created_by`, `name`, `updated_at`, `created_at`) values (Jefferson, Rezende, lead-test-69a4c61bf3e66@test.com, (34) 93054-4055, 1, Chaves Comercial Ltda., 82940175347912, cristian71@example.net, (84) 3200-6120, consequuntur, MG, Vila Josefina d'Oeste, 2, 5, Lead Teste 69a4c61bf3e64, 2026-03-01 20:05:00, 2026-03-01 20:05:00))",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "teste": "Editar Lead",
+            "erro": "Lead não foi criado",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "teste": "Criar Serviço",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "teste": "Criar Arte do Serviço",
+            "erro": "Serviço não foi criado",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "teste": "Editar Arte",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "teste": "Visualizar Arte",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "teste": "Criar Orçamento",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "teste": "Editar Orçamento",
+            "erro": "Orçamento não foi criado",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "teste": "Criar Pagamento Colaborador",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "teste": "Editar Pagamento Colaborador",
+            "erro": "SQLSTATE[01000]: Warning: 1265 Data truncated for column 'status' at row 1 (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: update `colab_payments` set `value` = 600, `status` = paid, `colab_payments`.`updated_at` = 2026-03-01 20:05:00 where `id` = 7)",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "teste": "Deletar Arte",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "teste": "Deletar Serviço",
+            "erro": "Serviço não foi criado",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "teste": "Deletar Orçamento",
+            "erro": "Orçamento não foi criado",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "teste": "Deletar Lead",
+            "erro": "Lead não foi criado",
+            "timestamp": "2026-03-01 20:05:00"
+        },
+        {
+            "teste": "Deletar Empresa",
+            "erro": "Undefined variable $leadId",
+            "timestamp": "2026-03-01 20:05:00"
+        }
+    ]
+}

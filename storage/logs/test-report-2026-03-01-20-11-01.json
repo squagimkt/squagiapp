@@ -1,0 +1,178 @@
+{
+    "inicio": "2026-03-01 20:11:00",
+    "fim": "2026-03-01 20:11:01",
+    "total_testes": 20,
+    "passou": 9,
+    "falhou": 11,
+    "taxa_sucesso": 45,
+    "testes_executados": [
+        {
+            "nome": "Criar Admin",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Criar Colaborador",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Criar Empresa",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Editar Empresa",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Visualizar Empresa",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Criar Lead",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Editar Lead",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Criar Serviço",
+            "status": "FALHOU",
+            "erro": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'lead_id' in 'field list' (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `services` (`company_id`, `lead_id`, `created_by`, `status`, `title`, `description`, `budget`, `deadline`, `updated_at`, `created_at`) values (4, 2, 9, pending, Serviço Teste 69a4c78554c7c, Dolores voluptatem magni cum omnis incidunt sit minus. Quia blanditiis voluptatibus animi velit ab hic placeat., 2083, 2026-03-23 20:11:01, 2026-03-01 20:11:01, 2026-03-01 20:11:01))",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Criar Arte do Serviço",
+            "status": "FALHOU",
+            "erro": "Serviço não foi criado",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Editar Arte",
+            "status": "FALHOU",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Visualizar Arte",
+            "status": "FALHOU",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Criar Orçamento",
+            "status": "FALHOU",
+            "erro": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'created_by' in 'field list' (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `estimates` (`lead_id`, `company_id`, `status`, `total`, `date`, `duedate`, `admin_note`, `created_by`, `updated_at`, `created_at`) values (2, 4, draft, 1500, 2026-03-01 20:11:01, 2026-03-31 20:11:01, Voluptatem molestiae sequi aut sunt ex dignissimos modi., 9, 2026-03-01 20:11:01, 2026-03-01 20:11:01))",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Editar Orçamento",
+            "status": "FALHOU",
+            "erro": "Orçamento não foi criado",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Criar Pagamento Colaborador",
+            "status": "FALHOU",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Editar Pagamento Colaborador",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Deletar Arte",
+            "status": "FALHOU",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Deletar Serviço",
+            "status": "FALHOU",
+            "erro": "Serviço não foi criado",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Deletar Orçamento",
+            "status": "FALHOU",
+            "erro": "Orçamento não foi criado",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Deletar Lead",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "nome": "Deletar Empresa",
+            "status": "FALHOU",
+            "erro": "Undefined variable $leadId",
+            "timestamp": "2026-03-01 20:11:01"
+        }
+    ],
+    "erros": [
+        {
+            "teste": "Criar Serviço",
+            "erro": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'lead_id' in 'field list' (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `services` (`company_id`, `lead_id`, `created_by`, `status`, `title`, `description`, `budget`, `deadline`, `updated_at`, `created_at`) values (4, 2, 9, pending, Serviço Teste 69a4c78554c7c, Dolores voluptatem magni cum omnis incidunt sit minus. Quia blanditiis voluptatibus animi velit ab hic placeat., 2083, 2026-03-23 20:11:01, 2026-03-01 20:11:01, 2026-03-01 20:11:01))",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "teste": "Criar Arte do Serviço",
+            "erro": "Serviço não foi criado",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "teste": "Editar Arte",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "teste": "Visualizar Arte",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "teste": "Criar Orçamento",
+            "erro": "SQLSTATE[42S22]: Column not found: 1054 Unknown column 'created_by' in 'field list' (Connection: mysql, Host: 127.0.0.1, Port: 3306, Database: squagi, SQL: insert into `estimates` (`lead_id`, `company_id`, `status`, `total`, `date`, `duedate`, `admin_note`, `created_by`, `updated_at`, `created_at`) values (2, 4, draft, 1500, 2026-03-01 20:11:01, 2026-03-31 20:11:01, Voluptatem molestiae sequi aut sunt ex dignissimos modi., 9, 2026-03-01 20:11:01, 2026-03-01 20:11:01))",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "teste": "Editar Orçamento",
+            "erro": "Orçamento não foi criado",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "teste": "Criar Pagamento Colaborador",
+            "erro": "Dependências não foram criadas",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "teste": "Deletar Arte",
+            "erro": "Arte não foi criada",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "teste": "Deletar Serviço",
+            "erro": "Serviço não foi criado",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "teste": "Deletar Orçamento",
+            "erro": "Orçamento não foi criado",
+            "timestamp": "2026-03-01 20:11:01"
+        },
+        {
+            "teste": "Deletar Empresa",
+            "erro": "Undefined variable $leadId",
+            "timestamp": "2026-03-01 20:11:01"
+        }
+    ]
+}

@@ -1,0 +1,111 @@
+{
+    "inicio": "2026-03-01 20:16:51",
+    "fim": "2026-03-01 20:16:51",
+    "total_testes": 20,
+    "passou": 20,
+    "falhou": 0,
+    "taxa_sucesso": 100,
+    "testes_executados": [
+        {
+            "nome": "Criar Admin",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Criar Colaborador",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Criar Empresa",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Editar Empresa",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Visualizar Empresa",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Criar Lead",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Editar Lead",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Criar Serviço",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Criar Arte do Serviço",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Editar Arte",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Visualizar Arte",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Criar Orçamento",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Editar Orçamento",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Criar Pagamento Colaborador",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Editar Pagamento Colaborador",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Deletar Arte",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Deletar Serviço",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Deletar Orçamento",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Deletar Lead",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        },
+        {
+            "nome": "Deletar Empresa",
+            "status": "PASSOU",
+            "timestamp": "2026-03-01 20:16:51"
+        }
+    ],
+    "erros": []
+}

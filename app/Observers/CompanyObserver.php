@@ -87,6 +87,8 @@ class CompanyObserver
 
     public function deleted(Company $company)
     {
+        $leadId = $company->lead_id;
+        
         DB::insert('INSERT INTO activity_logs (user_id, user_type, user_name, company_id, action, model_type, model_id, category, description, ip_address, user_agent, lead_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
                 auth()->id(),
