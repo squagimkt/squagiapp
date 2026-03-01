@@ -16,10 +16,10 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Coluna Esquerda: Preview e Informações Técnicas -->
         <div class="lg:col-span-2 space-y-6">
-          <!-- Card: Arquivos de Referência - Carrosel -->
-          <div v-if="activeTab === 'reference' && carouselReferences.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
-            <!-- Abas dentro do card -->
-            <div v-if="hasDeliverables && carouselReferences.length > 0" class="flex gap-2 mb-4">
+          <!-- Card: Arquivo de Referência - Carrossel -->
+          <div v-if="carouselReferences.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
+            <!-- Abas dentro do card (aparecem apenas se houver entregas) -->
+            <div v-if="hasDeliverables && (carouselReferences.length > 0 || carouselDeliverables.length > 0)" class="flex gap-2 mb-4">
               <button
                 @click="activeTab = 'reference'"
                 :class="[
@@ -32,7 +32,7 @@
                 Referência
               </button>
               <button
-                v-if="hasDeliverables"
+                v-if="carouselDeliverables.length > 0"
                 @click="activeTab = 'deliverable'"
                 :class="[
                   'px-3 py-1 text-xs font-medium rounded transition-colors',
@@ -45,30 +45,33 @@
               </button>
             </div>
             
-            <!-- Carrosel Container -->
-            <div class="relative group">
-              <!-- Imagem/Arquivo Atual -->
+            <!-- Carrosel Container - Referências -->
+            <div v-if="activeTab === 'reference' || !hasDeliverables" class="relative group">
               <div class="bg-neutral-700 rounded-lg overflow-hidden">
-                <div class="block">
-                  <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
-                    <div v-if="isImageFile(carouselReferences[carouselReferenceIndex])" class="flex items-center justify-center w-full h-full select-none">
-                      <img 
-                        :src="`/storage/${carouselReferences[carouselReferenceIndex]}`" 
-                        :alt="`Referência ${carouselReferenceIndex + 1}`" 
-                        class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
-                        @contextmenu.prevent
-                        @dragstart.prevent
-                      />
-                    </div>
-                    <div v-else class="text-center py-16">
-                      <p class="text-neutral-400 text-sm">📄 {{ getFileName(carouselReferences[carouselReferenceIndex]) }}</p>
-                      <p class="text-neutral-500 text-xs mt-1">Arquivo</p>
-                    </div>
-                    
-                    <!-- Indicador de slide -->
-                    <div class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
-                      {{ carouselReferenceIndex + 1 }} / {{ carouselReferences.length }}
-                    </div>
+                <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
+                  <!-- Imagem detectada -->
+                  <div v-if="carouselReferences[carouselReferenceIndex] && isImageFile(carouselReferences[carouselReferenceIndex])" class="flex items-center justify-center w-full h-full select-none">
+                    <img 
+                      :src="getImagePath(carouselReferences[carouselReferenceIndex])" 
+                      :alt="`Referência ${carouselReferenceIndex + 1}`" 
+                      class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
+                      @contextmenu.prevent
+                      @dragstart.prevent
+                      @error="handleImageError"
+                    />
+                  </div>
+                  <!-- Arquivo não é imagem -->
+                  <div v-else class="text-center py-16">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-12 h-12 text-neutral-400 mx-auto mb-3">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h4.875a2.625 2.625 0 0 0 2.625-2.625V4.5m0 0H5.25A2.25 2.25 0 0 0 3 6.75V15m0 0a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 15" />
+                    </svg>
+                    <p class="text-neutral-400 text-sm font-medium">{{ getFileName(carouselReferences[carouselReferenceIndex]) }}</p>
+                    <p class="text-neutral-500 text-xs mt-1">Arquivo</p>
+                  </div>
+                  
+                  <!-- Indicador de slide -->
+                  <div v-if="carouselReferences.length > 1" class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
+                    {{ carouselReferenceIndex + 1 }} / {{ carouselReferences.length }}
                   </div>
                 </div>
 
@@ -95,61 +98,34 @@
                 </button>
               </div>
             </div>
-          </div>
 
-          <!-- Card: Entrega - Carrosel -->
-          <div v-if="activeTab === 'deliverable' && carouselDeliverables.length > 0" class="bg-neutral-800 border border-neutral-700 rounded-lg p-6 sticky top-5 z-20">
-            <!-- Abas dentro do card -->
-            <div v-if="hasDeliverables && carouselReferences.length > 0" class="flex gap-2 mb-4">
-              <button
-                @click="activeTab = 'reference'"
-                :class="[
-                  'px-3 py-1 text-xs font-medium rounded transition-colors',
-                  activeTab === 'reference'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
-                ]"
-              >
-                Referência
-              </button>
-              <button
-                v-if="hasDeliverables"
-                @click="activeTab = 'deliverable'"
-                :class="[
-                  'px-3 py-1 text-xs font-medium rounded transition-colors',
-                  activeTab === 'deliverable'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-neutral-700 text-neutral-400 hover:bg-neutral-600'
-                ]"
-              >
-                Entrega
-              </button>
-            </div>
-            
-            <!-- Carrosel Container -->
-            <div class="relative group">
-              <!-- Imagem/Arquivo Atual -->
+            <!-- Carrosel Container - Entregas -->
+            <div v-if="activeTab === 'deliverable' && carouselDeliverables.length > 0" class="relative group">
               <div class="bg-neutral-700 rounded-lg overflow-hidden">
-                <div class="block">
-                  <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
-                    <div v-if="isImageFile(carouselDeliverables[carouselDeliverableIndex]?.file)" class="flex items-center justify-center w-full h-full select-none">
-                      <img 
-                        :src="`/storage/${carouselDeliverables[carouselDeliverableIndex]?.file}`" 
-                        :alt="`Entrega ${carouselDeliverableIndex + 1}`" 
-                        class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
-                        @contextmenu.prevent
-                        @dragstart.prevent
-                      />
-                    </div>
-                    <div v-else class="text-center py-16">
-                      <p class="text-neutral-400 text-sm">📄 {{ getFileName(carouselDeliverables[carouselDeliverableIndex]?.file || '') }}</p>
-                      <p class="text-neutral-500 text-xs mt-1">{{ carouselDeliverables[carouselDeliverableIndex]?.label }}</p>
-                    </div>
-                    
-                    <!-- Indicador de slide -->
-                    <div class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
-                      {{ carouselDeliverableIndex + 1 }} / {{ carouselDeliverables.length }}
-                    </div>
+                <div class="bg-neutral-900 flex items-center justify-center hover:bg-neutral-800 transition relative" style="height: 70vh;" @contextmenu.prevent>
+                  <!-- Imagem detectada -->
+                  <div v-if="carouselDeliverables[carouselDeliverableIndex] && isImageFile(carouselDeliverables[carouselDeliverableIndex]?.file)" class="flex items-center justify-center w-full h-full select-none">
+                    <img 
+                      :src="getImagePath(carouselDeliverables[carouselDeliverableIndex]?.file)" 
+                      :alt="`Entrega ${carouselDeliverableIndex + 1}`" 
+                      class="max-h-full max-w-full object-contain p-4 pointer-events-none" 
+                      @contextmenu.prevent
+                      @dragstart.prevent
+                      @error="handleImageError"
+                    />
+                  </div>
+                  <!-- Arquivo não é imagem -->
+                  <div v-else class="text-center py-16">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-12 h-12 text-neutral-400 mx-auto mb-3">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h4.875a2.625 2.625 0 0 0 2.625-2.625V4.5m0 0H5.25A2.25 2.25 0 0 0 3 6.75V15m0 0a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 15" />
+                    </svg>
+                    <p class="text-neutral-400 text-sm font-medium">{{ getFileName(carouselDeliverables[carouselDeliverableIndex]?.file || '') }}</p>
+                    <p class="text-neutral-500 text-xs mt-1">{{ carouselDeliverables[carouselDeliverableIndex]?.label }}</p>
+                  </div>
+                  
+                  <!-- Indicador de slide -->
+                  <div v-if="carouselDeliverables.length > 1" class="absolute top-4 right-4 bg-neutral-900 bg-opacity-75 px-3 py-1 rounded-full text-neutral-100 text-sm font-medium">
+                    {{ carouselDeliverableIndex + 1 }} / {{ carouselDeliverables.length }}
                   </div>
                 </div>
 
@@ -486,13 +462,19 @@ const typeLabels = {
 }
 
 const referenceFiles = computed(() => {
-  if (!props.service?.reference_file_path) return []
-  try {
-    const parsed = JSON.parse(props.service.reference_file_path)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
+  // Props.service vem com reference_file (JSON string do banco)
+  if (props.service?.reference_file) {
+    try {
+      const data = props.service.reference_file
+      const parsed = typeof data === 'string' ? JSON.parse(data) : data
+      return Array.isArray(parsed) ? parsed : [parsed]
+    } catch (e) {
+      console.warn('Erro ao parsear reference_file:', e)
+      return []
+    }
   }
+  
+  return []
 })
 
 // Carrosel Arquivos de Referência
@@ -609,6 +591,22 @@ const isImageFile = (path: string) => {
 
 const getFileName = (path: string) => {
   return path.split('/').pop() || 'arquivo'
+}
+
+const getImagePath = (path: string) => {
+  if (!path) return ''
+  // Se já começa com / ou http, retorna como está
+  if (path.startsWith('/') || path.startsWith('http')) {
+    return path
+  }
+  // Caso contrário, adiciona /storage/
+  return `/storage/${path}`
+}
+
+const handleImageError = (event: Event) => {
+  const img = event.target as HTMLImageElement
+  console.error('Erro ao carregar imagem:', img.src)
+  // Opcional: mostrar um placeholder ou ícone de erro
 }
 
 const getStatusClass = (status: string) => {

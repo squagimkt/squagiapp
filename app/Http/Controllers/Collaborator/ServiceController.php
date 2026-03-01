@@ -263,7 +263,7 @@ class ServiceController extends Controller
                     $service->type = $artDetails->type;
                     $service->briefing = $artDetails->briefing;
                     $service->priority = $artDetails->priority;
-                    $service->reference_file_path = $artDetails->reference_file_path;
+                    $service->reference_file = $artDetails->reference_file;
                     // Adicionar campos de descrição
                     $service->description = $artDetails->description;
                     $service->description_type = $artDetails->description_type;
