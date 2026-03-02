@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('service_arts', function (Blueprint $table) {
-            $table->longText('description_feed')->change();
+            $table->longText('description_feed')->nullable()->change();
         });
     }
 
