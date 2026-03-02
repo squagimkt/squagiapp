@@ -75,25 +75,15 @@ class ServiceController extends Controller
 
             // Apply search filter to logos
             if ($search) {
-                $logosQuery->where(function ($q) use ($search) {
-                    $q->whereHas('service.company', function ($sq) use ($search) {
-                        $sq->where('name', 'like', "%{$search}%");
-                    })
-                    ->orWhereHas('service.collaborator', function ($sq) use ($search) {
-                        $sq->where('name', 'like', "%{$search}%");
-                    });
+                $logosQuery->whereHas('service', function ($sq) use ($search) {
+                    $sq->where('id', $search);
                 });
             }
 
             // Apply search filter to arts
             if ($search) {
-                $artsQuery->where(function ($q) use ($search) {
-                    $q->whereHas('service.company', function ($sq) use ($search) {
-                        $sq->where('name', 'like', "%{$search}%");
-                    })
-                    ->orWhereHas('service.collaborator', function ($sq) use ($search) {
-                        $sq->where('name', 'like', "%{$search}%");
-                    });
+                $artsQuery->whereHas('service', function ($sq) use ($search) {
+                    $sq->where('id', $search);
                 });
             }
 
@@ -108,7 +98,9 @@ class ServiceController extends Controller
                 $logosQuery->whereHas('service', function ($q) use ($priorityFilter) {
                     $q->where('priority', $priorityFilter);
                 });
-                $artsQuery->where('priority', $priorityFilter);
+                $artsQuery->whereHas('service', function ($q) use ($priorityFilter) {
+                    $q->where('priority', $priorityFilter);
+                });
             }
 
             // Get all logos and arts for statistics (ALWAYS include both, regardless of filter)
