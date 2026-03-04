@@ -70,28 +70,33 @@ Route::get('/cron/index', function () {
             \Illuminate\Support\Facades\Log::error('❌ Erro ao verificar lembretes: ' . $e->getMessage());
         }
         
-        // 6. Webhooks - Executar apenas às 10:00
-        if (now()->format('H:i') === '10:00') {
-            try {
-                \Illuminate\Support\Facades\Artisan::call('webhook:send-expiring-invoices');
-                $output['webhook:send-expiring-invoices'] = 'OK (executado às 10:00)';
-                \Illuminate\Support\Facades\Log::info('✅ Webhook de faturas enviado');
-            } catch (\Exception $e) {
-                $output['webhook:send-expiring-invoices'] = 'ERROR: ' . $e->getMessage();
-                \Illuminate\Support\Facades\Log::error('❌ Erro ao enviar webhook faturas: ' . $e->getMessage());
-            }
-            
-            try {
-                \Illuminate\Support\Facades\Artisan::call('webhook:send-expiring-estimates');
-                $output['webhook:send-expiring-estimates'] = 'OK (executado às 10:00)';
-                \Illuminate\Support\Facades\Log::info('✅ Webhook de orçamentos enviado');
-            } catch (\Exception $e) {
-                $output['webhook:send-expiring-estimates'] = 'ERROR: ' . $e->getMessage();
-                \Illuminate\Support\Facades\Log::error('❌ Erro ao enviar webhook orçamentos: ' . $e->getMessage());
-            }
+        // 6. Webhooks - Executar uma vez por dia a partir das 10:00
+        $webhookCacheKey = 'webhook_expiring_sent_' . now()->format('Y-m-d');
+        
+        if (now()->format('H') >= 10 && !\Illuminate\Support\Facades\Cache::has($webhookCacheKey)) {
+        // Marca como executado ANTES para evitar duplicatas em caso de falha parcial
+        \Illuminate\Support\Facades\Cache::put($webhookCacheKey, true, now()->endOfDay());
+        
+        try {
+        \Illuminate\Support\Facades\Artisan::call('webhook:send-expiring-invoices');
+        $output['webhook:send-expiring-invoices'] = 'OK (executado às 10:00)';
+        \Illuminate\Support\Facades\Log::info('✅ Webhook de faturas enviado');
+        } catch (\Exception $e) {
+        $output['webhook:send-expiring-invoices'] = 'ERROR: ' . $e->getMessage();
+        \Illuminate\Support\Facades\Log::error('❌ Erro ao enviar webhook faturas: ' . $e->getMessage());
+        }
+        
+        try {
+        \Illuminate\Support\Facades\Artisan::call('webhook:send-expiring-estimates');
+        $output['webhook:send-expiring-estimates'] = 'OK (executado às 10:00)';
+        \Illuminate\Support\Facades\Log::info('✅ Webhook de orçamentos enviado');
+        } catch (\Exception $e) {
+        $output['webhook:send-expiring-estimates'] = 'ERROR: ' . $e->getMessage();
+        \Illuminate\Support\Facades\Log::error('❌ Erro ao enviar webhook orçamentos: ' . $e->getMessage());
+        }
         } else {
-            $output['webhook:send-expiring-invoices'] = 'PULADO (próxima execução às 10:00)';
-            $output['webhook:send-expiring-estimates'] = 'PULADO (próxima execução às 10:00)';
+        $output['webhook:send-expiring-invoices'] = 'PULADO (próxima execução às 10:00)';
+        $output['webhook:send-expiring-estimates'] = 'PULADO (próxima execução às 10:00)';
         }
         
         return response()->json([
